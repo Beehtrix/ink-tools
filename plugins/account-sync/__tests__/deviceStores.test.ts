@@ -243,6 +243,23 @@ describe('the Calendar store', () => {
     ).rejects.toThrow('waiting for its id');
   });
 
+  test('a relink takes the live tablet row, never a cancelled one with the same title and times (#630)', async () => {
+    const made = {tag: 'task', calendarId: 'work', eventId: '', title: 'Lunch', startTime: NOW, endTime: NOW + HOUR};
+    const {tables, rows} = provider({
+      [EVENTS]: [
+        {...made, id: '513', status: 'cancelled'},
+        {...made, id: '514', status: 'normal'},
+      ],
+    });
+    const cal = createDeviceCalendar(rows, () => NOW);
+    const live514 = (await cal.listEdits(window)).find(e => !e.cancelled)!;
+    await cal.relink(live514.event, {calendarId: 'work', eventId: 'g9'});
+    expect(tables[EVENTS]).toEqual([
+      {...made, id: '513', status: 'cancelled'},
+      {...made, id: '514', status: 'normal', calendarId: 'inktools:work:g9', eventId: null},
+    ]);
+  });
+
   /** A row as Account Sync beta 23 wrote it: the Google ids in calendarId and eventId (#28). */
   const beta23 = (id: string, eventId: string, o: Row = {}): Row => ({
     id,

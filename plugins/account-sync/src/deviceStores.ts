@@ -252,9 +252,10 @@ export function createDeviceCalendar(
       }
     },
     async relink(from, to) {
-      // The tablet-made row is found by its content, as it has no id of ours yet (#65).
+      // The tablet-made row is found by its content, as it has no id of ours yet (#65). A cancelled
+      // row is never sent, so it never takes a link, even with the same title and times (#630).
       const row = (await ours()).find(r => {
-        if (readCalendarLink(d, r[col('calendarId')])) {
+        if (readCalendarLink(d, r[col('calendarId')]) || cancelled(r)) {
           return false;
         }
         const e = rowToDeviceEdit(d, r).event;
