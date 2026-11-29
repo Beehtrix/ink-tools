@@ -122,9 +122,10 @@ extension NoteEditorTests {
         let upright = try #require(Self.drawn().straightened(corners: Self.corners))
         // As wide as the longer of the top and bottom sides, as tall as the longer of the others.
         #expect(upright.width == 61 && upright.height == 54)
-        // Every pixel but a one-pixel rim, where the sampling meets the white around, is the grey.
-        for row in 1..<(upright.height - 1) {
-            for column in 1..<(upright.width - 1) {
+        // Every pixel is the grey, the rim too, where the sampling meets the white around: it
+        // takes its inner neighbour's grey, so no stippled edge is left (#357).
+        for row in 0..<upright.height {
+            for column in 0..<upright.width {
                 #expect(upright.pixels[row * upright.width + column] == Self.grey, "(\(column), \(row))")
             }
         }

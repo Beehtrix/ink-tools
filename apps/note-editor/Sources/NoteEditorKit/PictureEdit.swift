@@ -94,6 +94,16 @@ public struct PictureEdit: Sendable, Equatable {
                 out[row * outWidth + column] = MantaGreys.nearest(Int(grey.rounded()))
             }
         }
+        // The outer ring samples across the page's edge, half photo ground, so its greys alternate
+        // in a stippled line; it takes its inner neighbour's grey instead (#357).
+        for row in 0..<outHeight {
+            out[row * outWidth] = out[row * outWidth + 1]
+            out[row * outWidth + outWidth - 1] = out[row * outWidth + outWidth - 2]
+        }
+        for column in 0..<outWidth {
+            out[column] = out[outWidth + column]
+            out[(outHeight - 1) * outWidth + column] = out[(outHeight - 2) * outWidth + column]
+        }
         return PictureEdit(width: outWidth, height: outHeight, pixels: out)
     }
 
