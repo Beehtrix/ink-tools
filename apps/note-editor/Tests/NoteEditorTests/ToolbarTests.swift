@@ -13,7 +13,7 @@ import Testing
 @Suite(.serialized) struct ToolbarTests {
     /// The toolbar's items by default, in Preview's order; Insert Shape and Insert Text Box are
     /// added with View › Customize Toolbar.
-    static let order = ["toggleSidebar", "layout", "zoom", "selection", "search"]
+    static let order = ["toggleSidebar", "layout", "zoom", "selection", "share", "search"]
 
     @Test func twoNotebookWindowsShowTheSameCustomizableToolbar() async throws {
         let document = NoteDocument(data: try Fixtures.data("content.note"))
@@ -58,6 +58,9 @@ import Testing
         let field = try #require(Self.field(in: window))
         let frame = field.convert(field.bounds, to: nil)
         #expect(frame.width >= 120 && window.contentLayoutRect.union(frame).width <= window.frame.width, "\(frame)")
+        // Share stands beside it, in the toolbar, not under the overflow button (#467).
+        let visible = window.toolbar?.visibleItems?.map(\.itemIdentifier.rawValue) ?? []
+        #expect(["share", "search"].allSatisfy { id in visible.contains { $0.hasSuffix(id) } }, "\(visible)")
     }
 
     /// A find under way shows exactly one find field: the toolbar's in a window of the default

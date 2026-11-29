@@ -144,9 +144,10 @@ extension FocusedValues {
 /// #460): typing finds, Return or Enter go to the next match and with Shift to the previous one
 /// each time, as in Safari, Escape ends the find, and Edit › Find puts the focus in it.
 struct FindField: View {
-    /// The field's width in the toolbar, in points, as Preview's search field, and the least it
-    /// narrows to before the toolbar moves it under its overflow button.
-    static let toolbarWidth: CGFloat = 200
+    /// The field's width in the toolbar, in points, and the least it narrows to before the toolbar
+    /// moves it under its overflow button. The toolbar draws it at this width whatever the window's,
+    /// so it is the width that fits beside Share in a window of the default width (#467).
+    static let toolbarWidth: CGFloat = 150
     static let toolbarMinWidth: CGFloat = 110
 
     let text: NoteText

@@ -46,6 +46,8 @@ struct NoteEditorApp: App {
             }
             CommandGroup(after: .importExport) {
                 ExportCommands()
+                Divider()
+                ShareCommands()
             }
             // Undo and Redo of the note's edits, named by the history (#328).
             CommandGroup(replacing: .undoRedo) {

@@ -3,8 +3,8 @@ import SwiftUI
 
 /// The toolbar of a notebook window, in Preview's order (#460): the sidebar, the layout, the zoom,
 /// the Markup tools and the find field last. View › Customize Toolbar changes it, and the window keeps the
-/// owner's set. Share (#467), Get Info (#468) and rotate (#341) join it when they exist, never as a
-/// placeholder.
+/// owner's set. Share stands before the find field, as in Preview (#467); Get Info (#468) and rotate
+/// (#341) join it when they exist, never as a placeholder.
 struct ViewerToolbar: CustomizableToolbarContent {
     /// The toolbar's identifier, under which the window keeps a customized set.
     static let id = "notebook"
@@ -16,6 +16,8 @@ struct ViewerToolbar: CustomizableToolbarContent {
     let editor: NoteEditor?
     let text: NoteText?
     let page: Int?
+    /// What Share offers: nil while the window has no note file.
+    let share: NoteShare?
     /// Gives the keyboard focus back to the pages when Escape ends a find.
     let findClosed: () -> Void
 
@@ -78,6 +80,15 @@ struct ViewerToolbar: CustomizableToolbarContent {
             .help(canEdit ? Copy.insertTextBoxTool : Copy.editOnlyFromTablet)
         }
         .defaultCustomization(.hidden)
+        ToolbarItem(id: "share") {
+            Menu {
+                ShareItems(share: share)
+            } label: {
+                Label(Copy.share, systemImage: "square.and.arrow.up")
+            }
+            .disabled(share == nil)
+            .help(Copy.share)
+        }
         if let text {
             ToolbarItem(id: "search") {
                 FindField(text: text, inToolbar: true, closed: findClosed)

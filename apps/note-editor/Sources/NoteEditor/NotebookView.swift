@@ -39,7 +39,7 @@ struct NotebookWindow: View {
             case .note(let note):
                 NotebookView(
                     pages: PageImages(note: note), columns: columns, viewer: viewer, live: live,
-                    editor: editor)
+                    editor: editor, file: configuration?.fileURL)
             }
         }
         .environment(text)
@@ -116,14 +116,17 @@ struct NotebookView: View {
     let live: LiveNote?
     /// The edits of a note opened from the tablet (#313, #314); nil for a note opened from a file.
     let editor: NoteEditor?
+    /// The note's file, which Share offers (#467); nil for a note shown from data alone.
+    let file: URL?
 
     init(
         pages: PageImages, page: Int = 0, columns: NavigationSplitViewVisibility = .automatic,
         viewer: PageViewer = PageViewer(), sidebar: SidebarMode = .pages, live: LiveNote? = nil,
-        editor: NoteEditor? = nil, picked: Set<Int> = []
+        editor: NoteEditor? = nil, file: URL? = nil, picked: Set<Int> = []
     ) {
         self.live = live
         self.editor = editor
+        self.file = file
         _pages = State(initialValue: pages)
         var navigator = PageNavigator(pageCount: pages.note.pages.count, index: page)
         navigator.pick(picked)
@@ -187,7 +190,8 @@ struct NotebookView: View {
         }
         .toolbar(id: ViewerToolbar.id) {
             ViewerToolbar(
-                viewer: viewer, columns: $columns, editor: editor, text: text, page: navigator.index
+                viewer: viewer, columns: $columns, editor: editor, text: text, page: navigator.index,
+                share: share
             ) { pageFocused = true }
         }
         .navigationSubtitle(subtitle)
@@ -218,6 +222,7 @@ struct NotebookView: View {
         .focusedSceneValue(\.noteText, text)
         .focusedSceneValue(\.sidebarMode, $sidebar)
         .focusedSceneValue(\.noteEditor, editor)
+        .focusedSceneValue(\.noteShare, share)
         .environment(editor)
         // An edit draws at once: the Mac's copy with every edit on its way (#314).
         .onChange(of: editor?.revision) {
@@ -241,6 +246,13 @@ struct NotebookView: View {
         .onChange(of: displayScale, initial: true) { _, scale in viewer.scale = scale }
         .onAppear { pageFocused = true }
         .onChange(of: pageFocused, initial: true) { _, focused in viewer.pagesFocused = focused }
+    }
+
+    /// What Share offers: the note's file and the page in view, named as a copy of the page is.
+    private var share: NoteShare? {
+        NoteShare.offer(
+            file: file, note: pages.note, page: navigator.index,
+            name: text.map { $0.name.isEmpty ? Copy.untitledNote : $0.name } ?? Copy.untitledNote)
     }
 
     /// «Page 2 of 4», and how many elements are selected when any are.

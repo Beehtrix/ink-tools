@@ -76,6 +76,9 @@ nonisolated enum Copy {
     static let exportPageSVG = String(localized: "Export Page as SVG…")
     static let exportVectorHelp = String(localized: "The ink as sharp outlines, over the page's template.")
     static let exportFailed = String(localized: "The note could not be exported")
+    static let share = String(localized: "Share")
+    static let shareNote = String(localized: "Share Note")
+    static let sharePage = String(localized: "Share Page")
 
     // MARK: A live note (#315)
 

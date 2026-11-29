@@ -30,6 +30,8 @@ brew install --cask martonpaulo/tap/note-editor
   Page Up and Page Down turn pages; Home and End go to the first and last page; the Go menu names them.
 - **Export the ink as vectors.** File › Export as Vector PDF… writes the note, and Export Page as
   SVG… the page in view: each stroke is the outline the tablet fills, over the page's template.
+- **Share.** The toolbar's Share button and File › Share Note and Share Page send the note's file,
+  or the page in view as PNG or PDF, to another app with the Mac's share menu.
 
 Build and open it on a Mac with Xcode 27:
 

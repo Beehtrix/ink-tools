@@ -44,7 +44,9 @@ final class RenderTests {
             await drawn.loadThumbnail(index, scale: 1)
         }
         await drawn.loadPage(1)
-        try await render("notebook", Self.sizes) { NotebookView(pages: drawn, page: 1) }
+        // With its file, so the toolbar's Share stands enabled, as in a window opened from a file (#467).
+        let file = Fixtures.folder.appending(path: "content.note")
+        try await render("notebook", Self.sizes) { NotebookView(pages: drawn, page: 1, file: file) }
         // Zoomed in, every page in one scroll at Zoom to Width and at the smallest step, and the
         // grid of every page with the current one selected (#319).
         for index in note.pages.indices {
