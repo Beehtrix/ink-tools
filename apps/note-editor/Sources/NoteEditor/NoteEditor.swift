@@ -730,10 +730,12 @@ final class NoteEditor {
             refreshBackups()
             closeRefusal(applied: ticket)
         case .held:
-            tabletAway = true
+            // A notice still in the stream after the held edits were dropped waits for nothing (#520).
+            tabletAway = !pending.isEmpty
         case .refused(let ticket, let message, let conflict):
             guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
             pending.removeAll { $0.ticket == ticket }
+            if pending.isEmpty { tabletAway = false }
             lifts[ticket] = nil
             insertImages[ticket] = nil
             unlifted.remove(ticket)

@@ -108,7 +108,7 @@ import Testing
         #expect(try NoteFile(data: editor.heldCopy).pages.count == 4)
         editor.dropHeld()
         await until { editor.pending.isEmpty }
-        #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty)
+        #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty && !editor.tabletAway)
         #expect(editor.refusal == Copy.heldEditsDropped(2))
     }
 
