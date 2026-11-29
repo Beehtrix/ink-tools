@@ -34,6 +34,7 @@ import javax.net.ssl.X509TrustManager;
  */
 public final class PinnedClientTest {
   public static void main(String[] args) throws Exception {
+    refuseCleartextLikeTheTablet();
     File folder = Files.createTempDirectory("relay-tls-").toFile();
     try {
       run(folder);
@@ -140,6 +141,7 @@ public final class PinnedClientTest {
     }
 
     schemeSwitched(fingerprint);
+    plainAnswers(folder);
     describesTheCause();
 
     requiresClientCertificate(factory, certificate, fingerprint);
@@ -219,6 +221,130 @@ public final class PinnedClientTest {
       check(sent.status == 204, "the http offer arrives, got " + sent.status);
     } finally {
       plain.stop(0);
+    }
+  }
+
+  /**
+   * The plugin host's policy, as the tablet showed it (#637): the platform HTTP client refuses
+   * every cleartext connection with «Cleartext HTTP traffic to <host> not permitted». Before the
+   * fix every http send went through that client and failed here, as on the Manta.
+   */
+  private static void refuseCleartextLikeTheTablet() {
+    java.net.URL.setURLStreamHandlerFactory(
+        new java.net.URLStreamHandlerFactory() {
+          @Override
+          public java.net.URLStreamHandler createURLStreamHandler(String protocol) {
+            if (!"http".equals(protocol)) {
+              return null;
+            }
+            return new java.net.URLStreamHandler() {
+              @Override
+              protected java.net.URLConnection openConnection(java.net.URL url)
+                  throws java.io.IOException {
+                throw new java.io.IOException(
+                    "Cleartext HTTP traffic to " + url.getHost() + " not permitted");
+              }
+
+              @Override
+              protected java.net.URLConnection openConnection(java.net.URL url, java.net.Proxy proxy)
+                  throws java.io.IOException {
+                return openConnection(url);
+              }
+            };
+          }
+        });
+  }
+
+  /**
+   * The plain-socket http client (#637) reads each answer shape a receiver gives: a length, a
+   * chunked body, a 204, an over-long body cut to one byte more, a file body whole, and the query
+   * string on the request line.
+   */
+  private static void plainAnswers(File folder) throws Exception {
+    final AtomicReference<String> mode = new AtomicReference<>("length");
+    final AtomicInteger received = new AtomicInteger();
+    final AtomicReference<String> query = new AtomicReference<>();
+    com.sun.net.httpserver.HttpServer plain =
+        com.sun.net.httpserver.HttpServer.create(
+            new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+    plain.createContext(
+        "/api/localsend/v2/",
+        new HttpHandler() {
+          @Override
+          public void handle(HttpExchange exchange) throws java.io.IOException {
+            received.set(drain(exchange.getRequestBody()));
+            query.set(exchange.getRequestURI().getRawQuery());
+            byte[] answer = "{\"sessionId\":\"s\"}".getBytes("UTF-8");
+            if (mode.get().equals("204")) {
+              exchange.sendResponseHeaders(204, -1);
+              exchange.close();
+              return;
+            }
+            if (mode.get().equals("long")) {
+              answer = new byte[PinnedClient.MAX_ANSWER_BYTES + 100];
+              java.util.Arrays.fill(answer, (byte) 'a');
+            }
+            // 0 is the JDK server's chunked transfer encoding.
+            exchange.sendResponseHeaders(200, mode.get().equals("length") ? answer.length : 0);
+            OutputStream out = exchange.getResponseBody();
+            out.write(answer);
+            out.close();
+          }
+        });
+    plain.start();
+    try {
+      String base = "http://127.0.0.1:" + plain.getAddress().getPort() + "/api/localsend/v2/";
+      byte[] body = "{\"info\":{}}".getBytes("UTF-8");
+      java.util.Map<String, String> json = Collections.singletonMap("Content-Type", "application/json");
+
+      PinnedClient.Response length = PinnedClient.post(base + "prepare-upload", json, body, null, null, null, 2000, 2000);
+      check(length.status == 200 && length.body.equals("{\"sessionId\":\"s\"}"), "a Content-Length answer is read: " + length.body);
+      check(received.get() == body.length, "the request body arrives whole");
+
+      mode.set("chunked");
+      PinnedClient.Response chunked = PinnedClient.post(base + "prepare-upload", json, body, null, null, null, 2000, 2000);
+      check(chunked.status == 200 && chunked.body.equals("{\"sessionId\":\"s\"}"), "a chunked answer is read whole: " + chunked.body);
+
+      mode.set("long");
+      PinnedClient.Response cut = PinnedClient.post(base + "prepare-upload", json, body, null, null, null, 2000, 2000);
+      check(cut.body.length() == PinnedClient.MAX_ANSWER_BYTES + 1, "a long answer is cut to one byte more, got " + cut.body.length());
+
+      mode.set("204");
+      File png = new File(folder, "plain.png");
+      Files.write(png.toPath(), new byte[70 * 1024]);
+      PinnedClient.Response none = PinnedClient.post(base + "upload?sessionId=s&fileId=f&token=t",
+          Collections.<String, String>emptyMap(), null, png, null, null, 2000, 2000);
+      check(none.status == 204 && none.body.isEmpty(), "a 204 has an empty body");
+      check(received.get() == 70 * 1024, "the file body arrives whole, got " + received.get());
+      check("sessionId=s&fileId=f&token=t".equals(query.get()), "the query reaches the receiver: " + query.get());
+    } finally {
+      plain.stop(0);
+    }
+
+    // A receiver that closes before its status line is unreachable, never a status.
+    final ServerSocket closer = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+    Thread hangUp =
+        new Thread(
+            new Runnable() {
+              @Override
+              public void run() {
+                try {
+                  closer.accept().close();
+                } catch (java.io.IOException ignored) {
+                  // The test fails on its own when no connection came.
+                }
+              }
+            });
+    hangUp.start();
+    try {
+      PinnedClient.post("http://127.0.0.1:" + closer.getLocalPort() + "/api/localsend/v2/prepare-upload",
+          Collections.<String, String>emptyMap(), new byte[] {1}, null, null, null, 2000, 2000);
+      throw new AssertionError("a receiver that hangs up gives no answer");
+    } catch (java.io.IOException expected) {
+      check(!(expected instanceof SocketTimeoutException), "a hang-up is no timeout: " + expected);
+    } finally {
+      hangUp.join(3000);
+      closer.close();
     }
   }
 

@@ -171,6 +171,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - A plugin can open a TCP listener and accept a connection over Wi-Fi, with the screen on and off
   [measured, 2026-11-14, [#91](https://github.com/martonpaulo/ink-tools/issues/91)].
 - HTTPS `fetch` works; cleartext `http://` fails at once [measured, `brief.md`].
+- PluginHost's network security policy refuses cleartext to the platform HTTP client too: a native
+  module's `HttpURLConnection` POST to an `http` LocalSend receiver failed with «Cleartext HTTP
+  traffic to <ip> not permitted» [measured, 2026-11-29, [#637](https://github.com/martonpaulo/ink-tools/issues/637)]. Android does not apply that
+  policy to a plain `java.net.Socket` [documented, `NetworkSecurityPolicy`], so Device Link sends
+  over `http` through its own socket client (`PlainHttp.java`); a send that arrives on the tablet
+  is still to be measured.
 - A plugin's Java can load another app's code: `createPackageContext("com.ratta.settings",
   CONTEXT_INCLUDE_CODE | CONTEXT_IGNORE_SECURITY)`, then its class loader loads the vendor's
   `RattaSwitch` and makes an instance, inside PluginHost [measured, firmware 3.31.45, 2026-11-25,

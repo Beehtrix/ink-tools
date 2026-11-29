@@ -9,7 +9,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.SocketTimeoutException;
-import java.net.URL;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.Charset;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -123,7 +124,8 @@ public final class PinnedClient {
   /**
    * POSTs `body` (or the bytes of `file` when `body` is null) to `url`. An `https` URL needs
    * `pinned` and presents `client`, when given, as our certificate; an `http` one sends in the
-   * clear, for a receiver that announced `protocol: http`.
+   * clear, for a receiver that announced `protocol: http`, over {@link PlainHttp}'s socket: the
+   * plugin host's cleartext policy refuses the platform HTTP client (#637).
    */
   public static Response post(
       String url,
@@ -135,9 +137,18 @@ public final class PinnedClient {
       int connectMs,
       int readMs)
       throws IOException, GeneralSecurityException {
-    URL target = new URL(url);
+    URI target;
+    try {
+      target = new URI(url);
+    } catch (URISyntaxException error) {
+      throw new IOException("not a receiver URL", error);
+    }
+    if ("http".equalsIgnoreCase(target.getScheme())) {
+      return PlainHttp.post(target, headers, body, file, connectMs, readMs);
+    }
     // LAN only: never through a proxy.
-    HttpURLConnection connection = (HttpURLConnection) target.openConnection(Proxy.NO_PROXY);
+    HttpURLConnection connection =
+        (HttpURLConnection) target.toURL().openConnection(Proxy.NO_PROXY);
     try {
       if (connection instanceof HttpsURLConnection) {
         if (pinned == null || pinned.isEmpty()) {
@@ -255,7 +266,7 @@ public final class PinnedClient {
     return false;
   }
 
-  private static void copy(File file, OutputStream out) throws IOException {
+  static void copy(File file, OutputStream out) throws IOException {
     InputStream in = new FileInputStream(file);
     try {
       byte[] buffer = new byte[64 * 1024];
@@ -268,7 +279,7 @@ public final class PinnedClient {
     }
   }
 
-  private static String readLimited(InputStream in) throws IOException {
+  static String readLimited(InputStream in) throws IOException {
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     try {
       byte[] buffer = new byte[4096];

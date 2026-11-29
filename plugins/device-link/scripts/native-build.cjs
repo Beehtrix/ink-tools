@@ -21,7 +21,7 @@ module.exports = defineBuild(
       jvmTests({
         prefix: 'relay',
         files: [
-          ...[...TESTED, 'Timeouts'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
+          ...[...TESTED, 'Timeouts', 'PlainHttp'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
           ...javaSources(path.join(root, 'native/tests')),
         ],
         mains: TESTED.map(name => `com.relay.localsend.${name}Test`),

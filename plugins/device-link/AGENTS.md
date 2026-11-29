@@ -27,7 +27,7 @@ is a `Relay: send:` log line. Since beta 12, each send first logs its target (`t
 its fingerprint (`findAgain`): found at a new address, it is saved there and offered once more.
 A failed POST logs each exception's class and message, with its causes and no query string
 (`PinnedClient.describe`); a receiver that now serves the other scheme (the iPhone with
-«Encryption» off serves http) is found again the same way. A last pick a search finds by its
+«Encryption» off serves http) is found again the same way. A receiver over `http` is sent to through `PlainHttp.java`, a plain-socket HTTP/1.1 POST, as the host refuses cleartext to `HttpURLConnection` ([#637](https://github.com/martonpaulo/ink-tools/issues/637)). A last pick a search finds by its
 fingerprint under a new alias is saved under it (`renamed`), so a send and Settings show the
 current name ([#98](https://github.com/martonpaulo/ink-tools/issues/98)).
 On beta 10 every send went to the address saved a week before, which the Mac no longer held, while
