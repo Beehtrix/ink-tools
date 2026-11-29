@@ -72,6 +72,7 @@ export type Operation =
   | {op: 'insertKeyword'; page: number; text: string}
   | {op: 'deleteKeyword'; page: number; index: number}
   | {op: 'setHeading'; page: number; nums: number[]; level: HeadingLevel | typeof NO_HEADING}
+  | {op: 'readElement'; page: number; num: number}
   | {op: 'openNote'};
 
 /** The `level` of `setHeading` that removes the Heading: the native title's `none` (#345). */
@@ -354,6 +355,9 @@ function parseOperation(value: unknown): Operation {
     case 'setHeading':
       check(raw.level === NO_HEADING || HEADING_LEVELS.includes(raw.level as HeadingLevel), `level must be a Heading level, ${HEADING_LEVELS.join(', ')}, or ${NO_HEADING} to remove it`);
       return {op: 'setHeading', page: parsePage(raw.page), nums: parseNums(raw.nums), level: raw.level as HeadingLevel | typeof NO_HEADING};
+    case 'readElement':
+      check(wholeIn(raw.num, 1, Number.MAX_SAFE_INTEGER), 'num must be an element number from 1');
+      return {op: 'readElement', page: parsePage(raw.page), num: raw.num as number};
     case 'openNote':
       return {op: 'openNote'};
     default:
@@ -474,7 +478,28 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       return {page: operation.page, index: operation.index};
     case 'setHeading':
       return setHeading(operation, path, open, host);
+    case 'readElement': {
+      const element = await must(`element ${operation.num}`, host.getElement(path, operation.page, operation.num), REFUSAL.noElement);
+      return {page: operation.page, num: operation.num, element: elementSummary(element)};
+    }
   }
+}
+
+/** The text box fields a read answers (#404): its text, size, rect and style as the tablet keeps them. */
+export const TEXT_BOX_FIELDS = ['textContentFull', 'fontSize', 'fontPath', 'textRect', 'textAlign', 'textBold', 'textItalics'] as const;
+
+/**
+ * What `readElement` answers of an element (#404): its type, layer and number, and a text box's
+ * TEXT_BOX_FIELDS. A stroke's points and a picture's bitmap stay out: a read answers one line in
+ * the log, and Note Editor reads those from the file.
+ */
+export function elementSummary(element: object): Record<string, unknown> {
+  const read = element as {type?: unknown; layerNum?: unknown; numInPage?: unknown; textBox?: Record<string, unknown> | null};
+  const summary: Record<string, unknown> = {type: read.type, layer: read.layerNum, num: read.numInPage};
+  if (read.textBox) {
+    summary.textBox = Object.fromEntries(TEXT_BOX_FIELDS.map(field => [field, read.textBox?.[field]]));
+  }
+  return summary;
 }
 
 /**
@@ -601,10 +626,10 @@ async function openNotePath(host: EditHost): Promise<string | null> {
 
 /**
  * Operations whose read or write of the open note needs its newest ink in the file first. A keyword
- * call writes the file by path, as a page change does (#346); a Heading reads its elements from
- * the file (#345).
+ * call writes the file by path, as a page change does (#346); a Heading and a read of one element
+ * read the file (#345, #404).
  */
-const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElements', 'insertPage', 'removePage', 'insertKeyword', 'deleteKeyword', 'setHeading']);
+const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElements', 'insertPage', 'removePage', 'insertKeyword', 'deleteKeyword', 'setHeading', 'readElement']);
 
 /** The action `edit`: never a success for an operation that did not apply. */
 export function editAction(host: EditHost, now: () => number = Date.now) {

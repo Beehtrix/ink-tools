@@ -1944,6 +1944,17 @@ check "an answer with no system template is a failure, never an empty list" "$(e
 action_line 'device-link ACTION_ID 1/1 {"ok":true,"action":"templates","system":[{"name":"style_white"}],"custom":[{"name":"week"}]}' > "$files/action-answer"
 check "a custom template with no path is a failure" "$(exit_and_pushes note templates)" "11"
 
+# One element read back through Device Link's readElement (#404): a text box's style as kept.
+printf 'f %s\n' "$root/Note/Tests/Styles.note" >> "$files/paths"
+action_line "device-link ACTION_ID 1/1 {\"ok\":true,\"action\":\"edit\",\"line\":\"DeviceLink: edit: 1 operations applied\",\"results\":[{\"ok\":true,\"op\":\"readElement\",\"page\":0,\"num\":2,\"element\":{\"type\":500,\"layer\":0,\"num\":2,\"textBox\":{\"textContentFull\":\"Bold style\",\"fontSize\":40,\"fontPath\":null,\"textAlign\":1,\"textBold\":1,\"textItalics\":0,\"textRect\":{\"left\":200,\"top\":300,\"right\":1500,\"bottom\":400}}}}]}" > "$files/action-answer"
+result=$(run --read-only note element Note/Tests/Styles.note --page 1 --num 2)
+check "note element sends one readElement with the page from 0, under --read-only (#404)" "$?$(action_field "d['action'], d['args']['ops']")" "0('edit', [{'op': 'readElement', 'page': 0, 'num': 2}])"
+check "note element prints the text box's style fields (#404)" "$(printf '%s' "$result" | grep -c 'textBold 1, textItalics 0, textAlign 1')$(run note element Note/Tests/Styles.note --page 1 --num 2 --json | field "['element']['textBox']['textBold']")" "11"
+check "note element counts --page and --num from 1, before any push (#404)" "$(exit_and_pushes note element Note/Tests/Styles.note --page 0 --num 2)" "20"
+action_line 'device-link ACTION_ID 1/1 {"ok":true,"action":"edit","results":[]}' > "$files/action-answer"
+check "an answer with no element is a failure, never an empty element (#404)" "$(exit_and_pushes note element Note/Tests/Styles.note --page 1 --num 2)" "11"
+rm -f "$files/action-answer"
+
 # The open note and its page through Device Link's action current, read-only (#320).
 printf '%s' "$note_activity" > "$files/foreground"
 action_line "device-link ACTION_ID 1/1 {\"ok\":true,\"action\":\"current\",\"line\":\"DeviceLink: current: page 2\",\"openNote\":\"$root/Note/Tests/Round one.note\",\"page\":2}" > "$files/action-answer"

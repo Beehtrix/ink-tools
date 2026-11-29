@@ -611,3 +611,41 @@ describe('the action templates (#451)', () => {
     await expect(templatesAction({systemTemplates: async () => ok(['style_white']), listFolder: async () => fail(-1, 'Dir is not exists')})()).rejects.toThrow('Dir is not exists');
   });
 });
+
+describe('readElement reads one element back (#404)', () => {
+  const box = {
+    textContentFull: 'Bold style',
+    fontSize: 40,
+    fontPath: null,
+    textRect: RECT,
+    textAlign: 1,
+    textBold: 1,
+    textItalics: 0,
+    textDigestData: 'not answered',
+  };
+
+  it('answers a text box\'s style fields as the tablet keeps them, and writes nothing', async () => {
+    const {fake, calls} = host(OTHER, {getElement: async () => ok({type: 500, layerNum: 0, numInPage: 3, textBox: box, contoursSrc: [[1, 2]]})});
+    const answer = await editAction(fake, () => 0)({path: NOTE, ops: [{op: 'readElement', page: 0, num: 3}]});
+    expect(answer).toMatchObject({
+      results: [{ok: true, op: 'readElement', page: 0, num: 3, element: {type: 500, layer: 0, num: 3, textBox: {textContentFull: 'Bold style', fontSize: 40, fontPath: null, textRect: RECT, textAlign: 1, textBold: 1, textItalics: 0}}}],
+    });
+    expect(JSON.stringify(answer)).not.toContain('contoursSrc');
+    expect(JSON.stringify(answer)).not.toContain('not answered');
+    expect(calls.filter(call => /^(insert|modify|delete|save)/.test(call))).toEqual([]);
+  });
+
+  it('saves the open note first, so the read sees its newest ink', async () => {
+    const {fake, calls} = host(NOTE);
+    await editAction(fake, () => 0)({path: NOTE, ops: [{op: 'readElement', page: 0, num: 1}]});
+    expect(calls[0]).toBe('save []');
+  });
+
+  it('a missing element is a no-element refusal, and a bad number is refused before any read', async () => {
+    const missing = host(OTHER, {getElement: async () => fail(-1, 'page 0 has no element 9')});
+    expect((await refusal(editAction(missing.fake)({path: NOTE, ops: [{op: 'readElement', page: 0, num: 9}]}))).message).toMatch(/^no-element: /);
+    const bad = host(OTHER);
+    expect((await refusal(editAction(bad.fake)({path: NOTE, ops: [{op: 'readElement', page: 0, num: 0}]}))).message).toMatch(/num must be an element number from 1/);
+    expect(bad.calls).toEqual([]);
+  });
+});

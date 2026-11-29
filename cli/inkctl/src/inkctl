@@ -3011,6 +3011,29 @@ def command_note_edit(device: Device, args: argparse.Namespace):
     return answer, f"edited: {len(answer.get('results', []))} operations on {path} in {answer.get('ms')} ms; open note: {answer.get('openNote')}"
 
 
+def command_note_element(device: Device, args: argparse.Namespace):
+    """One element of a note read back through Device Link's `readElement` (#404): its type, layer
+    and number, and a text box's text, size, rect and style (`textBold`, `textItalics`, `textAlign`)
+    as the tablet keeps them. The page counts from 1, as the device shows it. It writes no element,
+    though Device Link saves an open note first, so the read sees its newest ink."""
+    need_note_suffix(args.path)
+    if args.page < 1 or args.num < 1:
+        raise bad_usage("--page and --num count from 1")
+    path = remote_path(args.path)
+    if not device.test(f"-f {shlex.quote(path)}"):
+        raise not_found(path)
+    answer = run_action(device, "device-link", "edit", {"path": path, "ops": [{"op": "readElement", "page": args.page - 1, "num": args.num}]}, args.timeout)
+    results = answer.get("results") or []
+    element = results[0].get("element") if len(results) == 1 and isinstance(results[0], dict) else None
+    if not isinstance(element, dict):
+        raise Failure(EXIT_FAILED, "device_error", "Device Link answered no element", logs_step("device-link"))
+    box = element.get("textBox")
+    text = f"element {args.num} on page {args.page}: type {element.get('type')}, layer {element.get('layer')}"
+    if isinstance(box, dict):
+        text += "; " + ", ".join(f"{field} {json.dumps(box.get(field))}" for field in ("textContentFull", "fontSize", "textBold", "textItalics", "textAlign", "fontPath", "textRect"))
+    return {"path": path, "page": args.page, "num": args.num, "element": element}, text
+
+
 def command_note_templates(device: Device, args: argparse.Namespace):
     """The tablet's page templates, each by the value `note insert-page` and the editor's
     `insertPage` take, from Device Link's action `templates` (#451): the system ones by name, the
@@ -5207,6 +5230,11 @@ def build_parser() -> argparse.ArgumentParser:
     digested.add_argument("path", help="a saved note in Note/Tests/")
     add(notes, "templates", command_note_templates).add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
     add(notes, "current", command_note_current).add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
+    read_element = add(notes, "element", command_note_element)
+    read_element.add_argument("path", help="the note, open or not")
+    read_element.add_argument("--page", type=int, required=True, help="the page, from 1")
+    read_element.add_argument("--num", type=int, required=True, help="the element's number in the page, from 1")
+    read_element.add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help=ACTION_TIMEOUT_HELP)
     edited = add(notes, "edit", command_note_edit, changes=True)
     edited.add_argument("path", help="the note, open or not")
     edited.add_argument("operations", help="a JSON file: a list of the Note Editor's operations")
