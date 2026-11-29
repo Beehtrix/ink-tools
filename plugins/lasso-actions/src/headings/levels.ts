@@ -6,7 +6,7 @@
  * own size, the default, or the full writing width, which stretches the strokes to it, since the
  * tablet cannot widen a title past its strokes otherwise (device round 7).
  */
-import type {Rect, Size} from '@ink-tools/ink-core';
+import {SIDE_MARGIN_PX, type Rect, type Size} from '@ink-tools/ink-core';
 import {headingStyle, type HeadingLevel, type TitleStyle} from '@ink-tools/sn-adapter/official';
 
 /** The level map is sn-adapter's, which Note Editor's Format › Heading shares (#345). */
@@ -22,11 +22,11 @@ export function levelStyle(level: HeadingLevel): TitleStyle {
 }
 
 /**
- * The page's margin on each side, in page pixels, between the edge and the writing width
- * [INFERENCE]. shortcut: one fixed margin for every template; #252's device probe (its Task 1)
- * measures where the host's own title starts and replaces this value.
+ * The page's margin on each side, in page pixels, between the edge and the writing width: the
+ * shared page area's side margin, past the note toolbar's band on either side, so a heading's first
+ * letter never sits under a left toolbar (#577; at 96 «livro» showed as «ivro»).
  */
-export const HEADING_MARGIN = 96;
+export const HEADING_MARGIN = SIDE_MARGIN_PX;
 
 /**
  * The space NOTE's lasso rect holds around its ink on each side, in page pixels (device round 12,

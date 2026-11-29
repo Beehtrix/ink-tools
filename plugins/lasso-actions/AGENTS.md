@@ -16,8 +16,8 @@ The settings file is `{version: 2, modules, lookup, collection}` (`src/settings.
 
 «Heading 1» to «Heading 4» ([#252](https://github.com/martonpaulo/ink-tools/issues/252)), no-view lasso buttons: `src/headings/levels.ts` maps each level
 to a native title style (1 black, 2 shadow, 3 dark grey, 4 light grey) and places the heading on
-its own line at the leading margin (`HEADING_MARGIN`, inferred until the device probe, Task 1 of
-[#252](https://github.com/martonpaulo/ink-tools/issues/252), measures it), at the size Settings › «Heading Size» names, saved as
+its own line at the leading margin (`HEADING_MARGIN`, ink-core's `SIDE_MARGIN_PX`, clear of
+the note toolbar's band on either side, [#577](https://github.com/martonpaulo/ink-tools/issues/577)), at the size Settings › «Heading Size» names, saved as
 `headings.size` and read at each press (owner D90): «Own Size», the default, keeps the
 handwriting's width; «Full Width» puts its ink on both margins, the target grown by the lasso's own
 space (`LASSO_SPACE`, device round 12). `resizeLassoRect` scales the strokes to the rect it gets,

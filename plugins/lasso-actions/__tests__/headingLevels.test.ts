@@ -1,4 +1,5 @@
 /** Headings' pure rules (#252): the level-to-style map and the placement over a fake page. */
+import {TOOLBAR_PX} from '@ink-tools/ink-core';
 import {TITLE_STYLE} from '@ink-tools/sn-adapter/official';
 import {
   HEADING_LEVELS,
@@ -92,4 +93,16 @@ test('full width stays inside the page, and a lasso with no room for its space s
 
 test('own size keeps the lasso\'s width at the margin', () => {
   expect(placement({left: 600, top: 400, right: 800, bottom: 460}, PAGE, 'own')?.right).toBe(HEADING_MARGIN + 200);
+});
+
+test('a heading\'s ink stays clear of the note toolbar\'s band on either side (#577)', () => {
+  const manta = {width: 1920, height: 2560};
+  // «livro» lassoed in the middle of a line, as on the test note of tablet shift 36.
+  const lasso = {left: 700, top: 400, right: 1000, bottom: 470};
+  const own = placement(lasso, manta, 'own')!;
+  expect(own.left + LASSO_SPACE).toBeGreaterThan(TOOLBAR_PX);
+  const full = placement(lasso, manta, 'full')!;
+  const scale = (full.right - full.left) / (lasso.right - lasso.left);
+  expect(full.left + LASSO_SPACE * scale).toBeGreaterThan(TOOLBAR_PX);
+  expect(full.right - LASSO_SPACE * scale).toBeLessThan(manta.width - TOOLBAR_PX);
 });
