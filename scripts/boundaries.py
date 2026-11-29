@@ -43,7 +43,8 @@ The rules are `docs/architecture.md` › Layer rules:
   which every full view does (#204), passes `onClose=` to a `TitleBar`, `ErrorView`, `Needs` or
   `LoadingView`. The title bar's × is the one Close (#526): a `<Button` whose `label` is ui-kit's
   Close word (`CLOSE_TEXT`, the literal «Close» or a copy key named `close`) or whose `onPress` is
-  the handler a `TitleBar`'s `onClose` runs in the same file is a finding.
+  the handler a `TitleBar`'s `onClose` runs in the same file is a finding, and so is a reason line that says
+  «Close, then» instead of ui-kit's `closeThen`.
 - `toast`: no failure path of a plugin view ends in a toast alone (#245, #259): a failure stays on
   screen in ui-kit's Error or Needs state. A failure toast is a toast call (`ToastAndroid.show`,
   `showToast` or a `toast` port) inside a `catch`, or whose text names a failure (`error`, `fail`,
@@ -125,6 +126,9 @@ TITLE_BAR = re.compile(r"<TitleBar\b")
 ON_CLOSE = re.compile(r"\bonClose=")
 BACK_KEY = re.compile(r"\buseBackKey\(")
 BUTTON = re.compile(r"<Button\b")
+# A reason line that says «Close, then», as if a Close button stood beside the ×; ui-kit's
+# `closeThen` names the × (#526).
+CLOSE_THEN = re.compile(r"['\"`]Close, then\b")
 # One JSX attribute's braced expression, at most one level of nested braces.
 ATTRIBUTE = r"\b{}=\{{((?:[^{{}}]|\{{[^{{}}]*\}})*)\}}"
 # ui-kit's Close word as a label: its constant, the literal word, or a copy key named `close`.
@@ -463,6 +467,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
         for number, line in enumerate(lines, 1):
             if LINE_COMMENT.match(line):
                 continue
+            if suffix in SCRIPT and not test and PLUGIN_CODE.match(rel) and CLOSE_THEN.search(line):
+                found.append((rel, number, "close", "a reason line says «Close, then»; name the title bar's × with ui-kit's closeThen"))
             if suffix in SCRIPT and not test and PLUGIN_CODE.match(rel) and OWN_BUTTON_VALUE.search(line):
                 found.append((rel, number, "buttons", "declares its own SDK button value; import it from @ink-tools/sn-adapter/official or /buttons"))
             if suffix in SCRIPT and not test and PLUGIN_CODE.match(rel) and OWN_PAGE_TEXT.search(line):

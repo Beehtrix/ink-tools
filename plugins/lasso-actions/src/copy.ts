@@ -19,7 +19,7 @@ export const copy = {
   'convert.done': 'Converted to text',
   'convert.empty': 'Lasso some handwriting first',
   'convert.failed': 'Could not convert the handwriting',
-  'convert.failedReason': 'Close, then lasso the handwriting and press Convert to Text again.',
+  'convert.failedReason': closeThen('lasso the handwriting and press Convert to Text again.'),
   'module.headings': 'Headings',
   'module.headingsNote':
     'Lasso a handwritten line and make it a heading of level 1 to 4, moved to the left margin.',

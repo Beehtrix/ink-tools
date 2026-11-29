@@ -208,6 +208,10 @@ class Boundaries(unittest.TestCase):
                 "<TitleBar\n  title={t}\n  onClose={ready ? onCancel : undefined}\n/>\n"
                 "<Button label={copy.cancel} onPress={onCancel} />\n"),
         }), [("plugins/a/src/Editor.tsx", "close"), ("plugins/a/src/Styles.tsx", "close"), ("plugins/b/App.tsx", "close")])
+        # Refused (#526): a reason line that says «Close, then» beside the ×.
+        self.assertEqual(self.tree({
+            "plugins/a/src/copy.ts": "  'convert.failedReason': 'Close, then lasso it again.',\n",
+        }), [("plugins/a/src/copy.ts", "close")])
         # Allowed: the × alone, beside an action that is no close (Stop, a pen mode's Cancel).
         self.assertEqual(self.tree({
             "plugins/a/src/Editor.tsx": (
