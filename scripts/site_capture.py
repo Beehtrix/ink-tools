@@ -7,11 +7,17 @@ Run it after a design change or a release, on the Mac with the tablet attached:
 
 Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
 
-- a tablet picture is `inkctl screen`, resized and saved as site/media/ID.jpg;
-- a tablet video is `screenrecord` over the cable for the shot's seconds while its `record` steps
-  run, copied off the tablet, muted, resized and saved as site/media/ID.mp4 with a poster frame
-  site/media/ID-poster.jpg;
-- a Mac render is the Note Editor's off-screen render (`make renders`), resized.
+- a tablet picture is `inkctl screen`, scaled to cover the shot's size, cropped to it from the top
+  left and saved as site/media/ID.jpg;
+- a tablet video is a run of `inkctl screen` captures taken one after another for the shot's
+  seconds while its `record` steps run, each frame shown until the next one was taken (ffmpeg's
+  concat input with each frame's measured duration), scaled and cropped the same way, muted and
+  saved as site/media/ID.mp4 with a poster frame site/media/ID-poster.jpg. Not `adb shell
+  screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
+  raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
+  the screen's states, not smooth motion, which suits e-ink;
+- a Mac render is the Note Editor's off-screen render (`make renders`), scaled and cropped the
+  same way: the 1000 x 772 default render loses its bottom rows, never its width.
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
 the pen and the taps no command reaches. Privacy: every shot runs on test notes under
@@ -31,6 +37,8 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -43,12 +51,13 @@ TEST_NOTES = "Note/Tests/"
 NOTE_OPENERS = (("note", "open"), ("note", "new"))
 REFUSED_FLAG = "--allow-notes"
 TABLET_IP = "{tablet_ip}"
-# Where screenrecord writes on the tablet: the shared Download folder, removed after the copy.
-DEVICE_RECORDING = "/sdcard/Download/inktools-site-capture.mp4"
 JPEG_QUALITY = "82"
 VIDEO_CRF = "30"  # x264 quality: higher is smaller; e-ink frames are flat and stay sharp at 30
 POSTER_QUALITY = "4"  # ffmpeg's JPEG scale, 2 best to 31 worst
-RECORD_MARGIN_SECONDS = 15  # the time screenrecord may take past its own limit to close the file
+VIDEO_FPS = "10"  # the output's constant rate; each capture is held for its measured time
+FRAME_NAME = "f{:06d}.png"  # a frame's name: its milliseconds since the recording started
+CONCAT_LIST = "frames.txt"
+MS_PER_SECOND = 1000
 
 
 class CaptureError(Exception):
@@ -100,13 +109,6 @@ class Runner:
     def tool(self, *args: str) -> None:
         self.run([*self.inkctl, *self.fill(list(args))])
 
-    def start(self, command: list[str]) -> subprocess.Popen | None:
-        self.log.append(command)
-        if self.dry_run:
-            print("start", " ".join(command))
-            return None
-        return subprocess.Popen(command, cwd=self.root)
-
     def hand(self, text: str) -> None:
         print(f"owner: {text}")
         if not self.dry_run:
@@ -120,31 +122,86 @@ class Runner:
                 self.tool(*step["inkctl"])
 
 
+def fit(shot: dict) -> tuple[str, str]:
+    """The shot's exact size, as ImageMagick's geometry and ffmpeg's filter: scale to cover it,
+    then crop from the top left, so a source of another aspect loses rows or columns, never size."""
+    width, height = shot["width"], shot["height"]
+    return (f"{width}x{height}", f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}:0:0")
+
+
 def picture(runner: Runner, raw: Path, out: Path, shot: dict, gray: bool) -> None:
-    command = ["magick", str(raw), "-resize", f"{shot['width']}x{shot['height']}", "-strip"]
+    size = fit(shot)[0]
+    command = ["magick", str(raw), "-resize", f"{size}^", "-gravity", "NorthWest", "-extent", size, "+repage", "-strip"]
     if gray:
         command += ["-colorspace", "Gray"]
     runner.run([*command, "-quality", JPEG_QUALITY, "-interlace", "Plane", str(out)])
 
 
-def video(runner: Runner, scratch: Path, out: Path, poster: Path, shot: dict) -> None:
-    seconds = str(shot["seconds"])
-    recorder = runner.start([*runner.inkctl, "shell", "screenrecord", "--time-limit", seconds, DEVICE_RECORDING])
-    runner.steps(shot.get("record", []))
-    if recorder is not None:
+def concat_list(frames: list[tuple[str, int]], seconds: float) -> str:
+    """ffmpeg's concat input for frames taken at their milliseconds since the start: each frame
+    lasts until the next one, the last until the shot's end. The last file is named twice, as the
+    concat input reads a duration only for a file that has a next one."""
+    if not frames:
+        raise CaptureError("no screen was captured during the recording")
+    lines = []
+    for index, (name, at) in enumerate(frames):
+        end = frames[index + 1][1] if index + 1 < len(frames) else max(seconds * MS_PER_SECOND, at + 1)
+        lines += [f"file '{name}'", f"duration {(end - at) / MS_PER_SECOND:.3f}"]
+    lines.append(f"file '{frames[-1][0]}'")
+    return "\n".join(lines) + "\n"
+
+
+class Frames:
+    """Takes `inkctl screen` captures one after another in the background until `seconds` pass,
+    each named by its milliseconds since the start; a failed capture stops it and is raised by
+    `join`."""
+
+    def __init__(self, runner: Runner, folder: Path, seconds: float, clock=time.monotonic):
+        self.runner, self.folder, self.seconds, self.clock = runner, folder, seconds, clock
+        self.taken: list[tuple[str, int]] = []
+        self.error: CaptureError | None = None
+        self.thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if self.runner.dry_run:
+            print(f"start frames for {self.seconds} s:", *self.runner.inkctl, "screen", str(self.folder / FRAME_NAME.replace("{:06d}", "<ms>")))
+            return
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.thread = threading.Thread(target=self.run, daemon=True)
+        self.thread.start()
+
+    def run(self) -> None:
+        started = self.clock()
         try:
-            code = recorder.wait(timeout=shot["seconds"] + RECORD_MARGIN_SECONDS)
-        except subprocess.TimeoutExpired:
-            recorder.kill()
-            raise CaptureError("screenrecord did not end in time; the tablet may not allow a screen recording")
-        if code != 0:
-            raise CaptureError("screenrecord failed; the tablet may not allow a screen recording, so film this one from outside")
-    raw = scratch / "raw.mp4"
-    runner.tool("files", "pull", DEVICE_RECORDING, str(raw))
-    runner.tool("shell", "rm", "-f", DEVICE_RECORDING)
+            while (now := self.clock() - started) < self.seconds:
+                at = int(now * MS_PER_SECOND)
+                name = FRAME_NAME.format(at)
+                self.runner.tool("screen", str(self.folder / name))
+                self.taken.append((name, at))
+        except CaptureError as error:
+            self.error = error
+
+    def join(self) -> list[tuple[str, int]]:
+        if self.thread is not None:
+            self.thread.join()
+        if self.error is not None:
+            raise CaptureError(f"a screen capture failed during the recording: {self.error}")
+        return self.taken
+
+
+def video(runner: Runner, scratch: Path, out: Path, poster: Path, shot: dict, clock=time.monotonic) -> None:
+    seconds = shot["seconds"]
+    folder = scratch / "frames"
+    frames = Frames(runner, folder, seconds, clock)
+    frames.start()
+    runner.steps(shot.get("record", []))
+    taken = frames.join()
+    listing = folder / CONCAT_LIST
+    if not runner.dry_run:
+        listing.write_text(concat_list(taken, seconds), encoding="utf-8")
     runner.run([
-        "ffmpeg", "-loglevel", "error", "-y", "-i", str(raw), "-t", seconds, "-an",
-        "-vf", f"scale={shot['width']}:{shot['height']}", "-c:v", "libx264", "-crf", VIDEO_CRF,
+        "ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(listing), "-t", str(seconds), "-an",
+        "-vf", f"{fit(shot)[1]},fps={VIDEO_FPS}", "-c:v", "libx264", "-crf", VIDEO_CRF,
         "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out),
     ])
     runner.run([

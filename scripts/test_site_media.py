@@ -210,19 +210,70 @@ class SiteCaptureTest(Fixture):
         self.assertTrue(lines[1].endswith("inkctl fixture blank"))
         self.assertEqual(lines[2], "owner: Draw a triangle, then press Enter.")
         self.assertRegex(lines[3], r"inkctl screen \S+screen\.png$")
-        self.assertRegex(lines[4], r"^run magick .* -resize 720x960 -strip -colorspace Gray ")
+        self.assertRegex(lines[4], r"^run magick .* -resize 720x960\^ -gravity NorthWest -extent 720x960 \+repage -strip -colorspace Gray ")
         self.assertEqual(lines[5], "taken\tpen-still")
 
-    def test_video_records_while_its_record_steps_run_and_is_muted(self) -> None:
+    def test_video_captures_frames_while_its_record_steps_run_and_is_muted(self) -> None:
         code, out = self.dry_run("--only", "pen-motion")
         self.assertEqual(code, 0)
         lines = out.splitlines()
-        start = next(i for i, line in enumerate(lines) if line.startswith("start "))
-        self.assertIn(f"screenrecord --time-limit {SECONDS} {site_capture.DEVICE_RECORDING}", lines[start])
+        start = next(i for i, line in enumerate(lines) if line.startswith("start frames"))
+        self.assertIn(f"for {SECONDS} s:", lines[start])
+        self.assertRegex(lines[start], r"inkctl screen \S+/frames/f<ms>\.png$")
         self.assertTrue(lines[start + 1].endswith("inkctl lasso press Insert Image"))
         encode = next(line for line in lines if line.startswith("run ffmpeg") and " -an " in line)
-        self.assertIn("scale=720:960", encode)
-        self.assertTrue(any(f"shell rm -f {site_capture.DEVICE_RECORDING}" in line for line in lines))
+        self.assertIn(f"-f concat -safe 0 -i ", encode)
+        self.assertIn(f"/frames/{site_capture.CONCAT_LIST} -t {SECONDS} ", encode)
+        self.assertIn("scale=720:960:force_original_aspect_ratio=increase,crop=720:960:0:0", encode)
+        # screenrecord's MP4 output fails on the Manta (tablet shift 35): no route uses it.
+        self.assertNotIn("screenrecord", out)
+
+    def test_frames_last_until_the_next_one_and_the_last_until_the_end(self) -> None:
+        listing = site_capture.concat_list([("f000000.png", 0), ("f001394.png", 1394), ("f002745.png", 2745)], 4)
+        self.assertEqual(listing.splitlines(), [
+            "file 'f000000.png'", "duration 1.394",
+            "file 'f001394.png'", "duration 1.351",
+            "file 'f002745.png'", "duration 1.255",
+            "file 'f002745.png'",
+        ])
+        with self.assertRaisesRegex(site_capture.CaptureError, "no screen was captured"):
+            site_capture.concat_list([], 4)
+
+    def test_frames_capture_until_the_seconds_pass_and_raise_a_failed_capture(self) -> None:
+        class FakeRunner:
+            dry_run = False
+            inkctl = ["inkctl"]
+
+            def __init__(self, fail_at: int | None = None) -> None:
+                self.calls: list[tuple[str, ...]] = []
+                self.fail_at = fail_at
+
+            def tool(self, *args: str) -> None:
+                self.calls.append(args)
+                if len(self.calls) == self.fail_at:
+                    raise site_capture.CaptureError("inkctl screen failed with exit code 12")
+
+        ticks = iter([0.0, 0.0, 1.4, 2.8, 4.2])
+        runner = FakeRunner()
+        frames = site_capture.Frames(runner, self.root / "frames", 4, clock=lambda: next(ticks))
+        frames.start()
+        self.assertEqual(frames.join(), [("f000000.png", 0), ("f001400.png", 1400), ("f002800.png", 2800)])
+        self.assertEqual(runner.calls[0], ("screen", str(self.root / "frames" / "f000000.png")))
+        failing = site_capture.Frames(FakeRunner(fail_at=1), self.root / "frames", 4, clock=iter([0.0, 0.0]).__next__)
+        failing.start()
+        with self.assertRaisesRegex(site_capture.CaptureError, "screen capture failed"):
+            failing.join()
+
+    def test_a_picture_is_cropped_to_the_shot_size_never_shrunk_inside_it(self) -> None:
+        # The 1000 x 772 render resized to fit 1000 x 720 came out 933 x 720, which the gate refuses.
+        self.shots.append({"id": "editor", "slot": "pen", "kind": "picture", "source": "mac-render",
+                           "render": "notebook-light-default.png", "width": 1000, "height": 720,
+                           "alt": "The editor window.", "caption": "The editor."})
+        self.save()
+        code, out = self.dry_run("--only", "editor")
+        self.assertEqual(code, 0, out)
+        magick = next(line for line in out.splitlines() if line.startswith("run magick"))
+        self.assertIn(" -resize 1000x720^ -gravity NorthWest -extent 1000x720 +repage ", magick)
 
     def test_network_send_needs_the_tablet_address(self) -> None:
         self.shots[1]["record"] = [{"inkctl": ["localsend", "send", "a.png", "--ip", site_capture.TABLET_IP]}]

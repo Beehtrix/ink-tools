@@ -104,6 +104,11 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
   [#614](https://github.com/martonpaulo/ink-tools/issues/614)).
 - A design board for this screen is 3:4; the study sheets use 794 x 1059 CSS px boards and export
   to the Manta page.
+- `adb shell screenrecord` does not make a usable video: its MP4 output fails as the file closes
+  (exit 240 or 134), and its raw H.264 output plays with no timing. A run of `inkctl screen`
+  captures, one every 1.4 s or so, held for their measured times, is the video route
+  (`scripts/site_capture.py`) [measured, Manta, tablet shift 35, 2026-11-29,
+  [#414](https://github.com/martonpaulo/ink-tools/issues/414)].
 
 ## Greys and colours
 
