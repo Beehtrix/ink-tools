@@ -1,6 +1,7 @@
 // note-tool: the measurements of #263. `diff` compares two notes page by page; `move`,
 // `picture` and `text` write an edited copy through NoteWriter, the Mac route; `stroke` writes
-// real stroke records for the device round of #648.
+// real stroke records for the device round of #648, and `element` real text box, picture, Heading
+// and keyword elements for the device round of #649.
 import Foundation
 import NoteFormat
 
@@ -10,9 +11,12 @@ let usage = """
            note-tool picture FILE --page N --image PNG --rect X,Y,W,H --out FILE
            note-tool text FILE --page N --text TEXT --rect X,Y,W,H [--size PX] --out FILE
            note-tool stroke FILE --page N [--layer L] --out FILE
+           note-tool element FILE --page N [--image PNG] [--heading X,Y,W,H] --out FILE
     Pages count from 1, as the tablet shows them. `diff` finds each page of BEFORE in AFTER by its
     PAGEID and says which of its blocks kept their bytes; it never prints their content. `stroke`
-    adds four test waves, one in each pen tone, to the page as real strokes.
+    adds four test waves, one in each pen tone, to the page as real strokes. `element` adds one
+    text box, one picture (a grey ramp without --image), one black Heading band (over the ink at
+    --heading, else at 300,1300,700,120) and the typed keyword «mac» as real elements.
     Exit codes: 0 done, 2 usage, 3 unreadable file, 4 the edit was refused.
     """
 
@@ -74,8 +78,8 @@ func number(_ key: String) -> Int {
     return value - 1
 }
 
-func rect() -> PageRect {
-    let parts = (options["rect"] ?? "").split(separator: ",").compactMap { Int($0) }
+func rect(_ key: String = "rect") -> PageRect {
+    let parts = (options[key] ?? "").split(separator: ",").compactMap { Int($0) }
     guard parts.count == 4, parts[2] > 0, parts[3] > 0 else { fail(usage, .usage) }
     return PageRect(x: parts[0], y: parts[1], width: parts[2], height: parts[3])
 }
@@ -124,6 +128,23 @@ case "stroke":
             tone: tone, thickness: 500, layer: layer)
     }
     write { try NoteWriter.addStrokes(file, page: page, strokes: strokes) }
+case "element":
+    guard positional.count == 1 else { fail(usage, .usage) }
+    let file = read(positional[0])
+    let page = number("page")
+    var png = PageBitmap(width: 256, height: 64, pixels: (0..<(256 * 64)).map { UInt8($0 % 256) }).pngData() ?? Data()
+    if let image = options["image"] {
+        guard let data = FileManager.default.contents(atPath: image) else { fail("\(image): unreadable", .unreadable) }
+        png = data
+    }
+    let band = options["heading"] == nil ? PageRect(x: 300, y: 1300, width: 700, height: 120) : rect("heading")
+    let elements: [NewElement] = [
+        .textBox(rect: PageRect(x: 300, y: 300, width: 900, height: 60), text: "Mac text box", fontSize: 40),
+        .picture(rect: PageRect(x: 300, y: 500, width: 400, height: 300), png: png),
+        .heading(rect: band, style: "1000254"),
+        .keyword(rect: nil, text: "mac"),
+    ]
+    write { try NoteWriter.addElements(file, page: page, elements: elements) }
 default:
     fail(usage, .usage)
 }

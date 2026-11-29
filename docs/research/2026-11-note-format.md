@@ -86,6 +86,28 @@ lay out [community documentation, measured]. What this study adds on Manta files
   `0`, `1`, `1`, `0`, `none` [measured].
 - A text box also sets the page's `PAGETEXTBOX` to `1` and adds its rectangle to `DISABLE`, which
   keeps recognition out of it [measured, community documentation].
+- What the Mac writer of [#649](https://github.com/martonpaulo/ink-tools/issues/649) proves, a
+  picture and a Heading band byte for byte against the tablet's own records of the fixtures
+  `elements-tablet.note`, `picture-tablet.note` and `headings-tablet.note` [measured]:
+  - Head words: the width word is `100` for a text box, `0` for a picture and `1500` for a band; the
+    page word is the page for a text box and a band, `0` for a picture. The box is the frame's left
+    and top, then its right and bottom edge plus `228`, then `-1` where a stroke has `26`.
+  - The frame's edge is one past its last pixel for a picture and its last pixel for a text box or
+    a band. A text box's or a picture's points start at the bottom left and close the ring; a band
+    stores its top right and bottom left, and its outline ring has four corners from the top left.
+  - Points in screen units: down = y × 21632 / 2559 and in from the right = (1919 − x) × 16224 / 1919,
+    rounded. The tablet's own text box points differ from this by one unit at most.
+  - The ten bytes before the outline are nine zeros and a `1`. A band's record lists the element
+    numbers of the strokes it covers there, after their count. That the tablet redraws their ink
+    over the band from this list is inferred: the band of device round 13 named none and became a
+    solid box.
+  - A band is drawn into the main layer: its style `1BBBIII` gives the band tone `BBB` and the ink
+    tone `III`; a band whose two tones are equal (`1000000`) is hatched instead, lines 3 pixels wide
+    every 15, down to the left, none in the band's first column. Its `TITLE_` key is the page, then
+    the top, the left, the height and the width, four digits each; its block's `TITLEBITMAP` is the
+    covered ink as it was before the band.
+  - A keyword has no record: its `KEYWORD_` key is the page and the top of its rectangle, and its
+    block's `KEYWORDSITE` points at its text, the block before it.
 - Points are stored down from the top and in from the right, in screen units: `21632` high and
   `16224` wide on a Manta page [measured].
 - The outline the tablet keeps per stroke (rings of float points in page pixels) and a 16-byte

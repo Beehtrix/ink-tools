@@ -1432,6 +1432,14 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   picture's own size [measured on the Mac on every record of every fixture, 2026-11-26,
   [#327](https://github.com/martonpaulo/ink-tools/issues/327)]. Only black (colour 0) is seen; the
   colour of a grey pen waits for a device round.
+- The Mac writes a text box, a picture, a Heading band and a keyword as real elements with the
+  values of the tablet's own records; a written picture and band equal the tablet's records byte
+  for byte. A Heading band is drawn into the main layer in its style's band and ink tones, and its
+  record names the strokes it covers [measured on the Mac on the fixtures, 2026-11-29,
+  [#649](https://github.com/martonpaulo/ink-tools/issues/649);
+  [the format notes](research/2026-11-note-format.md#element-records) give every value]. Whether
+  the tablet lassoes and deletes them, and keeps the band and the text box's look after a redraw,
+  waits for a device round.
 - A picture's PNG in a saved note is a whole PNG file, most often stored twice in the record (two
   Base64 fields), always 8-bit greyscale: 186 PNGs (54 different) in 28 different notes pulled
   from tablets, of sizes from 153 x 135 to 1745 x 1413. An Image Editing result is stored as its own PNG, a new record
