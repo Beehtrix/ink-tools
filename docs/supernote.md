@@ -86,10 +86,22 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
 - `batchUpdatePageElements` refuses a text box whose `textRect` holds a non-integer, with
   «`elements[0].textBox.textRect.right` must be an integer» [measured, Real-Time Conversion 0.1.0
   beta 5, 2026-11-17, [#206](https://github.com/martonpaulo/ink-tools/issues/206)].
-- The page does not redraw after a plugin's `batchUpdatePageElements`: the converted text box was
-  on the page but showed only at the next page change [measured, owner pen test, beta 5,
-  2026-11-17, [#206](https://github.com/martonpaulo/ink-tools/issues/206)]. PluginHost has no
-  intent that redraws a note ([`research/2026-11-pluginhost-control.md`](research/2026-11-pluginhost-control.md)).
+- With no pen event running, `batchUpdatePageElements` redraws the page by itself, about 100 ms
+  after it answers. While Real-Time Text converts during writing, the page is not drawn again until
+  the next page change or reload [measured, 2026-11-29 and owner pen test 2026-11-17,
+  [#206](https://github.com/martonpaulo/ink-tools/issues/206)]. The answer is `true` in both cases.
+  `reloadFile` draws the page again in about 340 ms. A plugin's native code can also send the note
+  app's flash-screen broadcast, which draws the page in about 190 ms. Each route, with its
+  timing: [`research/2026-11-page-redraw.md`](research/2026-11-page-redraw.md)
+  ([#612](https://github.com/martonpaulo/ink-tools/issues/612)).
+- A plugin's native code can run `input tap` (the host runs as the system uid), which can press the
+  note app's own lasso «Recognize as Text». No library call, intent or broadcast does that
+  ([`research/2026-11-native-recognize.md`](research/2026-11-native-recognize.md),
+  [#613](https://github.com/martonpaulo/ink-tools/issues/613)).
+- `modifyButtonRes` never changes a sidebar button on screen; unregistering and registering the
+  button again does, at once
+  ([`research/2026-11-sidebar-button-state.md`](research/2026-11-sidebar-button-state.md),
+  [#614](https://github.com/martonpaulo/ink-tools/issues/614)).
 - A design board for this screen is 3:4; the study sheets use 794 x 1059 CSS px boards and export
   to the Manta page.
 
