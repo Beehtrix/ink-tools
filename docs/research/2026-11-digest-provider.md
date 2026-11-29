@@ -229,6 +229,12 @@ entries to Supernote Cloud, as the 2026-11-13 note on [#42](https://github.com/m
 4. After auto sync, the entry is in Supernote Cloud.
 5. The owner deletes the test entry on the tablet (a plugin cannot).
 
+Seen so far: the shell user cannot open the provider. `adb shell content query` on `knowledge_base`
+and on `knowledge` answers `SecurityException: Permission Denial: opening provider`, so the Mac
+reaches the Digest only through a plugin or an app on the tablet, never through `adb` as inkctl
+reads the To-do and Calendar [measured, Manta, firmware 2559, 2026-11-29,
+[#42](https://github.com/martonpaulo/ink-tools/issues/42)].
+
 ## Sources
 
 - Device data of the APK above, outside the repository: `KnowledgeContentProvider.java`,
