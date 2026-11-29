@@ -219,9 +219,10 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   });
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
-    'Gestures are unavailable: the Handwriting Language accessibility service is not running.',
+    'Gestures are unavailable: this version of Handwriting Language has no accessibility service.',
   );
-  expect(shown).toContain(gestureCopy['step.service']);
+  // No step names a service the shipped Handwriting Language leaves out (#617, #270).
+  expect(shown.join(' ')).not.toMatch(/Accessibility/);
   // Unmet, the lists are grey and choose nothing (#270).
   const pen = control(tree, 'Two-finger tap: Lasso');
   expect(pen.props.accessibilityState.disabled).toBe(true);

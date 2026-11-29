@@ -2,15 +2,13 @@
 export const copy = {
   'settings.gestures': 'Gestures',
   'settings.needs':
-    'Gestures need a Handwriting Language build that includes its accessibility service, with the service on, and Read Files and Modify Files for Smart Pen.',
+    'Gestures need Handwriting Language with its accessibility service on, and Read Files and Modify Files for Smart Pen.',
   'settings.unavailable': 'Gestures are unavailable: {missing}.',
   'settings.checkFailed':
     'Could not check what Gestures need, so they are off. Open this view again to check again.',
   'missing.files': 'Smart Pen cannot read and modify files',
-  'missing.service': 'the Handwriting Language accessibility service is not running',
+  'missing.service': 'this version of Handwriting Language has no accessibility service',
   'step.files': 'Allow Read Files and Modify Files for Smart Pen.',
-  'step.service':
-    'The current Handwriting Language release leaves its accessibility service out. Install a build that includes it, then open Settings, then Accessibility, then Handwriting Language, and turn on Use Handwriting Language.',
   'gesture.doubleTap': 'Double tap',
   'gesture.tripleTap': 'Triple tap',
   'gesture.twoFingerTap': 'Two-finger tap',

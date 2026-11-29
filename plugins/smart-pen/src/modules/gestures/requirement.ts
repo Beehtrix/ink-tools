@@ -99,9 +99,9 @@ export function describeCheck(check: GestureCheck | null): {
   ].join(', and ');
   return {
     what: copy['settings.unavailable'].replace('{missing}', missing),
-    steps: [
-      ...(files ? [copy['step.files']] : []),
-      ...(service ? [copy['step.service']] : []),
-    ],
+    // shortcut: the shipped Handwriting Language leaves its accessibility service out (#617), so a
+    // missing service has no step a person can take; add the Accessibility step when the default
+    // build includes the service again (the [mac] Task of #270).
+    steps: files ? [copy['step.files']] : [],
   };
 }

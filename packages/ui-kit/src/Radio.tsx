@@ -19,7 +19,7 @@ export type RadioProps = {
   onPress?: () => void;
   /** The choice's name, such as «English»; only a radio that acts has one. */
   accessibilityLabel?: string;
-  /** A choice that does not act: the ring and dot take the disabled grey, as the row's title does (#270). */
+  /** A choice that does not act: a dashed grey ring and a grey dot, as the row's title greys (#270). */
   disabled?: boolean;
 };
 
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
     borderRadius: metrics.radioDot / 2,
     backgroundColor: metrics.ink,
   },
-  ringDisabled: {borderColor: metrics.context},
+  // Dashed and grey, as a disabled Button's outline (#233), so it never reads as a live choice.
+  ringDisabled: {borderColor: metrics.context, borderStyle: 'dashed'},
   dotDisabled: {backgroundColor: metrics.context},
 });

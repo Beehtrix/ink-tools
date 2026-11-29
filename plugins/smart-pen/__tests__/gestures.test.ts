@@ -175,13 +175,13 @@ test('the requirement is data: the file permissions and the service by its ready
   ]);
 });
 
-test('a missing service makes Gestures unavailable, with the step that fixes it', async () => {
+test('a missing service makes Gestures unavailable, with no step the shipped build cannot take (#270)', async () => {
   const check = await checkGestures(requirements, {
     has: async () => ({ok: true, value: true}),
     read: async () => ({ok: true, value: null}),
   });
   expect(check).toEqual({kind: 'unmet', missing: [requirements[2]]});
-  expect(describeCheck(check).steps).toHaveLength(1);
+  expect(describeCheck(check).steps).toEqual([]);
 });
 
 test('a check the host cannot answer is failed, never met', async () => {
