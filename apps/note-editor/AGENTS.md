@@ -147,4 +147,4 @@ here, in CI on the `xcode-27` runner (`.github/workflows/validate-note-editor.ym
 the per-subproject workflows of the root `ci-pipelines` divergence). A reader change keeps every
 parse and decode failure a `NoteFormatError`, never a blank page, and adds its test in
 `NoteFormat/Tests/`. An interface change lands with its renders: `RENDER_EVIDENCE=<dir> make renders`
-draws every window state off screen, light and dark, at three sizes.
+draws every window state off screen, light and dark, at three sizes (`RENDERS=<test>`: one group).
