@@ -110,12 +110,18 @@ nonisolated enum VectorExport {
             case .picture(let png):
                 body.append(image(png: png, in: element.bounds))
             case .textBox(let text, let fontSize):
+                // As the tablet draws it (#649): Helvetica, the capitals' top `textInset` in from the
+                // box's top left, so the first baseline is one cap height below that.
                 let box = element.bounds
+                let left = box.minX + NoteWriter.textInset.left
+                let baseline =
+                    box.minY + NoteWriter.textInset.top
+                    + CTFontGetCapHeight(CTFontCreateWithName(NoteWriter.textFont as CFString, fontSize, nil))
                 let lines = text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().map {
-                    #"<tspan x="\#(number(box.minX))" dy="\#($0.offset == 0 ? "1em" : "1.2em")">\#(escaped(String($0.element)))</tspan>"#
+                    #"<tspan x="\#(number(left))" dy="\#($0.offset == 0 ? "0" : "1.2em")">\#(escaped(String($0.element)))</tspan>"#
                 }
                 body.append(
-                    #"<text x="\#(number(box.minX))" y="\#(number(box.minY))" font-family="sans-serif" font-size="\#(number(fontSize))">\#(lines.joined())</text>"#
+                    #"<text x="\#(number(left))" y="\#(number(baseline))" font-family="\#(NoteWriter.textFont), Arial, sans-serif" font-size="\#(number(fontSize))">\#(lines.joined())</text>"#
                 )
             }
         }
@@ -134,24 +140,32 @@ nonisolated enum VectorExport {
         context.restoreGState()
     }
 
-    /// Draws `text` in black, wrapped in `rect`, of a context whose y axis runs down.
-    private static func drawText(_ text: String, fontSize: Double, in rect: CGRect, on context: CGContext) {
-        let font = CTFontCreateUIFontForLanguage(.system, fontSize, nil)
+    /// Draws `text` in black, wrapped in `rect`, of a context whose y axis runs down, as the tablet
+    /// draws a text box: in Helvetica, its capitals `NoteWriter.textInset` in from the box's top
+    /// left (#649).
+    private static func drawText(_ text: String, fontSize: Double, in box: CGRect, on context: CGContext) {
+        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, fontSize, nil)
         let attributes: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font as Any,
             NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
         ]
+        let width = max(box.width - NoteWriter.textInset.left, 1)
         let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
         // The frame may need more height than the box holds; the text stays readable below it.
         let height = max(
-            rect.height,
+            box.height,
             CTFramesetterSuggestFrameSizeWithConstraints(
-                setter, CFRange(), nil, CGSize(width: rect.width, height: .greatestFiniteMagnitude), nil
+                setter, CFRange(), nil, CGSize(width: width, height: .greatestFiniteMagnitude), nil
             ).height)
         let frame = CTFramesetterCreateFrame(
-            setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: rect.width, height: height), transform: nil), nil)
+            setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: width, height: height), transform: nil), nil)
+        // The frame is placed so that its first baseline lies one cap height below the inset, where
+        // the tablet's capitals start.
+        var origin = CGPoint.zero
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 1), &origin)
+        let baseline = box.minY + NoteWriter.textInset.top + CTFontGetCapHeight(font)
         context.saveGState()
-        context.translateBy(x: rect.minX, y: rect.minY + height)
+        context.translateBy(x: box.minX + NoteWriter.textInset.left, y: baseline + origin.y)
         context.scaleBy(x: 1, y: -1)
         context.textMatrix = .identity
         CTFrameDraw(frame, context)

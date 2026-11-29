@@ -66,6 +66,41 @@ struct VectorExportTests {
         #expect(Double(both) / Double(either) >= 0.9)
     }
 
+    /// A text box is drawn where the tablet draws it (#649): in the PDF, its first dark column and
+    /// row inside the box are within 2 pixels of the tablet's own drawing of `elements-tablet.note`;
+    /// the SVG names Helvetica at the same inset.
+    @Test func aTextBoxIsDrawnWhereTheTabletDrawsIt() throws {
+        let note = try Fixtures.note("elements-tablet.note")
+        let drawn = try note.render(page: 0, template: false)
+        let page = try #require(PDFDocument(data: try VectorExport.pdf(note: note))?.page(at: 0))
+        let vector = try Self.greys(page, width: drawn.width, height: drawn.height)
+        let boxes = try note.elements(page: 0).filter { $0.kind == .textBox }.map(\.bounds)
+        #expect(boxes.count == 2)
+        for box in boxes {
+            let tablet = try #require(Self.inkStart(drawn.pixels, width: drawn.width, in: box))
+            let mac = try #require(Self.inkStart(vector, width: drawn.width, in: box))
+            #expect(abs(tablet.x - mac.x) <= 2 && abs(tablet.y - mac.y) <= 2, "\(box): \(mac) for \(tablet)")
+        }
+        let svg = try VectorExport.svg(note: note, page: 0)
+        #expect(svg.contains(#"font-family="Helvetica, Arial, sans-serif""#))
+        let left = try #require(boxes.first).minX + NoteWriter.textInset.left
+        #expect(svg.contains(#"<text x="\#(VectorExport.number(left))""#))
+    }
+
+    /// The first column and the first row with a dark pixel inside `box`.
+    static func inkStart(_ pixels: [UInt8], width: Int, in box: CGRect) -> (x: Int, y: Int)? {
+        let rect = box.integral
+        var column = Int.max
+        var row = Int.max
+        for y in Int(rect.minY)..<Int(rect.maxY) {
+            for x in Int(rect.minX)..<Int(rect.maxX) where pixels[y * width + x] < 128 {
+                column = min(column, x)
+                row = min(row, y)
+            }
+        }
+        return column == Int.max ? nil : (column, row)
+    }
+
     /// A PDF page drawn into greys at `width` x `height` pixels, rows from the top.
     static func greys(_ page: PDFPage, width: Int, height: Int) throws -> [UInt8] {
         let context = try #require(

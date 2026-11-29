@@ -287,7 +287,9 @@ public enum NoteWriter {
     /// (Arial's metrics) and these insets match the tablet's own drawing of `elements-tablet.note`'s
     /// two boxes to 2 pixels; a box drawn otherwise moves once the tablet draws it again (#649).
     /// shortcut: measured at font size 40 only; measure another size on the tablet before trusting it.
-    static let textInset = (left: 20.0, top: 13.0)
+    public static let textInset = (left: 20.0, top: 13.0)
+    /// The font the tablet draws a text box's text in, by its widths (#649).
+    public static let textFont = "Helvetica"
 
     /// How much of each pixel `text` covers, 0 to 255, one line from the top left of a
     /// `width * height` box.
@@ -301,7 +303,7 @@ public enum NoteWriter {
                     bitmapInfo: CGImageAlphaInfo.none.rawValue)
             else { return }
             context.setFillColor(gray: 1, alpha: 1)
-            let font = CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
+            let font = CTFontCreateWithName(textFont as CFString, fontSize, nil)
             let attributes = [kCTFontAttributeName: font as Any, kCTForegroundColorFromContextAttributeName: true]
             let line = CTLineCreateWithAttributedString(
                 NSAttributedString(string: text, attributes: attributes as [NSAttributedString.Key: Any]))
