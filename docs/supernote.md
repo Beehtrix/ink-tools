@@ -807,8 +807,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   2477 ms on a 506-stroke page, 6 strokes 1032 ms [measured, Manta, tablet row 166, 2026-11-28].
   A longer selection is one operation naming only the strokes at its edges, since the title is set
   on the lasso of their union rect, which selects every element wholly inside it; the refusal of 65
-  numbers says so ([#607](https://github.com/martonpaulo/ink-tools/issues/607)). That one Heading
-  of 100 strokes comes out so is [unverified]. Two operations make two Headings, and the first
+  numbers says so ([#607](https://github.com/martonpaulo/ink-tools/issues/607)). One operation
+  naming strokes 1 and 100 of a 5 x 20 grid made one level 1 Heading of all 100 strokes, saved as
+  one `TITLERECT` 92,293,1382,284, in 742 ms [measured, Manta, 2026-11-29]. Two operations make
+  two Headings, and the first
   moves every later element number by one
   ([#606](https://github.com/martonpaulo/ink-tools/issues/606)).
 - `resizeLassoRect` scales the whole lasso rect, with the space NOTE's lasso holds around its ink:
