@@ -21,6 +21,7 @@ from pathlib import Path
 
 CALL = re.compile(r"String\(\s*localized:\s*")
 SPECIFIER = r"%(?:\d+\$)?(?:@|ll[du]|l?[dufi]|lf|f|ld)"
+UNICODE_OPENING = len("\\u{")
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", "0": "\0", '"': '"', "'": "'", "\\": "\\"}
 
 
@@ -102,7 +103,7 @@ def key_pattern(text: str, start: int) -> re.Pattern[str]:
                 continue
             if follower == "u":
                 end = body.index("}", index)
-                parts.append(re.escape(chr(int(body[index + 3 : end], 16))))
+                parts.append(re.escape(chr(int(body[index + UNICODE_OPENING : end], 16))))
                 index = end + 1
                 continue
             parts.append(re.escape(ESCAPES.get(follower, follower)))

@@ -422,24 +422,25 @@ nonisolated enum Copy {
 
     // MARK: Change Template (#337)
 
+    /// Edit › Change Template… and the page list's item.
     static let changeTemplateEllipsis = String(localized: "Change Template…")
+    /// The sheet's title.
     static let changeTemplateTitle = String(localized: "Change Template")
-    static let templatePages = String(localized: "Pages")
-    static let change = String(localized: "Change")
 
     /// The 1-based numbers of 0-based `pages`, as a list: «2 and 3».
     static func pageNumbers(_ pages: [Int]) -> String {
         pages.map { String($0 + 1) }.formatted(.list(type: .and))
     }
 
+    /// How many selected pages the sheet names one by one before it counts them.
+    static let pagesNamed = 3
+
     /// The sheet's choice of the selected pages, from 0-based `pages`: each page by its number up
-    /// to three, then how many.
+    /// to `pagesNamed`, then how many.
     static func selectedPages(_ pages: [Int]) -> String {
-        switch pages.count {
-        case 1: String(localized: "Page \(pages[0] + 1)")
-        case 2...3: String(localized: "Pages \(pageNumbers(pages))")
-        default: String(localized: "Selected Pages (\(pages.count))")
-        }
+        if pages.count == 1 { return String(localized: "Page \(pages[0] + 1)") }
+        return pages.count <= pagesNamed
+            ? String(localized: "Pages \(pageNumbers(pages))") : String(localized: "Selected Pages (\(pages.count))")
     }
 
     /// The confirmation's button: the change and the pages it changes, from 0-based `pages`.
@@ -448,9 +449,15 @@ nonisolated enum Copy {
             ? String(localized: "Change Page \(pages[0] + 1)") : String(localized: "Change \(pages.count) Pages")
     }
 
+    /// The sheet's choice of which pages change.
+    static let templatePages = String(localized: "Pages")
+
     static func allPages(_ count: Int) -> String {
         String(localized: "All Pages (\(count))")
     }
+
+    /// The sheet's button.
+    static let change = String(localized: "Change")
 
     /// The confirmation's title before a change that hides content or drops a PDF background.
     static func changeTemplateAskTitle(_ pages: [Int]) -> String {
