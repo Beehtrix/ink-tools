@@ -58,6 +58,17 @@ test('a permission still missing after the question holds the file-access state 
   expect(toasts).toEqual([]);
 });
 
+test('both file questions refused name both questions in the file-access state (#538)', async () => {
+  const {d} = deps(['plugin.permission.FILE:READ', 'plugin.permission.FILE:WRITE'], {
+    kind: 'edited',
+    edit: 'enhance',
+    ms: 1,
+  });
+  expect(await pressEdit(ENHANCE, d)).toBeNull();
+  expect(d.fail).toHaveBeenCalledWith({what: copy['press.permissionTitle'], reason: copy['press.permissionStepBoth']});
+  expect(copy['press.permissionStepBoth']).toMatch(/both questions/);
+});
+
 test('a call refused for its file permission (1503) shows the permission toast', async () => {
   const {d, toasts} = deps([], {
     kind: 'failed',

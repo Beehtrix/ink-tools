@@ -151,12 +151,15 @@ export async function pressEdit(
   let missing = await deps.missing();
   if (missing.length > 0) {
     deps.log(`${edit.id}: missing ${missing.join(', ')}; opening Settings`);
+    const asked = missing.length;
     await deps.ask();
     // The answer arrived while the question showed: when it was Allow, this same press goes on (#538).
     missing = await deps.missing();
     if (missing.length > 0) {
-      // Still not allowed: the person refused, so the view says what to do, and nothing runs (#538).
-      deps.fail({what: copy['press.permissionTitle'], reason: copy['press.permissionStep']});
+      // Still not allowed: the person refused, so the view says what to do, and nothing runs; it
+      // names both questions only when both were asked (#538).
+      const step = asked > 1 ? copy['press.permissionStepBoth'] : copy['press.permissionStep'];
+      deps.fail({what: copy['press.permissionTitle'], reason: step});
       return null;
     }
     deps.log(`${edit.id}: allowed in Settings; the press goes on`);

@@ -1,6 +1,8 @@
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
 const PERMISSION_STEP = 'Choose Always Allow, then press again.';
+/** The step when the press asked both file questions, Read Files and Modify Files. */
+const PERMISSION_STEP_BOTH = 'Choose Always Allow for both questions, then press again.';
 
 /** Every user-facing string of Retouch. English only; never inline in components (#93). */
 export const copy = {
@@ -85,6 +87,7 @@ export const copy = {
   'press.permission': `${PERMISSION_TITLE} ${PERMISSION_STEP}`,
   'press.permissionTitle': PERMISSION_TITLE,
   'press.permissionStep': PERMISSION_STEP,
+  'press.permissionStepBoth': PERMISSION_STEP_BOTH,
   'press.notPicture': 'Lasso one picture only, then press again.',
   /** An edit that reached the image step without its input (#295). */
   'edit.cropNoBox': 'Crop has no box',
