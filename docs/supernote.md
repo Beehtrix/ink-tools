@@ -757,6 +757,18 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   right after it answered `904 No lasso action has been performed` [measured, Lasso Actions 0.2.0
   beta 33, Manta, 2026-11-26, [#252](https://github.com/martonpaulo/ink-tools/issues/252)]. Headings lassoes the title's strokes again by their rect before it moves
   them; whether that lasso keeps the title is [unverified].
+- In a warm Heading 2 press, the lasso again after `setLassoTitle` is the slowest step: 551 to
+  684 ms over six presses on one page, against 255 to 384 ms for the title, 33 to 57 ms for the reads
+  and 28 to 103 ms for the move, 949 to 1169 ms in all, and both host steps grew as the page gained
+  headings [measured, Lasso Actions from `main` `48a1e2aa`, Manta, tablet shift 32, 2026-11-29,
+  [#252](https://github.com/martonpaulo/ink-tools/issues/252)]. No wait of the plugin's own is in
+  it: Headings sends `lassoElements` as soon as the title answers, sn-plugin-lib 0.2.3's
+  `CommAPIModule.lassoElements` passes the rect straight to the host and answers on the host's
+  callback, and the rect is the one already read, so the whole step is the host's. The step cannot
+  be dropped: the title clears the lasso, and a move sent before the title was lost (above). Against
+  184 to 299 ms for a `lassoElements` on a page with nothing else on it (above), that the host's
+  lasso costs more with each title on the page, the stale ones of each move included, is
+  [inference].
 - `resizeLassoRect` keeps the lasso on the moved strokes, and `setLassoTitle` then makes them a
   title where they are; `getLassoRect` right after the move still answered the box before it
   [measured, Ink Tools Probe 0.0.2 beta 14 and Lasso Actions 0.2.0 beta 33, Manta, 2026-11-26,
