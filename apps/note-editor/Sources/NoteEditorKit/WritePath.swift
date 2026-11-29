@@ -18,8 +18,9 @@ public enum WriteFailure: Error, Sendable, Equatable {
     case macWrite(String)
     /// inkctl or the tablet refused or failed, with its words.
     case tablet(InkctlFailure)
-    /// The pulled note changed pages the edit did not touch, by number from 1.
-    case untouchedPagesChanged([Int])
+    /// The pulled note changed pages the edit did not touch, by number from 1; `edit` names the
+    /// edit that stopped, for the message (#512).
+    case untouchedPagesChanged([Int], edit: TabletOperation.Change? = nil)
     /// The tablet's note changed where the edit was, so the edit went to this conflict note, by its
     /// tablet path, and the note keeps the tablet's changes (#317).
     case conflict(String)
@@ -270,7 +271,9 @@ public struct WritePath: Sendable {
             try await refuseWhenOpen(operation.note)
             try await pushMacBytes(operation, from: current, to: operation.note, work: work)
         }
-        try await pullAndCheck(operation.note, into: copy, before: current, edited: operation.editedPages, work: work)
+        try await pullAndCheck(
+            operation.note, into: copy, before: current, edited: operation.editedPages, change: operation.change,
+            work: work)
         return backup
     }
 
@@ -356,7 +359,9 @@ public struct WritePath: Sendable {
         }
     }
 
-    private func pullAndCheck(_ note: String, into copy: URL, before: URL, edited: Set<Int>, work: URL)
+    private func pullAndCheck(
+        _ note: String, into copy: URL, before: URL, edited: Set<Int>, change: TabletOperation.Change, work: URL
+    )
         async throws(WriteFailure)
     {
         let pulled = work.appending(path: "pulled.note")
@@ -371,7 +376,7 @@ public struct WritePath: Sendable {
         } catch {
             throw .tablet(.failed(error.localizedDescription))
         }
-        if !stray.isEmpty { throw .untouchedPagesChanged(stray) }
+        if !stray.isEmpty { throw .untouchedPagesChanged(stray, edit: change) }
         try replace(copy, with: pulled)
     }
 

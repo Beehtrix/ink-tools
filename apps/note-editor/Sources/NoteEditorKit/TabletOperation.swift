@@ -151,12 +151,15 @@ public struct TabletOperation: Sendable, Equatable {
     }
 
     /// The pages of the note before the edit that the edit may change, from 0; every other page
-    /// must keep its bytes. A page move changes none: each page keeps its bytes at a new place.
+    /// must keep its bytes. A page move changes none: each page keeps its bytes at a new place. An
+    /// added page counts the pages beside it, the one the person is on among them, which the tablet
+    /// saves as it adds the page (#512).
     public var editedPages: Set<Int> {
         switch change {
+        case .insertPage: Set([page - 1, page].filter { $0 >= 0 })
         // A page put back in place is edited; pages put back after a removal are new to the copy.
         case .restoreBackup(_, let restoresPage): restoresPage ? [page] : []
-        case .movePage, .insertPage: []
+        case .movePage: []
         case .removePages(let pages): Set(pages)
         default: [page]
         }

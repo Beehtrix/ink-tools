@@ -32,6 +32,21 @@ import Testing
         #expect(share <= Self.tolerance, "\(note) page \(page): \(share * 100) % differ")
     }
 
+    /// A picture the tablet inserted (#512): a synthetic grey ramp with a band of greys 97 to 102,
+    /// measured on the Manta 2026-11-29. The tablet draws those codes as plain greys, and 0x67, 0x68,
+    /// 0x31 and 0x51 swapped, while the same codes in ink and template layers mean black, transparent
+    /// and the compat greys, so one table cannot serve both: a known gap until #512 finds how the
+    /// file marks a picture's pixels.
+    @Test func aTabletPictureMatchesTheTablet() throws {
+        let file = try NoteFile(data: try Self.fixture("picture-tablet.note"))
+        let drawn = try file.render(page: 0)
+        let tablet = try PageBitmap(imageData: try Self.fixture("picture-tablet-p1.png"))
+        let share = try #require(drawn.differingShare(from: tablet, threshold: Self.threshold))
+        withKnownIssue("#512: a picture's greys 97 to 104 decode with the ink table") {
+            #expect(share <= Self.tolerance, "picture-tablet page 1: \(share * 100) % differ")
+        }
+    }
+
     /// A custom template picked in NOTE's template list (#308): a synthetic PNG copied to MyStyle,
     /// no ink. A landscape note made with the screen turned (#291): one line of `inkctl ink write`
     /// strokes. Both drawn as the tablet draws them, the landscape page wide and upright.

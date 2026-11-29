@@ -245,6 +245,11 @@ final class RenderTests {
         try await render("edit-conflict-restore", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
+        // A send stopped because the tablet changed a page the edit does not touch names both (#512).
+        editor.refuse(WriteFailure.untouchedPagesChanged([12], edit: .insertPage(template: "style_white")).message)
+        try await render("edit-stopped", Self.sizes) {
+            NotebookView(pages: moved, page: 2, live: live, editor: editor)
+        }
         editor.refusal = nil
         // Insert Page… and Delete Page… (#329): the sheet under the toolbar and the confirmation in
         // the middle of the window, each over the window they open from. A sheet and an alert are

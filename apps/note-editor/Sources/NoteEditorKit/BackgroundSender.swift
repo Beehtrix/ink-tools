@@ -165,11 +165,8 @@ extension WriteFailure {
             String(localized: "The Mac could not write this edit, so it was taken back: \(reason)")
         case .tablet(let failure):
             String(localized: "The tablet did not apply this edit, so it was taken back: \(failure.words)")
-        case .untouchedPagesChanged(let pages):
-            String(
-                localized:
-                    "The tablet changed other pages too (\(pages.map(String.init).joined(separator: ", "))), so the send stopped. Check the note on the tablet."
-            )
+        case .untouchedPagesChanged(let pages, let edit):
+            Self.otherPagesChanged(pages, edit: edit)
         case .conflict(let path):
             String(
                 localized:
@@ -200,9 +197,42 @@ extension WriteFailure {
 }
 
 extension WriteFailure {
+    /// The stop of a send because the tablet changed pages the edit does not touch, naming the
+    /// edit and the pages as the person sees them (#512).
+    static func otherPagesChanged(_ pages: [Int], edit: TabletOperation.Change?) -> String {
+        let named =
+            pages.count == 1
+            ? String(localized: "page \(pages[0])")
+            : String(localized: "pages \(pages.map(String.init).joined(separator: ", "))")
+        let stopped = edit.map { String(localized: "\($0.words) stopped") } ?? String(localized: "The send stopped")
+        return String(
+            localized:
+                "\(stopped): the tablet also changed \(named), which this edit does not touch. Check \(named) on the tablet."
+        )
+    }
+
     /// A note's name as the tablet lists it: its file name without `.note`.
     static func name(_ path: String) -> String {
         URL(filePath: path).deletingPathExtension().lastPathComponent
+    }
+}
+
+extension TabletOperation.Change {
+    /// The edit in the person's words, as the start of a sentence (#512).
+    public var words: String {
+        switch self {
+        case .movePage: String(localized: "Moving the page")
+        case .insertText: String(localized: "Adding the text box")
+        case .insertPicture: String(localized: "Adding the picture")
+        case .insertElements: String(localized: "Pasting")
+        case .placeElements: String(localized: "Moving the selection")
+        case .transformElements: String(localized: "Changing the selection")
+        case .deleteElements: String(localized: "Deleting the selection")
+        case .editText: String(localized: "Editing the text box")
+        case .insertPage: String(localized: "Adding a page")
+        case .removePages: String(localized: "Deleting the pages")
+        case .restoreBackup: String(localized: "Putting back the backup")
+        }
     }
 }
 

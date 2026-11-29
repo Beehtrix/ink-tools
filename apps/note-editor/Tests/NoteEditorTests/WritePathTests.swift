@@ -1,5 +1,6 @@
 import Foundation
 import NoteEditorKit
+import NoteFormat
 import Testing
 
 /// The one write path (#313) against a fake tablet: the operation model, the base check, the
@@ -311,10 +312,41 @@ import Testing
         let tablet = FakeTablet(bytes: Data("base".utf8))
         let copy = try copy()
         let operation = TabletOperation(note: Self.note, baseHash: "base", page: 0, change: .deleteElements([1]))
-        await #expect(throws: WriteFailure.untouchedPagesChanged([3])) {
+        await #expect(throws: WriteFailure.untouchedPagesChanged([3], edit: .deleteElements([1]))) {
             try await self.path(tablet, stray: [3]).send(operation, copy: copy)
         }
         #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
+    }
+
+    /// A page added next to the open page while the tablet saves that page again does not stop the
+    /// send: the pages beside an added page are the edit's own (#512). It stopped before, calling
+    /// the page the person was on «other».
+    @Test func aPageInsertWhileTheTabletSavesThePageBesideItDoesNotStop() throws {
+        let note = try Fixtures.note("content.note")
+        let saved = try NoteFile(
+            bytes: NoteWriter.drawText(
+                note, page: 2, text: "Ink", in: PageRect(x: 100, y: 100, width: 300, height: 120), fontSize: 80))
+        let insert = try #require(
+            TabletOperation(.insertPage(at: 3, template: "style_white"), note: Self.note, baseHash: "h"))
+        #expect(insert.editedPages == [2, 3])
+        #expect(NoteDiff.untouchedChanged(note, saved, edited: insert.editedPages).isEmpty)
+        let first = try #require(
+            TabletOperation(.insertPage(at: 0, template: "style_white"), note: Self.note, baseHash: "h"))
+        #expect(first.editedPages == [0])
+        // A change on a page away from the insert still stops it.
+        #expect(NoteDiff.untouchedChanged(note, saved, edited: first.editedPages) == [3])
+    }
+
+    /// The stop names the edit and the pages as the person sees them (#512).
+    @Test func aStopNamesTheEditAndThePage() {
+        #expect(
+            WriteFailure.untouchedPagesChanged([5], edit: .insertPage(template: "style_white")).message
+                == "Adding a page stopped: the tablet also changed page 5, which this edit does not touch. Check page 5 on the tablet."
+        )
+        #expect(
+            WriteFailure.untouchedPagesChanged([2, 4]).message
+                == "The send stopped: the tablet also changed pages 2, 4, which this edit does not touch. Check pages 2, 4 on the tablet."
+        )
     }
 
     @Test func aPageMoveIsWrittenByTheMacAndPushedWhenTheNoteIsNotOpen() async throws {
