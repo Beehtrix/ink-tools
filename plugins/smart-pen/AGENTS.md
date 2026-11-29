@@ -75,6 +75,10 @@ settings in memory, and each switch that changed starts or stops its module.
 - A group of one or two strokes that reads no text joins the next word on its line, so a stray part
   of a word is not left as ink ([#633](https://github.com/martonpaulo/ink-tools/issues/633)); when the
   joined word reads no text either, the next word converts alone.
+- A word on the line of the last converted box, right of its start and within `LINE_GAP_SHARE`
+  letter heights of its last word, joins that box with a space, in one page change; «Undo
+  Conversion» gives back the word and the box's earlier text. A box edited or removed since is
+  never written over ([#611](https://github.com/martonpaulo/ink-tools/issues/611)).
 - Turning Real-Time Text off removes its pen-up listener at once and drops the open words untouched.
 - Permissions: `FILE:READ` (page size, the stroke) and `FILE:WRITE` (the page change, code 1501
   without it, [#148](https://github.com/martonpaulo/ink-tools/issues/148)); a no-view button needs both «Always Allow» ([#170](https://github.com/martonpaulo/ink-tools/issues/170)).

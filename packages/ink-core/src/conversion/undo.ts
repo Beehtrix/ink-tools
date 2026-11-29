@@ -1,6 +1,7 @@
 /**
  * «Undo Conversion» (#188): the last conversion's text box goes and the word's strokes come back,
- * rebuilt from their saved points, in ONE batchUpdatePageElements call. Only the last conversion is
+ * rebuilt from their saved points, in ONE batchUpdatePageElements call; a word that joined a box
+ * puts that box back as it was before (#611). Only the last conversion is
  * kept, in memory [inference: a restart loses it, enough for «the last conversion»]; a record from
  * another note or page is never applied.
  */
@@ -15,7 +16,16 @@ import {
   THROWN_CODE,
 } from '@ink-tools/sn-adapter/official';
 
-export type Conversion = {path: string; page: number; box: TextBoxInput; strokes: SavedStroke[]};
+export type Conversion = {
+  path: string;
+  page: number;
+  box: TextBoxInput;
+  strokes: SavedStroke[];
+  /** Where the box's words were written, so the next word can join it (#611). */
+  word?: {rect: Rect; letterHeight: number};
+  /** The box as it was before this word joined it (#611): the undo writes it back. */
+  previous?: TextBoxInput;
+};
 
 let last: Conversion | null = null;
 
@@ -35,6 +45,7 @@ export type UndoHost = {
   getCurrentPageNum(): Promise<Result<number>>;
   getElements(page: number, path: string): Promise<Result<object[]>>;
   rebuildStroke(saved: SavedStroke): Promise<Result<object>>;
+  createTextBox(box: TextBoxInput): Promise<Result<object>>;
   batchUpdatePageElements(
     deleteNums: number[],
     elements: object[],
@@ -128,7 +139,15 @@ export async function undoLast(host: UndoHost): Promise<UndoOutcome> {
     }
     strokes.push(rebuilt.value);
   }
-  const written = await host.batchUpdatePageElements([num.value], strokes, page.value);
+  // A word that joined a box gives the box back its earlier text, in the same page change (#611).
+  const before = conversion.previous ? await host.createTextBox(conversion.previous) : null;
+  if (before && !before.ok) {
+    strokes.forEach(element => host.recycleElement(element).catch(() => {}));
+    host.log(`undo: createTextBox ${before.message}`);
+    return 'failed';
+  }
+  const elements = before ? [...strokes, before.value] : strokes;
+  const written = await host.batchUpdatePageElements([num.value], elements, page.value);
   strokes.forEach(element => host.recycleElement(element).catch(() => {}));
   if (!written.ok || !written.value) {
     host.log(`undo: batchUpdatePageElements ${written.ok ? 'answered false' : written.message}`);

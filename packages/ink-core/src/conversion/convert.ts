@@ -8,6 +8,7 @@
  * plugin's batch (docs/supernote.md), so a conversion ends with `reloadFile`, only with the pen up
  * (#296), and only once the writer is idle: no word open, no pen-up unread, no word queued (#631).
  * A group of one or two strokes that reads no text joins the next word on its line (#633).
+ * A word on the line of the last converted box and near it joins that box (#611).
  */
 import type {Rect, Size} from '../lasso';
 import {writableSize} from '../pageArea';
@@ -29,7 +30,7 @@ import {
   THROWN_CODE,
 } from '@ink-tools/sn-adapter/official';
 import {answerKept, wordKept} from './shapes';
-import {setLastConversion} from './undo';
+import {boxNumber, type Conversion, lastConversion, setLastConversion} from './undo';
 import {typedWidth} from './typed';
 import {InkStroke, Point, rectOf, union, Word, WordOptions, WordTracker} from './words';
 
@@ -111,6 +112,31 @@ export function joined<E>(small: Word<E>, word: Word<E>): Word<E> {
   };
 }
 
+/**
+ * The widest gap, in letter heights, between the last converted word and the next word that joins
+ * its box (#611) [inference: a word space is about one letter height, as for CARRY_GAP_SHARE].
+ */
+export const LINE_GAP_SHARE = 3;
+
+/** Where a box's words were written: the union of their rects and the first word's letter height. */
+export type BoxWord = Pick<Word, 'rect' | 'letterHeight'>;
+
+/**
+ * Whether `word` joins the box written over `box` (#611): on the same line (the word's middle lies
+ * between the box words' top and bottom), starting right of where the box starts, and within
+ * LINE_GAP_SHARE letter heights after its last word.
+ */
+export function joinsLine(box: BoxWord, word: Pick<Word, 'rect'>): boolean {
+  const middle = (word.rect.top + word.rect.bottom) / 2;
+  const reach = LINE_GAP_SHARE * Math.max(1, box.letterHeight);
+  return (
+    middle >= box.rect.top &&
+    middle <= box.rect.bottom &&
+    word.rect.left >= box.rect.left &&
+    word.rect.left - box.rect.right <= reach
+  );
+}
+
 /** The fields of a host element this module reads. */
 export type HostElement = {uuid?: string; type?: number; numInPage?: number};
 
@@ -146,7 +172,7 @@ export type ConvertHost = {
 };
 
 /** The text box for `text` written where `word` was: from its top-left, one line high. */
-export function textBoxFor(text: string, word: Word, pageSize: Size): TextBoxInput {
+export function textBoxFor(text: string, word: BoxWord, pageSize: Size): TextBoxInput {
   // Never under the note's page bar (#577).
   const page = writableSize(pageSize);
   const fontSize = Math.max(MIN_FONT_SIZE, Math.round(word.letterHeight * FONT_PER_LETTER));
@@ -626,20 +652,38 @@ export class Converter {
         // The rebuild writes page pixels (#148), so it keeps the converted points, not the raw ones.
         saved.push({...one.value, points: word.strokes[index].points});
       }
-      const box = textBoxFor(text.value.trim(), word, size.value);
+      // A word near the last box on its line joins it (#611): the box is written again with both
+      // texts, in the same one page change, and keeps its first word's letter height.
+      const line = lineBoxOf(lastConversion(), path.value, page.value, word, read.value);
+      const words: BoxWord = line
+        ? {rect: union(line.word.rect, word.rect), letterHeight: line.word.letterHeight}
+        : word;
+      const typed = text.value.trim();
+      const box = textBoxFor(line ? `${line.box.text} ${typed}` : typed, words, size.value);
       const made = await this.host.createTextBox(box);
       if (!made.ok) {
         log(`kept: createTextBox ${made.message}`);
         return 'kept';
       }
       const nums = found.value.nums;
-      const written = await this.host.batchUpdatePageElements(nums, [made.value], page.value);
+      const gone = line ? [...nums, line.num] : nums;
+      const written = await this.host.batchUpdatePageElements(gone, [made.value], page.value);
       if (!written.ok || !written.value) {
         log(`kept: batchUpdatePageElements ${written.ok ? 'answered false' : written.message}`);
         return 'kept';
       }
-      setLastConversion({path: path.value, page: page.value, box, strokes: saved});
-      log(`converted ${[...box.text].length} characters from ${nums.length} strokes`);
+      setLastConversion({
+        path: path.value,
+        page: page.value,
+        box,
+        strokes: saved,
+        word: words,
+        ...(line ? {previous: line.box} : {}),
+      });
+      log(
+        `converted ${[...typed].length} characters from ${nums.length} strokes` +
+          (line ? `, joined the box on its line` : ''),
+      );
       await this.redraw(written.value);
       return 'converted';
     } finally {
@@ -647,6 +691,24 @@ export class Converter {
       this.free(read.value);
     }
   }
+}
+
+/**
+ * The last conversion's box when `word` joins it (#611): on this page, on its line and near it, and
+ * still on the page with its text, so a box the person edited or removed is never written over.
+ */
+function lineBoxOf(
+  last: Conversion | null,
+  path: string,
+  page: number,
+  word: Word,
+  read: readonly object[],
+): (Conversion & {word: BoxWord; num: number}) | null {
+  if (!last?.word || last.path !== path || last.page !== page || !joinsLine(last.word, word)) {
+    return null;
+  }
+  const num = boxNumber(last, read);
+  return num.ok ? {...last, word: last.word, num: num.value} : null;
 }
 
 function bounds(points: readonly Point[]): string {

@@ -53,6 +53,7 @@ export const DEVICE_UNDO: UndoHost = {
   getCurrentPageNum,
   getElements,
   rebuildStroke: saved => rebuildStroke(saved, createElement),
+  createTextBox,
   batchUpdatePageElements: (nums, elements, page) =>
     batchUpdatePageElements(nums, elements, page),
   recycleElement,
