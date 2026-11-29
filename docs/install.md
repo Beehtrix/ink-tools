@@ -36,7 +36,7 @@ network service it sends data to.
 | Image Editing | not yet | | in progress |
 | Puzzles | not yet | | in progress: no game yet ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) |
 | Handwriting Language | not yet | `lingo-app-<version>.apk` | test builds ship as prereleases signed with its release key ([#494](https://github.com/martonpaulo/ink-tools/issues/494)); it is a sideloaded app, not a plugin |
-| Note Editor | not yet | | in progress |
+| Note Editor | not yet | `Note-Editor-<version>.zip` | an open P1 issue: [#466](https://github.com/martonpaulo/ink-tools/issues/466) |
 | Ink Tools Helper, Ink Tools Probe | no release | | developer tools for this project, never offered to others |
 
 Every other build on the [releases page](https://github.com/martonpaulo/ink-tools/releases) is a
@@ -67,4 +67,8 @@ Handwriting Language has no release yet: its first prerelease waits for its sign
 
 ## Install the Mac app
 
-Note Editor has no release yet. It will be a notarized download from [inktools.martonpaulo.com](https://inktools.martonpaulo.com/), with no terminal step ([#445](https://github.com/martonpaulo/ink-tools/issues/445)).
+Note Editor ships as a beta, notarized by Apple, for a Mac with Apple silicon on macOS 27 or later.
+
+1. Download `Note-Editor-<version>.zip` with the **Download** button of Note Editor's card at inktools.martonpaulo.com.
+2. Open the ZIP and move **Note Editor** to the Applications folder.
+3. Open Note Editor from the Applications folder.

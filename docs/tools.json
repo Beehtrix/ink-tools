@@ -145,9 +145,9 @@
       }
     },
     {
-      "name": "Note Editor", "section": "tools", "kind": "Mac app", "status": "In progress",
+      "name": "Note Editor", "section": "tools", "kind": "Mac app", "status": "Beta",
       "icon": "design/icons/apps/note-editor.png",
-      "link": "apps/note-editor/",
+      "link": "https://github.com/martonpaulo/ink-tools/releases?q=note-editor&expanded=true",
       "features": [
         {"name": "Open a note", "text": "read a `.note` notebook on the Mac and page through it."},
         {"name": "Open from Tablet", "text": "copy a note from the tablet over the cable through `inkctl` and open the copy."},

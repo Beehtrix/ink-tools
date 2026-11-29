@@ -31,6 +31,11 @@ class PickReleases(unittest.TestCase):
         row = site_figures.pick_releases(rows, ["a"])["a"]
         self.assertEqual((row["tag"], row["stable"]), ("a-v0.2.0-beta.3", False))
 
+    def test_a_mac_app_zip_is_a_release_file(self):
+        # Note Editor ships Note-Editor-<version>.zip (#445); its card needs the Download button too.
+        row = site_figures.pick_releases([release("a-v0.1.0-beta.1", files=("A-0.1.0-beta.1.zip",))], ["a"])["a"]
+        self.assertEqual(row["file"], "A-0.1.0-beta.1.zip")
+
     def test_no_row_without_a_release_file(self):
         self.assertEqual(site_figures.pick_releases([release("a-v1.0.0", False, ("notes.txt",))], ["a"]), {})
 

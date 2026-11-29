@@ -1,6 +1,6 @@
 {
   "about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each release prefix of docs/tools.json, the newest stable release, else the newest beta, and its file. The home page's Download buttons link these files. `downloads` and `stars` are the hero's counts (#443).",
-  "downloads": 234,
+  "downloads": 245,
   "stars": 2,
   "releases": {
     "account-sync": {
@@ -37,6 +37,12 @@
       "tag": "lasso-actions-v0.2.0-beta.33",
       "version": "0.2.0-beta.33",
       "file": "LassoActions-0.2.0-beta.33.snplg",
+      "stable": false
+    },
+    "note-editor": {
+      "tag": "note-editor-v0.1.0-beta.1",
+      "version": "0.1.0-beta.1",
+      "file": "Note-Editor-0.1.0-beta.1.zip",
       "stable": false
     },
     "smart-pen": {

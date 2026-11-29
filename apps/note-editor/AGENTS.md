@@ -138,7 +138,7 @@ by page id). A failure leaves the Mac's copy and keeps the backup.
 Differences from the standard, each for a reason:
 
 - Not sandboxed: it starts `inkctl`, a program outside the bundle.
-- No changelog, Sparkle, disk image or release: a personal app with no public distribution yet.
+- No changelog, Sparkle or disk image: each version is a notarized ZIP on its GitHub prerelease and the cask `martonpaulo/tap/note-editor`, both written by `release-note-editor.yml` ([#445](https://github.com/martonpaulo/ink-tools/issues/445)); Homebrew is the developer route, so user pages show only the download.
 
 ## Validation
 

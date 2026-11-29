@@ -69,7 +69,7 @@ SUBTITLE_WIDTH = "var(--width-subtitle)"
 BOLD = r"\*\*[^*]+\*\*"
 STABLE = re.compile(r"-v(\d+\.\d+\.\d+)$")
 BETA = re.compile(r"-v(\d+\.\d+\.\d+-beta\.\d+)$")
-RELEASE_FILES = (".snplg", ".apk")
+RELEASE_FILES = (".snplg", ".apk", ".zip")  # a plugin, an Android app, the Mac app (#445)
 EXTERNAL = 'target="_blank" rel="noopener"'
 
 

@@ -1,8 +1,18 @@
 # Note Editor
 
 A macOS app to read and edit `.note` notebook files for Supernote tablets on the Mac, without
-breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **In progress**:
-it opens a note and pages through it, and edits a note opened from the tablet.
+breaking the format ([#48](https://github.com/martonpaulo/ink-tools/issues/48)). **Beta**:
+it opens a note and pages through it, and edits a note opened from the tablet. To install it, see
+[Install the Mac app](../../docs/install.md#install-the-mac-app).
+
+## For developers
+
+Homebrew installs the same notarized beta, and `brew upgrade` follows each new version
+([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
+
+```bash
+brew install --cask martonpaulo/tap/note-editor
+```
 
 ## The app
 
