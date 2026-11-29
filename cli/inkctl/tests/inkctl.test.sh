@@ -91,7 +91,11 @@ case "$1" in
                     fi
                 fi
                 cp "$2" "$ADB_FILES/action.json"; printf '%s\n' "$3" > "$ADB_FILES/action-path"; wc -c < "$2" | tr -d ' ' > "$ADB_FILES/size" ;;
-            *inktools-probe/command.json) cp "$2" "$ADB_FILES/command.json"; wc -c < "$2" | tr -d ' ' > "$ADB_FILES/size" ;;
+            *inktools-probe/command.json)
+                cp "$2" "$ADB_FILES/command.json"; wc -c < "$2" | tr -d ' ' > "$ADB_FILES/size"
+                op=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["op"])' "$2")
+                echo $(( $(cat "$ADB_FILES/pushes-$op" 2>/dev/null || echo 0) + 1 )) > "$ADB_FILES/pushes-$op"
+                cp "$2" "$ADB_FILES/command-$op.json"; printf '%s\n' "$op" >> "$ADB_FILES/probe-ops" ;;
             *inktools-probe/picture.*|*inktools-device-link/picture-*) wc -c < "$2" | tr -d ' ' > "$ADB_FILES/size"; printf '%s\n' "$3" >> "$ADB_FILES/picture-paths" ;;
         esac ;;
     logcat)
@@ -103,10 +107,17 @@ case "$1" in
             sed "s/ACTION_ID/$id/" "$ADB_FILES/action-answer"
             answered=1
         fi
-        if [ -f "$ADB_FILES/helper-answer" ] && [ -f "$ADB_FILES/command.json" ]; then
-            id=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' "$ADB_FILES/command.json")
-            sed "s/COMMAND_ID/$id/" "$ADB_FILES/helper-answer"
-            answered=1
+        # For a command of several Probe calls (#646): $ADB_FILES/helper-answer-<op>-<n> answers the
+        # op's n-th push, then helper-answer-<op> any push of that op, then helper-answer the rest.
+        if [ -f "$ADB_FILES/command.json" ]; then
+            read -r id op < <(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["id"], d["op"])' "$ADB_FILES/command.json")
+            answer_file="$ADB_FILES/helper-answer-$op-$(cat "$ADB_FILES/pushes-$op" 2>/dev/null)"
+            [ -f "$answer_file" ] || answer_file="$ADB_FILES/helper-answer-$op"
+            [ -f "$answer_file" ] || answer_file="$ADB_FILES/helper-answer"
+            if [ -f "$answer_file" ]; then
+                sed "s/COMMAND_ID/$id/" "$answer_file"
+                answered=1
+            fi
         fi
         [ -n "$answered" ] && exit 0
         cat "$ADB_FILES/log"
@@ -1548,8 +1559,28 @@ check "INKCTL_POLL_SECONDS in range is taken (#286)" "$?" "0"
 answer_line '11-16 23:00:01.000' 'COMMAND_ID 1/2 {"ok":true,"op":"lassoLast","rect":{"left":92,' > "$files/helper-answer"
 answer_line '11-16 23:00:01.001' 'COMMAND_ID 2/2 "top":240,"right":408,"bottom":343},"counts":{"trailNum":7},"ms":200}' >> "$files/helper-answer"
 check "lasso last-insert joins an answer in two chunks" "$(run lasso last-insert --json | field "['counts']")$(command_field "d['op']")" "{'trailNum': 7}lassoLast"
-run lasso rect 10 20 300 40 >/dev/null
-check "lasso rect sends the page rectangle" "$(command_field "d['rect']")" "{'left': 10, 'top': 20, 'right': 310, 'bottom': 60}"
+# Recorded Probe answers (tablet shift 31, #646): with no lasso held, readLassoRect answers 904; the
+# host's box is the lassoed ink's bounds, a few px inside the asked rect.
+lasso_case() {  # the first and the second readLassoRect answers' tails
+    rm -f "$files"/pushes-* "$files"/helper-answer-* "$files"/command-*.json "$files/probe-ops"
+    answer_line '11-16 23:00:01.000' 'COMMAND_ID 1/1 {"ok":true,"op":"lassoRect","ms":149,"rect":{"left":10,"top":20,"right":310,"bottom":60},"counts":{"trailNum":8}}' > "$files/helper-answer-lassoRect"
+    answer_line '11-16 23:00:01.000' "COMMAND_ID 1/1 $1" > "$files/helper-answer-readLassoRect-1"
+    answer_line '11-16 23:00:01.000' "COMMAND_ID 1/1 $2" > "$files/helper-answer-readLassoRect-2"
+}
+no_lasso='{"ok":false,"code":904,"message":"getLassoRect: No lasso action has been performed. Cannot call the API!"}'
+new_lasso='{"ok":true,"op":"readLassoRect","ms":23,"rect":{"left":14,"top":22,"right":305,"bottom":58}}'
+old_lasso='{"ok":true,"op":"readLassoRect","ms":23,"rect":{"left":800,"top":900,"right":1100,"bottom":980}}'
+lasso_case "$no_lasso" "$new_lasso"
+result=$(run lasso rect 10 20 300 40 --json)
+check "lasso rect sends the page rectangle" "$?$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["rect"])' "$files/command-lassoRect.json")" "0{'left': 10, 'top': 20, 'right': 310, 'bottom': 60}"
+check "with no lasso held, lasso rect reads, lassoes and reads back, with no pen tap (#646)" "$(tr '\n' ' ' < "$files/probe-ops")$(called 'input tap 58 212')$(printf '%s' "$result" | field "['held']['left'], d['counts']")" "readLassoRect lassoRect readLassoRect 0(14, {'trailNum': 8})"
+lasso_case "$old_lasso" "$new_lasso"
+run lasso rect 10 20 300 40 >/dev/null 2>&1
+check "with an old lasso held, lasso rect taps the pen tool before it lassoes (#646)" "$?$(called 'input tap 58 212')" "01"
+lasso_case "$old_lasso" "$old_lasso"
+run lasso rect 10 20 300 40 >/dev/null 2>"$work/err"
+check "a tablet that kept the old lasso fails lasso rect, naming both rects (#646)" "$?$(grep -c "holds the lasso {'left': 800" "$work/err")" "11"
+rm -f "$files"/pushes-* "$files"/helper-answer-* "$files"/command-*.json "$files/probe-ops"
 answer_line '11-16 23:00:01.000' 'COMMAND_ID 1/1 {"ok":false,"code":1501,"message":"insertPageElements: no permission"}' > "$files/helper-answer"
 run ink write "a" --at 100 200 >/dev/null 2>"$work/err"
 check "a refusal by Probe fails with its code" "$?$(grep -c '1501 insertPageElements: no permission' "$work/err")" "11"

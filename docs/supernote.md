@@ -1398,6 +1398,14 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
     counts (`bitmapNum: 1`, `trailNum: 8`), with the old selection still on screen [measured, three
     times, Manta, 2026-11-26, [#325](https://github.com/martonpaulo/ink-tools/issues/325)]. So
     Probe refuses a `lassoElements` that does not answer `true` and reads no counts after it.
+  - With a word already lassoed, a `lasso rect` around another word printed the new word's counts,
+    but `getLassoRect` still answered the first word's box and a lasso row press acted on the first
+    word; a tap on the note toolbar's pen tool (58, 212) before the lasso cleared it [measured,
+    Manta, tablet shift 31, 2026-11-29, [#646](https://github.com/martonpaulo/ink-tools/issues/646)]. So `lasso rect` clears a held lasso
+    first and reads the lasso back.
+  - Each plugin install restarts the plugin host, which turns a plugin's pen recorder off: the
+    next `ink record stop` found no recording [measured, Manta, tablet shift 31, 2026-11-29,
+    [#647](https://github.com/martonpaulo/ink-tools/issues/647)].
   - `inkctl lasso rows` read 21 rows in 39.6 s; `inkctl lasso press` took 32.9 s the first time and
     10.4 s the second.
   - So most of a command's time is outside the plugin call: inkctl's push, press and log read.

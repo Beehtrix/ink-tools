@@ -3053,8 +3053,49 @@ def lasso_rect(x: int, y: int, width: int, height: int) -> dict:
     return rect
 
 
+# The note toolbar's pen tool on the Manta in portrait: a tap there clears a lasso on the page
+# (tablet shift 31, 2026-11-29, #646). shortcut: a fixed point; read the toolbar from the screen
+# when another layout or model is seen.
+PEN_TOOL = (58, 212)
+# How far the host's lasso box reaches past the asked rect: the box is the lassoed ink's bounds
+# with NOTE's own padding, about 5 px a side (docs/supernote.md), never the asked rect itself.
+LASSO_HOLD_SLACK = 32
+NO_LASSO_CODE = 904  # «No lasso action has been performed» (sn-adapter lasso.ts NO_LASSO_CODE)
+
+
+def held_lasso(device: Device, args: argparse.Namespace) -> dict | None:
+    """The rect of the lasso the host holds, or None when no lasso is on the page."""
+    try:
+        return helper_call(device, args, {"op": "readLassoRect"}).get("rect")
+    except Failure as failure:
+        if f": {NO_LASSO_CODE} " in failure.message:
+            return None
+        raise
+
+
+def holds(asked: dict, held) -> bool:
+    """Whether the held lasso box lies within the asked rect, grown by LASSO_HOLD_SLACK."""
+    edges = ("left", "top", "right", "bottom")
+    if not isinstance(held, dict) or not all(isinstance(held.get(edge), (int, float)) for edge in edges):
+        return False
+    return (held["left"] >= asked["left"] - LASSO_HOLD_SLACK and held["top"] >= asked["top"] - LASSO_HOLD_SLACK
+            and held["right"] <= asked["right"] + LASSO_HOLD_SLACK and held["bottom"] <= asked["bottom"] + LASSO_HOLD_SLACK)
+
+
 def command_lasso_rect(device: Device, args: argparse.Namespace):
-    return lasso_answer(helper_call(device, args, {"op": "lassoRect", "rect": lasso_rect(args.x, args.y, args.width, args.height)}))
+    """Lasso a page rect, and prove the host holds that lasso (#646): with a lasso already on the
+    page, Probe's lassoElements answered the new counts while the host kept the old lasso, so a
+    later `lasso press` acted on the old selection. The pen tool's tap clears an old lasso first; it
+    is tapped only when one is held, so the plain case gets no extra tap."""
+    rect = lasso_rect(args.x, args.y, args.width, args.height)
+    if held_lasso(device, args) is not None:
+        device.wake()
+        device.shell(f"input tap {PEN_TOOL[0]} {PEN_TOOL[1]}")
+    answer = helper_call(device, args, {"op": "lassoRect", "rect": rect})
+    held = held_lasso(device, args)
+    if not holds(rect, held):
+        raise Failure(EXIT_FAILED, "device_error", f"lassoed {rect}, but the tablet holds the lasso {held}; a lasso press would act on that one", "inkctl lasso rect X Y W H")
+    return lasso_answer({**answer, "held": held})
 
 
 def command_lasso_last_insert(device: Device, args: argparse.Namespace):
