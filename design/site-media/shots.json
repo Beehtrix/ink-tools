@@ -23,7 +23,7 @@
     },
     {
       "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
-      "alt": "A Supernote test page with the handwritten word «apple» lassoed and a picture of an apple inserted beside it.",
+      "alt": "A Supernote test page with the handwritten word «apple» and a photo of apple trees that Insert Image placed below it.",
       "caption": "Insert Image: lasso a handwritten word and a picture of it lands on the page.",
       "steps": [
         {"inkctl": ["fixture", "apple", "--lasso", "word"]},
@@ -33,8 +33,8 @@
     },
     {
       "id": "lasso-actions-video", "slot": "lasso-actions", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 7,
-      "alt": "Video: the handwritten word «apple» is lassoed and Insert Image places a picture of an apple on the page.",
-      "caption": "The word «apple» is lassoed, Insert Image is pressed in the lasso menu, and a picture of an apple appears beside the word.",
+      "alt": "Video: the handwritten word «apple» is lassoed and Insert Image places a photo of apple trees on the page.",
+      "caption": "The word «apple» is lassoed, Insert Image is pressed in the lasso menu, and a photo of apple trees appears below the word. Waits are shortened.",
       "steps": [
         {"inkctl": ["fixture", "apple", "--lasso", "word"]}
       ],
@@ -64,7 +64,7 @@
     {
       "id": "device-link-video", "slot": "device-link", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 4,
       "alt": "Video: a Supernote test page is sent to a Mac, then a picture sent from the Mac lands in the open note.",
-      "caption": "The open test page is sent to the Mac, then a picture sent from the Mac is received into the same note.",
+      "caption": "The open test page is sent to the Mac, then a picture sent from the Mac is received into the same note. Waits are shortened.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["fixture", "apple"]},
@@ -92,7 +92,7 @@
     },
     {
       "id": "note-editor-notebook", "slot": "note-editor", "kind": "picture", "source": "mac-render", "render": "notebook-light-default.png", "width": 1000, "height": 720,
-      "alt": "The Note Editor window on a Mac, showing a page of a test notebook with handwriting.",
+      "alt": "The Note Editor window on a Mac, showing a grid page of a test notebook beside its page thumbnails.",
       "caption": "Note Editor: a Supernote notebook opened on the Mac."
     }
   ]
