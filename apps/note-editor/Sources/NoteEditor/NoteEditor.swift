@@ -735,7 +735,6 @@ final class NoteEditor {
         case .refused(let ticket, let message, let conflict):
             guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
             pending.removeAll { $0.ticket == ticket }
-            if pending.isEmpty { tabletAway = false }
             lifts[ticket] = nil
             insertImages[ticket] = nil
             unlifted.remove(ticket)
@@ -857,6 +856,8 @@ extension NoteEditor {
             for ticket in await sender?.dropAll() ?? [] {
                 handle(.refused(undo: ticket, message: Copy.heldEditsDropped(count)))
             }
+            // A hold notice handled while the edits were taken back waits for nothing now (#520).
+            tabletAway = false
         }
     }
 
