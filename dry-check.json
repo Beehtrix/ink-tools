@@ -21,7 +21,8 @@
    "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
    "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
    "apps/note-editor/scripts/cask.sh",
-   "apps/note-editor/scripts/test-cask.sh"
+   "apps/note-editor/scripts/test-cask.sh",
+   "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift"
   ],
   "counts": {
    "apps/handwriting-language/scripts/toolchain.sh": {
@@ -279,6 +280,13 @@
     "pattern": "(?:SPILL_DEPTH = 0\\.15;|DOCUMENT_MIN_PAGE = 0\\.15;)",
     "golden": "",
     "open": 384
+   },
+   {
+    "rule": "Image Editing's styles and picture edits (Retouch.style with picture-search's Decolor, EinkPixels and Contour), ported to Swift for Note Editor (#356); the Java owns every value the port repeats",
+    "owner": "plugins/image-editing/native/src/com/retouch/image/Retouch.java",
+    "other": "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift",
+    "pattern": "ENHANCE_GAMMA|enhanceGamma",
+    "golden": "plugins/image-editing/native/tests/fixtures/twin-styles.txt"
    }
   ]
  },
