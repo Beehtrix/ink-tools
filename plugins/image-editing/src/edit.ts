@@ -253,22 +253,44 @@ export async function runEdit(
   options: EditOptions = NO_OPTIONS,
 ): Promise<Done> {
   const started = deps.now();
-  const done = await editOnce(edit, deps, options);
+  const steps = laps(deps.now, started);
+  const done = await editOnce(edit, deps, options, steps);
   const ms = deps.now() - started;
   deps.log(
     done.kind === 'edited'
-      ? `${edit}: done in ${ms} ms${done.quad ? `; page quad ${done.quad}` : ''}`
+      ? `${edit}: done in ${ms} ms${done.quad ? `; page quad ${done.quad}` : ''}; steps ${steps.line()}`
       : `${edit}: ${done.kind}: ${done.why}`,
   );
   return done.kind === 'edited' ? {...done, ms} : done;
+}
+
+/**
+ * The ms of each step of one press, in order, for its `done in` line: the native line times only
+ * decode, edit and write, and a device round must see where the rest of a press goes (#134).
+ */
+export type Laps = {lap: (step: string) => void; line: () => string};
+
+export function laps(now: () => number, from: number): Laps {
+  let at = from;
+  const steps: string[] = [];
+  return {
+    lap: step => {
+      const time = now();
+      steps.push(`${step} ${time - at}`);
+      at = time;
+    },
+    line: () => steps.join(', '),
+  };
 }
 
 async function editOnce(
   edit: EditId | StyleId,
   deps: EditDeps,
   options: EditOptions,
+  steps: Laps,
 ): Promise<Done> {
   const lassoed = await deps.lassoElements();
+  steps.lap('lasso');
   if (!lassoed.ok) {
     return {kind: 'failed', why: why('getLassoElements', lassoed)};
   }
@@ -302,6 +324,7 @@ async function editOnce(
       why: `${historyPath(work.value)} is not a Retouch history`,
     };
   }
+  steps.lap('history');
   const place: Place = {
     note: note.value,
     page: page.value,
@@ -309,14 +332,14 @@ async function editOnce(
   };
   const pixel = PIXEL_EDITS[edit];
   if (pixel) {
-    return pixelEdit(pixel, edit, element, alone, place, history, work.value, deps, options);
+    return pixelEdit(pixel, edit, element, alone, place, history, work.value, deps, options, steps);
   }
   const step =
     edit === 'undo' ? undoStep(history, place) : restoreStep(history, place);
   if (!step) {
     return {kind: 'nothing', why: NOT_EDITED};
   }
-  return putBack(edit, step, element, place, work.value, deps);
+  return putBack(edit, step, element, place, work.value, deps, steps);
 }
 
 async function pixelEdit(
@@ -329,6 +352,7 @@ async function pixelEdit(
   work: string,
   deps: EditDeps,
   options: EditOptions,
+  steps: Laps,
 ): Promise<Done> {
   const box = pixel === 'crop' ? options.box : undefined;
   if (pixel === 'crop' && !box) {
@@ -342,26 +366,38 @@ async function pixelEdit(
   if (!width.ok) {
     return {kind: 'failed', why: why('getPageSize', width)};
   }
+  steps.lap('page');
   const stamp = deps.now();
   const known = findEntry(history, place);
+  const size = sizeOf(place.rect);
+  const last = known ? known.states[known.states.length - 1] : null;
   // With ink or another element in the lasso, the preview would draw them into the picture, so
-  // the pixels come from the state Retouch itself put on the page, if any (#522).
-  const shown = known ? known.states[known.states.length - 1].path : null;
+  // the pixels come from the state Retouch itself put on the page, if any (#522). With the picture
+  // alone, that state is the same pixels at the page size, so an edit after the first reads it too
+  // and asks the host for no lasso preview (#134); a state of another size, as when the host moved
+  // or resized the picture, is read through the preview.
+  const shown =
+    last !== null && (!alone || (last.width === size.width && last.height === size.height))
+      ? last.path
+      : null;
   if (!alone && shown === null) {
     return {kind: 'nothing', why: INK_ON_PICTURE};
   }
   const originalPath = known ? '' : `${work}/${stamp}-original.png`;
   const resultPath = `${work}/${stamp}-${pixel}.png`;
-  const preview: Result<string> = alone
-    ? await deps.preview(`${work}/preview-${stamp}.png`)
-    : {ok: true, value: shown as string};
+  const preview: Result<string> =
+    shown === null
+      ? await deps.preview(`${work}/preview-${stamp}.png`)
+      : {ok: true, value: shown};
   if (!preview.ok) {
     return {kind: 'failed', why: why('generateLassoPreview', preview)};
   }
+  if (shown === null) {
+    steps.lap('preview');
+  }
   // The state file stays: the history lists it.
-  const keep = new Set<string>(alone ? [] : [preview.value]);
+  const keep = new Set<string>(shown === null ? [] : [shown]);
   try {
-    const size = sizeOf(place.rect);
     const edited = marks
       ? await deps.native.erase(
           preview.value,
@@ -398,6 +434,7 @@ async function pixelEdit(
     if (!edited.ok) {
       return {kind: 'failed', why: why(`edit ${pixel}`, edited)};
     }
+    steps.lap('native');
     const {left, top} = edited.value;
     const at = {
       ...place.rect,
@@ -409,6 +446,7 @@ async function pixelEdit(
     if (!replaced.ok) {
       return {kind: 'failed', why: why('modifyPageElements', replaced)};
     }
+    steps.lap('modify');
     const result: State = {
       path: resultPath,
       width: edited.value.width,
@@ -427,6 +465,7 @@ async function pixelEdit(
     const change = recordEdit(history, place, rect, result, original, stamp);
     keep.add(resultPath).add(originalPath);
     await save(change, work, deps);
+    steps.lap('save');
     const {quad} = edited.value;
     return quad === undefined
       ? {kind: 'edited', edit, ms: 0, rect, path: resultPath}
@@ -437,6 +476,7 @@ async function pixelEdit(
         await removeFile(path, deps);
       }
     }
+    steps.lap('remove');
   }
 }
 
@@ -447,11 +487,13 @@ async function putBack(
   place: Place,
   work: string,
   deps: EditDeps,
+  steps: Laps,
 ): Promise<Done> {
   const width = await deps.pageWidth(place.note, place.page);
   if (!width.ok) {
     return {kind: 'failed', why: why('getPageSize', width)};
   }
+  steps.lap('page');
   const rect = placeAt(
     stateRect(place.rect, step.show),
     step.show,
@@ -461,7 +503,9 @@ async function putBack(
   if (!replaced.ok) {
     return {kind: 'failed', why: why('modifyPageElements', replaced)};
   }
+  steps.lap('modify');
   await save(step.after(rect, deps.now()), work, deps);
+  steps.lap('save');
   return {kind: 'edited', edit, ms: 0, rect, path: step.show.path};
 }
 

@@ -216,7 +216,7 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
       // #134: the tablet clears an object the Mac keeps, so every cutout logs what it was given.
       Log.i(TAG, "Retouch: " + editName + ": input preview " + preview.width + "x"
           + preview.height + ", picture " + picture.width + "x" + picture.height + ", scaled to "
-          + size[0] + "x" + size[1] + "; " + Retouch.inputStats(picture));
+          + size[0] + "x" + size[1] + "; input " + Retouch.inputStats(picture));
     }
     picture = scale(picture, size[0], size[1]);
     String debug = debugFolder;
@@ -252,6 +252,11 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
       picture = Retouch.apply(edit, picture);
     }
     long edited = System.nanoTime();
+    if (cutout) {
+      // #134: the input line above counts the lasso preview's alpha, not what the cutout cleared;
+      // a 1200 x 798 run read «alpha clear 0» there as the result, so the result is counted too.
+      Log.i(TAG, "Retouch: " + editName + ": result " + Retouch.inputStats(picture));
+    }
     write(picture, target);
     long end = System.nanoTime();
     // #145: where a full-width edit's time goes, for the device round.

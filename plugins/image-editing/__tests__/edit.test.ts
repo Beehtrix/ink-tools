@@ -163,6 +163,53 @@ test('a second edit saves no new original, and Undo then Restore bring the origi
   expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'nothing'});
 });
 
+test('an edit after the first reads the state Retouch put on the page, with no lasso preview (#134)', async () => {
+  const w = world();
+  await runEdit('enhance', w.deps);
+  const enhanced = w.history().entries[0].states[1].path;
+  (w.deps.preview as jest.Mock).mockClear();
+  expect(await runEdit('lighter', w.deps)).toMatchObject({kind: 'edited'});
+  expect(w.deps.preview).not.toHaveBeenCalled();
+  expect((w.native.edit as jest.Mock).mock.calls[1][1]).toBe(enhanced);
+  // The state it read stays: Undo puts it back.
+  expect(w.files.has(enhanced)).toBe(true);
+  expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'edited'});
+  expect(w.element.picture.picturePath).toBe(enhanced);
+});
+
+test('a state of another size than the picture on the page is read through the lasso preview (#134)', async () => {
+  const w = world();
+  await runEdit('enhance', w.deps);
+  // The host now reports the picture 40 px wider than the state Retouch wrote.
+  w.element.picture = {...w.element.picture, rect: {...RECT, right: RECT.right + 40}};
+  (w.deps.preview as jest.Mock).mockClear();
+  w.files.set(HISTORY_PATH, JSON.stringify({
+    ...w.history(),
+    entries: w.history().entries.map(e => ({...e, rect: {...e.rect, right: e.rect.right + 40}})),
+  }));
+  expect(await runEdit('lighter', w.deps)).toMatchObject({kind: 'edited'});
+  expect(w.deps.preview).toHaveBeenCalledTimes(1);
+  expect((w.native.edit as jest.Mock).mock.calls[1][1]).toContain('/preview-');
+});
+
+test('the done line names where each step of the press went (#134)', async () => {
+  const w = world();
+  const lines: string[] = [];
+  w.deps.log = line => lines.push(line);
+  await runEdit('enhance', w.deps);
+  await runEdit('lighter', w.deps);
+  await runEdit('undo', w.deps);
+  expect(lines).toEqual([
+    expect.stringMatching(
+      /^enhance: done in \d+ ms; steps lasso \d+, history \d+, page \d+, preview \d+, native \d+, modify \d+, save \d+, remove \d+$/,
+    ),
+    expect.stringMatching(
+      /^lighter: done in \d+ ms; steps lasso \d+, history \d+, page \d+, native \d+, modify \d+, save \d+, remove \d+$/,
+    ),
+    expect.stringMatching(/^undo: done in \d+ ms; steps lasso \d+, history \d+, page \d+, modify \d+, save \d+$/),
+  ]);
+});
+
 test('Crop cuts to its box and keeps the kept area where it was on the page (#132)', async () => {
   const w = world();
   const box = {left: 40, top: 30, width: 120, height: 100};
@@ -336,7 +383,7 @@ test('Document runs as a pixel edit and is recorded in the history (#137)', asyn
   const done = await runEdit('document', w.deps);
   expect(done).toMatchObject({kind: 'edited', edit: 'document'});
   // The page quad the Java side found is logged, so a device round can check it (#137).
-  expect(lines).toEqual([expect.stringMatching(/^document: done in \d+ ms; page quad 12,9 380,4 391,290 8,296$/)]);
+  expect(lines).toEqual([expect.stringMatching(/^document: done in \d+ ms; page quad 12,9 380,4 391,290 8,296; steps /)]);
   expect(w.native.edit).toHaveBeenCalledWith(
     'document',
     expect.stringContaining('/preview-'),

@@ -56,7 +56,10 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
 - Edit: `native/src/com/retouch/image/Retouch.java`, plain Java, tested on the JVM
   (`npm run test:native`). It reuses `Decolor` and `EinkPixels` from `../../packages/picture-search/native`.
 - Write: `modifyPageElements` with the lassoed element and the new `picture.picturePath`
-  (`src/edit.ts`). Each PNG is encoded by `native/src/com/retouch/image/Png.java`, zlib's fastest
+  (`src/edit.ts`). An edit of a picture whose last state Retouch wrote, at the size the page shows,
+  reads that state instead of a new lasso preview, and each `done in` line ends with the ms of each
+  step of the press (`steps lasso, history, page, preview, native, modify, save, remove`,
+  [#134](https://github.com/martonpaulo/ink-tools/issues/134)). Each PNG is encoded by `native/src/com/retouch/image/Png.java`, zlib's fastest
   level and gray for an opaque gray picture, not `Bitmap.compress` ([#145](https://github.com/martonpaulo/ink-tools/issues/145)); every edit logs its
   decode, edit and write times under the `Retouch` log tag.
 - Undo and Restore original: `src/history.ts` keeps each picture's states as PNG files in the
@@ -82,7 +85,8 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   `<edit>-<ms>-preview.png`, `-input.png` and `-mask.png` in
   `.data/plugin/inktools-image-editing/debug/`, which `adb shell` reads and Supernote Cloud does not
   sync (`src/debug.ts`, [#367](https://github.com/martonpaulo/ink-tools/issues/367)). Every cutout logs its input's size, scale and alpha and gray stats
-  (`Retouch.inputStats`) under the `Retouch` log tag.
+  (`Retouch.inputStats`, the `input` line), then the same stats of its result (the `result` line),
+  under the `Retouch` log tag ([#134](https://github.com/martonpaulo/ink-tools/issues/134)).
 
 ## Rules
 
