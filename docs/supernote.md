@@ -260,6 +260,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   Apps › Plugins › the plugin › Permissions sets each one to Allow, Ask Every Time or Don't Allow
   [measured, Relay, [#163](https://github.com/martonpaulo/ink-tools/issues/163)]. An update
   by `inkctl plugin install` keeps the granted permissions [measured, Lookup beta 1 to beta 4].
+- `requestPermission` answers inside the press that called it: after Always Allow › OK it gave
+  `2` before the press ended, so the same press can read the permission again and go on
+  [measured, Image Editing from `main` `314c5f4f`, Manta, firmware 2559, 2026-11-29,
+  [#538](https://github.com/martonpaulo/ink-tools/issues/538)].
 - A plugin's native server socket accepted LocalSend connections while `INTERNET` was still «Ask
   Every Time» [measured, Relay «Receive», 2026-11-16]: the `INTERNET` gate may cover only
   outgoing sockets.

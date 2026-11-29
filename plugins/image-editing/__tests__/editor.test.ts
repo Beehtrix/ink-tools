@@ -177,6 +177,18 @@ test('a lasso that is not one picture says so, and a missing permission asks', a
   expect(missing.deps.lassoed).not.toHaveBeenCalled();
 });
 
+test('an Allow answered in the press opens the editor in that same press (#538)', async () => {
+  const allowed = fakeDeps();
+  let asked = false;
+  allowed.deps.missing = async () => (asked ? [] : ['plugin.permission.FILE:READ']);
+  allowed.deps.ask = jest.fn(async () => {
+    asked = true;
+  });
+  await openEditor(allowed.deps);
+  expect(allowed.deps.ask).toHaveBeenCalledTimes(1);
+  expect(editorState()).toMatchObject({phase: 'ready'});
+});
+
 describe('a press with nothing lassoed, as from the toolbar button (#248)', () => {
   test('an empty lasso shows what the editor needs, not a failure', async () => {
     const {deps} = fakeDeps([]);

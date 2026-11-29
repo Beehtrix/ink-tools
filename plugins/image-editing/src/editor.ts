@@ -345,13 +345,19 @@ export async function openEditor(
     await dropStrokes(before, deps);
   }
   deps.log('editor: open');
-  const missing = await deps.missing();
+  let missing = await deps.missing();
   if (missing.length > 0) {
     deps.log(`editor: missing ${missing.join(', ')}; asking`);
-    // Both file questions come when both are missing, and the step says so (#538).
-    setState({phase: 'failed', message: copy[missing.length > 1 ? 'press.permissionBoth' : 'press.permission']});
     await deps.ask();
-    return;
+    // The answer arrives inside the press: when it was Allow, this same press goes on, as
+    // pressEdit does (measured on the Manta, 2026-11-29, #538).
+    missing = await deps.missing();
+    if (missing.length > 0) {
+      // Both file questions come when both are still missing, and the step says so (#538).
+      setState({phase: 'failed', message: copy[missing.length > 1 ? 'press.permissionBoth' : 'press.permission']});
+      return;
+    }
+    deps.log('editor: allowed; the press goes on');
   }
   const read = await readLasso(deps);
   if (read === NO_LASSO) {
