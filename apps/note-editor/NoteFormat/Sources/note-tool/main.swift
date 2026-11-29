@@ -16,7 +16,7 @@ let usage = """
     PAGEID and says which of its blocks kept their bytes; it never prints their content. `stroke`
     adds four test waves, one in each pen tone, to the page as real strokes. `element` adds one
     text box, one picture (a grey ramp without --image), one black Heading band (over the ink at
-    --heading, else at 300,1300,700,120) and the typed keyword «mac» as real elements.
+    --heading, else below the picture) and the typed keyword «mac» as real elements.
     Exit codes: 0 done, 2 usage, 3 unreadable file, 4 the edit was refused.
     """
 
@@ -132,7 +132,10 @@ case "element":
     guard positional.count == 1 else { fail(usage, .usage) }
     let file = read(positional[0])
     let page = number("page")
-    var png = PageBitmap(width: 256, height: 64, pixels: (0..<(256 * 64)).map { UInt8($0 % 256) }).pngData() ?? Data()
+    // A ramp of every grey, black to white, left to right.
+    let ramp = Array(0...UInt8.max)
+    let rows = Array(repeating: ramp, count: 64)
+    var png = PageBitmap(width: ramp.count, height: rows.count, pixels: rows.flatMap { $0 }).pngData() ?? Data()
     if let image = options["image"] {
         guard let data = FileManager.default.contents(atPath: image) else { fail("\(image): unreadable", .unreadable) }
         png = data

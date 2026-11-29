@@ -148,7 +148,7 @@ enum AreaRecord {
         int(points.count)
         out += [UInt8](repeating: 0, count: 2 * points.count)
         int(points.count)
-        out += [UInt8](repeating: 0, count: 4 * points.count)
+        out += [UInt8](repeating: 0, count: ElementRecord.word * points.count)
         int(points.count)
         out += [UInt8](repeating: 1, count: points.count)
         int(0)
@@ -184,8 +184,9 @@ enum AreaRecord {
         let data = Array(dataFields(element).map { $0.base64EncodedString() }.joined(separator: ",").utf8)
         int(data.count)
         out += data
-        int(4)
-        out += Array("none".utf8)
+        let none = Array("none".utf8)
+        int(none.count)
+        out += none
         int(0)
         int(StrokeRecord.endWord)
         int(0)
