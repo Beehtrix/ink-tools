@@ -1365,6 +1365,16 @@
         }
       }
     },
+    "Go to a page to share it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go to a page to share it."
+          }
+        }
+      }
+    },
     "Heading" : {
       "localizations" : {
         "en" : {
@@ -2002,6 +2012,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open from Tablet…"
+          }
+        }
+      }
+    },
+    "Open the note from a file to share it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the note from a file to share it."
           }
         }
       }
@@ -3045,6 +3065,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note on the tablet is replaced by this backup. A backup of the note as it is now is kept first, and Undo starts over."
+          }
+        }
+      }
+    },
+    "The note's file does not hold the edits on their way yet. Share Page shares the page as shown." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The note's file does not hold the edits on their way yet. Share Page shares the page as shown."
           }
         }
       }

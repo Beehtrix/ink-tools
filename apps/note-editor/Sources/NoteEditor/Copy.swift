@@ -79,6 +79,10 @@ nonisolated enum Copy {
     static let share = String(localized: "Share")
     static let shareNote = String(localized: "Share Note")
     static let sharePage = String(localized: "Share Page")
+    static let shareNeedsFile = String(localized: "Open the note from a file to share it.")
+    static let shareNeedsPage = String(localized: "Go to a page to share it.")
+    static let shareNoteWaits = String(
+        localized: "The note's file does not hold the edits on their way yet. Share Page shares the page as shown.")
 
     // MARK: A live note (#315)
 

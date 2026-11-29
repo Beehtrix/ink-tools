@@ -31,6 +31,17 @@ struct NoteShareTests {
         #expect(share.page == nil)
     }
 
+    /// While edits shown in the window are on their way, the file does not hold them: only the page,
+    /// drawn as shown, is offered.
+    @Test func editsOnTheirWayHoldBackTheFile() throws {
+        let file = Fixtures.folder.appending(path: "content.note")
+        let note = try Fixtures.note("content.note")
+        let share = try #require(
+            NoteShare.offer(file: file, note: note, page: 0, name: "Meeting", editsOnTheirWay: 1))
+        #expect(share.file == nil)
+        #expect(share.page != nil)
+    }
+
     /// No note file, no Share: the toolbar item and File › Share stand disabled.
     @Test func withNoFileNothingIsOffered() throws {
         #expect(NoteShare.offer(file: nil, note: try Fixtures.note("content.note"), page: 0, name: "Meeting") == nil)

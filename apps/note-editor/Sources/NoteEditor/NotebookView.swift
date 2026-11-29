@@ -252,7 +252,8 @@ struct NotebookView: View {
     private var share: NoteShare? {
         NoteShare.offer(
             file: file, note: pages.note, page: navigator.index,
-            name: text.map { $0.name.isEmpty ? Copy.untitledNote : $0.name } ?? Copy.untitledNote)
+            name: text.map { $0.name.isEmpty ? Copy.untitledNote : $0.name } ?? Copy.untitledNote,
+            editsOnTheirWay: editor?.pending.count ?? 0)
     }
 
     /// «Page 2 of 4», and how many elements are selected when any are.

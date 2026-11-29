@@ -86,8 +86,10 @@ struct ViewerToolbar: CustomizableToolbarContent {
             } label: {
                 Label(Copy.share, systemImage: "square.and.arrow.up")
             }
+            // A button that opens its menu, as Preview's Share, with no menu arrow.
+            .menuIndicator(.hidden)
             .disabled(share == nil)
-            .help(Copy.share)
+            .help(share == nil ? Copy.shareNeedsFile : Copy.share)
         }
         if let text {
             ToolbarItem(id: "search") {

@@ -6,18 +6,20 @@ import UniformTypeIdentifiers
 /// What Share offers for the note in front (#467), as Preview's Share button does for its
 /// document: the note's file, and the page in view as PNG and PDF. Nothing without a note file.
 struct NoteShare {
-    /// The note's own file, as the Finder shares it.
-    let file: URL
-    /// The page in view, or nil when no page is current.
+    /// The note's own file, as the Finder shares it; nil while edits shown in the window are still
+    /// on their way to it, so the file would not hold what the window shows.
+    let file: URL?
+    /// The page in view, as the window shows it, or nil when no page is current.
     let page: SharedPage?
 
-    /// The offer for the note at `file`, whose page `page` (from 0) is in view; nil with no file.
-    static func offer(file: URL?, note: NoteFile?, page: Int?, name: String) -> NoteShare? {
+    /// The offer for the note at `file`, whose page `page` (from 0) is in view, with `editsOnTheirWay`
+    /// edits the window shows and the file does not hold yet; nil with no file.
+    static func offer(file: URL?, note: NoteFile?, page: Int?, name: String, editsOnTheirWay: Int = 0) -> NoteShare? {
         guard let file else { return nil }
         let shared = note.flatMap { note in
             page.map { SharedPage(note: note, page: $0, name: PageExport.name(note: name, page: $0)) }
         }
-        return NoteShare(file: file, page: shared)
+        return NoteShare(file: editsOnTheirWay == 0 ? file : nil, page: shared)
     }
 }
 
@@ -46,15 +48,17 @@ struct ShareItems: View {
     let share: NoteShare?
 
     var body: some View {
-        if let share {
-            ShareLink(Copy.shareNote, item: share.file)
-            if let page = share.page {
-                ShareLink(Copy.sharePage, item: page, preview: SharePreview(page.name))
-            }
+        // A share menu needs an item, so an item with nothing to share stands disabled, saying why.
+        if let file = share?.file {
+            ShareLink(Copy.shareNote, item: file)
         } else {
-            // A share menu needs an item, so with no note the items stand disabled.
             Button(Copy.shareNote) {}.disabled(true)
-            Button(Copy.sharePage) {}.disabled(true)
+                .help(share == nil ? Copy.shareNeedsFile : Copy.shareNoteWaits)
+        }
+        if let page = share?.page {
+            ShareLink(Copy.sharePage, item: page, preview: SharePreview(page.name))
+        } else {
+            Button(Copy.sharePage) {}.disabled(true).help(share == nil ? Copy.shareNeedsFile : Copy.shareNeedsPage)
         }
     }
 }
