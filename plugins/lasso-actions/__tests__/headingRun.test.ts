@@ -217,3 +217,10 @@ test("on the tablet a pasted selection holds ui-kit's Error state with its reaso
   });
   await working.dismiss();
 });
+
+test('the done line gives each step its time, for the device round (#252)', async () => {
+  const lines: string[] = [];
+  const {host} = fakeHost({log: line => lines.push(line)});
+  await applyHeading(2, host);
+  expect(lines.at(-1)).toMatch(/^heading 2: done at .* in \d+ ms \(reads \d+, title \d+, lasso again \d+, move \d+\)$/);
+});

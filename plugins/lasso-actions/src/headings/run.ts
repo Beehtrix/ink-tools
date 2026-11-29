@@ -63,6 +63,15 @@ export async function applyHeading(
   // The two reads are independent bridge calls: asked together, the press waits for one round trip
   // instead of two (device round 7 measured 1.07 s for a warm press, #252).
   const [rect, page, size] = await Promise.all([host.lassoRect(), host.pageSize(), host.size()]);
+  // Each step's time in the done line, so a device round reads where a slow press waits (#252).
+  let mark = started;
+  const lap = () => {
+    const now = Date.now();
+    const ms = now - mark;
+    mark = now;
+    return ms;
+  };
+  const reads = lap();
   if (!rect.ok) {
     host.log(`${tag}: lasso failed: ${rect.code} ${rect.message}`);
     host.fail({what: copy['heading.noLasso']});
@@ -81,6 +90,7 @@ export async function applyHeading(
     return {ok: false, why: 'unplaced'};
   }
   const titled = await host.setTitle(levelStyle(level));
+  const title = lap();
   if (!titled.ok || !titled.value) {
     host.log(`${tag}: setLassoTitle ${whyNot(titled)}`);
     host.fail(FAILED);
@@ -88,6 +98,7 @@ export async function applyHeading(
   }
   // The title cleared the lasso (device round 6, #252): lasso its strokes again by their rect.
   const selected = await host.select(rect.value);
+  const relasso = lap();
   if (!selected.ok || !selected.value) {
     host.log(`${tag}: lassoElements ${whyNot(selected)}`);
     host.fail(NOT_MOVED);
@@ -99,7 +110,11 @@ export async function applyHeading(
     host.fail(NOT_MOVED);
     return {ok: false, why: 'resize'};
   }
-  host.log(`${tag}: done at ${JSON.stringify(target)} in ${Date.now() - started} ms`);
+  const move = lap();
+  host.log(
+    `${tag}: done at ${JSON.stringify(target)} in ${Date.now() - started} ms ` +
+      `(reads ${reads}, title ${title}, lasso again ${relasso}, move ${move})`,
+  );
   return {ok: true, rect: target};
 }
 
