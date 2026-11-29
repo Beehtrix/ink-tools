@@ -341,6 +341,7 @@ EXIT_READ_ONLY = 11
 EXIT_PROTECTED = 12
 EXIT_FIRMWARE_REFUSED = 13
 EXIT_NO_BRIDGE = 14
+EXIT_NO_EFFECT = 15
 EXIT_CODES = """exit codes:
   0  done
   1  the device refused or the call failed
@@ -357,6 +358,7 @@ EXIT_CODES = """exit codes:
   12 the notes folder or a note on the screen is protected: pass --allow-notes
   13 the firmware was refused: not newer, not from Ratta, or the battery is too low
   14 the Ink Tools Helper app is not on the device: install its APK (apps/ink-tools-helper)
+  15 a press changed nothing on the screen: the row may be disabled
 
 a failure in --json has the fields: error, message, cause, next
 (an internal_failure adds registry, the item, and log, every detail for an agent)
@@ -782,6 +784,7 @@ FAILURE_ADVICE = {
     "no_bridge": ("the Ink Tools Helper app is not installed or did not answer", "adb install ink-tools-helper-<version>.apk"),
     "missing_call": ("a firmware update may have changed this call", "inkctl doctor"),
     "unexpected_screen": ("the screen is not the one this step expects", "inkctl snapshot"),
+    "no_effect": ("the press changed nothing on the screen; a disabled row looks like an active one in the screen tree", "inkctl lasso rows"),
     "log_error": ("the command's own log could not be read", "inkctl status"),
     "google_client": ("the login Keychain holds no «Desktop app» Google client for Account Sync", f'security add-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_CLIENT_ACCOUNT} -j "{GOOGLE_CLIENT_COMMENT}" -w'),
     "google_denied": ("the browser's answer did not sign in: consent refused, or not this sign-in's answer", GOOGLE_LOGIN_STEP),
@@ -2432,13 +2435,52 @@ def command_lasso_rows(device: Device, args: argparse.Namespace):
     return {"rows": names}, "\n".join(names)
 
 
+def screen_shape(elements: list[dict]) -> list[tuple]:
+    """What a press can change on the screen: each node's id, description, text and place."""
+    return [(element["id"], element["desc"], element["text"], tuple(element["bounds"])) for element in elements]
+
+
+def press_opened_something(device: Device, before: list[tuple], activity: str, limit: float) -> bool:
+    """Whether the screen moved within `limit` seconds of a press: another view in front, the list
+    closed, or any other node changed. Device Link's disabled «Send Selection» row reads
+    enabled="true" like an active row (#643), so a still screen is the only sign of a dead press."""
+    started = time.monotonic()
+    while True:
+        if device.activity() != activity:
+            return True
+        try:
+            if screen_shape(device.elements(attempts=1)) != before:
+                return True
+        except Failure as failure:
+            if failure.code != EXIT_BUSY:
+                raise
+            return True  # a screen that is still redrawing has changed
+        if time.monotonic() - started >= limit:
+            return False
+        time.sleep(WAIT_INTERVAL)
+
+
 def command_lasso_press(device: Device, args: argparse.Namespace):
-    """shortcut: the first row of that name wins; check for twins when two plugins share a button name."""
+    """shortcut: the first row of that name wins; check for twins when two plugins share a button name.
+    shortcut: a row is judged dead from the screen tree alone, not the row's grey text; read a capture's
+    pixels if a working row ever leaves the screen as it was."""
     open_lasso_list(device, args.step_timeout)
     names, match = walk_lasso_list(device, args.max_steps, args.row)
     if not match:
         raise not_found(f"row {args.row} in the lasso «⋯» list", "inkctl lasso rows")
-    return press(device, args, match["x"], match["y"], {"row": args.row})
+    before = screen_shape(device.screen)
+    device.wake()
+    activity = device.activity()
+    device.shell(f"input tap {match['x']} {match['y']}")
+    if not press_opened_something(device, before, activity, args.step_timeout):
+        raise Failure(
+            EXIT_NO_EFFECT, "no_effect",
+            f"pressed row {args.row}, nothing opened within {args.step_timeout:g} s: the row may be disabled",
+            "inkctl lasso rows",
+        )
+    result = {"row": args.row, "x": match["x"], "y": match["y"]}
+    done, lines = after_action(device, args, activity, result)
+    return done, "\n".join(lines)
 
 
 # Ink and lasso through Probe's «Run Command» button (#148). inkctl pushes one command file, presses

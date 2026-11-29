@@ -1438,6 +1438,10 @@ lasso_pages() {
     lasso_screen "New Task" "Enhance" "Lighter" "Darker" "Restore original" > "$files/page2.xml"
     echo 1 > "$files/page"
 }
+pressable() {  # a working row closes the list: each press shows the next page, a closed list after the last (#643)
+    closed_lasso > "$files/page$1.xml"
+    touch "$files/tap-turns"
+}
 swipes_inside() {  # every swipe of the last run starts and ends inside the list's bounds
     grep 'input swipe' "$log" | awk '{ if ($6 < 906 || $6 > 1484 || $8 < 906 || $8 > 1484 || $7 < 326 || $7 > 1006 || $9 < 326 || $9 > 1006) bad++ } END { print bad + 0 }'
 }
@@ -1447,17 +1451,30 @@ result=$(run lasso rows --json)
 check "lasso rows lists every row once, in order" "$(printf '%s' "$result" | field "['rows']")" "['Flip Horizontal', 'Flip Vertical', 'Recognize as Text', 'New Event', 'New Task', 'Enhance', 'Lighter', 'Darker', 'Restore original']"
 check "lasso rows swipes only inside the list" "$(called 'input swipe')$(swipes_inside)" "40"
 lasso_pages
+pressable 3
 result=$(run lasso press Lighter --json)
 check "lasso press scrolls to a row below the first screen and presses its centre" "$(called 'input tap 1239 680')$(printf '%s' "$result" | field "['row']")" "1Lighter"
 check "lasso press swipes only inside the list" "$(swipes_inside)" "0"
 lasso_pages
 lasso_screen "Flip Horizontal" "Flip Vertical" "Recognize as Text" "New Event" "-" > "$files/page1.xml"
 lasso_screen "New Event" "Enhance" "Lighter" "Darker" "Restore original" > "$files/page2.xml"
+pressable 3
 run lasso press "Flip Vertical" >/dev/null
 check "lasso press on the first screen sends no swipe" "$(called 'input swipe')$(called 'input tap 1239 538')" "01"
+rm -f "$files/tap-turns" "$files/page3.xml"
 lasso_pages
 run lasso press Absent >/dev/null 2>&1
 check "lasso press of a missing row stops with not found" "$?$(called 'input tap')" "40"
+# A disabled row reads enabled="true" like an active one: the dump the tablet gave with «Send Selection» greyed (#643).
+stop_pages
+cp "$repo_root/tests/fixtures/lasso-disabled-row.xml" "$files/page1.xml"
+echo 1 > "$files/page"
+INKCTL_POLL_SECONDS=0.05 run lasso press "Send Selection" --step-timeout 0.3 --json >"$work/out" 2>/dev/null
+check "lasso press of a row that opens nothing stops with its own code (#643)" "$?$(called 'input tap 1181 1930')$(field "['error'],'disabled' in d['message']" < "$work/out")" "151('no_effect', True)"
+pressable 2
+INKCTL_POLL_SECONDS=0.05 run lasso press "Send Selection" --step-timeout 0.3 >/dev/null 2>&1
+check "lasso press of a row that closes the list succeeds (#643)" "$?" "0"
+rm -f "$files/tap-turns"
 stop_pages
 run lasso rows >/dev/null 2>&1
 check "lasso rows with no lasso toolbar stops before any press" "$?$(called 'input')" "90"

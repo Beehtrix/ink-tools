@@ -925,6 +925,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   name: a log read filtered by the plugin's name as a tag shows nothing [measured].
 - A pressed plugin row moves to the top of the plugin rows in the lasso «⋯» list, which the host
   sorts by last use [measured, 2026-11-16].
+- A greyed lasso «⋯» row, such as Device Link's «Send Selection» with a lasso of two pictures and
+  one stroke, has the same screen-tree attributes as an active row (`enabled="true"`,
+  `clickable="false"`); a press on it changes nothing on the screen [measured, Manta, 2026-11-29,
+  [#643](https://github.com/martonpaulo/ink-tools/issues/643)].
 - Image Editing's edits on the Manta take 2.1 to 3.8 s on a full-width picture (Enhance 3750 ms,
   Lighter 2154 ms, Darker 2100 ms) and under 1.1 s on a 400 x 362 one; the table is in
   [Image Editing's product notes](../plugins/image-editing/docs/product.md#measured-edit-times)
