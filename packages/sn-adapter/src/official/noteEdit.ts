@@ -290,6 +290,45 @@ export function restyleElement(element: object, style: TextStyle): Result<object
   return ok(element);
 }
 
+/** A stroke's or a shape's new pen colour or thickness, each optional (#510). */
+export type PenChange = {penColor?: number; thickness?: number};
+
+/**
+ * Sets the pen colour or the thickness of a stroke or a shape read by `getElement`, in place, for a
+ * modify call: Note Editor's Style panel (#510). A stroke keeps its thickness on the element and its
+ * colour on `stroke`; a shape keeps both on `geometry`, its width as `penWidth`. Refused for a text
+ * box or a picture.
+ */
+export function restrokeElement(element: object, change: PenChange): Result<object> {
+  const read = element as Placed & StrokeLike;
+  if (read.type === STROKE_TYPE && read.stroke) {
+    if (change.penColor !== undefined) {
+      read.stroke.penColor = change.penColor;
+    }
+    if (change.thickness !== undefined) {
+      read.thickness = change.thickness;
+    }
+    return ok(element);
+  }
+  if (read.type === GEOMETRY_TYPE && read.geometry) {
+    if (change.penColor !== undefined) {
+      read.geometry.penColor = change.penColor;
+    }
+    if (change.thickness !== undefined) {
+      read.geometry.penWidth = change.thickness;
+    }
+    return ok(element);
+  }
+  return fail(THROWN_CODE, 'the element is not a stroke or a shape');
+}
+
+/** The pen fields a stroke or a shape carries, as sn-plugin-lib 0.2.3's Element holds them. */
+type StrokeLike = {
+  stroke?: {penColor?: number} | null;
+  thickness?: number;
+  geometry?: {penColor?: number; penWidth?: number} | null;
+};
+
 /**
  * Moves and sizes an element read by `getElement` to `rect` on `page`, in place, for a modify call.
  * `pageNum` is set to `page`: a read answers -1, -2 or 0 for the same element, and a modify below 0

@@ -324,6 +324,12 @@ describe('the editor helper calls (#312)', () => {
     expect(page.retextElement({type: 0}, 'x', 40)).toMatchObject({ok: false, message: 'the element is not a text box'});
   });
 
+  it("sets a stroke's and a shape's pen colour and thickness, and refuses any other element (#510)", () => {
+    expect(page.restrokeElement({type: 0, stroke: {penColor: 0}, thickness: 400}, {penColor: 157})).toEqual({ok: true, value: {type: 0, stroke: {penColor: 157}, thickness: 400}});
+    expect(page.restrokeElement({type: 700, geometry: {penColor: 0, penWidth: 400}}, {thickness: 800})).toEqual({ok: true, value: {type: 700, geometry: {penColor: 0, penWidth: 800}}});
+    expect(page.restrokeElement({type: 500, textBox: {}}, {thickness: 800})).toMatchObject({ok: false, message: 'the element is not a stroke or a shape'});
+  });
+
   it("maps a stroke's points from their bounds to the rect, in one setRange", async () => {
     const setRange = jest.fn(async () => true);
     const points = [{x: 0, y: 0}, {x: 10, y: 20}];

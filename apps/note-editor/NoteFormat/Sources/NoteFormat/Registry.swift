@@ -26,6 +26,8 @@ public enum Registry {
         Item(id: "notefile.writer-byte-edit", level: 5, impact: "user", owner: "note-editor", probe: nil, unprobed: "a written note is checked by opening it on the tablet", active: "note-editor NoteWriter.swift", off: nil),
         Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "note-editor RattaRLE.swift", off: nil),
         Item(id: "notefile.text-box-font-sizes", level: 1, impact: "user", owner: "note-editor", probe: nil, unprobed: "the tablet's own text box size list is read in #509's device round", active: "note-editor NoteEditorKit TextDraft.swift", off: nil),
+        Item(id: "notefile.stroke-styles", level: 1, impact: "user", owner: "note-editor", probe: nil, unprobed: "the strokes are checked on the tablet in #510's device round", active: "note-editor NoteEditorKit StrokeStyle.swift", off: nil),
+        Item(id: "pen.pen-tones-and-sizes", level: 1, impact: "user", owner: "note-editor", probe: nil, unprobed: "the tablet's own pen widths are read in #514's device round", active: "note-editor NoteEditorKit StyleSummary.swift", off: nil),
         Item(id: "storage.helper-channel", level: 2, impact: "tests", owner: "ink-tools-probe", probe: "inkctl helper", unprobed: nil, active: "ink-tools-probe src/helper.ts", off: nil),
     ]
 
@@ -85,6 +87,24 @@ public enum Registry {
     public enum NotefileTextBoxFontSizes {
         public static let sizes: [Int] = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200]
         public static let defaultSize: Int = 40
+    }
+
+    /// The line patterns and hatch densities Note Editor's Style panel draws as plain strokes (notefile.stroke-styles).
+    public enum NotefileStrokeStyles {
+        public static let patterns: [String] = ["solid", "dashed", "longDashes", "dotted", "dashDot"]
+        public static let dashed: [Int] = [3, 2]
+        public static let longDashes: [Int] = [8, 3]
+        public static let dotted: [Int] = [1, 2]
+        public static let dashDot: [Int] = [8, 3, 1, 3]
+        public static let hatchDensities: [Int] = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
+        public static let defaultHatchDensity: Int = 30
+    }
+
+    /// The pen tones and pen widths a stroke or shape takes in Note Editor, and the width a new stroke starts at (pen.pen-tones-and-sizes).
+    public enum PenPenTonesAndSizes {
+        public static let tones: [Int] = [0, 157, 201, 254]
+        public static let widths: [Int] = [100, 200, 300, 400, 500, 600, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000, 5000]
+        public static let defaultWidth: Int = 400
     }
 
     /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).

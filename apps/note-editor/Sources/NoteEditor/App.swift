@@ -147,6 +147,11 @@ private struct ViewCommands: View {
         zoom(Copy.zoomToFit, viewer.map { _ in .fitPage }, KeyboardShortcut("9"))
         zoom(Copy.zoomToWidth, viewer.map { _ in .fitWidth }, KeyboardShortcut("9", modifiers: [.option, .command]))
         Divider()
+        // The Style inspector, with Keynote's Format inspector key (#510).
+        Button(viewer?.styleShown == true ? Copy.hideStyle : Copy.showStyle) { viewer?.styleShown.toggle() }
+            .keyboardShortcut("4", modifiers: [.option, .command])
+            .disabled(viewer == nil)
+        Divider()
     }
 
     private func layout(_ title: String, _ layout: PageViewer.Layout, _ key: KeyEquivalent) -> some View {

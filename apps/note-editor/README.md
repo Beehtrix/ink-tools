@@ -94,6 +94,19 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   cut from the Mac's copy of the page, so ink over it goes with it, and a moved picture goes the
   same way; no element change of a page starts while a picture's change is on its way to it, as the
   tablet renumbers the page's elements.
+- View › Show Style (Option-Command-4) opens the Style inspector beside the pages
+  ([#510](https://github.com/martonpaulo/ink-tools/issues/510)), grouped as Keynote's Format ›
+  Style: one line on the selection, then Stroke (Colour, Width, Line) and Fill (None, Solid, Hatch
+  with its direction, colour and density). The pen tones and widths come from the registry item
+  `pen.pen-tones-and-sizes`, the patterns and densities from `notefile.stroke-styles`. Colour and
+  Width show the value the selected strokes share, or «Mixed», and set it in place with the
+  helper's `restyleElements`; the first such change of a window asks first, as the tablet's change
+  in place clears its own undo history. The tablet has no dash or fill style, so a Line pattern
+  sends the stroke's pieces (`StrokeStyle`) and deletes the stroke after them (Undo makes it solid
+  again), and Add Fill sends
+  lines inside each closed stroke (`ShapeFill`), both in one send. Text boxes and pictures stay as
+  they are, and the Selection line counts them. Each change is drawn at once from the lifted ink
+  and the new strokes; its undo is the backup kept before its send.
 - Tools › Crop Image (Command-K), Trim Image Margins and Invert Image, also VoiceOver actions,
   edit a selected image in place ([#355](https://github.com/martonpaulo/ink-tools/issues/355)): the
   image's pixels are cut from the Mac's copy, changed by `PictureEdit` in the 16 screen greys and

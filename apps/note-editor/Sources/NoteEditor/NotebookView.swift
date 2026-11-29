@@ -190,6 +190,8 @@ struct NotebookView: View {
                 // The refusal bar may close on its own (#316): the bar and the pages move together.
                 .animation(reduceMotion ? nil : .default, value: editor?.refusal)
         }
+        // View › Show Style: the selection's stroke and fill, beside the pages (#510).
+        .styleInspector(viewer: viewer, pages: pages, editor: editor)
         .toolbar(id: ViewerToolbar.id) {
             ViewerToolbar(
                 viewer: viewer, columns: $columns, editor: editor, text: text, page: navigator.index,

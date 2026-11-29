@@ -34,6 +34,10 @@ function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
       calls.push(`restyle ${JSON.stringify([element, style])}`);
       return ok(element);
     },
+    restroke: (element, change) => {
+      calls.push(`restroke ${JSON.stringify([element, change])}`);
+      return ok({...element, ...change});
+    },
     transform: record('transform', {type: 0, transformed: true}),
     insertOpen: record('insertOpen', true),
     insertByPath: record('insertByPath', true),
@@ -224,6 +228,38 @@ describe('operations on a closed note go through the file API by path', () => {
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'transformElements', page: 0, nums: [3], matrix: [-1, 0, 0, 1, 500, 0]}]}));
     expect(refused.detail).toMatchObject({refusal: 'bad-request', step: 1});
     expect(calls).toEqual([]);
+  });
+
+  it('sets the pen colour and thickness of strokes and shapes in place, in one modify (#510)', async () => {
+    const types: Record<number, number> = {2: 0, 5: 700};
+    const {fake, calls} = host(OTHER, {getElement: async (...args) => ok({type: types[args[2] as number], num: args[2]})});
+    const answer = await editAction(fake)({path: NOTE, ops: [{op: 'restyleElements', page: 1, nums: [2, 5], penColor: 0x9d, thickness: 800}]});
+    expect(calls).toEqual([
+      `restroke ${JSON.stringify([{type: 0, num: 2}, {penColor: 0x9d, thickness: 800}])}`,
+      `restroke ${JSON.stringify([{type: 700, num: 5}, {penColor: 0x9d, thickness: 800}])}`,
+      `modifyByPath ${JSON.stringify([NOTE, 1, [{type: 0, num: 2, penColor: 0x9d, thickness: 800}, {type: 700, num: 5, penColor: 0x9d, thickness: 800}]])}`,
+    ]);
+    expect(answer).toMatchObject({results: [{ok: true, op: 'restyleElements', restyled: 2}]});
+  });
+
+  it('refuses to restyle a text box or a picture, before any write (#510)', async () => {
+    for (const type of [500, 200]) {
+      const {fake, calls} = host(OTHER, {getElement: async () => ok({type})});
+      const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'restyleElements', page: 0, nums: [3], thickness: 400}]}));
+      expect(refused.detail).toMatchObject({refusal: 'bad-request', step: 1});
+      expect(calls).toEqual([]);
+    }
+  });
+
+  it.each([
+    ['no pen change', {}],
+    ['a colour that is no pen tone', {penColor: 0x80}],
+    ['a thickness under the least', {thickness: 50}],
+    ['a thickness that is not whole', {thickness: 400.5}],
+  ])('refuses a restyle with %s (#510)', async (_name, pen) => {
+    const {fake} = host();
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'restyleElements', page: 0, nums: [1], ...pen}]}));
+    expect(refused.detail).toMatchObject({refusal: 'bad-request'});
   });
 
   it('transforms on the open note after a save, through the open-note modify (#326)', async () => {

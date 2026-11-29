@@ -452,6 +452,8 @@ final class NoteEditor {
                 return ShapeDrawing.preview(shape).map { ($0.rect, image) }
             case .pasteElements(let page, let elements) where page == index:
                 return ClipDrawing.frame(of: elements).map { ($0, image) }
+            case .restyleElements(let restyle) where restyle.page == index:
+                return ClipDrawing.frame(of: restyle.drawn).map { ($0, image) }
             default: return nil
             }
         }
@@ -471,6 +473,7 @@ final class NoteEditor {
             switch waiting.edit {
             case .deleteElements(let page, _) where page == index, .editText(let page, _, _, _, _) where page == index:
                 lifts[waiting.ticket]
+            case .restyleElements(let restyle) where restyle.page == index: lifts[waiting.ticket]
             default: nil
             }
         }
@@ -570,22 +573,6 @@ final class NoteEditor {
         return true
     }
 
-    /// The elements `records` of `page` in the Mac's copy, as a selection names them.
-    func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
-        ((try? base.elements(page: page)) ?? []).filter { records.contains($0.record) }.map { element in
-            MovedElement(
-                record: element.record, box: EditRect(element.bounds), points: element.points,
-                isArea: element.kind != .stroke, isPicture: element.kind == .picture)
-        }
-    }
-
-    /// The page's size in pixels, as it is drawn.
-    func pageSize(_ index: Int) -> (width: Int, height: Int) {
-        let size = shown.pageSize
-        guard shown.pages.indices.contains(index) else { return size }
-        return shown.pages[index].isHorizontal ? (size.height, size.width) : size
-    }
-
     func undo() {
         let undone = history.undoID
         guard canEdit, let step = history.undo() else { return }
@@ -670,6 +657,9 @@ final class NoteEditor {
         } else if case .editText(let page, let element, _, _, _) = edit {
             // A text box's edit: the template where its old text was, and the new text over it.
             lift(page, [element], ticket: ticket)
+        } else if case .restyleElements(let restyle) = edit, !restyle.elements.isEmpty {
+            // A restyle: the template where its old strokes were, and the restyled ones over it (#510).
+            lift(restyle.page, restyle.elements, ticket: ticket)
         } else {
             redraw()
         }
@@ -823,6 +813,22 @@ final class NoteEditor {
 }
 
 extension NoteEditor {
+    /// The elements `records` of `page` in the Mac's copy, as a selection names them.
+    func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
+        ((try? base.elements(page: page)) ?? []).filter { records.contains($0.record) }.map { element in
+            MovedElement(
+                record: element.record, box: EditRect(element.bounds), points: element.points,
+                isArea: element.kind != .stroke, isPicture: element.kind == .picture)
+        }
+    }
+
+    /// The page's size in pixels, as it is drawn.
+    func pageSize(_ index: Int) -> (width: Int, height: Int) {
+        let size = shown.pageSize
+        guard shown.pages.indices.contains(index) else { return size }
+        return shown.pages[index].isHorizontal ? (size.height, size.width) : size
+    }
+
     /// `note` with one pending edit, for drawing only.
     nonisolated static func drawn(_ waiting: Pending, on note: NoteFile) throws -> NoteFile {
         switch waiting.edit {
@@ -847,7 +853,7 @@ extension NoteEditor {
             guard let backup = waiting.backup else { return note }
             return try NoteFile(data: try Data(contentsOf: backup))
         case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .pasteElements,
-            .deleteElements, .editText, .insertKeyword, .removeKeyword:
+            .deleteElements, .editText, .insertKeyword, .removeKeyword, .restyleElements:
             // Drawn over the page: a move or a transform from its lifted ink, an insert from its
             // picture or its text (`insertions(on:)`); a keyword in the Keywords list (`keywords(_:)`).
             return note

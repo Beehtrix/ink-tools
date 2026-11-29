@@ -43,6 +43,8 @@ public enum NoteEdit: Sendable, Equatable {
     case transformElements(ElementTransform)
     /// Deletes the selected elements of `page` (#327).
     case deleteElements(page: Int, elements: [MovedElement])
+    /// Sets a colour, a width, a line pattern or a fill on selected strokes of a page (#510).
+    case restyleElements(Restyle)
     /// Puts `page`'s deleted elements back, from the backup kept before the delete's send: no
     /// tablet operation puts deleted ink back as it was (#327).
     case restoreElements(page: Int)
@@ -66,6 +68,8 @@ public enum NoteEdit: Sendable, Equatable {
         // A matrix inverse would drift by the tablet's whole-pixel rounding: the backup is exact.
         case .transformElements(let transform): .restoreElements(page: transform.page)
         case .deleteElements(let page, _), .editText(let page, _, _, _, _): .restoreElements(page: page)
+        // The tablet keeps no style to set back, and a pattern's pieces are new numbers: the backup is exact.
+        case .restyleElements(let restyle): .restoreElements(page: restyle.page)
         case .restoreElements(let page): .restoreElements(page: page)
         case .changeTemplate(let pages, _): .restoreTemplates(pages: pages)
         // An added keyword's index is known only on the tablet: the backup is exact.
@@ -89,7 +93,7 @@ public enum NoteEdit: Sendable, Equatable {
     public var undoneByBackup: Bool {
         switch self {
         case .removePages, .insertPicture, .insertText, .insertShape, .pasteElements, .deleteElements,
-            .transformElements, .editText, .changeTemplate, .insertKeyword, .removeKeyword:
+            .transformElements, .editText, .changeTemplate, .insertKeyword, .removeKeyword, .restyleElements:
             true
         default: false
         }
@@ -141,6 +145,8 @@ public enum NoteEdit: Sendable, Equatable {
             guard pages.indices.contains(page), !elements.isEmpty else { return nil }
         case .pasteElements(let page, let elements):
             guard pages.indices.contains(page), !elements.isEmpty else { return nil }
+        case .restyleElements(let restyle):
+            guard pages.indices.contains(restyle.page), !restyle.drawn.isEmpty else { return nil }
         case .editText(let page, _, let text, _, _):
             guard pages.indices.contains(page), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 return nil

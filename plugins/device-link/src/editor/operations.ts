@@ -12,6 +12,7 @@ import {
   ACTION_FAILED,
   ActionRefused,
   GEOMETRY_SHAPES,
+  GEOMETRY_TYPE,
   type GeometryShape,
   MAX_STROKE_POINTS,
   PICTURE_TYPE,
@@ -30,6 +31,7 @@ import {
   TITLE_STYLE,
   type TitleStyle,
   type NewElement,
+  type PenChange,
   type Result,
 } from '@ink-tools/sn-adapter/official';
 import {CUSTOM_TEMPLATE_FOLDER, isCustomTemplatePath} from './templates';
@@ -67,6 +69,7 @@ export type Operation =
   | {op: 'modifyElements'; page: number; num: number; rect: EditRect; file?: string; text?: TextChange; layer?: number}
   | {op: 'transformElements'; page: number; nums: number[]; matrix: Matrix}
   | {op: 'deleteElements'; page: number; nums: number[]}
+  | {op: 'restyleElements'; page: number; nums: number[]; pen: PenChange}
   | {op: 'insertPage'; page: number; template: string}
   | {op: 'removePage'; page: number}
   | {op: 'insertKeyword'; page: number; text: string}
@@ -99,6 +102,8 @@ export interface EditHost {
   retext(element: object, text: string, fontSize: number): Result<object>;
   /** Sets a text box's style fields, refused for any other element (#404). */
   restyle(element: object, style: TextStyle): Result<object>;
+  /** Sets a stroke's or a shape's pen colour or thickness, refused for any other element (#510). */
+  restroke(element: object, change: PenChange): Result<object>;
   /** Scales, rotates or flips a stroke through `matrix`, refused when it leaves the page (#326). */
   transform(element: object, page: number, matrix: Matrix): Promise<Result<object>>;
   /** `layer`, when given, is the layer the elements go to (#334); without it the tablet chooses. */
@@ -347,6 +352,19 @@ function parseOperation(value: unknown): Operation {
       return {op: 'transformElements', page: parsePage(raw.page), nums: parseNums(raw.nums), matrix: parseMatrix(raw.matrix)};
     case 'deleteElements':
       return {op: 'deleteElements', page: parsePage(raw.page), nums: parseNums(raw.nums)};
+    case 'restyleElements': {
+      // A pen tone or a thickness, or both, for strokes and shapes in place (#510).
+      check(raw.penColor !== undefined || raw.thickness !== undefined, 'a restyle sets a penColor, a thickness or both');
+      check(
+        raw.thickness === undefined || wholeIn(raw.thickness, THICKNESS.min, THICKNESS.max),
+        `thickness must be a whole number from ${THICKNESS.min} to ${THICKNESS.max}`,
+      );
+      const pen: PenChange = {
+        ...(raw.penColor === undefined ? {} : {penColor: parsePenColor(raw.penColor)}),
+        ...(raw.thickness === undefined ? {} : {thickness: raw.thickness as number}),
+      };
+      return {op: 'restyleElements', page: parsePage(raw.page), nums: parseNums(raw.nums), pen};
+    }
     case 'insertPage':
       // A system template by its name, or a custom one by the full path of its PNG in MyStyle/ (#451).
       check(
@@ -462,7 +480,7 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       // Strokes only: a picture or a text box is sent a rect by modifyElements (#326).
       const transformed: object[] = [];
       for (const num of operation.nums) {
-        const element = await must(`element ${num}`, host.getElement(path, operation.page, num), REFUSAL.noElement);
+        const element = await readElement(host, path, operation.page, num);
         if ((element as {type?: number}).type !== STROKE_TYPE) {
           throw new Stopped(REFUSAL.badRequest, `element ${num} is not a stroke: a picture or a text box is sent a rect`);
         }
@@ -470,6 +488,19 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       }
       await must('modify', open ? host.modifyOpen(operation.page, transformed) : host.modifyByPath(path, operation.page, transformed));
       return {page: operation.page, transformed: transformed.length};
+    }
+    case 'restyleElements': {
+      // Strokes and shapes only: a text box or a picture has no pen (#510).
+      const changed: object[] = [];
+      for (const num of operation.nums) {
+        const element = await readElement(host, path, operation.page, num);
+        if (!hasPen(element)) {
+          throw new Stopped(REFUSAL.badRequest, noPen(num));
+        }
+        changed.push(await must(`restyle of element ${num}`, Promise.resolve(host.restroke(element, operation.pen))));
+      }
+      await must('modify', open ? host.modifyOpen(operation.page, changed) : host.modifyByPath(path, operation.page, changed));
+      return {page: operation.page, restyled: changed.length};
     }
     case 'deleteElements':
       await must('delete', open ? host.deleteOpen(operation.page, operation.nums) : host.deleteByPath(path, operation.page, operation.nums));
@@ -553,7 +584,7 @@ async function setHeading(
   }
   let rect: EditRect | null = null;
   for (const num of nums) {
-    const element = await must(`element ${num}`, host.getElement(path, page, num), REFUSAL.noElement);
+    const element = await readElement(host, path, page, num);
     if ((element as {type?: unknown}).type === PICTURE_TYPE) {
       // The tablet's own refusal: «The lasso selection is not a stroke, geometry, or plain text» (tablet row 156).
       throw new Stopped(REFUSAL.badRequest, `element ${num} is a picture: the tablet makes a Heading only of strokes, shapes or text`);
@@ -615,6 +646,13 @@ async function precheck(ops: Operation[], path: string, host: EditHost): Promise
           throw refuse(`element ${num} is not a stroke: a picture or a text box is sent a rect`);
         }
       }
+    } else if (operation.op === 'restyleElements') {
+      for (const num of operation.nums) {
+        const element = await host.getElement(path, operation.page, num);
+        if (element.ok && !hasPen(element.value)) {
+          throw refuse(noPen(num));
+        }
+      }
     } else if (operation.op === 'modifyElements') {
       const element = await host.getElement(path, operation.page, operation.num);
       const type = element.ok ? (element.value as {type?: number}).type : undefined;
@@ -628,6 +666,22 @@ async function precheck(ops: Operation[], path: string, host: EditHost): Promise
   }
 }
 
+/** Element `num` of the page, or a `no-element` refusal. */
+function readElement(host: EditHost, path: string, page: number, num: number): Promise<object> {
+  return must(`element ${num}`, host.getElement(path, page, num), REFUSAL.noElement);
+}
+
+/** The refusal of a restyle of an element with no pen (#510). */
+function noPen(num: number): string {
+  return `element ${num} is not a stroke or a shape: only those take a pen colour or thickness`;
+}
+
+/** Whether an element is a stroke or a shape, the two kinds with a pen (#510). */
+function hasPen(element: object): boolean {
+  const type = (element as {type?: number}).type;
+  return type === STROKE_TYPE || type === GEOMETRY_TYPE;
+}
+
 /** The open note's path, or null when none is open or the call failed. */
 async function openNotePath(host: EditHost): Promise<string | null> {
   const open = await host.openNote();
@@ -639,7 +693,7 @@ async function openNotePath(host: EditHost): Promise<string | null> {
  * call writes the file by path, as a page change does (#346); a Heading and a read of one element
  * read the file (#345, #404).
  */
-const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElements', 'insertPage', 'removePage', 'insertKeyword', 'deleteKeyword', 'setHeading', 'readElement']);
+const SAVES_FIRST = new Set<Operation['op']>(['modifyElements', 'transformElements', 'restyleElements', 'insertPage', 'removePage', 'insertKeyword', 'deleteKeyword', 'setHeading', 'readElement']);
 
 /** The action `edit`: never a success for an operation that did not apply. */
 export function editAction(host: EditHost, now: () => number = Date.now) {

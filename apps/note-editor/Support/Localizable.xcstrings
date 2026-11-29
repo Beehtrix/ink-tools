@@ -101,6 +101,17 @@
         }
       }
     },
+    "%@ px" : {
+      "comment" : "A pen width in page pixels",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ px"
+          }
+        }
+      }
+    },
     "%@ stopped" : {
       "localizations" : {
         "en" : {
@@ -161,6 +172,17 @@
         }
       }
     },
+    "%@; %@" : {
+      "comment" : "Style inspector selection: strokes; others",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@; %2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
       "localizations" : {
         "en" : {
@@ -192,6 +214,47 @@
         }
       }
     },
+    "%lld strokes" : {
+      "comment" : "Style inspector selection",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld strokes"
+          }
+        }
+      }
+    },
+    "%lld text boxes or pictures, left as they are" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld text boxes or pictures, left as they are"
+          }
+        }
+      }
+    },
+    "1 stroke" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 stroke"
+          }
+        }
+      }
+    },
+    "1 text box or picture, left as it is" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 text box or picture, left as it is"
+          }
+        }
+      }
+    },
     "A backup of the note is always kept before an edit is saved." : {
       "localizations" : {
         "en" : {
@@ -208,6 +271,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A few seconds per edit"
+          }
+        }
+      }
+    },
+    "A fill goes inside a closed shape: select one whose ends meet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A fill goes inside a closed shape: select one whose ends meet."
           }
         }
       }
@@ -279,6 +352,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Actual Size"
+          }
+        }
+      }
+    },
+    "Add Fill" : {
+      "comment" : "Style inspector button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Fill"
           }
         }
       }
@@ -433,6 +517,17 @@
         }
       }
     },
+    "Apply Pattern" : {
+      "comment" : "The Line control's menu",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply Pattern"
+          }
+        }
+      }
+    },
     "Apply replaces the image with this version in 16 greys. Edit › Undo restores the original." : {
       "localizations" : {
         "en" : {
@@ -493,6 +588,17 @@
         }
       }
     },
+    "Backward (\\)" : {
+      "comment" : "Hatch direction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Backward (\\)"
+          }
+        }
+      }
+    },
     "Before" : {
       "localizations" : {
         "en" : {
@@ -509,6 +615,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Before Page %lld"
+          }
+        }
+      }
+    },
+    "Black" : {
+      "comment" : "Pen tone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Black"
           }
         }
       }
@@ -594,6 +711,7 @@
       }
     },
     "Change" : {
+      "comment" : "Confirms a colour or width change",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -609,6 +727,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change %lld Pages"
+          }
+        }
+      }
+    },
+    "Change Colour" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Colour"
+          }
+        }
+      }
+    },
+    "Change Line" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Line"
           }
         }
       }
@@ -639,6 +777,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change Template…"
+          }
+        }
+      }
+    },
+    "Change Width" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Width"
+          }
+        }
+      }
+    },
+    "Change the strokes in place?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the strokes in place?"
           }
         }
       }
@@ -699,6 +857,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Click on the page where the text goes, or drag to set its width. Escape ends the Text tool."
+          }
+        }
+      }
+    },
+    "Colour" : {
+      "comment" : "Style inspector control",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colour"
           }
         }
       }
@@ -853,6 +1022,49 @@
         }
       }
     },
+    "Cuts the selected strokes into the pattern's pieces. Undo makes them one solid stroke again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuts the selected strokes into the pattern's pieces. Undo makes them one solid stroke again."
+          }
+        }
+      }
+    },
+    "Dark Grey" : {
+      "comment" : "Pen tone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dark Grey"
+          }
+        }
+      }
+    },
+    "Dash Dot" : {
+      "comment" : "Line pattern",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dash Dot"
+          }
+        }
+      }
+    },
+    "Dashed" : {
+      "comment" : "Line pattern",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dashed"
+          }
+        }
+      }
+    },
     "Delete" : {
       "localizations" : {
         "en" : {
@@ -943,6 +1155,17 @@
         }
       }
     },
+    "Density" : {
+      "comment" : "Style inspector control of a hatch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Density"
+          }
+        }
+      }
+    },
     "Device Link plugin (Wi-Fi)" : {
       "localizations" : {
         "en" : {
@@ -973,6 +1196,17 @@
         }
       }
     },
+    "Direction" : {
+      "comment" : "Style inspector control of a hatch",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direction"
+          }
+        }
+      }
+    },
     "Disk" : {
       "localizations" : {
         "en" : {
@@ -999,6 +1233,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Dotted" : {
+      "comment" : "Line pattern",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dotted"
           }
         }
       }
@@ -1265,6 +1510,39 @@
         }
       }
     },
+    "Fill" : {
+      "comment" : "Style inspector section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill"
+          }
+        }
+      }
+    },
+    "Fill Colour" : {
+      "comment" : "Style inspector control",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill Colour"
+          }
+        }
+      }
+    },
+    "Fill type" : {
+      "comment" : "Style inspector control",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fill type"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "en" : {
@@ -1406,6 +1684,17 @@
         }
       }
     },
+    "Forward (/)" : {
+      "comment" : "Hatch direction",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forward (/)"
+          }
+        }
+      }
+    },
     "Go" : {
       "localizations" : {
         "en" : {
@@ -1436,6 +1725,17 @@
         }
       }
     },
+    "Hatch" : {
+      "comment" : "Fill type",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hatch"
+          }
+        }
+      }
+    },
     "Heading" : {
       "localizations" : {
         "en" : {
@@ -1452,6 +1752,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Headings"
+          }
+        }
+      }
+    },
+    "Hide Style" : {
+      "comment" : "View menu item that hides the Style inspector",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Style"
           }
         }
       }
@@ -1616,12 +1927,35 @@
         }
       }
     },
+    "Light Grey" : {
+      "comment" : "Pen tone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Light Grey"
+          }
+        }
+      }
+    },
     "Line" : {
+      "comment" : "Style inspector control",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Line"
+          }
+        }
+      }
+    },
+    "Long Dashes" : {
+      "comment" : "Line pattern",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Long Dashes"
           }
         }
       }
@@ -1672,6 +2006,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Measuring…"
+          }
+        }
+      }
+    },
+    "Mixed" : {
+      "comment" : "A Style inspector value the selection does not share",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mixed"
           }
         }
       }
@@ -1867,6 +2212,7 @@
       }
     },
     "None" : {
+      "comment" : "A Style inspector value with no stroke selected",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1922,6 +2268,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing on this page can be selected: %@"
+          }
+        }
+      }
+    },
+    "Nothing selected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing selected"
           }
         }
       }
@@ -2510,6 +2866,16 @@
         }
       }
     },
+    "Restyling the selection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restyling the selection"
+          }
+        }
+      }
+    },
     "Revert" : {
       "localizations" : {
         "en" : {
@@ -2652,12 +3018,33 @@
         }
       }
     },
+    "Select strokes on the page to change their style." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select strokes on the page to change their style."
+          }
+        }
+      }
+    },
     "Selected Pages (%lld)" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selected Pages (%lld)"
+          }
+        }
+      }
+    },
+    "Selection" : {
+      "comment" : "Style inspector section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selection"
           }
         }
       }
@@ -2742,6 +3129,17 @@
         }
       }
     },
+    "Show Style" : {
+      "comment" : "View menu item that shows the Style inspector",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Style"
+          }
+        }
+      }
+    },
     "Sidebar" : {
       "localizations" : {
         "en" : {
@@ -2758,6 +3156,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sideloading turned on on the tablet"
+          }
+        }
+      }
+    },
+    "Solid" : {
+      "comment" : "Line pattern or fill type",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solid"
           }
         }
       }
@@ -2818,6 +3227,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Straighten Image…"
+          }
+        }
+      }
+    },
+    "Stroke" : {
+      "comment" : "Style inspector section",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stroke"
+          }
+        }
+      }
+    },
+    "Style" : {
+      "comment" : "The Style inspector's title",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Style"
           }
         }
       }
@@ -3315,6 +3746,16 @@
         }
       }
     },
+    "The share of the shape the hatch lines cover." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The share of the shape the hatch lines cover."
+          }
+        }
+      }
+    },
     "The subject fills this image, so there is no background to remove." : {
       "localizations" : {
         "en" : {
@@ -3341,6 +3782,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The tablet cannot be reached. 1 edit waits on this Mac and is sent when the tablet is back."
+          }
+        }
+      }
+    },
+    "The tablet changes a stroke's colour or width in place, which clears the tablet's own undo history for this note. Undo in Note Editor still puts the strokes back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet changes a stroke's colour or width in place, which clears the tablet's own undo history for this note. Undo in Note Editor still puts the strokes back."
           }
         }
       }
@@ -3722,6 +4173,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Where edits are saved"
+          }
+        }
+      }
+    },
+    "White" : {
+      "comment" : "Pen tone",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
+    "Width" : {
+      "comment" : "Style inspector control",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Width"
           }
         }
       }

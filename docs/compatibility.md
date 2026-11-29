@@ -32,9 +32,11 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `notefile.writer-byte-edit` | 5 | note-editor | unprobed |
 | `notefile.greyscale-codes` | 2 | note-editor | not checked |
 | `notefile.text-box-font-sizes` | 1 | note-editor | not checked |
+| `notefile.stroke-styles` | 1 | note-editor | not checked |
 | `pen.digitizer-units` | 5 | sn-adapter | unprobed |
 | `pen.pen-types` | 5 | smart-pen | unprobed |
 | `pen.replay-route` | 1 | sn-adapter | unprobed |
+| `pen.pen-tones-and-sizes` | 1 | note-editor | not checked |
 | `plugin-api.element-reads` | 5 | sn-adapter | unprobed |
 | `plugin-api.unregister-unknown-button` | 5 | sn-adapter | unprobed |
 | `plugin-api.pen-up-uuid` | 5 | smart-pen | unprobed |

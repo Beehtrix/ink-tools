@@ -71,6 +71,13 @@ public struct TabletOperation: Sendable, Equatable {
         case transformElements([TransformTarget])
         /// Deletes the elements, by their numbers on the page from 1.
         case deleteElements([Int])
+        /// Sets the pen colour or the thickness of the strokes and shapes numbered from 1, in
+        /// place (#510); at least one of the two is set.
+        case restyleElements([Int], penColor: PenTone?, thickness: Int?)
+        /// Inserts `with` and deletes the elements numbered from 1 after it, in one send: a line
+        /// pattern's pieces in place of its strokes (#510). The insert comes first, so a failure
+        /// never loses a stroke.
+        case replaceElements([Int], with: [HelperElement])
         /// Sets the text and font size of the text box numbered `number` from 1, its box at `rect` (#264).
         case editText(number: Int, rect: EditRect, text: String, fontSize: Int)
         /// Inserts a page at `page` with a system template such as `style_white`.
@@ -164,6 +171,8 @@ public struct TabletOperation: Sendable, Equatable {
             self.init(
                 note: note, baseHash: baseHash, page: page,
                 change: .editText(number: element.record + 1, rect: rect, text: text, fontSize: fontSize))
+        case .restyleElements(let restyle):
+            self.init(note: note, baseHash: baseHash, page: restyle.page, change: restyle.change)
         case .restorePages(let pages):
             guard let backup, let lowest = pages.min() else { return nil }
             self.init(note: note, baseHash: baseHash, page: lowest, change: .restoreBackup(backup))
@@ -234,15 +243,33 @@ public struct TabletOperation: Sendable, Equatable {
                     .modifyElements(page: page, num: number, rect: rect, file: file.path(percentEncoded: false))
                 }
             }
-        case .deleteElements(let numbers): [.deleteElements(page: page, nums: numbers)]
+        case .deleteElements(let numbers):
+            Self.calls(numbers).map { .deleteElements(page: page, nums: $0) }
         case .editText(let number, let rect, let text, let fontSize):
             [.modifyElements(page: page, num: number, rect: rect, text: TextChange(text: text, fontSize: fontSize))]
-        case .insertElements(let elements): [.insertElements(page: page, elements: elements)]
+        case .insertElements(let elements):
+            Self.calls(elements).map { .insertElements(page: page, elements: $0) }
+        case .restyleElements(let numbers, let penColor, let thickness):
+            Self.calls(numbers).map {
+                .restyleElements(page: page, nums: $0, penColor: penColor, thickness: thickness)
+            }
+        case .replaceElements(let numbers, let elements):
+            Self.calls(elements).map { .insertElements(page: page, elements: $0) }
+                + Self.calls(numbers).map { .deleteElements(page: page, nums: $0) }
         case .insertPage(let template): [.insertPage(page: page, template: template)]
         case .insertKeyword(let text): [.insertKeyword(page: page, text: text)]
         case .deleteKeyword(let index): [.deleteKeyword(page: page, index: index)]
         // Highest first, so each number still names the page the owner picked.
         case .removePages(let pages): pages.sorted(by: >).map { .removePage(page: $0) }
+        }
+    }
+
+    /// `items` in runs of at most `ElementTransform.numbersPerCall`, the most elements one helper
+    /// operation holds (`LIMITS.elements`): a paste or a delete of more is several operations of
+    /// one send, never one the helper refuses.
+    static func calls<Item>(_ items: [Item]) -> [[Item]] {
+        stride(from: 0, to: items.count, by: ElementTransform.numbersPerCall).map {
+            Array(items[$0..<min($0 + ElementTransform.numbersPerCall, items.count)])
         }
     }
 }
@@ -266,6 +293,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     case modifyElements(page: Int, num: Int, rect: EditRect, file: String? = nil, text: TextChange? = nil)
     case transformElements(page: Int, nums: [Int], matrix: [Double])
     case deleteElements(page: Int, nums: [Int])
+    /// A pen colour or a thickness set on strokes and shapes in place (#510).
+    case restyleElements(page: Int, nums: [Int], penColor: PenTone?, thickness: Int?)
     case insertPage(page: Int, template: String)
     case removePage(page: Int)
     case insertKeyword(page: Int, text: String)
@@ -273,7 +302,7 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     case openNote
 
     private enum Key: String, CodingKey {
-        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template, index
+        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template, index, penColor, thickness
     }
 
     /// The helper's name of the operation.
@@ -283,6 +312,7 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
         case .modifyElements: "modifyElements"
         case .transformElements: "transformElements"
         case .deleteElements: "deleteElements"
+        case .restyleElements: "restyleElements"
         case .insertPage: "insertPage"
         case .removePage: "removePage"
         case .insertKeyword: "insertKeyword"
@@ -295,7 +325,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     private var page: Int? {
         switch self {
         case .insertElements(let page, _), .modifyElements(let page, _, _, _, _), .transformElements(let page, _, _),
-            .deleteElements(let page, _), .insertPage(let page, _), .removePage(let page),
+            .deleteElements(let page, _), .restyleElements(let page, _, _, _), .insertPage(let page, _),
+            .removePage(let page),
             .insertKeyword(let page, _), .deleteKeyword(let page, _):
             page
         case .openNote: nil
@@ -320,6 +351,10 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
             try container.encode(matrix, forKey: .matrix)
         case .deleteElements(_, let nums):
             try container.encode(nums, forKey: .nums)
+        case .restyleElements(_, let nums, let penColor, let thickness):
+            try container.encode(nums, forKey: .nums)
+            try container.encodeIfPresent(penColor?.rawValue, forKey: .penColor)
+            try container.encodeIfPresent(thickness, forKey: .thickness)
         case .insertPage(_, let template):
             try container.encode(template, forKey: .template)
         case .insertKeyword(_, let text):

@@ -311,6 +311,71 @@
         ],
         "defaultSize": 40
       }
+    },
+    {
+      "id": "notefile.stroke-styles",
+      "title": "The line patterns and hatch densities Note Editor's Style panel draws as plain strokes",
+      "level": 1,
+      "impact": "user",
+      "owner": "note-editor",
+      "readers": [
+        "note-editor"
+      ],
+      "reason": "level 1, our own code: the tablet has no dash or fill style, so the Mac draws a pattern as stroke segments and a fill as strokes inside a closed outline; each pattern is dash and gap lengths in multiples of the line's width, a density the share of the area the hatch lines cover",
+      "evidence": {
+        "source": "our own choice (#510), after the patterns and densities the Palette plugin's README lists (dashed, long dashes, dotted, centre line; hatch 10 to 100 %)",
+        "date": "2026-11-29"
+      },
+      "upgradePath": "none needed: our own geometry; #510's device round checks that the tablet shows and lassoes the strokes",
+      "lastVerified": "unverified",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "the strokes are checked on the tablet in #510's device round"
+      },
+      "active": "note-editor NoteEditorKit StrokeStyle.swift",
+      "issues": [
+        510
+      ],
+      "values": {
+        "patterns": [
+          "solid",
+          "dashed",
+          "longDashes",
+          "dotted",
+          "dashDot"
+        ],
+        "dashed": [
+          3,
+          2
+        ],
+        "longDashes": [
+          8,
+          3
+        ],
+        "dotted": [
+          1,
+          2
+        ],
+        "dashDot": [
+          8,
+          3,
+          1,
+          3
+        ],
+        "hatchDensities": [
+          10,
+          20,
+          30,
+          40,
+          50,
+          60,
+          70,
+          80,
+          90,
+          100
+        ],
+        "defaultHatchDensity": 30
+      }
     }
   ]
 }
