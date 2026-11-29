@@ -704,6 +704,8 @@ final class NoteEditor {
         case .started(let ticket):
             if let id = pending.first(where: { $0.ticket == ticket })?.history { history.sent(id) }
         case .applied(let ticket, _, let backup):
+            // An applied send proves the tablet is back, whatever notice of a hold came before (#520).
+            tabletAway = false
             let done = pending.first { $0.ticket == ticket }
             pending.removeAll { $0.ticket == ticket }
             if let id = done?.history {

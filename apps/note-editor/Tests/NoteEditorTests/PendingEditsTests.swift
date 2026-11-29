@@ -65,9 +65,10 @@ import Testing
         #expect(try await row(editor) == plain)
     }
 
-    /// Waits, bounded, until `done` holds; the assertion after it fails a hang.
+    /// Waits, bounded, until `done` holds; the assertion after it fails a hang. The bound is a
+    /// minute: a loaded CI runner took over 2 s for three sends (#520).
     func until(_ done: () -> Bool) async {
-        for _ in 0..<200 where !done() {
+        for _ in 0..<6000 where !done() {
             // timing-independent: a poll on the editor's state with a deadline; the assertion after it fails a hang.
             try? await Task.sleep(for: .milliseconds(10))
         }

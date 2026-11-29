@@ -193,7 +193,7 @@ final class RenderTests {
             tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"), tablet: AwayTablet(),
             backups: NoteBackups(folder: scratch.appending(path: "HeldBackups")))
         for _ in 0..<3 { editor.movePage(from: 0, to: 2) }
-        for _ in 0..<500 where !(editor.tabletAway && editor.pending.count == 3) {
+        for _ in 0..<6000 where !(editor.tabletAway && editor.pending.count == 3) {
             // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
             try await Task.sleep(for: .milliseconds(10))
         }
