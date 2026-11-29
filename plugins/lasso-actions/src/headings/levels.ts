@@ -56,7 +56,9 @@ export function placement(
     return null;
   }
   if (size === 'full') {
-    return {...fullWidth(rect.right - rect.left, page.width, margin), ...rows(rect, page, height)};
+    // The lasso box spans the writing width, its edges on the margins, so neither edge sits under a
+    // toolbar band (#577); its ink lands inside by the lasso's own space, scaled.
+    return {left: margin, right: page.width - margin, ...rows(rect, page, height)};
   }
   const width = rect.right - rect.left;
   const left = Math.min(margin, Math.max(0, page.width - width));
@@ -70,16 +72,3 @@ function rows(rect: Rect, page: Size, height: number): Pick<Rect, 'top' | 'botto
   return {top: Math.round(top), bottom: Math.round(top + tall)};
 }
 
-/**
- * The lasso rect whose ink spans the writing width: `resizeLassoRect` scales the whole lasso rect,
- * its space around the ink too, so the rect grows past each margin by that space at the new scale,
- * and the ink, not the rect, lands on the margins (device round 12, #252). Kept inside the page.
- */
-function fullWidth(lassoWidth: number, pageWidth: number, margin: number): Pick<Rect, 'left' | 'right'> {
-  const ink = lassoWidth - 2 * LASSO_SPACE;
-  const grow = ink > 0 ? (LASSO_SPACE * (pageWidth - 2 * margin)) / ink : 0;
-  return {
-    left: Math.round(Math.max(0, margin - grow)),
-    right: Math.round(Math.min(pageWidth, pageWidth - margin + grow)),
-  };
-}

@@ -19,8 +19,8 @@ to a native title style (1 black, 2 shadow, 3 dark grey, 4 light grey) and place
 its own line at the leading margin (`HEADING_MARGIN`, ink-core's `SIDE_MARGIN_PX`, clear of
 the note toolbar's band on either side, [#577](https://github.com/martonpaulo/ink-tools/issues/577)), at the size Settings › «Heading Size» names, saved as
 `headings.size` and read at each press (owner D90): «Own Size», the default, keeps the
-handwriting's width; «Full Width» puts its ink on both margins, the target grown by the lasso's own
-space (`LASSO_SPACE`, device round 12). `resizeLassoRect` scales the strokes to the rect it gets,
+handwriting's width; «Full Width» puts the lasso box on both margins, clear of the toolbar bands
+([#577](https://github.com/martonpaulo/ink-tools/issues/577)), its ink inside by `LASSO_SPACE` (device round 12). `resizeLassoRect` scales the strokes to the rect it gets,
 and a title's box is its strokes' box (device round 7), so «Full Width» stretches the handwriting. `src/headings/run.ts` reads the lasso and the page size together, sets the title through
 sn-adapter's `setLassoTitle`, lassoes its strokes again, then moves them with `resizeLassoRect`: a
 move sent before the title in the same press was lost (device round 9). A failed title changes

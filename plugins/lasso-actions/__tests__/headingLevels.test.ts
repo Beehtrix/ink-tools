@@ -74,21 +74,14 @@ test('an empty rect or a page narrower than its margins places nothing', () => {
   ).toBeNull();
 });
 
-test('full width puts the ink, not the lasso\'s space, on both margins, at the lasso\'s own top and height (owner D90, #252)', () => {
-  const lasso = {left: 600, top: 400, right: 800, bottom: 460};
-  const target = placement(lasso, PAGE, 'full');
-  expect(target).toMatchObject({top: 400, bottom: 460});
-  // resizeLassoRect scales the lasso rect, its space around the ink with it (device round 12).
-  const scale = (target!.right - target!.left) / (lasso.right - lasso.left);
-  expect(target!.left + LASSO_SPACE * scale).toBeCloseTo(HEADING_MARGIN, 0);
-  expect(target!.right - LASSO_SPACE * scale).toBeCloseTo(PAGE.width - HEADING_MARGIN, 0);
-});
-
-test('full width stays inside the page, and a lasso with no room for its space spans the margins', () => {
-  const tiny = placement({left: 600, top: 400, right: 620, bottom: 460}, PAGE, 'full');
-  expect(tiny).toMatchObject({left: 0, right: PAGE.width});
-  const empty = placement({left: 600, top: 400, right: 610, bottom: 460}, PAGE, 'full');
-  expect(empty).toMatchObject({left: HEADING_MARGIN, right: PAGE.width - HEADING_MARGIN});
+test('full width puts the lasso box on both margins, at the lasso\'s own top and height (owner D90, #577)', () => {
+  for (const lasso of [
+    {left: 600, top: 400, right: 800, bottom: 460},
+    {left: 600, top: 400, right: 620, bottom: 460},
+    {left: 600, top: 400, right: 610, bottom: 460},
+  ]) {
+    expect(placement(lasso, PAGE, 'full')).toEqual({left: HEADING_MARGIN, top: 400, right: PAGE.width - HEADING_MARGIN, bottom: 460});
+  }
 });
 
 test('own size keeps the lasso\'s width at the margin', () => {
@@ -101,8 +94,8 @@ test('a heading\'s ink stays clear of the note toolbar\'s band on either side (#
   const lasso = {left: 700, top: 400, right: 1000, bottom: 470};
   const own = placement(lasso, manta, 'own')!;
   expect(own.left + LASSO_SPACE).toBeGreaterThan(TOOLBAR_PX);
+  // Full width: the lasso box itself, not only its ink, stays clear of both bands (tablet shift 37).
   const full = placement(lasso, manta, 'full')!;
-  const scale = (full.right - full.left) / (lasso.right - lasso.left);
-  expect(full.left + LASSO_SPACE * scale).toBeGreaterThan(TOOLBAR_PX);
-  expect(full.right - LASSO_SPACE * scale).toBeLessThan(manta.width - TOOLBAR_PX);
+  expect(full.left).toBeGreaterThan(TOOLBAR_PX);
+  expect(full.right).toBeLessThan(manta.width - TOOLBAR_PX);
 });
