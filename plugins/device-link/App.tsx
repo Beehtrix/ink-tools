@@ -18,9 +18,12 @@ import {Device} from './src/localsend/protocol';
 import {relay, Relay} from './src/native';
 import {ALIAS, noteHost, pickDeps, textDeps} from './src/run';
 import {onBackgroundSwitch, setBackground} from './src/receive/background';
-import {PickDevice, PickView} from './src/PickDevice';
+import {PickDevice, PickView, SelectionView} from './src/PickDevice';
 import {
   cancelPick,
+  chooseKind,
+  confirmChoice,
+  editText,
   onPickState,
   pickDevice,
   pickState,
@@ -38,6 +41,7 @@ import {working} from './src/working';
 import {
   ownFingerprint,
   loadSettings,
+  renamed,
   trusted,
   saveSettings,
   Settings,
@@ -49,6 +53,8 @@ import {
   stopReceiving,
 } from './src/receive/session';
 
+/** The pick view's title for each send (#307, #504). */
+const PICK_TITLES = {page: copy.sendPage, selection: copy.sendSelection, note: copy.sendNote};
 /** sn-adapter's Back key module, as `RelayPackage.java` registers it (#300). */
 export const BACK_MODULE = 'DeviceLinkBack';
 
@@ -151,7 +157,7 @@ export function TextView({
 
 /**
  * Relay's views: the «Loading…» strip, «Send Text», the pick of «Send Page» and «Send Selection»
- * (#307), «Receive», else Settings (#98): the LocalSend devices one search finds, one radio each
+ * (#307), a selection's choice of text or image, «Receive», else Settings (#98): the LocalSend devices one search finds, one radio each
  * (#274), the one picked listed first on each send; the title bar's × closes the view.
  */
 export default function App({
@@ -201,10 +207,24 @@ export default function App({
     const deps = pickDeps(close, toast, native);
     return (
       <PickView
-        title={picking.capture === 'page' ? copy.sendPage : copy.sendSelection}
+        title={PICK_TITLES[picking.capture]}
         devices={picking.devices}
         onPick={device => pickDevice(deps, device)}
         onClose={() => cancelPick(deps)}
+      />
+    );
+  }
+  if (picking.phase === 'reading' || picking.phase === 'choosing') {
+    const deps = pickDeps(close, toast, native);
+    return (
+      <SelectionView
+        device={picking.device}
+        kind={picking.phase === 'choosing' ? picking.kind : null}
+        text={picking.phase === 'choosing' ? picking.text : ''}
+        onKind={chooseKind}
+        onText={editText}
+        onSend={() => confirmChoice(deps)}
+        onCancel={() => cancelPick(deps)}
       />
     );
   }
@@ -232,6 +252,13 @@ function SettingsView({native, close}: {native: Relay; close: () => void}) {
         fingerprint: await ownFingerprint(native, current),
       });
       setDevices(found.ok ? found.value : []);
+      // The chosen receiver, renamed since, is named as it is now (#98); read again first, so a
+      // switch turned meanwhile is kept.
+      const fresh = found.ok ? renamed(await loadSettings(native), found.value) : null;
+      if (fresh !== null) {
+        setSettings(shown => (shown === null ? shown : {...shown, pins: fresh.pins, last: fresh.last}));
+        saveSettings(native, fresh);
+      }
     },
     [native],
   );

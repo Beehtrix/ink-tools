@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
  * sn-plugin-lib 0.2.3 has no file writer. The receive half (#49): our v3 identity, the receiver,
  * and a queue of what arrives, which JS reads one item at a time and answers each offer of. Every call runs off the JS thread and
  * rejects with a text code (`IDENTITY`, `NO_ANSWER`, `TIMEOUT`, `IO`) that sn-adapter keeps as
- * `moduleCode`.
+ * `moduleCode`, and with {@link PinnedClient#describe} as its message.
  * Never logs a body, a token or a session id.
  */
 public final class RelayModule extends ReactContextBaseJavaModule {
@@ -194,6 +194,15 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   @ReactMethod
   public void remove(final String path, final Promise promise) {
     promise.resolve(TextFiles.delete(new File(path)));
+  }
+
+  /**
+   * Moves a received file to `target` (#504); resolves `false` when `target` already exists or
+   * the move failed, so a note is never replaced.
+   */
+  @ReactMethod
+  public void move(final String source, final String target, final Promise promise) {
+    promise.resolve(TextFiles.move(new File(source), new File(target)));
   }
 
   /** Resolves `true` when a file or folder is at `path`; a note's free name is chosen with it. */
@@ -507,6 +516,6 @@ public final class RelayModule extends ReactContextBaseJavaModule {
             : PinnedClient.noAnswer(error)
                 ? "NO_ANSWER"
                 : error instanceof SocketTimeoutException ? "TIMEOUT" : "IO";
-    promise.reject(code, error.getClass().getSimpleName());
+    promise.reject(code, PinnedClient.describe(error));
   }
 }

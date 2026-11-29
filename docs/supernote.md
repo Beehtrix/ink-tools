@@ -653,6 +653,20 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   which does not save first, did not bring the element back either, after the other plugins' saves
   in the same session; so the old page state the insert drew from is one no save has refreshed
   [inference]. An erase and an unplaced paste through the save are still [unverified].
+- From which page state an insert without a save draws stays [inference]: the last state a save
+  wrote to the plugin side's page data, which the note app's own edits since then do not update
+  (the element a lasso Delete removed came back from it,
+  [#524](https://github.com/martonpaulo/ink-tools/issues/524)). It cannot be measured yet: the
+  plugin API reads the page only through `getElements`, which may answer from that same data, and
+  no device round has compared it with the file after an erase made with no save
+  [#536](https://github.com/martonpaulo/ink-tools/issues/536).
+- The plugin API reports no state for a selection the note app has pasted and not placed:
+  sn-plugin-lib 0.2.3's `PluginCommAPI`, `PluginNoteAPI`, `PluginFileAPI` and its `Element` model
+  name no paste, clipboard or floating selection; `getLassoRect`, `getLassoElements` and
+  `getLassoElementTypeCounts` answer for any lasso alike, and `Element.status` is documented only
+  as «Stroke status», with no values [official types, read 2026-11-28,
+  [#536](https://github.com/martonpaulo/ink-tools/issues/536)]. So no test can tell an insert on
+  an unplaced paste apart; the save-first write is the one guard.
 - Strokes Probe's `ink write` puts on a page, with no save after them, are lost when the hardware
   Back closes the note: a word written on a new note was gone after Back and a reopen, and the note
   app logged `onStop` and `onDestroy` with no `saveNoteData`. A Device Link helper insert, which
@@ -686,6 +700,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   the picture joined its selection, as a stroke drawn over a picture does (above); that a lasso
   of a stroke's points alone holds no whole element is [inference]. `setHeading` refuses a named
   picture and lassoes 24 px past the points; strokes with nothing under them are [unverified].
+- `resizeLassoRect` scales the whole lasso rect, with the space NOTE's lasso holds around its ink:
+  a title sent to x 96 to 352 saved its `TITLERECT` at 101 to 347, and one stretched to 96 to 1824
+  saved 121 to 1803, about 5 px a side at the old scale [measured, Lasso Actions 0.2.0 beta 33,
+  Manta, 2026-11-26, [#252](https://github.com/martonpaulo/ink-tools/issues/252)]. Headings' «Full Width» grows the target by that space at the new
+  scale, so the ink lands on the margins; that it does is [unverified] until a device round reads the
+  saved `TITLERECT`.
 - A plugin's type 1 button (`registerButton(1, ...)`) shows in NOTE's toolbar «Plugins» menu, with
   Run Command, Snap and Send Page. Opening that menu clears a lasso: a lassoed drawing, then the
   menu and Image Editing's button, and `getLassoElements` answered `904 No lasso action has been
@@ -1058,7 +1078,9 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   [device data, 2026-11-26, [#35](https://github.com/martonpaulo/ink-tools/issues/35); the registry's `pluginhost.file-sandbox`]. Whether
   the Import lists a `.snstk` Ink Tools writes, and what else a collection needs, is
   [unverified, [#35](https://github.com/martonpaulo/ink-tools/issues/35)]. «Insert Sticker» keeps its stickers in
-  `MyStyle/Lookup/stickers`, which syncs to Supernote Cloud.
+  `MyStyle/Lookup/stickers`, which syncs to Supernote Cloud, and writes each one again as a
+  collection, `EXPORT/<name>.snstk`, a ZIP whose one entry is the `<name>.sticker` file
+  (`StickerCollection.java` of picture-search).
 - `MyStyle/` syncs with Supernote Cloud file by file, about 0.14 s per file per sync, so many
   small files cost minutes; a hidden folder outside the synced folders is skipped [measured,
   [#23](https://github.com/martonpaulo/ink-tools/issues/23)]. A plugin cannot read that hidden folder (see Plugins), so it is no home for

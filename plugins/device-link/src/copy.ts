@@ -12,6 +12,13 @@ export const copy = {
   readingText: 'Reading the handwriting…',
   noText: 'No text recognized',
   cancel: 'Cancel',
+  /** «Send Selection»'s choice of text or image (#307). */
+  sendTo: (alias: string) => `To ${alias}`,
+  asImage: 'Send as image',
+  asImageHint: 'A picture of the selection instead of its text',
+  textPreview: 'Text to send',
+  textPreviewHint: 'Correct the text before you send it.',
+  send: 'Send',
   devices: 'Send to',
   /** The second line of a receiver whose alias another one shares (#307). */
   twinDevice: (model: string | undefined, tail: string) =>
@@ -31,7 +38,7 @@ export const copy = {
   notLocal: (alias: string) => `${alias} is not on this network`,
   receive: 'Receive',
   ready: (alias: string) => `Ready to receive as ${alias}`,
-  readyHint: 'Send a text, a picture or a PDF from LocalSend on the iPhone or the Mac.',
+  readyHint: 'Send a text, a picture, a PDF or a note from LocalSend on the iPhone or the Mac.',
   starting: 'Starting…',
   stop: 'Stop',
   receivedText: 'Text added to the note',
@@ -41,18 +48,49 @@ export const copy = {
   textSavedAs: (name: string, pages: number) =>
     `Text over ${pages} pages, not all added: saved whole as ${name}, beside the note`,
   textKeptWaiting: (pages: number) => `Text over ${pages} pages, not all added: kept for the next note`,
+  /** Note Editor's pairing (#493): the code the person types on the Mac, and how it went. */
+  pairCode: (alias: string, code: string) => `Pair with ${alias}: type ${code} in Note Editor`,
+  paired: (alias: string) => `${alias} is paired with this tablet`,
+  pairRefused: 'Pairing refused: the code did not match. Ask Note Editor for a new code.',
   receivedImage: 'Picture added to the note',
   nothingArrived: 'Nothing arrived',
   receiveStopped: 'Receiving stopped',
   receiveFailed: 'Could not start receiving',
-  notAnImage: 'Send a JPEG, a PNG or a PDF',
-  refusedOffer: 'Device Link takes one text, one picture or one PDF',
+  notAnImage: 'Send a JPEG, a PNG, a PDF or a note',
+  refusedOffer: 'Device Link takes one text, one picture, one PDF or one note',
   tooLarge: 'The file is over 30 MB',
   receivedPdf: (name: string, pages: number) =>
     `${name} made with ${pages} ${pages === 1 ? 'page' : 'pages'}`,
   pdfBroken: 'Could not read the PDF',
   pdfTooManyPages: (max: number) => `The PDF has more than ${max} pages`,
   pdfNoNote: 'Could not make the note',
+  /** A whole note received (#504). */
+  receivedNote: (name: string) => `${name} saved in Note`,
+  receivedNoteKept: (name: string, saved: string) =>
+    `${name} is already in Note: kept both, the received one as ${saved}`,
+  noteOpen: (name: string) => `${name} is open on the screen: close it, then send it again`,
+  noteNotSaved: (name: string) => `Could not save ${name} in Note`,
+  sendNote: 'Send Note',
+  noNoteFile: 'Could not read the note',
+  /** Each requirement `capability-table.json` names (#504): what is missing, then the one step that fixes it. */
+  requirements: {
+    sameNetwork: {
+      what: 'The tablet and the Mac are not on the same Wi-Fi',
+      step: 'Join the same Wi-Fi network on both.',
+    },
+    localSendOnMac: {
+      what: 'LocalSend is not open on the Mac',
+      step: 'Open LocalSend on the Mac.',
+    },
+    receiveOn: {
+      what: 'Device Link is not receiving',
+      step: 'Press Receive in the note sidebar, or turn on Receive in the background.',
+    },
+    noteOpen: {
+      what: 'No note is open',
+      step: 'Open the note to send.',
+    },
+  } as Record<string, {what: string; step: string}>,
   noNote: 'Open a note first',
   /** A background receive with no note open (#289): the item waits for the next open note. */
   keptForNote: 'Received: it goes into the next note you write in',

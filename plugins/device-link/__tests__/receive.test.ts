@@ -20,10 +20,11 @@ import {
   wrapLines,
 } from '../src/receive/receive';
 import {receiveState, runReceive} from '../src/receive/session';
+import {fakeNote, FAKE_PAGE} from '../test-support/fakeNote';
 import {fakeRelay} from '../test-support/fakeRelay';
-import {pageInsertHost} from '../test-support/pageInsert';
 
-const PAGE = {width: 1404, height: 1872};
+
+const PAGE = FAKE_PAGE;
 
 /** The rect a placed item is lassoed by: its own, PLACE_GAP wider on each side, inside the page (#540). */
 function around(rect: {left: number; top: number; right: number; bottom: number}, page = PAGE) {
@@ -37,30 +38,7 @@ function around(rect: {left: number; top: number; right: number; bottom: number}
 
 beforeEach(resetPlacedForTests);
 
-function note(overrides: Partial<NoteHost> = {}) {
-  const host: NoteHost = {
-    permissions: jest.fn(async () => null),
-    canDelete: async () => true,
-    pluginDir: jest.fn(async () => ok('/plugin')),
-    pageKey: jest.fn(async () => ok('/note.note#0')),
-    pageSize: jest.fn(async () => ok(PAGE)),
-    occupied: jest.fn(async () => ok({rects: [], complete: true})),
-    log: jest.fn(),
-    closeView: jest.fn(async () => ok(true)),
-    insertText: jest.fn(async () => ok(true)),
-    ...pageInsertHost(),
-    lasso: jest.fn(async () => ok(true)),
-    insertImage: jest.fn(async () => ok(true)),
-    // The element insert fails by default, so a test reaches the host's own placement unless it opts in (#540).
-    insertImageAt: jest.fn(async () => fail(-1, 'no element insert in this test')),
-    imageSize: jest.fn(async () => ok({width: 923, height: 1200})),
-    wait: jest.fn(async () => {}),
-    createNote: jest.fn(async () => ok(true)),
-    insertNotePage: jest.fn(async () => ok(true)),
-    ...overrides,
-  };
-  return host;
-}
+const note = fakeNote;
 
 const offer = (files: Record<string, unknown>) => ({
   kind: 'offer' as const,

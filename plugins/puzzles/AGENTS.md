@@ -8,8 +8,8 @@ here is a symlink to this file.
 **The shell and its first games, built, not yet on the device** ([#453](https://github.com/martonpaulo/ink-tools/issues/453),
 [#386](https://github.com/martonpaulo/ink-tools/issues/386), [#397](https://github.com/martonpaulo/ink-tools/issues/397),
 [#402](https://github.com/martonpaulo/ink-tools/issues/402), [#390](https://github.com/martonpaulo/ink-tools/issues/390),
-[#383](https://github.com/martonpaulo/ink-tools/issues/383), [#387](https://github.com/martonpaulo/ink-tools/issues/387), [#388](https://github.com/martonpaulo/ink-tools/issues/388), [#389](https://github.com/martonpaulo/ink-tools/issues/389), [#391](https://github.com/martonpaulo/ink-tools/issues/391), [#396](https://github.com/martonpaulo/ink-tools/issues/396), [#384](https://github.com/martonpaulo/ink-tools/issues/384), [#392](https://github.com/martonpaulo/ink-tools/issues/392), [#393](https://github.com/martonpaulo/ink-tools/issues/393), [#394](https://github.com/martonpaulo/ink-tools/issues/394), [#395](https://github.com/martonpaulo/ink-tools/issues/395)): the plugin, its toolbar button, its full view,
-the maze, the jigsaw sudoku, the sudoku, the killer sudoku, calcudoku, futoshiki, kakuro, slitherlink, bridges, the nonogram, Star Battle, binairo, hitori, Light Up and the pass-and-play boards.
+[#383](https://github.com/martonpaulo/ink-tools/issues/383), [#387](https://github.com/martonpaulo/ink-tools/issues/387), [#388](https://github.com/martonpaulo/ink-tools/issues/388), [#389](https://github.com/martonpaulo/ink-tools/issues/389), [#391](https://github.com/martonpaulo/ink-tools/issues/391), [#396](https://github.com/martonpaulo/ink-tools/issues/396), [#384](https://github.com/martonpaulo/ink-tools/issues/384), [#392](https://github.com/martonpaulo/ink-tools/issues/392), [#393](https://github.com/martonpaulo/ink-tools/issues/393), [#394](https://github.com/martonpaulo/ink-tools/issues/394), [#395](https://github.com/martonpaulo/ink-tools/issues/395), [#385](https://github.com/martonpaulo/ink-tools/issues/385)): the plugin, its toolbar button, its full view,
+the maze, the jigsaw sudoku, the sudoku, the killer sudoku, calcudoku, futoshiki, kakuro, slitherlink, bridges, the nonogram, Star Battle, binairo, hitori, Light Up, the word search and the pass-and-play boards.
 Each game is a sub-issue of
 [#376](https://github.com/martonpaulo/ink-tools/issues/376). On the tablet the plugin is called
 **Puzzles**; `puzzles` is its folder, gate, workflow and tag prefix, and `Puzzles` its `pluginKey`
@@ -44,8 +44,9 @@ pages: a new puzzle is `<code>.png` in the plugin's hidden folder (`.data/plugin
 never `MyStyle/`, which Supernote Cloud syncs), written by the native module `PuzzlesPages`
 (`native/com/puzzles/view/PageFileModule.java`, as sn-plugin-lib writes no bytes), and inserted as
 the background of a new page after the current one once the note saved. A successful insert reloads
-the note and ends the plugin's JavaScript, so the view closes before it and the next game view
-deletes the page files an earlier one left; each press of the button starts again from the page on
+the note and ends the plugin's JavaScript, so the view closes before it; the picture is deleted
+right after the insert when the JavaScript still runs, else by the next game view, which deletes
+the page files an earlier one left ([#541](https://github.com/martonpaulo/ink-tools/issues/541)); each press of the button starts again from the page on
 screen ([#386](https://github.com/martonpaulo/ink-tools/issues/386), [#601](https://github.com/martonpaulo/ink-tools/issues/601)). The page's background then reads
 `user_<code>`, so the view finds the puzzle of the current page from it and stores no puzzle.
 Each game's view opens on the choices of its last «Add Page», kept across a plugin restart in
@@ -93,9 +94,10 @@ and the view held on «Loading…» by that work showed no control to press
 
 ## Permissions
 
-`PluginConfig.json` declares `FILE:READ` and `FILE:WRITE`, the one list: every game writes its
-page background and inserts the page after the current one (`docs/supernote.md`). The view reads
-the list from there; `__tests__/pluginConfig.test.ts` pins both.
+`PluginConfig.json` declares `FILE:READ`, `FILE:WRITE` and `FILE:DELETE`, the one list: every game
+writes its page background and inserts the page after the current one (`docs/supernote.md`), and
+the page picture is deleted once the page is in the note ([#541](https://github.com/martonpaulo/ink-tools/issues/541)). The view reads
+the list from there; `__tests__/pluginConfig.test.ts` pins all three.
 
 ## Build
 

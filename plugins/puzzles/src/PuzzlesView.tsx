@@ -16,6 +16,11 @@ import {
   requestPermission,
 } from '@ink-tools/sn-adapter/official';
 import {
+  brokenFeatures,
+  REGISTRY_ITEMS,
+  type RegistryItem,
+} from '@ink-tools/sn-adapter/registry';
+import {
   Chevron,
   ErrorView,
   ListRow,
@@ -24,12 +29,14 @@ import {
   PagedList,
   RowGroup,
   shared,
+  firmwareProblem,
   TitleBar,
   useBackKey,
   type Problem,
 } from '@ink-tools/ui-kit';
 import {knownPageLayout, pageCodeParts, parsePuzzleCode} from '@ink-tools/puzzle-core';
 import {copy} from './copy';
+import {STILL_WORKS, WATCH} from './firmware';
 import {GAMES, type Game, type OpenedPage} from './games';
 import {Opening} from './play/GameView';
 import {devicePages, type PagePorts} from './play/pages';
@@ -60,6 +67,8 @@ export type PuzzlesViewProps = {
   games?: readonly Game[];
   /** The page on screen; tests pass fake pages. */
   pages?: PageReader;
+  /** The registry's items; tests pass fakes (#492). */
+  items?: readonly RegistryItem[];
 };
 
 /**
@@ -104,7 +113,8 @@ type Screen =
   | {kind: 'opening'}
   | {kind: 'list'}
   | {kind: 'checking'}
-  | {kind: 'needs'; problem: Problem}
+  /** `next`, for a notice that stops nothing: its × goes on to what the press opens, never out of the plugin (#492). */
+  | {kind: 'needs'; problem: Problem; next?: () => void}
   | {kind: 'error'; retry: () => void}
   | {kind: 'game'; game: Game; opened?: OpenedPage};
 
@@ -113,6 +123,7 @@ export function PuzzlesView({
   ports = DEVICE_PORTS,
   games = GAMES,
   pages: given,
+  items = REGISTRY_ITEMS,
 }: PuzzlesViewProps): React.JSX.Element {
   const pages = useMemo(() => given ?? devicePages(), [given]);
   // The title bar alone while the page is read, so the list never shows and then turns into a game (#601).
@@ -158,19 +169,30 @@ export function PuzzlesView({
   const start = useCallback(async () => {
     const read = ++reads.current;
     setScreen({kind: 'opening'});
+    // A feature a Supernote update turned off shows its Needs notice first, whatever the page (#492).
+    const firmware = brokenFeatures(WATCH, items, line => console.log(`Puzzles: ${line}`)).then(
+      broken => firmwareProblem(broken, STILL_WORKS),
+      error => {
+        console.log(`Puzzles: firmware check failed: ${String(error)}`);
+        return null;
+      },
+    );
     let found: Awaited<ReturnType<typeof pageGame>> = null;
     try {
       found = await pageGame(pages, games);
     } catch (error) {
       pages.log(`the page was not read, so the game list shows: ${String(error)}`);
     }
+    const problem = await firmware;
     if (read !== reads.current) {return;}
-    if (found) {
-      open(found.game, found.opened);
+    const go = found ? () => open(found.game, found.opened) : list;
+    if (problem !== null) {
+      // The games still work (STILL_WORKS): the notice is read once, then the press goes on.
+      setScreen({kind: 'needs', problem, next: go});
     } else {
-      list();
+      go();
     }
-  }, [games, list, open, pages]);
+  }, [games, items, list, open, pages]);
 
   useEffect(() => {
     start();
@@ -192,7 +214,7 @@ export function PuzzlesView({
     case 'checking':
       return <LoadingView title={copy.title} onClose={close} />;
     case 'needs':
-      return <Needs problem={screen.problem} onClose={close} />;
+      return <Needs problem={screen.problem} onClose={screen.next ?? close} />;
     case 'error':
       return <ErrorView title={copy.title} problem={CHECK_FAILED} onRetry={screen.retry} onBack={list} onClose={close} />;
     case 'game': {

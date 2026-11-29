@@ -31,6 +31,8 @@ import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
+import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
+import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {SettingsForm as AccountSyncForm} from '../../../plugins/account-sync/src/SettingsForm';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
@@ -39,7 +41,7 @@ import {Editor as ImageEditor} from '../../../plugins/image-editing/src/EditorVi
 import type {EditorState as ImageEditorState} from '../../../plugins/image-editing/src/editor';
 import {defaultSettings as imageEditingSettings} from '../../../plugins/image-editing/src/edits';
 import {StylesGrid as ImageStylesGrid} from '../../../plugins/image-editing/src/StylesGrid';
-import {PickView as DeviceLinkPick} from '../../../plugins/device-link/src/PickDevice';
+import {PickView as DeviceLinkPick, SelectionView as DeviceLinkSelection} from '../../../plugins/device-link/src/PickDevice';
 import {ReceiveView as DeviceLinkReceive, SettingsForm as DeviceLinkSettings, TextView as DeviceLinkText} from '../../../plugins/device-link/App';
 import type {Device as TransferDevice} from '../../../plugins/device-link/src/localsend/protocol';
 import {refusedProblem as deviceLinkRefused} from '../../../plugins/device-link/src/permissions';
@@ -67,12 +69,14 @@ import {STAR_BATTLE} from '../../../plugins/puzzles/src/games/starBattle';
 import {BINAIRO} from '../../../plugins/puzzles/src/games/binairo';
 import {HITORI} from '../../../plugins/puzzles/src/games/hitori';
 import {LIGHT_UP} from '../../../plugins/puzzles/src/games/lightUp';
+import {WORD_SEARCH} from '../../../plugins/puzzles/src/games/wordSearch';
+import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {BOARDS} from '../../../plugins/puzzles/src/games/boards';
 import {GAMES as PUZZLES_LIST, PUZZLE_GAMES} from '../../../plugins/puzzles/src/games';
 import type {PuzzleGame} from '../../../plugins/puzzles/src/play/puzzle';
 import {GameView as PuzzlesGameView, puzzleEntry} from '../../../plugins/puzzles/src/play/GameView';
 import type {PagePorts as PuzzlesPages} from '../../../plugins/puzzles/src/play/pages';
-import {calcudokuFromCode, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke} from '@ink-tools/puzzle-core';
+import {calcudokuFromCode, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
 
 export type ScreenRender = {
   name: string;
@@ -518,7 +522,31 @@ const lightUpInk = () => {
   return [...bulbs.slice(0, -1), empty[0]].map(ring).concat([{points: [{x: dx, y: dy}, {x: dx + 3, y: dy + 2}], element: {}}]);
 };
 const puzzlesLightUp = (code: string | null, steps: string[] = []) => puzzlesGame(LIGHT_UP, lightUpInk, code, steps);
+/**
+ * The largest word search, a hard Portuguese one (#385): every word struck end to end but the last,
+ * and one strike over five cells of the middle row that finds no word.
+ */
+const WORD_SEARCH_CODE = 'WS-15PT-H-7K2Q9X';
+const wordSearchInk = () => {
+  const game = wordSearchFromCode(WORD_SEARCH_CODE, Object.fromEntries(WORD_LANGUAGES.map(language => [language, {list: WORD_LISTS[language], avoid: WORD_AVOID[language]}])) as Parameters<typeof wordSearchFromCode>[1]);
+  const {grid} = wordSearchLayout(game, {orientation: 'portrait', hand: 'right'});
+  const at = (cell: number) => cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+  const strike = (from: number, to: number) => {
+    const [[x0, y0], [x1, y1]] = [at(from), at(to)];
+    return {points: Array.from({length: 21}, (_, i) => ({x: x0 + ((x1 - x0) * i) / 20, y: y0 + ((y1 - y0) * i) / 20})), element: {}};
+  };
+  const struck = game.puzzle.words.slice(0, -1).map(({cells}) => strike(cells[0], cells[cells.length - 1]));
+  return [...struck, strike(grid.columns * 7, grid.columns * 7 + 4)];
+};
+const puzzlesWordSearch = (code: string | null, steps: string[] = []) => puzzlesGame(WORD_SEARCH, wordSearchInk, code, steps);
 
+const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
+  const form = ACCOUNT_SYNC_SIGN_IN_FORMS.icloud;
+  if (form?.kind !== 'typed') {
+    throw new Error('the iCloud sign-in form is not typed');
+  }
+  return form;
+})();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
 const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}) =>
@@ -600,8 +628,12 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-light-up-page', render: () => puzzlesLightUp(LIGHT_UP_CODE)},
   {name: 'puzzles-light-up-check', render: () => puzzlesLightUp(LIGHT_UP_CODE, ['Check'])},
   {name: 'puzzles-light-up-solution', render: () => puzzlesLightUp(LIGHT_UP_CODE, ['Show Solution'])},
+  {name: 'puzzles-word-search', render: () => puzzlesWordSearch(null)},
+  {name: 'puzzles-word-search-page', render: () => puzzlesWordSearch(WORD_SEARCH_CODE)},
+  {name: 'puzzles-word-search-check', render: () => puzzlesWordSearch(WORD_SEARCH_CODE, ['Check'])},
+  {name: 'puzzles-word-search-solution', render: () => puzzlesWordSearch(WORD_SEARCH_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
-  {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} />)},
+  {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} />)},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
@@ -616,7 +648,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}})},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
-  {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
+  {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
+  {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},
   {name: 'ui-kit-controls', render: () => mount(<ControlsSheet />)},
@@ -625,6 +658,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'image-editing-erase', render: () => imageEditor({draw: 'erase'})},
   {name: 'image-editing-erase-stroked', render: () => imageEditor({draw: 'erase', marks: [STROKE], strokes: ['/w/101-stroke.png']})},
   {name: 'device-link-pick', render: () => mount(<DeviceLinkPick title="Send Page" devices={TRANSFER_DEVICES} onPick={noop} onClose={noop} />)},
+  {name: 'device-link-selection-text', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="text" text="Buy milk and bread" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
+  {name: 'device-link-selection-image', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="image" text="" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-text', render: () => mount(<DeviceLinkText state={{phase: 'ready', text: 'Buy milk and bread', devices: TRANSFER_DEVICES.slice(0, 2)}} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
   {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: TRANSFER_DEVICES[0], background: true, deleteRefused: false}} devices={TRANSFER_DEVICES} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},

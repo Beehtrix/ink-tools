@@ -83,6 +83,15 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   the registry's item count per level, so those columns hold only what the public README may say
   ([#407](https://github.com/martonpaulo/ink-tools/issues/407)).
 
+- **The language registry** ([#500](https://github.com/martonpaulo/ink-tools/issues/500)), beside the registry of internals and apart from its
+  levels and probes: `scripts/language_registry.py` generates `registry/languages/languages.json`
+  from the Unicode CLDR release `registry/languages/sources.json` pins (each language's ISO 639-3
+  code, likely script and region, grid letters, and its own folding), with `exceptions.json`, the
+  facts no CLDR file gives, each with its source. The `registry` gate fails when the committed file
+  differs from a fresh generation. The readers fold and convert codes the same way and run
+  `registry/languages/cases.json`: TypeScript `@ink-tools/ink-core/languages` (its data generated as
+  `src/languages.generated.ts`) and Python `scripts/languages.py`. Inside, a language is BCP 47
+  (`pt-BR`); a translation direction's key is `es-ES>pt-BR`.
 - **Target: one registry of internals, four adapters** ([#294](https://github.com/martonpaulo/ink-tools/issues/294)). Every internal lives in one
   registry, data and not code, with one JSON Schema: per item its level, impact, owning tool,
   reason when below level 1, evidence (the vendor class or method, app versionCode, date), the path
@@ -126,7 +135,7 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   (`cli/inkctl/README.md`), the `off` field of the registry, whose review date fails the
   `registry` gate once passed, and the compatibility table: a device round copies the run's
   `~/.cache/inkctl/watch/<fingerprint>.json` into `registry/watch/`, and
-  `python3 scripts/registry.py --write` writes `docs/compatibility.md` from every file there. Prior art: [`research/2026-11-architecture-prior-art.md`](research/2026-11-architecture-prior-art.md).
+  `python3 scripts/registry.py --write` writes `docs/compatibility.md` from every file there. The plugins tell a user with neither the Helper nor `inkctl` ([#492](https://github.com/martonpaulo/ink-tools/issues/492)): at start, Device Link, Image Editing, Smart Pen, Lasso Actions and Puzzles read the kill switch of the items they use (`sn-adapter`'s `brokenFeatures`, each plugin's `src/firmware.ts`) and show ui-kit's `firmwareProblem` as a Needs state naming the feature and what still works; with every item on, nothing shows. Prior art: [`research/2026-11-architecture-prior-art.md`](research/2026-11-architecture-prior-art.md).
 - **No fallback for a Supernote internal.** A broken internal stops its module and says so; it never
   takes a hidden second path. Outside services may keep a second source, such as the offline then
   online dictionary or a second translator (owner, 2026-11-25).
@@ -195,6 +204,7 @@ ink-tools/
     ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing)
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
+    pack-store/     # the one store of language packs in the shared folder: catalog, hash check, size-first download (#503)
     ui-kit/         # the Settings look: tokens, shared styles, Button (imported by every plugin)
   plugins/
     account-sync/   # to-do + calendar + digest, each module and provider opt in/out
@@ -286,14 +296,18 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
     devices allows only `openid`, `email`, `profile`, two Drive scopes and two YouTube scopes; no
     Calendar scope (read 2026-11-14,
     [#64](https://github.com/martonpaulo/ink-tools/issues/64)). `packages/sync-core`
-    therefore has no device-code sign-in ([#124](https://github.com/martonpaulo/ink-tools/issues/124)). **Account Sync signs in on the Mac and gets the token
-    over ADB** (owner D39 A, [#64](https://github.com/martonpaulo/ink-tools/issues/64)): a `inkctl` command runs Google's
+    therefore has no device-code sign-in ([#124](https://github.com/martonpaulo/ink-tools/issues/124)). **Account Sync connects
+    its accounts on the tablet** ([#487](https://github.com/martonpaulo/ink-tools/issues/487)): «Connect» in its Settings takes
+    the Todoist token, and the Apple ID with its app-specific password, typed on the tablet, from the
+    form `src/signInForms.ts` declares, and saves each in Account Sync's private plugin folder, one
+    file per provider. Google signs in through the published app's own sign-in on the tablet, read
+    and write ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); until that route exists, «Connect Google»
+    says it is not ready on the tablet. The developer route stays: an `inkctl` command runs Google's
     installed-app flow with a loopback redirect, which allows the Calendar scopes, in the Mac's
-    browser; the refresh token then goes to Account Sync's private plugin folder the way every sign-in
-    secret does, `inkctl secret set google` ([#116](https://github.com/martonpaulo/ink-tools/issues/116)). The plugin only refreshes
-    access tokens. Not chosen: a browser on the tablet with a loopback redirect to the plugin (the
-    browser and the local listener are unconfirmed), and read-only Google through its secret iCal
-    address and the ICS provider ([#30](https://github.com/martonpaulo/ink-tools/issues/30)), which makes writing back
+    browser, and `inkctl secret set <provider>` writes the same files over ADB
+    ([#116](https://github.com/martonpaulo/ink-tools/issues/116), owner D39 A, [#64](https://github.com/martonpaulo/ink-tools/issues/64)). The plugin only
+    refreshes access tokens. Never chosen: read-only Google through its secret iCal address and the
+    ICS provider ([#30](https://github.com/martonpaulo/ink-tools/issues/30)), which makes writing back
     ([#29](https://github.com/martonpaulo/ink-tools/issues/29)) impossible.
 
     Any OAuth route: while the OAuth client's consent screen is in «Testing», Google's refresh

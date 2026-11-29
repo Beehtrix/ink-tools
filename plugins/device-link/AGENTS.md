@@ -8,7 +8,10 @@ only what is specific here. A `CLAUDE.md` symlink points at this file.
 **Built, not yet on the device** ([#98](https://github.com/martonpaulo/supernote-tools/issues/98)): «Send Page» (sidebar) and «Send Selection» (lasso
 toolbar) send a PNG to the LocalSend device picked from a list on each send ([#307](https://github.com/martonpaulo/ink-tools/issues/307): `findForSend`,
 `src/send/pickSession.ts`, `src/PickDevice.tsx`; none found opens Settings' «No LocalSend device
-found»), with a toast for the result. `src/localsend/protocol.ts` owns the LocalSend v2 bodies and
+found»), with a toast for the result. «Send Selection» then asks text or image
+(`SelectionView`, `src/send/selectionKind.ts`): the recognized text in an editable preview, a
+«Send as image» switch that works at any time, text preselected for plain handwriting and image
+for a shape, a picture, a text box or arrows ([#307](https://github.com/martonpaulo/ink-tools/issues/307)). `src/localsend/protocol.ts` owns the LocalSend v2 bodies and
 answers; `src/send/sendPng.ts` the flow; `src/settings/device.ts` the pins, a fingerprint per alias
 set on the first sent item and refused when it changes (`pinnedSend`), and the last pick, listed
 first; `native/` the Java module `RelayLocalSend`
@@ -22,6 +25,11 @@ send without one met «certificate required» and read «not reachable»), and e
 is a `Relay: send:` log line. Since beta 12, each send first logs its target (`to <alias> at
 <ip>:<port> over <protocol>`), and an offer that cannot connect looks for the receiver again by
 its fingerprint (`findAgain`): found at a new address, it is saved there and offered once more.
+A failed POST logs each exception's class and message, with its causes and no query string
+(`PinnedClient.describe`); a receiver that now serves the other scheme (the iPhone with
+«Encryption» off serves http) is found again the same way. A last pick a search finds by its
+fingerprint under a new alias is saved under it (`renamed`), so a send and Settings show the
+current name ([#98](https://github.com/martonpaulo/ink-tools/issues/98)).
 On beta 10 every send went to the address saved a week before, which the Mac no longer held, while
 discovery found it at its new one (measured on a beta 11 test build: the saved address failed in
 its connect, the found one gave no answer within the 10 s limit). An offer the receiver took and did not answer is `NO_ANSWER`
@@ -86,12 +94,24 @@ and the pictures in `.data/plugin/inktools-device-link/` (`EDITOR_FOLDER`), read
 `RelayLocalSend.readText`. `src/editor/operations.ts` owns the operations and the named refusals;
 on the open note the element calls are the open-note calls, and a modify or page change saves the
 note first; on another note, the file API by path. A picture moves as a new picture from the file
-the request names, then the old one deleted, as a modify draws it twice (`docs/supernote.md`). A shape is the tablet's own geometry element, type 700 (`straightLine`, a closed `GEO_polygon`, `GEO_circle` or `GEO_ellipse` at angle 0), inserted and moved by rect like a stroke; whether the file API takes it on a closed note waits for the device round ([#463](https://github.com/martonpaulo/ink-tools/issues/463)). `transformElements` maps strokes through one matrix, their points, outline and box, for a resize, a rotation or a flip, and refuses a picture, a text box or a stroke it takes off the page ([#326](https://github.com/martonpaulo/ink-tools/issues/326)). `insertKeyword` (1 to 100 characters on one line) and `deleteKeyword` (a page's keyword by its index) go by path with the tablet's `insertKeyWord` and `deleteKeyWord`, the open note too after a save; the index's base and order wait for the device round ([#346](https://github.com/martonpaulo/ink-tools/issues/346)). `setHeading` makes the named elements a Heading of level 1 to 4 (sn-adapter's `headingStyle`, the map of Lasso Actions' buttons), or 0 to remove it: on the open note at the page on screen only, as the tablet titles a lasso of their union rect ([#345](https://github.com/martonpaulo/ink-tools/issues/345)). `src/editor/penGate.ts` holds each edit while
+the request names, then the old one deleted, as a modify draws it twice (`docs/supernote.md`). A shape is the tablet's own geometry element, type 700 (`straightLine`, a closed `GEO_polygon`, `GEO_circle` or `GEO_ellipse` at angle 0), inserted and moved by rect like a stroke; whether the file API takes it on a closed note waits for the device round ([#463](https://github.com/martonpaulo/ink-tools/issues/463)). `transformElements` maps strokes through one matrix, their points, outline and box, for a resize, a rotation or a flip, and refuses a picture, a text box or a stroke it takes off the page ([#326](https://github.com/martonpaulo/ink-tools/issues/326)). `insertKeyword` (1 to 100 characters on one line) and `deleteKeyword` (a page's keyword by its index) go by path with the tablet's `insertKeyWord` and `deleteKeyWord`, the open note too after a save; the index's base and order wait for the device round ([#346](https://github.com/martonpaulo/ink-tools/issues/346)). `setHeading` makes the named elements a Heading of level 1 to 4 (sn-adapter's `headingStyle`, the map of Lasso Actions' buttons), or 0 to remove it: on the open note at the page on screen only, as the tablet titles a lasso of their union rect ([#345](https://github.com/martonpaulo/ink-tools/issues/345)). Before any write, a read of each named element refuses what it can foretell (a picture moved without its file, a transform of a non-stroke), with nothing written; a host failure on operation N names operations 1 to N-1 as written in its message and `detail.written` ([#470](https://github.com/martonpaulo/ink-tools/issues/470)). `src/editor/penGate.ts` holds each edit while
 the pen is on the page, at most 20 s. The action `save-note` (`src/editor/save.ts`) saves the open
 note, which inkctl asks before it opens another note ([#426](https://github.com/martonpaulo/ink-tools/issues/426)). The action `templates` (`src/editor/templates.ts`) lists the tablet's page templates for the
 editor's Insert Page, the system ones by name and the PNGs straight in `MyStyle/` by full path,
-which `insertPage` also takes ([#451](https://github.com/martonpaulo/ink-tools/issues/451)). The action `current` (`src/editor/current.ts`) answers the open note and its page from 0, for the editor's Follow Tablet ([#320](https://github.com/martonpaulo/ink-tools/issues/320)). To test on the device: each operation with the screen
+which `insertPage` also takes ([#451](https://github.com/martonpaulo/ink-tools/issues/451)). The action `current` (`src/editor/current.ts`) answers the open note and its page from 0, for the editor's Follow Tablet ([#320](https://github.com/martonpaulo/ink-tools/issues/320)). `insertElements` and `modifyElements` take an optional target `layer`, 0 to 3: the open-note calls' `layer` argument, and by path each element's `layerNum`, whether the file API follows it waiting for the device round ([#334](https://github.com/martonpaulo/ink-tools/issues/334)). To test on the device: each operation with the screen
 untouched, whether a picture element takes a path in that folder, and a stroke's `setRange` move.
+A text element and a text modify take an optional style, `bold`, `italic`, `align` and `font` (a .ttf or .otf in `EDITOR_FOLDER`),
+passed to sn-adapter's `TextBox` fields; which of them the tablet shows waits for the device probe of [#404](https://github.com/martonpaulo/ink-tools/issues/404).
+
+**Note Editor over Device Link built, not yet on the device** ([#493](https://github.com/martonpaulo/ink-tools/issues/493)): the receiver also takes
+one offer of `EDITOR_FILE_TYPE` whose `preview` is Note Editor's request (`src/receive/remote.ts`), and
+the answer's body is the reply, so the user path needs no adb and opens only the LocalSend port. A Mac
+pairs once: `pair` shows a six-digit code on the tablet for 2 minutes, from the receiver's random offer
+token; `pair` with that code, from the same LocalSend fingerprint, answers a random grant, kept in
+`pairing.json`; one try per code. `edit` runs the helper's action `edit` with a 5 s pen wait
+(`EDIT_PEN_MS`, below `RelayModule.DECIDE_MS`), and `pull` sends the whole note back to the paired Mac's
+own LocalSend receiver, pinned to its fingerprint. Every other request from an unpaired device is a 403.
+Note Editor's adapter is still to come.
 
 ## What it is
 
@@ -127,9 +147,3 @@ PDF into a new note with its pages as backgrounds. Layers: `../../docs/architect
 - Keep React Native 0.79.2, React 19.0.0 and `sn-plugin-lib` 0.2.3 exact: PluginHost fixes them.
   Never change `pluginID`.
 - Before an `sn-plugin-lib` call, read the recorded gotchas in `../../docs/research/plugin-brief/brief.md`.
-
-## Reuse
-
-Scaffold copied from `../lasso-actions`, which took it from the removed Lingo plugin (same runtime, build and release
-shape); `scripts/native-build.cjs` and its toolchain from `../ink-tools-probe`. No Notipal code is reused:
-the client and the receiver follow the LocalSend v2 protocol text.

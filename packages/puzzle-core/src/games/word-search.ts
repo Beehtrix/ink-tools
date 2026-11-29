@@ -8,6 +8,7 @@
  * The puzzle code names the language in its size token: `WS-15PT-H-7K2Q9X` is a 15 x 15 hard
  * Portuguese word search, so a typed code gives back the same theme and grid.
  */
+import { withoutAccents } from '@ink-tools/ink-core/languages';
 import { parsePuzzleCode, puzzleCode, type Difficulty, type PuzzleId } from '../code';
 import { type InkStroke } from '../check/cells';
 import { strokeSpan } from '../check/lines';
@@ -16,6 +17,7 @@ import { cellCenter, drawCellText, drawSquareLattice, type Grid } from '../page/
 import { createPage, drawFooter, fitCellMm, layoutPage, type PageLayout, type PageSpec } from '../page/layout';
 import { mmToPx, TEXT_SIZE, type Hand, type Orientation } from '../page/look';
 import { type Raster } from '../page/raster';
+import { copyRaster, drawPolyline, drawStrikeCheck, VIEW_ANSWER_PX, type Segment } from '../page/view';
 import { childSeed, createRandom } from '../random';
 import { DIRECTIONS, generateWordSearch, type WordSearch } from '../word-search';
 import { WORD_LANGUAGES, type ThemeTier, type WordLanguage, type WordList } from '../words';
@@ -76,11 +78,11 @@ function alphabetOrder(alphabet: string): (a: string, b: string) => number {
  * the font holds A to Z, Ñ and no other accented letter.
  */
 export function pageTitle(name: string): string {
-  return name
-    .split(/(ñ|Ñ)/)
-    .map(part => (/^[ñÑ]$/.test(part) ? part : part.normalize('NFD').replace(/\p{M}/gu, '')))
-    .join('');
+  return withoutAccents(name, ch => FONT_ACCENTED.includes(ch));
 }
+
+/** The accented letters the page font draws (#379); every other one folds through the registry (#500). */
+const FONT_ACCENTED = ['ñ', 'Ñ'];
 
 function sizeToken(side: number, language: WordLanguage): string {
   return `${side}${language.toUpperCase()}`;
@@ -249,4 +251,23 @@ export function checkWordSearch(game: WordSearchGame, grid: Grid, strokes: reado
     missing: game.words.filter(word => !found.has(word)),
     wrong,
   };
+}
+
+/** The line from the centre of a strike's first cell to the centre of its last. */
+function strikeLine(grid: Grid, cells: readonly number[]): Segment {
+  const side = grid.columns;
+  const at = (cell: number): [number, number] => cellCenter(grid, cell % side, Math.floor(cell / side));
+  return [at(cells[0]), at(cells[cells.length - 1])];
+}
+
+/** The page «Check» shows, for the plugin's view only: the player's ink and a ring around each wrong strike. */
+export function drawWordSearchCheck(page: Raster, grid: Grid, strokes: readonly InkStroke[], wrong: readonly WrongStrike[]): Raster {
+  return drawStrikeCheck(page, grid, strokes, wrong.map(strike => strikeLine(grid, strike.cells)));
+}
+
+/** The page with the answer, for the plugin's view only: one line through each listed word, as a player strikes it. */
+export function drawWordSearchAnswer(game: WordSearchGame, page: Raster, grid: Grid): Raster {
+  const answer = copyRaster(page);
+  for (const placed of game.puzzle.words) drawPolyline(answer, strikeLine(grid, placed.cells), VIEW_ANSWER_PX);
+  return answer;
 }

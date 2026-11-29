@@ -30,10 +30,12 @@ import {
   SEND_PAGE_ID,
   SEND_SELECTION_ID,
   SEND_TEXT_ID,
+  SEND_NOTE_ID,
   textDeps,
 } from './src/run';
 import {startTextSend} from './src/send/textSession';
 import {relay} from './src/native';
+import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
 import {runReceive} from './src/receive/session';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
@@ -43,6 +45,7 @@ import {templatesAction} from './src/editor/templates';
 import {currentAction} from './src/editor/current';
 import {deviceEditHost, readEditorRequest} from './src/editor/device';
 import {PenGate} from './src/editor/penGate';
+import {EDIT_PEN_MS, serveEdits} from './src/receive/remote';
 import {saveNoteAction} from './src/editor/save';
 
 AppRegistry.registerComponent(appName, () => App);
@@ -54,6 +57,11 @@ function report(what, result) {
 }
 
 initPlugin().then(result => report('init', result));
+
+// A firmware update that turned a feature off is told once, at start (#492).
+initPlugin()
+  .then(() => checkFirmware())
+  .catch(error => console.error(`Relay: firmware check failed: ${error.message}`));
 
 // Each launch logs what the host holds; each tap asks for what is missing (#163).
 logPermissions().catch(error =>
@@ -82,6 +90,15 @@ registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   editDataTypes: [EDIT_DATA_STROKES],
   showType: SHOW_FULL_VIEW,
 }).then(result => report('send text button', result));
+
+// The whole open note goes to the Mac (#504).
+// shortcut: Send Page's icon stands in until a note icon is drawn; draw one before a release.
+registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
+  id: SEND_NOTE_ID,
+  name: copy.sendNote,
+  icon: Image.resolveAssetSource(require('./assets/send-page.png')).uri,
+  showType: SHOW_NO_VIEW,
+}).then(result => report('send note button', result));
 
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: RECEIVE_ID,
@@ -139,6 +156,10 @@ report(
       send('page');
       return true;
     }
+    if (id === SEND_NOTE_ID) {
+      send('note');
+      return true;
+    }
     if (id === SEND_SELECTION_ID) {
       send('selection');
       return true;
@@ -193,6 +214,9 @@ report(
   }),
 );
 const editHost = deviceEditHost(pen);
+// Note Editor's edits over Device Link (#493): the same action, with a pen wait the receiver's
+// answer window holds.
+serveEdits(editAction({...editHost, penIdle: () => pen.idle(EDIT_PEN_MS)}));
 startActionChannel({
   plugin: 'device-link',
   read: () => readEditorRequest(relay()),

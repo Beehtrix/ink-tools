@@ -74,6 +74,8 @@ export type RelayNative = {
   exists(path: string): Promise<boolean>;
   /** A picture file's size from its header (#540); rejects `NOT_IMAGE` when none is read. */
   imageSize(path: string): Promise<{width: number; height: number}>;
+  /** Moves a received file to `target`; false when `target` exists or the move failed (#504). */
+  move(source: string, target: string): Promise<boolean>;
   /** One PNG path per page; rejects `BROKEN` or `PAGES` (#143). */
   renderPdf(
     pdfPath: string,
@@ -127,6 +129,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     stopReceive: call('stopReceive'),
     exists: call('exists'),
     imageSize: call('imageSize'),
+    move: call('move'),
     renderPdf: call('renderPdf'),
   } as Relay;
 }

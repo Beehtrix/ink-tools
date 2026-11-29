@@ -30,6 +30,10 @@ function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
       calls.push(`retext ${JSON.stringify([element, text, fontSize])}`);
       return ok({...element, retexted: text});
     },
+    restyle: (element, style) => {
+      calls.push(`restyle ${JSON.stringify([element, style])}`);
+      return ok(element);
+    },
     transform: record('transform', {type: 0, transformed: true}),
     insertOpen: record('insertOpen', true),
     insertByPath: record('insertByPath', true),
@@ -67,6 +71,28 @@ async function refusal(run: Promise<unknown>): Promise<ActionRefused> {
 const text = {kind: 'text', text: 'Agenda', rect: RECT, fontSize: 40};
 
 describe('operations on a closed note go through the file API by path', () => {
+  it('sends a target layer with an insert and a modify, by path and on the open note (#334)', async () => {
+    const insert = {op: 'insertElements', page: 1, elements: [text], layer: 2};
+    const modify = {op: 'modifyElements', page: 0, num: 4, rect: RECT, layer: 3};
+    const closed = host();
+    const answer = await editAction(closed.fake, () => 0)({path: NOTE, ops: [insert, modify]});
+    expect(closed.calls).toContain(`insertByPath ${JSON.stringify([NOTE, 1, [{built: 'text'}], 2])}`);
+    expect(closed.calls).toContain(`modifyByPath ${JSON.stringify([NOTE, 0, [{type: 500, placed: true}], 3])}`);
+    expect(answer).toMatchObject({results: [{op: 'insertElements', layer: 2}, {op: 'modifyElements', layer: 3}]});
+    const open = host(NOTE);
+    await editAction(open.fake)({path: NOTE, ops: [insert, modify]});
+    expect(open.calls).toContain(`insertOpen ${JSON.stringify([1, [{built: 'text'}], 2])}`);
+    expect(open.calls).toContain(`modifyOpen ${JSON.stringify([0, [{type: 500, placed: true}], 3])}`);
+  });
+
+  it.each([-1, 4, 1.5, '1'])('refuses the layer %p, and writes nothing (#334)', async layer => {
+    const {fake, calls} = host();
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [text], layer}]}));
+    expect(refused.detail).toMatchObject({refusal: 'bad-request'});
+    expect(refused.message).toContain('layer must be a layer number from 0 to 3');
+    expect(calls).toEqual([]);
+  });
+
   it('inserts each element built, then inserts them in one call', async () => {
     const {fake, calls} = host();
     const stroke = {kind: 'stroke', points: [[10, 10], [20, 30]], penColor: 0x9d, thickness: 400};
@@ -80,6 +106,7 @@ describe('operations on a closed note go through the file API by path', () => {
     await editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 4, rect: RECT}]});
     expect(calls).toEqual([
       `getElement ${JSON.stringify([NOTE, 0, 4])}`,
+      `getElement ${JSON.stringify([NOTE, 0, 4])}`,
       `place ${JSON.stringify([{type: 500}, 0, RECT])}`,
       `modifyByPath ${JSON.stringify([NOTE, 0, [{type: 500, placed: true}]])}`,
     ]);
@@ -90,11 +117,41 @@ describe('operations on a closed note go through the file API by path', () => {
     const answer = await editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 4, rect: RECT, text: 'New\nline', fontSize: 48}]});
     expect(calls).toEqual([
       `getElement ${JSON.stringify([NOTE, 0, 4])}`,
+      `getElement ${JSON.stringify([NOTE, 0, 4])}`,
       `place ${JSON.stringify([{type: 500}, 0, RECT])}`,
       `retext ${JSON.stringify([{type: 500, placed: true}, 'New\nline', 48])}`,
       `modifyByPath ${JSON.stringify([NOTE, 0, [{type: 500, placed: true, retexted: 'New\nline'}]])}`,
     ]);
     expect(answer).toMatchObject({results: [{ok: true, op: 'modifyElements', num: 4, retexted: true}]});
+  });
+
+  it("passes a text box's style to the build and to a retext; a text with none keeps the box's own (#404)", async () => {
+    const built: unknown[] = [];
+    const styles: unknown[] = [];
+    const {fake} = host(OTHER, {
+      build: async spec => {
+        built.push(spec);
+        return ok({built: spec.kind});
+      },
+      restyle: (element, style) => {
+        styles.push(style);
+        return ok(element);
+      },
+    });
+    const font = `${EDITOR_FOLDER}Serif.ttf`;
+    await editAction(fake)({
+      path: NOTE,
+      ops: [
+        {op: 'insertElements', page: 0, elements: [{...text, bold: true, italic: false, align: 'center', font}, text]},
+        {op: 'modifyElements', page: 0, num: 4, rect: RECT, text: 'Heading', fontSize: 48, bold: true},
+        {op: 'modifyElements', page: 0, num: 5, rect: RECT, text: 'Plain', fontSize: 40},
+      ],
+    });
+    expect(built).toEqual([
+      {kind: 'text', text: 'Agenda', fontSize: 40, rect: RECT, style: {bold: true, italic: false, align: 'center', fontPath: font}},
+      {kind: 'text', text: 'Agenda', fontSize: 40, rect: RECT},
+    ]);
+    expect(styles).toEqual([{bold: true}]);
   });
 
   it('refuses a text for an element that is not a text box, and writes nothing (#264)', async () => {
@@ -123,6 +180,31 @@ describe('operations on a closed note go through the file API by path', () => {
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 5, rect: RECT}]}));
     expect(refused.detail).toMatchObject({refusal: 'bad-request', step: 1});
     expect(calls).toEqual([]);
+  });
+
+  it('refuses a picture move with no file before writing the operations ahead of it (#470)', async () => {
+    const matrix = [0, 1, -1, 0, 2000, 0];
+    const {fake, calls} = host(OTHER, {getElement: async (...args) => ok({type: args[2] === 508 ? 200 : 0})});
+    const refused = await refusal(
+      editAction(fake)({path: NOTE, ops: [{op: 'transformElements', page: 0, nums: [444], matrix}, {op: 'modifyElements', page: 0, num: 508, rect: RECT}]}),
+    );
+    expect(refused.message).toContain('operation 2 (modifyElements)');
+    expect(refused.message).toContain('nothing was written');
+    expect(refused.detail).toMatchObject({refusal: 'bad-request', step: 2, written: 0});
+    expect(calls.filter(call => /^(transform|modify|insert|delete)/.test(call))).toEqual([]);
+  });
+
+  it('names the operations written when a host call fails on operation N (#470)', async () => {
+    const {fake} = host(OTHER, {deleteByPath: async () => fail(7, 'no space')});
+    const refused = await refusal(
+      editAction(fake)({
+        path: NOTE,
+        ops: [{op: 'insertElements', page: 0, elements: [text]}, {op: 'insertElements', page: 0, elements: [text]}, {op: 'deleteElements', page: 0, nums: [1]}],
+      }),
+    );
+    expect(refused.message).toContain('operation 3 (deleteElements)');
+    expect(refused.message).toContain('operations 1 to 2 were written');
+    expect(refused.detail).toMatchObject({step: 3, written: 2});
   });
 
   it('transforms each stroke, read by its number, then modifies them in one call (#326)', async () => {
@@ -216,7 +298,7 @@ describe('operations on the open note use the open-note calls', () => {
     const {fake, calls} = host(NOTE);
     await editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 1, num: 2, rect: RECT}, {op: 'removePage', page: 2}]});
     expect(calls[0]).toBe('save []');
-    expect(calls.slice(1).map(call => call.split(' ')[0])).toEqual(['getElement', 'place', 'modifyOpen', 'removePage']);
+    expect(calls.slice(1).map(call => call.split(' ')[0])).toEqual(['getElement', 'getElement', 'place', 'modifyOpen', 'removePage']);
   });
 
   it('saves first for a keyword, which goes by path on the open note too (#346)', async () => {
@@ -329,6 +411,10 @@ describe('each refusal is named, with the open note', () => {
     ['a keyword that is not a text', {path: NOTE, ops: [{op: 'insertKeyword', page: 0, text: 7}]}, 'bad-request'],
     ['a keyword index below 0', {path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: -1}]}, 'bad-request'],
     ['a keyword index that is not whole', {path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: 0.5}]}, 'bad-request'],
+    ['a bold that is not true or false (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, bold: 1}]}]}, 'bad-request'],
+    ['an align the text box lacks (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, align: 'justify'}]}]}, 'bad-request'],
+    ['a font outside the helper folder (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, font: '/system/fonts/Roboto.ttf'}]}]}, 'bad-request'],
+    ['a font that is no .ttf or .otf (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, font: `${EDITOR_FOLDER}f.png`}]}]}, 'bad-request'],
     ['a picture outside the helper folder', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{kind: 'picture', file: '/sdcard/x.png', rect: RECT}]}]}, 'bad-request'],
   ])('%s is refused before any call', async (_name, args, name) => {
     const {fake, calls} = host();
@@ -373,7 +459,7 @@ describe('each refusal is named, with the open note', () => {
       }),
     );
     expect(refused.code).toBe(1);
-    expect(refused.message).toBe('tablet-refused: operation 2 (insertPage): insertNotePage: bad template');
+    expect(refused.message).toBe('tablet-refused: operation 2 (insertPage): insertNotePage: bad template; operation 1 was written');
     expect(refused.detail).toMatchObject({refusal: 'tablet-refused', step: 2, sdkCode: 802, results: [{ok: true, op: 'deleteElements'}]});
     expect(calls.some(call => call.startsWith('removePage'))).toBe(false);
   });

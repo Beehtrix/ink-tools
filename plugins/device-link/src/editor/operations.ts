@@ -19,11 +19,13 @@ import {
   SHARED_ROOT,
   type ActionResult,
   STROKE_TYPE,
+  TEXT_ALIGNS,
   TEXT_TYPE,
   type EditRect,
   HEADING_LEVELS,
   headingStyle,
   type HeadingLevel,
+  type TextStyle,
   type Matrix,
   TITLE_STYLE,
   type TitleStyle,
@@ -44,6 +46,8 @@ export const THICKNESS = {min: 100, max: 5000};
 export const PAGE = {width: 1920, height: 2560};
 /** The Manta's four pen tones (docs/supernote.md › Greys and colours): no other colour enters a note. */
 export const PEN_TONES = [0x00, 0x9d, 0xc9, 0xfe];
+/** A note page's layers: 0 the main layer, 1 to 3 the custom ones (sn-plugin-lib's `layerNum`, #334). */
+export const LAYERS = {min: 0, max: 3};
 
 /** Each refusal's name, which the Mac reads; the message says the rest. */
 export const REFUSAL = {
@@ -59,8 +63,8 @@ export const REFUSAL = {
 } as const;
 
 export type Operation =
-  | {op: 'insertElements'; page: number; elements: NewElement[]}
-  | {op: 'modifyElements'; page: number; num: number; rect: EditRect; file?: string; text?: TextChange}
+  | {op: 'insertElements'; page: number; elements: NewElement[]; layer?: number}
+  | {op: 'modifyElements'; page: number; num: number; rect: EditRect; file?: string; text?: TextChange; layer?: number}
   | {op: 'transformElements'; page: number; nums: number[]; matrix: Matrix}
   | {op: 'deleteElements'; page: number; nums: number[]}
   | {op: 'insertPage'; page: number; template: string}
@@ -73,8 +77,12 @@ export type Operation =
 /** The `level` of `setHeading` that removes the Heading: the native title's `none` (#345). */
 export const NO_HEADING = 0;
 
-/** A text box's new text and font size, for the Mac's edit of a text box made on the tablet (#264). */
-export type TextChange = {text: string; fontSize: number};
+
+/**
+ * A text box's new text and font size, for the Mac's edit of a text box made on the tablet (#264),
+ * and its style when the request names one (#404).
+ */
+export type TextChange = {text: string; fontSize: number; style?: TextStyle};
 
 export type EditRequest = {path: string; ops: Operation[]};
 
@@ -88,12 +96,15 @@ export interface EditHost {
   place(element: object, page: number, rect: EditRect): Promise<Result<object>>;
   /** Sets a text box's text and font size, refused for any other element (#264). */
   retext(element: object, text: string, fontSize: number): Result<object>;
+  /** Sets a text box's style fields, refused for any other element (#404). */
+  restyle(element: object, style: TextStyle): Result<object>;
   /** Scales, rotates or flips a stroke through `matrix`, refused when it leaves the page (#326). */
   transform(element: object, page: number, matrix: Matrix): Promise<Result<object>>;
-  insertOpen(page: number, elements: object[]): Promise<Result<unknown>>;
-  insertByPath(path: string, page: number, elements: object[]): Promise<Result<unknown>>;
-  modifyOpen(page: number, elements: object[]): Promise<Result<unknown>>;
-  modifyByPath(path: string, page: number, elements: object[]): Promise<Result<unknown>>;
+  /** `layer`, when given, is the layer the elements go to (#334); without it the tablet chooses. */
+  insertOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  insertByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  modifyOpen(page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
+  modifyByPath(path: string, page: number, elements: object[], layer?: number): Promise<Result<unknown>>;
   deleteOpen(page: number, nums: number[]): Promise<Result<unknown>>;
   deleteByPath(path: string, page: number, nums: number[]): Promise<Result<unknown>>;
   insertPage(path: string, page: number, template: string): Promise<Result<unknown>>;
@@ -124,6 +135,20 @@ function check(condition: boolean, message: string): void {
 
 function wholeIn(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
+/** A target layer, 0 to 3, when the request names one (#334). */
+function parseLayer(value: unknown): {layer?: number} {
+  if (value === undefined) {
+    return {};
+  }
+  check(wholeIn(value, LAYERS.min, LAYERS.max), `layer must be a layer number from ${LAYERS.min} to ${LAYERS.max}`);
+  return {layer: value as number};
+}
+
+/** The trailing `layer` argument of a host call: none when the request names no layer. */
+function layerArg(operation: {layer?: number}): [] | [number] {
+  return operation.layer === undefined ? [] : [operation.layer];
 }
 
 function parseNums(value: unknown): number[] {
@@ -224,11 +249,35 @@ function parseGeometry(raw: Record<string, unknown>): NewElement {
   return {kind: 'geometry', shape, points: [], ellipse: {center, major: a, minor: b, angle: 0}, penColor, penWidth};
 }
 
-/** A text box's text, 1 to LIMITS.text characters not all blank, and its font size. */
+/**
+ * A text box's style from the request's `bold`, `italic`, `align` and `font` (#404), each optional;
+ * undefined when it names none, so a modify keeps the box's own style. A font is a .ttf or .otf file
+ * inkctl wrote in EDITOR_FOLDER, as a picture is.
+ */
+function parseStyle(raw: Record<string, unknown>): TextStyle | undefined {
+  const {bold, italic, align, font} = raw;
+  if (bold === undefined && italic === undefined && align === undefined && font === undefined) {
+    return undefined;
+  }
+  check(bold === undefined || typeof bold === 'boolean', 'bold must be true or false');
+  check(italic === undefined || typeof italic === 'boolean', 'italic must be true or false');
+  check(align === undefined || TEXT_ALIGNS.includes(align as never), `align must be one of ${TEXT_ALIGNS.join(', ')}`);
+  const name = typeof font === 'string' && font.startsWith(EDITOR_FOLDER) ? font.slice(EDITOR_FOLDER.length) : '';
+  check(font === undefined || /^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}\.(ttf|otf)$/i.test(name), `font must be a .ttf or .otf in ${EDITOR_FOLDER}`);
+  return {
+    ...(bold === undefined ? {} : {bold: bold as boolean}),
+    ...(italic === undefined ? {} : {italic: italic as boolean}),
+    ...(align === undefined ? {} : {align: align as TextStyle['align']}),
+    ...(font === undefined ? {} : {fontPath: font as string}),
+  };
+}
+
+/** A text box's text, 1 to LIMITS.text characters not all blank, its font size and its style, if any. */
 function parseText(raw: Record<string, unknown>): TextChange {
   check(typeof raw.text === 'string' && raw.text.trim().length > 0 && raw.text.length <= LIMITS.text, `text must hold 1 to ${LIMITS.text} characters`);
   check(wholeIn(raw.fontSize, FONT_SIZES.min, FONT_SIZES.max), `fontSize must be a whole number from ${FONT_SIZES.min} to ${FONT_SIZES.max}`);
-  return {text: raw.text as string, fontSize: raw.fontSize as number};
+  const style = parseStyle(raw);
+  return {text: raw.text as string, fontSize: raw.fontSize as number, ...(style ? {style} : {})};
 }
 
 /** A keyword's text: 1 to LIMITS.keyword characters, not all blank, with no line break (#346). */
@@ -266,7 +315,7 @@ function parseOperation(value: unknown): Operation {
   switch (raw.op) {
     case 'insertElements':
       check(Array.isArray(raw.elements) && raw.elements.length > 0 && raw.elements.length <= LIMITS.elements, `elements must hold 1 to ${LIMITS.elements}`);
-      return {op: 'insertElements', page: parsePage(raw.page), elements: (raw.elements as unknown[]).map(parseElement)};
+      return {op: 'insertElements', page: parsePage(raw.page), elements: (raw.elements as unknown[]).map(parseElement), ...parseLayer(raw.layer)};
     case 'modifyElements':
       check(wholeIn(raw.num, 1, Number.MAX_SAFE_INTEGER), 'num must be an element number from 1');
       // A new text and font size come together, for a text box only, never with a picture's file (#264).
@@ -278,6 +327,7 @@ function parseOperation(value: unknown): Operation {
         rect: parseRect(raw.rect),
         ...(raw.file === undefined ? {} : {file: parsePictureFile(raw.file)}),
         ...(raw.text === undefined && raw.fontSize === undefined ? {} : {text: parseText(raw)}),
+        ...parseLayer(raw.layer),
       };
     case 'transformElements':
       return {op: 'transformElements', page: parsePage(raw.page), nums: parseNums(raw.nums), matrix: parseMatrix(raw.matrix)};
@@ -309,7 +359,7 @@ function parseOperation(value: unknown): Operation {
 }
 
 /** The note's path, a `.note` in NOTES_FOLDER with no `.` or `..` part. */
-function isNotePath(value: unknown): value is string {
+export function isNotePath(value: unknown): value is string {
   const name = typeof value === 'string' && value.startsWith(NOTES_FOLDER) ? value.slice(NOTES_FOLDER.length) : '';
   return name.endsWith('.note') && name.split('/').every(part => part && part !== '.' && part !== '..');
 }
@@ -334,7 +384,7 @@ export function parseRequest(args: Record<string, unknown>): EditRequest {
 
 /** A step that did not apply: its refusal's name and, for an SDK error, the code it gave. */
 class Stopped extends Error {
-  constructor(readonly refusal: string, message: string, readonly sdkCode?: number) {
+  constructor(readonly refusal: string, message: string, readonly sdkCode?: number, readonly step?: number) {
     super(message);
   }
 }
@@ -362,8 +412,9 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       for (const spec of operation.elements) {
         built.push(await must('createElement', host.build(spec)));
       }
-      await must('insert', open ? host.insertOpen(operation.page, built) : host.insertByPath(path, operation.page, built));
-      return {page: operation.page, inserted: built.length};
+      const at = layerArg(operation);
+      await must('insert', open ? host.insertOpen(operation.page, built, ...at) : host.insertByPath(path, operation.page, built, ...at));
+      return {page: operation.page, inserted: built.length, ...(operation.layer === undefined ? {} : {layer: operation.layer})};
     }
     case 'modifyElements': {
       const element = await must(`element ${operation.num}`, host.getElement(path, operation.page, operation.num), REFUSAL.noElement);
@@ -375,9 +426,20 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
         throw new Stopped(REFUSAL.badRequest, `element ${operation.num} is not a text box: only a text box takes a text`);
       }
       const placed = await must('place', host.place(element, operation.page, operation.rect));
+      // A style the request names is set first, in place; a text with none keeps the box's own (#404).
+      if (text?.style) {
+        await must('restyle', Promise.resolve(host.restyle(placed, text.style)));
+      }
       const changed = text ? await must('retext', Promise.resolve(host.retext(placed, text.text, text.fontSize))) : placed;
-      await must('modify', open ? host.modifyOpen(operation.page, [changed]) : host.modifyByPath(path, operation.page, [changed]));
-      return {page: operation.page, num: operation.num, rect: operation.rect, ...(text ? {retexted: true} : {})};
+      const at = layerArg(operation);
+      await must('modify', open ? host.modifyOpen(operation.page, [changed], ...at) : host.modifyByPath(path, operation.page, [changed], ...at));
+      return {
+        page: operation.page,
+        num: operation.num,
+        rect: operation.rect,
+        ...(text ? {retexted: true} : {}),
+        ...(operation.layer === undefined ? {} : {layer: operation.layer}),
+      };
     }
     case 'transformElements': {
       // Strokes only: a picture or a text box is sent a rect by modifyElements (#326).
@@ -494,9 +556,38 @@ async function movePicture(
   }
   const {page, num, rect} = operation;
   const picture = await must('createElement', host.build({kind: 'picture', file: operation.file, rect}));
-  await must('insert', open ? host.insertOpen(page, [picture]) : host.insertByPath(path, page, [picture]));
+  const at = layerArg(operation);
+  await must('insert', open ? host.insertOpen(page, [picture], ...at) : host.insertByPath(path, page, [picture], ...at));
   await must(`delete of the old picture ${num}, after the moved one was inserted`, open ? host.deleteOpen(page, [num]) : host.deleteByPath(path, page, [num]));
   return {page, num, rect, replaced: true};
+}
+
+/**
+ * Every refusal that a read of the note can foretell, before any write (#470): a transform of an
+ * element that is no stroke, a modify of a text box that is none, a picture moved without its file.
+ * An element a read cannot find is left to its own step, since an earlier operation may add it.
+ */
+async function precheck(ops: Operation[], path: string, host: EditHost): Promise<void> {
+  for (const [index, operation] of ops.entries()) {
+    const refuse = (message: string) => new Stopped(REFUSAL.badRequest, message, undefined, index + 1);
+    if (operation.op === 'transformElements') {
+      for (const num of operation.nums) {
+        const element = await host.getElement(path, operation.page, num);
+        if (element.ok && (element.value as {type?: number}).type !== STROKE_TYPE) {
+          throw refuse(`element ${num} is not a stroke: a picture or a text box is sent a rect`);
+        }
+      }
+    } else if (operation.op === 'modifyElements') {
+      const element = await host.getElement(path, operation.page, operation.num);
+      const type = element.ok ? (element.value as {type?: number}).type : undefined;
+      if (type === PICTURE_TYPE && !operation.file) {
+        throw refuse(`element ${operation.num} is a picture: a picture moves only with its file`);
+      }
+      if (type !== undefined && type !== PICTURE_TYPE && operation.text && type !== TEXT_TYPE) {
+        throw refuse(`element ${operation.num} is not a text box: only a text box takes a text`);
+      }
+    }
+  }
 }
 
 /** The open note's path, or null when none is open or the call failed. */
@@ -536,6 +627,7 @@ export function editAction(host: EditHost, now: () => number = Date.now) {
           throw new Stopped(REFUSAL.saveFailed, 'saveCurrentNote did not save the open note; nothing was applied');
         }
       }
+      await precheck(ops, path, host);
       for (const operation of ops) {
         const started = now();
         const result = await runOne(operation, path, open, host);
@@ -545,9 +637,13 @@ export function editAction(host: EditHost, now: () => number = Date.now) {
       if (!(error instanceof Stopped)) {
         throw error;
       }
-      const detail = {refusal: error.refusal, openNote, path, step: results.length + 1, results, sdkCode: error.sdkCode};
+      const step = error.step ?? results.length + 1;
+      const written = error.step === undefined ? results.length : 0;
+      const detail = {refusal: error.refusal, openNote, path, step, written, results, sdkCode: error.sdkCode};
       const code = error.refusal === REFUSAL.tabletRefused ? ACTION_FAILED : undefined;
-      throw new ActionRefused(`${error.refusal}: operation ${results.length + 1} (${ops[results.length].op}): ${error.message}`, code, detail);
+      // Name what the tablet kept, so the editor undoes only the rest (#470).
+      const kept = error.step !== undefined ? '; nothing was written' : written > 0 ? (written === 1 ? '; operation 1 was written' : `; operations 1 to ${written} were written`) : '';
+      throw new ActionRefused(`${error.refusal}: operation ${step} (${ops[step - 1].op}): ${error.message}${kept}`, code, detail);
     }
     return {line: `DeviceLink: edit: ${results.length} operations applied to ${path}`, path, open, openNote, results};
   };

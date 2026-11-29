@@ -22,6 +22,7 @@ import {NONOGRAM} from './games/nonogram';
 import {SLITHERLINK} from './games/slitherlink';
 import {STAR_BATTLE} from './games/starBattle';
 import {SUDOKU} from './games/sudoku';
+import {WORD_SEARCH} from './games/wordSearch';
 import {puzzleEntry} from './play/GameView';
 import type {PuzzleGame} from './play/puzzle';
 
@@ -53,6 +54,6 @@ export type Game = {
 };
 
 /** Every game of the list, in its order: the puzzles, then the pass-and-play boards. */
-export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, ...BOARDS];
+export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, ...BOARDS];
 
 export const GAMES: readonly Game[] = PUZZLE_GAMES.map(game => puzzleEntry(game));

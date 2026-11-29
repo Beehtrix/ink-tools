@@ -27,6 +27,7 @@ import {
   checkPin,
   lastFirst,
   loadSettings,
+  renamed,
   Settings,
   trusted,
 } from '../src/settings/device';
@@ -176,6 +177,53 @@ describe('the list', () => {
   });
 });
 
+describe('a renamed receiver (#98)', () => {
+  // The Mac renamed in LocalSend keeps its certificate: it is matched by fingerprint.
+  const studio = {...mac, alias: 'Studio Mac'};
+  const pinned: Settings = {...fresh, pins: {Mac: 'mac-fp'}, last: mac};
+
+  test('the last pick takes the new alias, pinned to the same fingerprint', () => {
+    expect(renamed(pinned, [iphone, studio])).toEqual({
+      ...pinned,
+      pins: {Mac: 'mac-fp', 'Studio Mac': 'mac-fp'},
+      last: studio,
+    });
+  });
+
+  test('nothing changes when the alias is the same, the pick is not found, or none was made', () => {
+    expect(renamed(pinned, [mac])).toBeNull();
+    expect(renamed(pinned, [iphone])).toBeNull();
+    expect(renamed(fresh, [studio])).toBeNull();
+  });
+
+  test('a new alias pinned to another receiver is never taken over', () => {
+    const taken = {...pinned, pins: {...pinned.pins, 'Studio Mac': 'other-fp'}};
+    expect(renamed(taken, [studio])).toBeNull();
+  });
+
+  test('a send search lists and saves the receiver under its current alias', async () => {
+    const {api, file} = network([studio], pinned);
+    await expect(findForSend(api, async () => null, pluginDir)).resolves.toEqual({
+      kind: 'pick',
+      devices: [studio],
+    });
+    expect(file().last).toEqual(studio);
+    expect(file().pins).toEqual({Mac: 'mac-fp', 'Studio Mac': 'mac-fp'});
+  });
+
+  test('Settings names the chosen receiver as it is named now', async () => {
+    const {api, file} = network([studio], pinned);
+    let view: ReactTestRenderer | undefined;
+    await act(async () => {
+      view = renderer.create(<App native={api} close={() => {}} />);
+    });
+    await act(async () => {});
+    expect(shownTexts(view!.root).join('\n')).toContain(copy.chosen('Studio Mac'));
+    expect(file().last).toEqual(studio);
+    view!.unmount();
+  });
+});
+
 describe('the pinned send', () => {
   const sent = {status: 204, body: ''};
 
@@ -239,6 +287,11 @@ describe('the pinned send', () => {
 function pickDeps(overrides: Partial<PickDeps> = {}): PickDeps {
   return {
     send: jest.fn(async (_capture, device: Device) => ({
+      kind: 'toast' as const,
+      text: `Sent to ${device.alias}`,
+    })),
+    read: jest.fn(async () => ({text: 'Buy milk', kind: 'text' as const})),
+    sendText: jest.fn(async (device: Device) => ({
       kind: 'toast' as const,
       text: `Sent to ${device.alias}`,
     })),
