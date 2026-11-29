@@ -2,6 +2,7 @@
  * What a tool reports when it cannot go on (#245, #255): after a check, what it needs; after a
  * failure, what failed. Screens draw it with `Needs` or `ErrorView`; the value holds no view.
  */
+import tokens from './tokens.json';
 
 /**
  * The one fix: an action the tool runs itself, or the exact steps only the owner can do, with the
@@ -17,14 +18,14 @@ export type Problem = {
   fix?: Fix;
 };
 
-/** The one name of the button that closes a full view (#255, card D69). */
-export const CLOSE_TEXT = 'Close';
+/** The one name of the button that closes a full view (#255, card D69), shared with the Android apps through tokens.json (#526). */
+export const CLOSE_TEXT = tokens.word.close.value;
 /**
  * A reason line's first step when the view must close before the next try: it names the title
  * bar's ×, the one Close, never a «Close» button (#526).
  */
 export function closeThen(next: string): string {
-  return `Close with the × at the top left, then ${next}`;
+  return `${CLOSE_TEXT} with the × at the top left, then ${next}`;
 }
 /** The spoken name of a fix's command (#405). */
 export const COMMAND_TEXT = 'Command';

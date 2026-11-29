@@ -16,8 +16,8 @@ final class Copy {
   static final String TITLE = "Handwriting Language";
   static final String ACTIVE = "Active Language";
   static final String SWITCH_LANGUAGE = "Switch to Next Language";
-  /** The shared words of `packages/ui-kit` (problem.ts `CLOSE_TEXT`, `RETRY_TEXT`); the app cannot import them (#258). */
-  static final String CLOSE = "Close";
+  /** The shared words of `packages/ui-kit`: Close from tokens.json (#526); Retry as problem.ts `RETRY_TEXT` writes it (#258). */
+  static final String CLOSE = Tokens.CLOSE_TEXT;
   static final String RETRY = "Retry";
   static final String NOT_READ = "Not read: All-files access is off.";
   static final String TURNED_OFF = "Turned off in this version";

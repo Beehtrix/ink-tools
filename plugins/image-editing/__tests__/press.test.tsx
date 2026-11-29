@@ -1,7 +1,7 @@
 /** A press changes the picture or shows why it did not, never nothing (#170). */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {WorkingStrip} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, WorkingStrip} from '@ink-tools/ui-kit';
 import {pressables, quietWorking, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {copy} from '../src/copy';
 import {CropDeps, GUIDE_OUTSIDE, NO_GUIDE, NOT_PICTURE_AND_GUIDE, runCrop} from '../src/crop';
@@ -180,5 +180,7 @@ test('a Crop whose guide the host refuses to delete (106) runs no edit and says 
   expect(host.lasso).not.toHaveBeenCalled();
   const shown = shownTexts(tree.root);
   expect(shown).toEqual([copy['press.guideKeptTitle']('Crop'), copy['press.guideKept']]);
-  expect(shown.join(' ')).not.toMatch(/did not work|Close, then/);
+  // No failure line, and no step that sends the person to a Close button (#526).
+  expect(shown.join(' ')).not.toMatch(/did not work/);
+  expect(shown.join(' ')).not.toContain(`${CLOSE_TEXT},`);
 });

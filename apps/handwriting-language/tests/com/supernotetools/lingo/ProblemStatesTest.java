@@ -15,7 +15,7 @@ public final class ProblemStatesTest {
   public static void main(String[] args) throws IOException {
     Path problem = Paths.get(args[0]).resolve("../../packages/ui-kit/src/problem.ts").normalize();
     String source = new String(Files.readAllBytes(problem), StandardCharsets.UTF_8);
-    LanguageCycleTest.check(source.contains("CLOSE_TEXT = '" + Copy.CLOSE + "'"), "Close is ui-kit's word");
+    LanguageCycleTest.check(source.contains("CLOSE_TEXT = tokens.word.close.value;"), "ui-kit's Close is the token the app reads (#526)");
     LanguageCycleTest.check(source.contains("RETRY_TEXT = '" + Copy.RETRY + "'"), "Retry is ui-kit's word");
 
     String[][] needs = {
