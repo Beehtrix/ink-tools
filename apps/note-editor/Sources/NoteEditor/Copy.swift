@@ -427,10 +427,25 @@ nonisolated enum Copy {
     static let templatePages = String(localized: "Pages")
     static let change = String(localized: "Change")
 
-    /// The sheet's choice of the selected pages, from 0-based `pages`: the page by its number, or how many.
+    /// The 1-based numbers of 0-based `pages`, as a list: «2 and 3».
+    static func pageNumbers(_ pages: [Int]) -> String {
+        pages.map { String($0 + 1) }.formatted(.list(type: .and))
+    }
+
+    /// The sheet's choice of the selected pages, from 0-based `pages`: each page by its number up
+    /// to three, then how many.
     static func selectedPages(_ pages: [Int]) -> String {
+        switch pages.count {
+        case 1: String(localized: "Page \(pages[0] + 1)")
+        case 2...3: String(localized: "Pages \(pageNumbers(pages))")
+        default: String(localized: "Selected Pages (\(pages.count))")
+        }
+    }
+
+    /// The confirmation's button: the change and the pages it changes, from 0-based `pages`.
+    static func changePages(_ pages: [Int]) -> String {
         pages.count == 1
-            ? String(localized: "Page \(pages[0] + 1)") : String(localized: "Selected Pages (\(pages.count))")
+            ? String(localized: "Change Page \(pages[0] + 1)") : String(localized: "Change \(pages.count) Pages")
     }
 
     static func allPages(_ count: Int) -> String {
@@ -444,34 +459,34 @@ nonisolated enum Copy {
             : String(localized: "Change the template of \(pages.count) pages?")
     }
 
-    /// The confirmation's message: the pages whose content the new template hides, the pages that
-    /// lose their PDF background, then the undo; each page by its number, from 0-based lists.
+    /// The confirmation's message: the pages whose content the new template hides, then the pages
+    /// that lose their PDF background, which only Undo brings back, or else the undo; each page by
+    /// its number, from 0-based lists.
     static func changeTemplateWarning(hidden: [Int], pdf: [Int]) -> String {
-        func numbers(_ pages: [Int]) -> String { pages.map { String($0 + 1) }.formatted(.list(type: .and)) }
         var lines: [String] = []
         if !hidden.isEmpty {
             lines.append(
                 hidden.count == 1
                     ? String(
                         localized:
-                            "Some content of page \(numbers(hidden)) falls outside the new template and is hidden.")
+                            "Some content of page \(pageNumbers(hidden)) falls outside the new template and is hidden.")
                     : String(
                         localized:
-                            "Some content of pages \(numbers(hidden)) falls outside the new template and is hidden."))
+                            "Some content of pages \(pageNumbers(hidden)) falls outside the new template and is hidden."
+                    ))
         }
-        if !pdf.isEmpty {
+        if pdf.isEmpty {
+            lines.append(String(localized: "Edit › Undo puts the old template back."))
+        } else {
             lines.append(
                 pdf.count == 1
                     ? String(
                         localized:
-                            "Page \(numbers(pdf)) loses its PDF background: the tablet's list has no PDF template to change back to."
-                    )
+                            "Page \(pageNumbers(pdf)) loses its PDF background. Only Edit › Undo can bring it back.")
                     : String(
                         localized:
-                            "Pages \(numbers(pdf)) lose their PDF background: the tablet's list has no PDF template to change back to."
-                    ))
+                            "Pages \(pageNumbers(pdf)) lose their PDF background. Only Edit › Undo can bring it back."))
         }
-        lines.append(String(localized: "Edit › Undo puts the old template back."))
         return lines.joined(separator: " ")
     }
 

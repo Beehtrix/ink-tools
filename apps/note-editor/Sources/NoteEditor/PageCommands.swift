@@ -214,7 +214,11 @@ struct ChangeTemplateSheet: View {
 
     var body: some View {
         let list = editor.templateList
-        let chosen = template ?? list.choices.first?.value
+        let pages = scope == .all ? Array(0..<editor.pageCount) : selected
+        // The list puts the first selected page's template first: open on the first one that
+        // changes a page, so the default action is never a change that sends nothing.
+        let chosen =
+            template ?? list.choices.first { !editor.templateTargets(pages, template: $0.value).isEmpty }?.value
         VStack(alignment: .leading, spacing: 16) {
             Text(Copy.changeTemplateTitle)
                 .font(.headline)
@@ -232,14 +236,15 @@ struct ChangeTemplateSheet: View {
                 SheetCancelButton()
                 Button {
                     guard let chosen else { return }
-                    let pages = scope == .all ? Array(0..<editor.pageCount) : selected
                     editor.askTemplateChange(pages: pages, template: chosen)
                     dismiss()
                 } label: {
                     Text(Copy.change)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(list == .loading || chosen == nil)
+                // Disabled while the chosen template is already every page's: nothing would change.
+                .disabled(
+                    list == .loading || chosen.map { editor.templateTargets(pages, template: $0).isEmpty } != false)
             }
         }
         .padding(InsertPageSheet.inset)
@@ -294,7 +299,7 @@ struct EditDialogs: ViewModifier {
                 Copy.changeTemplateAskTitle(editor?.templateChangeAsked?.pages ?? []),
                 isPresented: asked(\.templateChangeAsked), presenting: editor?.templateChangeAsked
             ) { warning in
-                Button(Copy.changeTemplateTitle, role: .destructive) { editor?.changeTemplate(warning) }
+                Button(Copy.changePages(warning.pages), role: .destructive) { editor?.changeTemplate(warning) }
                 Button(Copy.cancel, role: .cancel) {}
             } message: { warning in
                 Text(Copy.changeTemplateWarning(hidden: warning.hidden, pdf: warning.pdf))

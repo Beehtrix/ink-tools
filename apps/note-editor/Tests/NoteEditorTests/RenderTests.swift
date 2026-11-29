@@ -148,38 +148,6 @@ final class RenderTests {
         try await render("page-failed", Self.sizes) { StateView(.pageFailed("page 2: the layer bitmap ends early")) }
     }
 
-    /// A tablet that never answers in a render's time, so an edit stays on its way. A sending state
-    /// passes `pullWaits`: the first send reads the tablet's note first (#317), and a pull that fails
-    /// at once takes the edit back before the render, which then shows the refusal (#476).
-    final class SlowTablet: TabletWriting {
-        /// A pull that waits too, so an edit stays on its way while a render waits for its drawing.
-        let pullWaits: Bool
-
-        init(pullWaits: Bool = false) { self.pullWaits = pullWaits }
-
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
-            // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
-            try? await Task.sleep(for: .seconds(3600))
-            throw .cancelled
-        }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
-            // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
-            if pullWaits { try? await Task.sleep(for: .seconds(3600)) }
-            throw .cancelled
-        }
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { [] }
-    }
-
-    /// A tablet that cannot be reached, as with the cable out: every call fails at once (#520).
-    final class AwayTablet: TabletWriting {
-        static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
-        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
-        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
-        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
-        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
-    }
-
     /// The notice while the tablet is away (#520): three edits drawn and waiting, with Save a Copy…
     /// and Drop Edits…. Nothing reaches a tablet.
     @Test func heldStates() async throws {
@@ -251,16 +219,7 @@ final class RenderTests {
         let front = editor.shown.pages[2].style
         let lists: [(String, NoteEditor.TemplateList)] = [
             ("insert-page-loading", .loading),
-            (
-                "insert-page",
-                .tablet(
-                    TabletTemplates.ordered(
-                        [
-                            .system("style_white"), .system("style_5mm_grid"), .system("style_8mm_ruled_line"),
-                            .system("style_5mm_dots"),
-                            .custom(name: "Week plan", path: "/storage/emulated/0/MyStyle/Week plan.png"),
-                        ], first: front))
-            ),
+            ("insert-page", .tablet(TabletTemplates.ordered(Self.tabletTemplates, first: front))),
             (
                 "insert-page-note-only",
                 .noteOnly(
@@ -522,26 +481,6 @@ final class RenderTests {
         try await render("insert-sending", Self.sizes) {
             NotebookView(pages: drawn, page: 1, live: live, editor: editor)
         }
-    }
-
-    /// The system's alert with the confirmation's words, as SwiftUI's `alert` shows them, drawn off
-    /// screen: the panel is laid out and cached, never ordered in. The test process has no app
-    /// icon, so the alert shows the system's generic one.
-    static func alertImage(title: String, message: String, buttons: [String], dark: Bool) throws -> NSImage {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = message
-        for button in buttons { alert.addButton(withTitle: button) }
-        alert.buttons.first?.hasDestructiveAction = true
-        alert.window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        alert.layout()
-        guard let view = alert.window.contentView?.superview ?? alert.window.contentView,
-            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
-        else { throw CocoaError(.fileWriteUnknown) }
-        view.cacheDisplay(in: view.bounds, to: bitmap)
-        let image = NSImage(size: view.bounds.size)
-        image.addRepresentation(bitmap)
-        return image
     }
 
     /// Find in Note with matches, with none and while the handwriting is read (#322), and the
@@ -966,13 +905,7 @@ extension RenderTests {
             ("change-template-loading", .loading),
             (
                 "change-template",
-                .tablet(
-                    TabletTemplates.ordered(
-                        [
-                            .system("style_white"), .system("style_5mm_grid"), .system("style_8mm_ruled_line"),
-                            .system("style_5mm_dots"),
-                            .custom(name: "Week plan", path: "/storage/emulated/0/MyStyle/Week plan.png"),
-                        ], first: editor.shown.pages[1].style))
+                .tablet(TabletTemplates.ordered(Self.tabletTemplates, first: editor.shown.pages[1].style))
             ),
         ]
         for (name, list) in lists {
@@ -991,7 +924,7 @@ extension RenderTests {
             let alert = try Self.alertImage(
                 title: Copy.changeTemplateAskTitle(selected),
                 message: Copy.changeTemplateWarning(hidden: [1], pdf: [2]),
-                buttons: [Copy.changeTemplateTitle, Copy.cancel], dark: dark)
+                buttons: [Copy.changePages(selected), Copy.cancel], dark: dark)
             for (sizeName, size) in Self.sizes {
                 let png = try await OffscreenWindow.png(
                     of: AnyView(

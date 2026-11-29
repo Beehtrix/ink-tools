@@ -44,10 +44,22 @@ extension NoteEditorTests {
                 == "Some content of page 3 falls outside the new template and is hidden. Edit › Undo puts the old template back."
         )
         #expect(
-            Copy.changeTemplateWarning(hidden: [0, 2], pdf: [4]).hasPrefix(
-                "Some content of pages 1 and 3 falls outside the new template and is hidden. Page 5 loses its PDF background"
-            ))
+            Copy.changeTemplateWarning(hidden: [0, 2], pdf: [4])
+                == "Some content of pages 1 and 3 falls outside the new template and is hidden. Page 5 loses its PDF background. Only Edit › Undo can bring it back."
+        )
         #expect(Copy.changeTemplateAskTitle([1]) == "Change the template of page 2?")
         #expect(Copy.changeTemplateAskTitle([0, 1, 2]) == "Change the template of 3 pages?")
+        #expect(Copy.changePages([1]) == "Change Page 2" && Copy.changePages([1, 2]) == "Change 2 Pages")
+        #expect(
+            Copy.selectedPages([1, 2]) == "Pages 2 and 3" && Copy.selectedPages([0, 1, 2, 3]) == "Selected Pages (4)")
+    }
+
+    /// The sheet opens on a template that changes a page (audit F1): the first selected page's
+    /// own template, first in the list, changes nothing.
+    @Test func theTargetsOfAChangeLeaveOutThePagesAlreadyOnTheTemplate() throws {
+        let editor = try editor()
+        #expect(editor.templateTargets([1], template: "style_5mm_grid") == [])
+        #expect(editor.templateTargets([2, 1, 2], template: "style_5mm_grid") == [2])
+        #expect(editor.templateTargets([1, 9], template: "style_10mm_grid") == [1])
     }
 }

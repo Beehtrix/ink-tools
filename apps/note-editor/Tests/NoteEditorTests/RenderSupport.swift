@@ -1,0 +1,67 @@
+import AppKit
+import Foundation
+import NoteEditorKit
+
+@testable import NoteEditor
+
+// The stand-in tablets and the alert drawing of the render tests, kept apart so RenderTests.swift
+// holds the tests that `make renders` lists.
+extension RenderTests {
+    /// A tablet's template list as `inkctl note templates` gives it: system templates and a custom one.
+    static let tabletTemplates: [PageTemplateChoice] = [
+        .system("style_white"), .system("style_5mm_grid"), .system("style_8mm_ruled_line"), .system("style_5mm_dots"),
+        .custom(name: "Week plan", path: "/storage/emulated/0/MyStyle/Week plan.png"),
+    ]
+
+    /// A tablet that never answers in a render's time, so an edit stays on its way. A sending state
+    /// passes `pullWaits`: the first send reads the tablet's note first (#317), and a pull that fails
+    /// at once takes the edit back before the render, which then shows the refusal (#476).
+    final class SlowTablet: TabletWriting {
+        /// A pull that waits too, so an edit stays on its way while a render waits for its drawing.
+        let pullWaits: Bool
+
+        init(pullWaits: Bool = false) { self.pullWaits = pullWaits }
+
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+            // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
+            try? await Task.sleep(for: .seconds(3600))
+            throw .cancelled
+        }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .cancelled }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+            // timing-independent: a stand-in for a tablet that has not answered yet; no result waits on it.
+            if pullWaits { try? await Task.sleep(for: .seconds(3600)) }
+            throw .cancelled
+        }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { [] }
+    }
+
+    /// A tablet that cannot be reached, as with the cable out: every call fails at once (#520).
+    final class AwayTablet: TabletWriting {
+        static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
+    }
+
+    /// The system's alert with the confirmation's words, as SwiftUI's `alert` shows them, drawn off
+    /// screen: the panel is laid out and cached, never ordered in. The test process has no app
+    /// icon, so the alert shows the system's generic one.
+    static func alertImage(title: String, message: String, buttons: [String], dark: Bool) throws -> NSImage {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = message
+        for button in buttons { alert.addButton(withTitle: button) }
+        alert.buttons.first?.hasDestructiveAction = true
+        alert.window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        alert.layout()
+        guard let view = alert.window.contentView?.superview ?? alert.window.contentView,
+            let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+        else { throw CocoaError(.fileWriteUnknown) }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let image = NSImage(size: view.bounds.size)
+        image.addRepresentation(bitmap)
+        return image
+    }
+}

@@ -48,10 +48,7 @@ extension NoteEditor {
     /// template is left out, and a change with no page left sends nothing; false then.
     @discardableResult
     func askTemplateChange(pages: [Int], template: String) -> Bool {
-        let choice = PageTemplateChoice.of(value: template)
-        let targets = Set(pages).sorted().filter { page in
-            shown.pages.indices.contains(page) && shown.pages[page].style.map(choice.matches(style:)) != true
-        }
+        let targets = templateTargets(pages, template: template)
         guard canEdit, !targets.isEmpty else { return false }
         let warning = TemplateChangeWarning(
             pages: targets, template: template, hidden: hiddenPages(targets, template: template),
@@ -61,6 +58,15 @@ extension NoteEditor {
             return true
         }
         return record(.changeTemplate(pages: targets, template: template))
+    }
+
+    /// The pages of `pages` a change to `template` changes, lowest first: each once, in the note,
+    /// and not on the template already.
+    func templateTargets(_ pages: [Int], template: String) -> [Int] {
+        let choice = PageTemplateChoice.of(value: template)
+        return Set(pages).sorted().filter { page in
+            shown.pages.indices.contains(page) && shown.pages[page].style.map(choice.matches(style:)) != true
+        }
     }
 
     /// The confirmed change of `warning`'s pages.

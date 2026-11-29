@@ -472,6 +472,26 @@
         }
       }
     },
+    "Change %lld Pages" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change %lld Pages"
+          }
+        }
+      }
+    },
+    "Change Page %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Page %lld"
+          }
+        }
+      }
+    },
     "Change Template" : {
       "localizations" : {
         "en" : {
@@ -1727,12 +1747,12 @@
         }
       }
     },
-    "Page %@ loses its PDF background: the tablet's list has no PDF template to change back to." : {
+    "Page %@ loses its PDF background. Only Edit › Undo can bring it back." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Page %@ loses its PDF background: the tablet's list has no PDF template to change back to."
+            "value" : "Page %@ loses its PDF background. Only Edit › Undo can bring it back."
           }
         }
       }
@@ -1777,12 +1797,22 @@
         }
       }
     },
-    "Pages %@ lose their PDF background: the tablet's list has no PDF template to change back to." : {
+    "Pages %@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pages %@ lose their PDF background: the tablet's list has no PDF template to change back to."
+            "value" : "Pages %@"
+          }
+        }
+      }
+    },
+    "Pages %@ lose their PDF background. Only Edit › Undo can bring it back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages %@ lose their PDF background. Only Edit › Undo can bring it back."
           }
         }
       }
