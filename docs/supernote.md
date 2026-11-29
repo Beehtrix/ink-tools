@@ -233,6 +233,26 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   about 103 px [measured, Manta, tablet row 140, 2026-11-28,
   [#590](https://github.com/martonpaulo/ink-tools/issues/590)]. So ink-core's `typedWidth` counts
   each letter at its Roboto width; the box's inner padding is [unverified].
+- A text box keeps the bold, italic and alignment a plugin inserts it with: Device Link's `text`
+  element, with `bold`, `italic` and `align` on the element itself, sent sn-plugin-lib's `TextBox`
+  fields, and each box showed its style, kept it after the note closed and opened again (the same
+  pixels, `magick compare -metric AE` 0), and read back the fields it was sent with `getElement`
+  [measured, Manta, firmware 2559, Device Link and inkctl from `main` `48a1e2aa`, tablet shifts 31
+  and 32, 2026-11-29, [#404](https://github.com/martonpaulo/ink-tools/issues/404)]:
+
+  | Style | Field sent | Read back | On the page |
+  | :--- | :--- | :--- | :--- |
+  | Plain | none | `textBold` 0, `textItalics` 0, `textAlign` 0 | plain, left |
+  | Bold | `textBold` 1 | `textBold` 1 | bold |
+  | Italic | `textItalics` 1 | `textItalics` 1 | italic |
+  | Bold italic | `textBold` 1, `textItalics` 1 | both 1 | bold and italic |
+  | Centre | `textAlign` 1 | `textAlign` 1 | centred in its box |
+  | Right | `textAlign` 2 | `textAlign` 2 | against the box's right edge |
+
+  `textAlign` is 0 left, 1 centre, 2 right; each box was `type` 500 at `fontSize` 40. A font was
+  not sent, so a font per box is [unverified]. A heading is no text style: the tablet's headings are
+  titles of lassoed strokes (`setLassoTitle`), so a Markdown heading reaches the heading list only
+  as a title, not as a text box's style.
 - The lasso calls (`getLassoElements`, `getLassoRect`) need `plugin.permission.FILE:READ` declared
   and granted: without it they fail with code 1503, «File read permission has not been requested»,
   and the log shows `PluginSec DENY reason=sdcard_no_read` for the note's path [measured, 2026-11-16,

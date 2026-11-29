@@ -39,6 +39,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `plugin-api.inserted-picture-copy` | 5 | image-editing | unprobed |
 | `plugin-api.floating-insert` | 5 | device-link | unprobed |
 | `plugin-api.batch-no-redraw` | 5 | sn-adapter | unprobed |
+| `plugin-api.text-styles` | 1 | sn-adapter | not checked |
 | `pluginhost.no-back-press` | 5 | ui-kit | unprobed |
 | `pluginhost.overlay-back-key` | 5 | image-editing | unprobed |
 | `pluginhost.file-sandbox` | 5 | picture-search | unprobed |

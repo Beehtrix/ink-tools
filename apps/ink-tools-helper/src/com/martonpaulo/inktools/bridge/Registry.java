@@ -59,6 +59,7 @@ public final class Registry {
       new Item("plugin-api.inserted-picture-copy", 5, "user", "image-editing", null, "needs a picture insert on a note page", "image-editing src/edit.ts", null),
       new Item("plugin-api.floating-insert", 5, "user", "device-link", null, "needs a picture insert on a note page", "device-link src/receive/receive.ts", null),
       new Item("plugin-api.batch-no-redraw", 5, "user", "sn-adapter", null, "needs a conversion on a note page; the effect test is the Smart Pen device round (#296)", "sn-adapter official/elements.ts", null),
+      new Item("plugin-api.text-styles", 1, "user", "sn-adapter", null, "inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round", "sn-adapter official/elements.ts", null),
       new Item("pluginhost.no-back-press", 5, "user", "ui-kit", null, "needs a key press on the tablet", "ui-kit src/backKey.ts", null),
       new Item("pluginhost.overlay-back-key", 5, "user", "image-editing", null, "needs a key press on the tablet", "sn-adapter native BackKeyModule.java, registered by every plugin with a full view", null),
       new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),

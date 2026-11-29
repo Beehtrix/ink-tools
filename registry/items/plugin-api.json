@@ -184,6 +184,32 @@
       "values": {
         "redrawCode": 0
       }
+    },
+    {
+      "id": "plugin-api.text-styles",
+      "title": "A text box keeps bold, italic and alignment; a font is not probed",
+      "level": 1,
+      "impact": "user",
+      "owner": "sn-adapter",
+      "readers": [
+        "sn-adapter"
+      ],
+      "reason": "the SDK's TextBox names textBold, textItalics and textAlign but not which ones the tablet shows; a device round showed each and read it back",
+      "evidence": {
+        "source": "TextBox fields of sn-plugin-lib 0.2.3, measured on the tablet (docs/supernote.md, tablet shifts 31 and 32)",
+        "date": "2026-11-29"
+      },
+      "upgradePath": "a font per box, probed with a font path",
+      "lastVerified": "2026-11-29",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round"
+      },
+      "active": "sn-adapter official/elements.ts",
+      "issues": [
+        404
+      ],
+      "values": {}
     }
   ]
 }
