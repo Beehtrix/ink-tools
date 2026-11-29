@@ -565,6 +565,12 @@ nonisolated enum Copy {
         String(localized: "\(share.formatted(.percent.precision(.fractionLength(0)))) of the page's width")
     }
 
+    // MARK: Cut, Copy and Paste of elements (#327)
+
+    static let addToClipboard = String(localized: "Add to Clipboard")
+    static let addToClipboardHelp = String(
+        localized: "Select ink, text boxes or images on a note opened from the tablet to add them to the copied ones.")
+
     /// An edit's name in the menu.
     static func name(of edit: NoteEdit) -> String {
         switch edit {
@@ -578,6 +584,7 @@ nonisolated enum Copy {
         case .insertPicture: String(localized: "Insert Picture")
         case .insertText: String(localized: "Insert Text Box")
         case .insertShape: String(localized: "Insert Shape")
+        case .pasteElements: String(localized: "Paste")
         case .editText: editTextBoxTitle
         case .revertInsert: String(localized: "Remove Insert")
         case .transformElements(let transform) where transform.pictureChange != nil:

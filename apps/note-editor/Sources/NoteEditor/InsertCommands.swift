@@ -141,10 +141,19 @@ enum InsertActions {
         }
     }
 
-    /// Paste: an image becomes a picture, text a text box with its plain text and line breaks.
-    /// Returns whether the pasteboard held either.
+    /// Paste: elements cut or copied in this app land again as elements, centred on `pointer`
+    /// when there is one (#327); else an image becomes a picture, text a text box with its plain
+    /// text and line breaks. Returns whether the pasteboard held any.
     @discardableResult
-    static func paste(_ pasteboard: NSPasteboard, editor: NoteEditor, page: Int) -> Bool {
+    static func paste(_ pasteboard: NSPasteboard, editor: NoteEditor, page: Int, pointer: CGPoint? = nil) -> Bool {
+        if let clipping = ElementPasteboard.clipping(on: pasteboard) {
+            do {
+                return try editor.paste(clipping, page: page, at: pointer)
+            } catch {
+                editor.refusal = Copy.cannotInsert(error.localizedDescription)
+                return false
+            }
+        }
         if let image = PictureImport.image(on: pasteboard) {
             request(editor: editor, page: page, centre: nil) { image }
             return true

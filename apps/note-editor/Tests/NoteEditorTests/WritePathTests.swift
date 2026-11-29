@@ -171,6 +171,17 @@ import Testing
 
     /// An add and a removal go to the helper; the undo of a removal is the backup kept before it,
     /// by the Mac's route, and there is none without that backup (#329).
+    /// A paste goes to the helper as one insert of every element on its page (#327).
+    @Test func aPasteIsOneInsertOfEveryElement() throws {
+        let stroke = HelperElement.stroke(
+            points: [CGPoint(x: 1, y: 2), CGPoint(x: 9, y: 8)], penColor: .grey, thickness: 400)
+        let text = HelperElement.text("a", rect: Self.rect, fontSize: 40)
+        let paste = try #require(
+            TabletOperation(.pasteElements(page: 2, elements: [stroke, text]), note: Self.note, baseHash: "h"))
+        #expect(paste.helperOperations == [.insertElements(page: 2, elements: [stroke, text])])
+        #expect(paste.editedPages == [2] && paste.route == .tablet)
+    }
+
     /// A delete goes to the helper by each element's tablet number, in order (#327).
     @Test func aDeleteNamesEachElementByItsTabletNumber() throws {
         let elements = [9, 2, 5].map { MovedElement(record: $0, box: Self.rect) }

@@ -54,6 +54,7 @@ struct NoteEditorApp: App {
                 FindCommands()
             }
             CommandGroup(after: .pasteboard) {
+                GatherCommand()
                 CopyTextCommands()
                 Divider()
                 MovePageCommands()

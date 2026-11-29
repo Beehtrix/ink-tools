@@ -43,6 +43,9 @@ final class PageViewer {
     }
     /// The image in crop mode, with the part its handles keep (#355); nil outside it.
     var crop: PictureCrop?
+    /// The pointer over a page, in that page's pixels, where Paste puts elements (#327); nil when
+    /// it is over none. Read only by a paste, so its moves redraw nothing.
+    @ObservationIgnored var pointer: (page: Int, point: CGPoint)?
     /// The space a page is fitted in, in points, without the margin around it.
     var viewport: CGSize = .zero
     /// The current page's size in pixels.

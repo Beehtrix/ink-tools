@@ -135,6 +135,16 @@ import Testing
         #expect(NoteEdit.deleteElements(page: 1, elements: []).apply(to: ["a", "b"]) == nil)
     }
 
+    /// A paste is undone by the backup kept before its send, as an insert is (#327).
+    @Test func aPasteIsUndoneByItsBackup() {
+        let text = HelperElement.text("a", rect: EditRect(left: 0, top: 0, right: 10, bottom: 10), fontSize: 40)
+        let paste = NoteEdit.pasteElements(page: 1, elements: [text])
+        #expect(paste.inverse == .revertInsert(page: 1) && paste.undoneByBackup)
+        #expect(paste.apply(to: ["a", "b"]) == ["a", "b"] && paste.apply(to: ["a"]) == nil)
+        #expect(NoteEdit.pasteElements(page: 0, elements: []).apply(to: ["a"]) == nil)
+        #expect(Copy.name(of: paste) == "Paste")
+    }
+
     @Test func theMenuNamesTheEdit() {
         var history = EditHistory()
         #expect(Copy.undo(history.undoKind) == Copy.undoBare)

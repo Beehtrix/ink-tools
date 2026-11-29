@@ -953,4 +953,19 @@ extension RenderTests {
         }
         editor.imageFinding = nil
     }
+
+    /// A selection copied and pasted under the pointer, on its way (#327): drawn at once where it
+    /// lands, beside the elements it was copied from.
+    @Test func pasteStates() async throws {
+        let (live, editor, drawn) = try await tabletNote("Pasted", pullWaits: true)
+        await drawn.loadPage(0)
+        await drawn.loadElements(0)
+        let items = drawn.selectable(0) ?? []
+        editor.pictureFolder = { self.scratch }
+        let clipping = try #require(editor.clipping(records: Set(items.map(\.record)), page: 0))
+        #expect(try editor.paste(clipping, page: 0, at: CGPoint(x: 1300, y: 2000)))
+        try await render("paste-sending", Self.sizes) {
+            NotebookView(pages: drawn, live: live, editor: editor)
+        }
+    }
 }

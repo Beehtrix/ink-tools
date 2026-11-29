@@ -404,7 +404,9 @@ final class NoteEditor {
             image: ShapeDrawing.preview(shape)?.image)
     }
 
-    private func insert(_ edit: NoteEdit, image: CGImage?) -> Bool {
+    /// Records an insert and keeps `image`, what the page shows of it until the tablet's copy
+    /// comes back.
+    func insert(_ edit: NoteEdit, image: CGImage?) -> Bool {
         guard record(edit) else { return false }
         if let image, let ticket = pending.last?.ticket { insertImages[ticket] = image }
         return true
@@ -420,6 +422,8 @@ final class NoteEditor {
             case .editText(let page, _, _, _, let rect) where page == index: return (rect, image)
             case .insertShape(let page, let shape, _, _) where page == index:
                 return ShapeDrawing.preview(shape).map { ($0.rect, image) }
+            case .pasteElements(let page, let elements) where page == index:
+                return ClipDrawing.frame(of: elements).map { ($0, image) }
             default: return nil
             }
         }
@@ -798,7 +802,8 @@ final class NoteEditor {
         case .restorePages, .revertInsert, .restoreElements:
             guard let backup = waiting.backup else { return note }
             return try NoteFile(data: try Data(contentsOf: backup))
-        case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .deleteElements, .editText:
+        case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .pasteElements,
+            .deleteElements, .editText:
             // Drawn over the page: a move or a transform from its lifted ink, an insert from its
             // picture or its text (`insertions(on:)`).
             return note

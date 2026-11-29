@@ -125,6 +125,8 @@ public struct TabletOperation: Sendable, Equatable {
             guard transform.refusal == nil else { return nil }
             self.init(
                 note: note, baseHash: baseHash, page: transform.page, change: .transformElements(transform.targets))
+        case .pasteElements(let page, let elements):
+            self.init(note: note, baseHash: baseHash, page: page, change: .insertElements(elements))
         case .deleteElements(let page, let elements):
             self.init(
                 note: note, baseHash: baseHash, page: page,

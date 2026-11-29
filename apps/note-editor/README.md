@@ -114,7 +114,13 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   where it was; its undo is the backup kept before its send.
 - Cut, Copy and Paste ([#327](https://github.com/martonpaulo/ink-tools/issues/327)): `PageElement.content` reads what each element holds; `ElementClipping`,
   our own pasteboard type, places it at the pointer or in place, and a paste is one `insertElements`,
-  strokes as strokes with a `PenTone`. The Edit menu commands are still to come.
+  strokes as strokes with a `PenTone`. Edit › Copy of a selection on a note from the tablet puts its
+  elements beside the PNG, PDF and recognised text other apps read; Cut copies, then deletes; Edit ›
+  Add to Clipboard (Shift-Command-C) gathers a selection after the elements already copied, from any
+  page or note, as the tablet's Collection does. Paste puts them under the pointer when it is over a
+  page, else in place on the current page, kept on the page; the Mac draws them at once
+  (`ClipDrawing`), and the undo is the backup kept before the send. A selection with a stroke whose
+  pen colour is not a pen tone is copied as a picture only, and Cut does nothing.
 
 ## Memory
 

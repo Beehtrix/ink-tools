@@ -270,6 +270,32 @@ struct NotebookView: View {
         return .handled
     }
 
+    /// The selection's PNG, PDF and recognised text (#323), with its elements when the note can be
+    /// edited (#327); nil with no selection.
+    private func selectionProvider() -> NSItemProvider? {
+        guard let (page, items) = viewer.selected(in: pages, on: navigator.index), let text else { return nil }
+        let provider = text.provider(of: pages.note, page: page, selected: items)
+        guard let clipping = editor?.clipping(records: Set(items.map(\.record)), page: page) else { return provider }
+        return ElementPasteboard.adding(clipping, to: provider)
+    }
+
+    /// Edit › Cut, on a note that can be edited only.
+    private var cutAction: (() -> [NSItemProvider])? {
+        guard editor?.canEdit == true else { return nil }
+        return { cutSelection() }
+    }
+
+    /// Edit › Cut: the selection's copy, then its delete; nothing when the selection cannot be
+    /// copied as elements, so a cut never loses ink it could not paste back.
+    private func cutSelection() -> [NSItemProvider] {
+        guard let (page, items) = viewer.selected(in: pages, on: navigator.index),
+            editor?.clipping(records: Set(items.map(\.record)), page: page) != nil,
+            let provider = selectionProvider()
+        else { return [] }
+        deleteSelection()
+        return [provider]
+    }
+
     /// Deletes the selection on the page in front, when the note can be edited.
     private func deleteSelection() {
         guard let editor, editor.canEdit, let page = viewer.selection.page,
@@ -397,13 +423,16 @@ struct NotebookView: View {
                 editor?.canEdit == true && navigator.index != nil ? types : nil
             }
         ) { _ in
-            if let editor, let page = navigator.index { InsertActions.paste(.general, editor: editor, page: page) }
+            // Elements land under the pointer when it is over a page, else on the current page (#327).
+            guard let editor, let page = viewer.pointer?.page ?? navigator.index else { return }
+            InsertActions.paste(.general, editor: editor, page: page, pointer: viewer.pointer?.point)
         }
-        // Edit › Copy takes the current page out as PNG, PDF and its text (#323).
+        // Edit › Cut on a note from the tablet: the selection's copy, then its delete (#327).
+        .onCutCommand(perform: cutAction)
+        // Edit › Copy takes the current page out as PNG, PDF and its text (#323), and a selection
+        // on a note from the tablet also as elements this app pastes again (#327).
         .onCopyCommand {
-            if let (page, items) = viewer.selected(in: pages, on: navigator.index), let text {
-                return [text.provider(of: pages.note, page: page, selected: items)]
-            }
+            if let provider = selectionProvider() { return [provider] }
             guard let page = navigator.index, let provider = text?.provider(of: pages.note, page: page) else {
                 return []
             }

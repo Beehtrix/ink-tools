@@ -1,0 +1,97 @@
+import AppKit
+import CoreGraphics
+import Foundation
+import NoteEditorKit
+import NoteFormat
+import Testing
+
+@testable import NoteEditor
+
+/// Cut, Copy and Paste of elements in the app (#327): a copy read from the Mac's copy, a paste on
+/// another page drawn at once, sent as one insert and undone by its backup, and the pasteboard
+/// type beside what other apps read.
+@MainActor
+extension NoteEditorTests {
+    @Test func aCopiedSelectionPastesOnAnotherPageAsNewElementsAndIsUndoneByItsBackup() async throws {
+        let editor = try editor()
+        editor.pictureFolder = { self.folder }
+        tabletApplies { @Sendable in $0 }
+        let records = Set(try selection().map(\.record))
+        let clipping = try #require(editor.clipping(records: records, page: 0))
+        #expect(clipping.elements.count == records.count && clipping.sources.first?.page == 0)
+        #expect(try editor.paste(clipping, page: 1, at: nil))
+        // Drawn at once over every pasted element, where they were on their own page.
+        let drawn = try #require(editor.insertions(on: 1).first)
+        #expect(drawn.rect.left <= clipping.frame.left && drawn.rect.bottom >= clipping.frame.bottom)
+        await settle(editor)
+        let sent = try #require(tablet.sent.first { $0["op"] as? String == "insertElements" })
+        #expect(sent["page"] as? Int == 1)
+        let kinds = (sent["elements"] as? [[String: Any]])?.compactMap { $0["kind"] as? String }.sorted()
+        #expect(kinds == clipping.elements.map(Self.kind).sorted())
+        #expect(editor.insertions(on: 1).isEmpty)
+        await expectUndoneByBackup(editor)
+    }
+
+    @Test func aPasteAtThePointerCentresTheElementsThereOnThePage() async throws {
+        let editor = try editor()
+        editor.pictureFolder = { self.folder }
+        let records = Set(try selection().map(\.record))
+        let clipping = try #require(editor.clipping(records: records, page: 0))
+        #expect(try editor.paste(clipping, page: 1, at: CGPoint(x: 600, y: 900)))
+        guard case .pasteElements(1, let elements) = editor.pending.last?.edit else {
+            Issue.record("no paste on its way")
+            return
+        }
+        let box = elements.dropFirst().reduce(elements[0].box) { $0.union($1.box) }
+        #expect(abs((box.left + box.right) / 2 - 600) <= 1 && abs((box.top + box.bottom) / 2 - 900) <= 1)
+    }
+
+    @Test func noSelectionCopiesNothingAndAFrameWiderThanThePagePastesNothing() throws {
+        let editor = try editor()
+        editor.pictureFolder = { self.folder }
+        #expect(editor.clipping(records: [], page: 0) == nil)
+        let clipping = try #require(editor.clipping(records: Set(try selection().map(\.record)), page: 0))
+        // A frame wider than the page fits nowhere.
+        let wide = try #require(
+            ElementClipping(
+                [.textBox(text: "Wide", frame: EditRect(left: 0, top: 0, right: 5000, bottom: 100), fontSize: 40)],
+                from: clipping.sources[0]))
+        #expect(try !editor.paste(wide, page: 1, at: nil))
+        #expect(editor.pending.isEmpty)
+    }
+
+    @Test func theClippingTravelsAsOurOwnTypeAndGathers() async throws {
+        let editor = try editor()
+        let records = Set(try selection().map(\.record))
+        let clipping = try #require(editor.clipping(records: records, page: 0))
+        let provider = ElementPasteboard.adding(clipping, to: NSItemProvider())
+        #expect(provider.registeredTypeIdentifiers.contains(ElementClipping.pasteboardType))
+        let data = try await withCheckedThrowingContinuation { (done: CheckedContinuation<Data, any Error>) in
+            _ = provider.loadDataRepresentation(forTypeIdentifier: ElementClipping.pasteboardType) { data, error in
+                if let data {
+                    done.resume(returning: data)
+                } else {
+                    done.resume(throwing: error ?? CocoaError(.fileReadUnknown))
+                }
+            }
+        }
+        #expect(try ElementClipping(data: data) == clipping)
+        // Add to Clipboard gathers after what the pasteboard holds.
+        let pasteboard = NSPasteboard(name: NSPasteboard.Name("ink-tools-test-\(UUID().uuidString)"))
+        defer { pasteboard.releaseGlobally() }
+        pasteboard.clearContents()
+        pasteboard.setData(data, forType: ElementPasteboard.type)
+        #expect(ElementPasteboard.clipping(on: pasteboard) == clipping)
+        ElementPasteboard.gather(clipping, on: pasteboard)
+        let gathered = try #require(ElementPasteboard.clipping(on: pasteboard))
+        #expect(gathered.elements.count == 2 * clipping.elements.count && gathered.sources.count == 2)
+    }
+
+    static func kind(_ element: ClipElement) -> String {
+        switch element {
+        case .stroke: "stroke"
+        case .textBox: "text"
+        case .picture: "picture"
+        }
+    }
+}

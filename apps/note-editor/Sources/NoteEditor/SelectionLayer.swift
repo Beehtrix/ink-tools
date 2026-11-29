@@ -122,6 +122,15 @@ struct SelectionLayer: View {
         }
         .contentShape(.rect)
         .pointerStyle(shaping ? .rectSelection : nil)
+        // Where Paste puts elements (#327).
+        .onContinuousHover { phase in
+            switch phase {
+            case .active(let point):
+                viewer.pointer = (index, CGPoint(x: point.x * pixels, y: point.y * pixels))
+            case .ended:
+                if viewer.pointer?.page == index { viewer.pointer = nil }
+            }
+        }
         .onModifierKeysChanged(mask: .shift) { _, keys in shiftHeld = keys.contains(.shift) }
         .gesture(
             DragGesture(minimumDistance: 0)

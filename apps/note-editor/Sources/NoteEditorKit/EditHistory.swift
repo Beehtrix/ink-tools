@@ -10,6 +10,9 @@ public enum NoteEdit: Sendable, Equatable {
     case insertPage(at: Int, template: String)
     /// Removes the pages at `at`, each from 0, as one edit; never every page of the note.
     case removePages(at: [Int])
+    /// Pastes `elements`, already placed on `page`, as new elements: Edit › Paste of elements cut
+    /// or copied on any page of any note (#327).
+    case pasteElements(page: Int, elements: [HelperElement])
     /// Puts back the pages a removal took out at `at`, with their content: the undo of a removal.
     case restorePages(at: [Int])
     /// Moves a selection on its page (#325).
@@ -42,7 +45,8 @@ public enum NoteEdit: Sendable, Equatable {
         case .removePages(let at): .restorePages(at: at)
         case .restorePages(let at): .removePages(at: at)
         case .moveElements(let move): .moveElements(move.inverse)
-        case .insertPicture(let page, _, _), .insertText(let page, _, _, _), .insertShape(let page, _, _, _):
+        case .insertPicture(let page, _, _), .insertText(let page, _, _, _), .insertShape(let page, _, _, _),
+            .pasteElements(let page, _):
             .revertInsert(page: page)
         // An insert undone is done again by Redo, never by this inverse.
         case .revertInsert(let page): .revertInsert(page: page)
@@ -64,7 +68,8 @@ public enum NoteEdit: Sendable, Equatable {
     /// Whether the backup kept before this edit's send is what undoes it.
     public var undoneByBackup: Bool {
         switch self {
-        case .removePages, .insertPicture, .insertText, .insertShape, .deleteElements, .transformElements, .editText:
+        case .removePages, .insertPicture, .insertText, .insertShape, .pasteElements, .deleteElements,
+            .transformElements, .editText:
             true
         default: false
         }
@@ -105,6 +110,8 @@ public enum NoteEdit: Sendable, Equatable {
             .revertInsert(let page), .restoreElements(let page):
             guard pages.indices.contains(page) else { return nil }
         case .deleteElements(let page, let elements):
+            guard pages.indices.contains(page), !elements.isEmpty else { return nil }
+        case .pasteElements(let page, let elements):
             guard pages.indices.contains(page), !elements.isEmpty else { return nil }
         case .editText(let page, _, let text, _, _):
             guard pages.indices.contains(page), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
