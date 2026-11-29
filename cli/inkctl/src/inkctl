@@ -199,6 +199,7 @@ REGISTRY_ITEMS = (
     {"id": "system.device-identity", "level": 2, "impact": "user", "owner": "inkctl", "probe": "inkctl status", "unprobed": None, "active": "inkctl status", "off": None},
     {"id": "system.firmware-page", "level": 2, "impact": "user", "owner": "inkctl", "probe": "inkctl firmware", "unprobed": None, "active": "inkctl firmware", "off": None},
     {"id": "system.plugin-log-tag", "level": 5, "impact": "tests", "owner": "inkctl", "probe": "inkctl logs", "unprobed": None, "active": "inkctl logs", "off": None},
+    {"id": "system.screen", "level": 1, "impact": "user", "owner": "sn-adapter", "probe": "inkctl status", "unprobed": None, "active": "sn-adapter registry.generated.ts", "off": None},
     {"id": "todo.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(todo)", "unprobed": None, "active": "sn-adapter internals/todo.ts", "off": None},
     {"id": "todo.row-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a row's visibility shows only in the app; #293 adds a read round-trip on a known row", "active": "sn-adapter internals/rules.ts", "off": None},
     {"id": "todo.twin-repair", "level": 5, "impact": "user", "owner": "account-sync", "probe": None, "unprobed": "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "active": "account-sync deviceStores.ts", "off": None},
@@ -315,6 +316,10 @@ REGISTRY = {
     },
     "system.plugin-log-tag": {
         "tag": "ReactNativeJS",
+    },
+    "system.screen": {
+        "pageWidth": 1920,
+        "pageHeight": 2560,
     },
     "todo.provider": {
         "authority": "com.ratta.supernote.task.provider",
@@ -589,8 +594,8 @@ FIXTURES = (
 )
 # Image Editing's editor view (its React Native testID): `inkctl stroke` draws only inside it (#298).
 EDITOR_CANVAS = "id:editor-canvas"
-PAGE_WIDTH = 1920  # the owner's tablet (docs/supernote.md › Screen and units)
-PAGE_HEIGHT = 2560
+PAGE_WIDTH = REGISTRY["system.screen"]["pageWidth"]  # the owner's tablet: registry item system.screen
+PAGE_HEIGHT = REGISTRY["system.screen"]["pageHeight"]
 INK_SIZE = 60  # px of x-height: about 5 mm, a written word's size
 INK_X_HEIGHT = 5  # the font's grid units
 INK_ASCENDER = 9

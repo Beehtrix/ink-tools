@@ -26,9 +26,9 @@ export const ANSWER_MARK = CHANNEL.answerMark;
 export const UNKNOWN_ID = CHANNEL.unknownId;
 /** A logcat line holds about 4 KB; a longer answer goes in chunks of this many characters. */
 export const ANSWER_CHUNK = 3000;
-/** The page's size in pixels on the owner's tablet (docs/supernote.md › Screen and units). */
-export const PAGE_WIDTH = 1920;
-export const PAGE_HEIGHT = 2560;
+/** The page's size in pixels on the owner's tablet: registry item system.screen, which inkctl reads too. */
+export const PAGE_WIDTH = REGISTRY.systemScreen.pageWidth;
+export const PAGE_HEIGHT = REGISTRY.systemScreen.pageHeight;
 /** Room around the last element, so its whole outline lies inside the lasso. */
 export const LASSO_MARGIN = 8;
 /** At most this many points in one command, so one press stays within a few seconds. */

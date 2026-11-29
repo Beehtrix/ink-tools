@@ -40,6 +40,7 @@ public final class Registry {
       new Item("diagnostics.provider-probes", 2, "tests", "ink-tools-probe", "ink-tools-probe Run Probe", null, "ink-tools-probe native ProbeTargets.java", null),
       new Item("digest.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(digest)", null, "sn-adapter internals/digest.ts", null),
       new Item("storage.helper-channel", 2, "tests", "ink-tools-probe", "inkctl helper", null, "ink-tools-probe src/helper.ts", null),
+      new Item("system.screen", 1, "user", "sn-adapter", "inkctl status", null, "sn-adapter registry.generated.ts", null),
       new Item("todo.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(todo)", null, "sn-adapter internals/todo.ts", null)));
 
   /** The Calendar provider's authority, tables and columns (calendar.provider). */
@@ -76,6 +77,14 @@ public final class Registry {
     public static final String COMMAND_BUTTON = "Run Command";
 
     private StorageHelperChannel() {}
+  }
+
+  /** The Manta's screen and page size in pixels (system.screen). */
+  public static final class SystemScreen {
+    public static final int PAGE_WIDTH = 1920;
+    public static final int PAGE_HEIGHT = 2560;
+
+    private SystemScreen() {}
   }
 
   /** The To-Do provider's authority, tables and columns (todo.provider). */

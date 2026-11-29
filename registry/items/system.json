@@ -90,6 +90,37 @@
       "values": {
         "tag": "ReactNativeJS"
       }
+    },
+    {
+      "id": "system.screen",
+      "title": "The Manta's screen and page size in pixels",
+      "level": 1,
+      "impact": "user",
+      "owner": "sn-adapter",
+      "readers": [
+        "sn-adapter",
+        "device-link",
+        "ink-tools-probe",
+        "inkctl"
+      ],
+      "evidence": {
+        "source": "official Manta specs; measured on the tablet with wm size, and getPageSize answers the same size (docs/supernote.md › Screen and units)",
+        "date": "2026-11-14"
+      },
+      "upgradePath": "none: getPageSize answers a page's size in a plugin; this value bounds what a request or a check may name when no page is measured",
+      "lastVerified": "2026-11-14",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "name": "inkctl status"
+      },
+      "active": "sn-adapter registry.generated.ts",
+      "issues": [
+        295
+      ],
+      "values": {
+        "pageWidth": 1920,
+        "pageHeight": 2560
+      }
     }
   ]
 }

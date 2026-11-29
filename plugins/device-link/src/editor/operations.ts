@@ -8,6 +8,7 @@
  * save keeps them; a page insert or removal saves the open note first, as an insert on an unsaved
  * open note drops its newest ink (#263). On any other note, the file API by path.
  */
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   ACTION_FAILED,
   ActionRefused,
@@ -44,8 +45,8 @@ export const NOTES_FOLDER = `${SHARED_ROOT}/Note/`;
 export const LIMITS = {operations: 64, elements: 64, text: 500, keyword: 100};
 export const FONT_SIZES = {min: 8, max: 200};
 export const THICKNESS = {min: 100, max: 5000};
-/** The page's size in pixels on the Manta (docs/supernote.md › Screen and units). */
-export const PAGE = {width: 1920, height: 2560};
+/** The page's size in pixels on the Manta: registry item system.screen (docs/supernote.md › Screen and units). */
+export const PAGE = {width: REGISTRY.systemScreen.pageWidth, height: REGISTRY.systemScreen.pageHeight};
 /** The Manta's four pen tones (docs/supernote.md › Greys and colours): no other colour enters a note. */
 export const PEN_TONES = [0x00, 0x9d, 0xc9, 0xfe];
 /** A note page's layers: 0 the main layer, 1 to 3 the custom ones (sn-plugin-lib's `layerNum`, #334). */

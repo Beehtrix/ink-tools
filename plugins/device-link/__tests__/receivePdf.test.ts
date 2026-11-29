@@ -2,7 +2,6 @@
 import {fail, MODULE_CODE, ok} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {
-  DEFAULT_PAGE,
   MAX_PDF_PAGES,
   NOTE_DIR,
   pagesDir,
@@ -47,16 +46,13 @@ test('each PDF page becomes a page whose background is that page, then nothing s
   expect(calls.removed).toEqual([...PNGS, PAGES_DIR, PDF]);
 });
 
-test('with no note open the page is the default size', async () => {
-  const {api, native} = fakeRelay();
-  await run(api, files({pageSize: async () => fail(1, 'no note')}));
-  expect(native.renderPdf).toHaveBeenCalledWith(
-    PDF,
-    PAGES_DIR,
-    DEFAULT_PAGE.width,
-    DEFAULT_PAGE.height,
-    MAX_PDF_PAGES,
-  );
+test('with no note open to measure, the receive fails and removes the PDF, never guessing a size', async () => {
+  const {api, native, calls} = fakeRelay();
+  const host = files({pageSize: async () => fail(1, 'no note')});
+  await expect(run(api, host)).resolves.toBe(copy.noNote);
+  expect(native.renderPdf).not.toHaveBeenCalled();
+  expect(host.createNote).not.toHaveBeenCalled();
+  expect(calls.removed).toEqual([PDF]);
 });
 
 test('a name already taken gets the next free one, never an overwrite', async () => {

@@ -84,6 +84,7 @@ public final class Registry {
       new Item("system.device-identity", 2, "user", "inkctl", "inkctl status", null, "inkctl status", null),
       new Item("system.firmware-page", 2, "user", "inkctl", "inkctl firmware", null, "inkctl firmware", null),
       new Item("system.plugin-log-tag", 5, "tests", "inkctl", "inkctl logs", null, "inkctl logs", null),
+      new Item("system.screen", 1, "user", "sn-adapter", "inkctl status", null, "sn-adapter registry.generated.ts", null),
       new Item("todo.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(todo)", null, "sn-adapter internals/todo.ts", null),
       new Item("todo.row-rules", 5, "user", "sn-adapter", null, "a row's visibility shows only in the app; #293 adds a read round-trip on a known row", "sn-adapter internals/rules.ts", null),
       new Item("todo.twin-repair", 5, "user", "account-sync", null, "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "account-sync deviceStores.ts", null),

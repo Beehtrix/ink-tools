@@ -64,6 +64,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `system.device-identity` | 2 | inkctl | ok |
 | `system.firmware-page` | 2 | inkctl | unprobed |
 | `system.plugin-log-tag` | 5 | inkctl | unprobed |
+| `system.screen` | 1 | sn-adapter | not checked |
 | `todo.provider` | 2 | sn-adapter | ok |
 | `todo.row-rules` | 5 | sn-adapter | unprobed |
 | `todo.twin-repair` | 5 | account-sync | unprobed |

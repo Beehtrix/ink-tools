@@ -158,14 +158,6 @@
     "open": 295
    },
    {
-    "rule": "Ink Tools Probe page size in page pixels: 1920 x 2560",
-    "owner": "plugins/ink-tools-probe/src",
-    "other": "cli/inkctl/src/inkctl",
-    "pattern": "PAGE_(?:WIDTH|HEIGHT) = (?:1920|2560)\\b",
-    "golden": "",
-    "open": 295
-   },
-   {
     "rule": "LocalSend API path: /api/localsend/v2",
     "owner": "plugins/device-link/native/src/com/relay/localsend/Protocol.java",
     "other": "cli/inkctl/src/inkctl",
@@ -620,7 +612,7 @@
     "packages/native-build/native-build.cjs": 1,
     "packages/picture-search/native/com/inktools/files/Contour.java": 3,
     "packages/picture-search/native/com/inktools/files/Decolor.java": 1,
-    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 6,
+    "packages/picture-search/native/com/inktools/files/EinkPixels.java": 5,
     "packages/picture-search/native/com/inktools/files/Ink2PicFilesModule.java": 2,
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
