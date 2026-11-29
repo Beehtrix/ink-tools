@@ -163,6 +163,8 @@ export type ChoiceListProps<V> = {
    * long list never scrolls or ends inside a row (#548); for a screen whose one list is this one.
    */
   paged?: boolean;
+  /** Every value greyed and not acting, such as a setting whose feature is unavailable (#270). */
+  disabled?: boolean;
 };
 
 /** The `nativeID` of a list of radio rows, which the render rules find it by (#299). */
@@ -194,15 +196,15 @@ export function ChoiceList<V>(props: ChoiceListProps<V>): React.JSX.Element {
  * The rows of a `ChoiceList`, one radio row per value. A `PagedColumn` takes them from here to page
  * a list among the screen's other parts row by row, instead of placing it whole (#594).
  */
-export function choiceRows<V>({title, choices, value, onChange}: ChoiceListProps<V>): React.JSX.Element[] {
+export function choiceRows<V>({title, choices, value, onChange, disabled}: ChoiceListProps<V>): React.JSX.Element[] {
   return choices.map(choice => (
     <ListRow
       key={choice.label}
       title={choice.label}
       // The whole row chooses, its label too, not only the radio at its end (#554).
       onPress={() => onChange(choice.value)}
-      control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value}}
-      trailing={<Radio checked={choice.value === value} />}
+      control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, disabled}}
+      trailing={<Radio checked={choice.value === value} disabled={disabled} />}
     />
   ));
 }

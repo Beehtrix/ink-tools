@@ -263,6 +263,9 @@ function Settings({
                   title={gestureCopy[`gesture.${gesture}`]}
                   choices={TOOL_CHOICES}
                   value={settings.gestures[gesture]}
+                  // Only a met check lets a gesture be chosen: while it is checked, unmet or
+                  // failed, the lists are grey and do not act (#270).
+                  disabled={gestureCheck?.kind !== 'met'}
                   onChange={action =>
                     change({
                       ...settings,

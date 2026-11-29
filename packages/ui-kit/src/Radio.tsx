@@ -19,13 +19,17 @@ export type RadioProps = {
   onPress?: () => void;
   /** The choice's name, such as «English»; only a radio that acts has one. */
   accessibilityLabel?: string;
+  /** A choice that does not act: the ring and dot take the disabled grey, as the row's title does (#270). */
+  disabled?: boolean;
 };
 
-export function Radio({checked, onPress, accessibilityLabel}: RadioProps): React.JSX.Element {
+export function Radio({checked, onPress, accessibilityLabel, disabled = false}: RadioProps): React.JSX.Element {
   if (!onPress) {
     return (
       <View style={styles.target} importantForAccessibility="no-hide-descendants">
-        <View nativeID={RADIO_RING_ID} style={styles.ring}>{checked && <View testID="radio-dot" style={styles.dot} />}</View>
+        <View nativeID={RADIO_RING_ID} style={[styles.ring, disabled && styles.ringDisabled]}>
+          {checked && <View testID="radio-dot" style={[styles.dot, disabled && styles.dotDisabled]} />}
+        </View>
       </View>
     );
   }
@@ -63,4 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: metrics.radioDot / 2,
     backgroundColor: metrics.ink,
   },
+  ringDisabled: {borderColor: metrics.context},
+  dotDisabled: {backgroundColor: metrics.context},
 });
