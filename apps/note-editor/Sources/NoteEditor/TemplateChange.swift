@@ -1,5 +1,6 @@
 // A template change on route B (#337): the page of the note that stores the template's background,
-// and the Mac's bytes that point the chosen pages at it (`NoteWriter.changeStyle`).
+// the Mac's bytes that point the chosen pages at it (`NoteWriter.changeStyle`), and Edit › Change
+// Template… with its warning.
 import Foundation
 import NoteEditorKit
 import NoteFormat
@@ -25,5 +26,75 @@ extension NoteEditor {
             throw NoteFormatError.badPage(scratchAdded ? note.pages.count - 1 : pages.min() ?? 0)
         }
         return Data(try NoteWriter.changeStyle(note, pages: pages, like: source, droppingSource: scratchAdded))
+    }
+}
+
+/// Edit › Change Template… of the selected pages or all pages (#337): one edit and one Undo on the
+/// Mac's route B, asked first when it would hide content or drop a PDF background.
+extension NoteEditor {
+    /// A template change that hides content or drops a PDF background, before the window's
+    /// confirmation (#337): the pages it changes, the template, and why it asks.
+    struct TemplateChangeWarning: Equatable {
+        let pages: [Int]
+        let template: String
+        /// The pages where an element leaves the page the new template gives.
+        let hidden: [Int]
+        /// The pages on a PDF template, which the tablet's list cannot give back.
+        let pdf: [Int]
+    }
+
+    /// Changes the template of `pages` (each from 0) to `template` as one edit and one Undo, or asks
+    /// first when the change would hide content or drop a PDF background. A page already on the
+    /// template is left out, and a change with no page left sends nothing; false then.
+    @discardableResult
+    func askTemplateChange(pages: [Int], template: String) -> Bool {
+        let choice = PageTemplateChoice.of(value: template)
+        let targets = Set(pages).sorted().filter { page in
+            shown.pages.indices.contains(page) && shown.pages[page].style.map(choice.matches(style:)) != true
+        }
+        guard canEdit, !targets.isEmpty else { return false }
+        let warning = TemplateChangeWarning(
+            pages: targets, template: template, hidden: hiddenPages(targets, template: template),
+            pdf: targets.filter { shown.pages[$0].style?.hasPrefix(Self.pdfStyle) == true })
+        guard warning.hidden.isEmpty, warning.pdf.isEmpty else {
+            templateChangeAsked = warning
+            return true
+        }
+        return record(.changeTemplate(pages: targets, template: template))
+    }
+
+    /// The confirmed change of `warning`'s pages.
+    @discardableResult
+    func changeTemplate(_ warning: TemplateChangeWarning) -> Bool {
+        record(.changeTemplate(pages: warning.pages, template: warning.template))
+    }
+
+    /// The style a page on a PDF template has (`docs/supernote.md` › Note file format).
+    static let pdfStyle = "user_pdf_"
+
+    /// The pages of `pages` whose content `template` would hide (`HiddenContent`). shortcut: every
+    /// template in the Manta's list keeps the page's size (device round of #337, 2026-11-27), so the
+    /// new size is the page's own and nothing is read; read the template's size once a landscape
+    /// template is in the list.
+    /// A page whose elements cannot be read counts as hiding content: the warning is never skipped
+    /// for a page the Mac could not check.
+    func hiddenPages(_ pages: [Int], template: String) -> [Int] {
+        var unread: [Int] = []
+        let changes = pages.compactMap { page -> PageChange? in
+            let size = pageSize(page)
+            let new = templateSize(template, size)
+            guard new != size else { return nil }
+            guard let elements = try? shown.elements(page: page) else {
+                unread.append(page)
+                return nil
+            }
+            let boxes = elements.map(\.bounds).map {
+                EditRect(left: Int($0.minX), top: Int($0.minY), right: Int($0.maxX), bottom: Int($0.maxY))
+            }
+            return PageChange(
+                page: page, boxes: boxes, width: size.width, height: size.height, newWidth: new.width,
+                newHeight: new.height)
+        }
+        return (HiddenContent.pages(changes) + unread).sorted()
     }
 }

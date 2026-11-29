@@ -352,6 +352,16 @@
         }
       }
     },
+    "All Pages (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Pages (%lld)"
+          }
+        }
+      }
+    },
     "Apply" : {
       "localizations" : {
         "en" : {
@@ -452,12 +462,52 @@
         }
       }
     },
+    "Change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change"
+          }
+        }
+      }
+    },
     "Change Template" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Change Template"
+          }
+        }
+      }
+    },
+    "Change Template…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Template…"
+          }
+        }
+      }
+    },
+    "Change the template of %lld pages?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the template of %lld pages?"
+          }
+        }
+      }
+    },
+    "Change the template of page %lld?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change the template of page %lld?"
           }
         }
       }
@@ -911,6 +961,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit Text Box…"
+          }
+        }
+      }
+    },
+    "Edit › Undo puts the old template back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit › Undo puts the old template back."
           }
         }
       }
@@ -1667,6 +1727,16 @@
         }
       }
     },
+    "Page %@ loses its PDF background: the tablet's list has no PDF template to change back to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %@ loses its PDF background: the tablet's list has no PDF template to change back to."
+          }
+        }
+      }
+    },
     "Page %lld" : {
       "localizations" : {
         "en" : {
@@ -1703,6 +1773,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pages"
+          }
+        }
+      }
+    },
+    "Pages %@ lose their PDF background: the tablet's list has no PDF template to change back to." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pages %@ lose their PDF background: the tablet's list has no PDF template to change back to."
           }
         }
       }
@@ -2129,6 +2209,16 @@
         }
       }
     },
+    "Selected Pages (%lld)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selected Pages (%lld)"
+          }
+        }
+      }
+    },
     "Selection Tool" : {
       "localizations" : {
         "en" : {
@@ -2165,6 +2255,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sidebar"
+          }
+        }
+      }
+    },
+    "Some content of page %@ falls outside the new template and is hidden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some content of page %@ falls outside the new template and is hidden."
+          }
+        }
+      }
+    },
+    "Some content of pages %@ falls outside the new template and is hidden." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some content of pages %@ falls outside the new template and is hidden."
           }
         }
       }

@@ -62,6 +62,13 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   templates, system and custom, read each time its sheet opens (`inkctl note templates`,
   `TabletTemplates`, [#451](https://github.com/martonpaulo/ink-tools/issues/451)), else the note's
   own with why; a page on a template no page uses is drawn blank until the tablet's copy returns.
+- Edit › Change Template…, also in the page list's menu, puts the selected pages or all pages on
+  one of the tablet's templates, from the same list, as one edit and one Undo
+  ([#337](https://github.com/martonpaulo/ink-tools/issues/337)). A page already on it is left
+  out. It goes by route B, so it is refused while the note is open on the tablet; the pages are
+  drawn at once when another page stores the template. A change that would hide content
+  (`HiddenContent`) or drop a PDF background asks first, naming the pages; Undo is the backup kept
+  before the send.
 - View › Keywords lists the note's keywords by page ([#346](https://github.com/martonpaulo/ink-tools/issues/346)): a click goes to its page,
   Delete or the row's menu removes it with the helper's `deleteKeyword`, and the field below adds a
   typed keyword to the page in view with `insertKeyword`; the list shows each one at once, and its

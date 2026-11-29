@@ -208,6 +208,20 @@ final class NoteEditor {
         record(.insertPage(at: at, template: template))
     }
 
+    /// The pages Edit › Change Template… offers to change, the selected ones, while its sheet
+    /// shows (#337); the sheet starts on `.loading`, as Insert Page…'s does (#451).
+    var templateChangeFor: [Int]? {
+        didSet { if templateChangeFor != nil { templateList = .loading } }
+    }
+    /// The change waiting on the window's confirmation.
+    var templateChangeAsked: TemplateChangeWarning?
+
+    /// The page size a template gives a page of the size given: its own size on the Manta (see
+    /// `hiddenPages`); a test sets another.
+    @ObservationIgnored var templateSize: (String, (width: Int, height: Int)) -> (width: Int, height: Int) = {
+        $1
+    }
+
     /// Removes the pages `at` (each from 0) as one edit and one Undo; never every page (#329).
     @discardableResult
     func removePages(at: [Int]) -> Bool {

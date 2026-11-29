@@ -2,7 +2,8 @@ import NoteEditorKit
 import SwiftUI
 
 /// Edit › Insert Page… and Delete Page… for the page in front (#329), as Preview's Edit › Insert ›
-/// Blank Page and its sidebar's Delete; the sheet and the confirmation are the window's.
+/// Blank Page and its sidebar's Delete, and Change Template… for the selected pages (#337); the
+/// sheets and the confirmations are the window's.
 struct PageCommands: View {
     @FocusedValue(\.noteEditor) private var editor
     @FocusedValue(\.pageNavigator) private var navigator
@@ -18,6 +19,9 @@ struct PageCommands: View {
             .help(
                 editor == nil
                     ? Copy.editOnlyFromTablet : editor?.canRemove(selected.count) == false ? Copy.lastPageStays : "")
+        Button(Copy.changeTemplateEllipsis) { editor?.templateChangeFor = selected.sorted() }
+            .disabled(editor?.canEdit != true || selected.isEmpty)
+            .help(editor == nil ? Copy.editOnlyFromTablet : "")
     }
 }
 
@@ -86,10 +90,7 @@ struct InsertPageSheet: View {
 
     var body: some View {
         let list = editor.templateList
-        let choices = list.choices
-        let system = choices.filter { !$0.isCustom }
-        let custom = choices.filter(\.isCustom)
-        let chosen = template ?? choices.first?.value
+        let chosen = template ?? list.choices.first?.value
         VStack(alignment: .leading, spacing: 16) {
             Text(Copy.insertPageTitle)
                 .font(.headline)
@@ -99,32 +100,11 @@ struct InsertPageSheet: View {
                     Text(Copy.afterPage(page + 1)).tag(InsertPlace.after)
                 }
                 .pickerStyle(.radioGroup)
-                if list == .loading {
-                    LabeledContent(Copy.template) {
-                        HStack {
-                            ProgressView().controlSize(.small)
-                            Text(waiting ? Copy.insertWaits : Copy.readingTemplates).foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                } else if !choices.isEmpty {
-                    Picker(Copy.template, selection: Binding(get: { chosen ?? "" }, set: { template = $0 })) {
-                        ForEach(system) { Text(Copy.templateName($0)).tag($0.value) }
-                        if !custom.isEmpty {
-                            Section(Copy.customTemplates) {
-                                ForEach(custom) { Text(Copy.templateName($0)).tag($0.value) }
-                            }
-                        }
-                    }
-                }
+                TemplateRows(
+                    list: list, chosen: chosen, loadingWords: waiting ? Copy.insertWaits : Copy.readingTemplates
+                ) { template = $0 }
             }
-            if case .noteOnly(let fallback, let reason) = list {
-                let message = Copy.templatesFailed(reason, noteHasTemplates: !fallback.isEmpty)
-                Label(message, systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .onAppear { AccessibilityNotification.Announcement(message).post() }
-            }
+            TemplateListNotice(list: list)
             HStack {
                 Spacer()
                 SheetCancelButton()
@@ -159,8 +139,120 @@ struct InsertPageSheet: View {
     }
 }
 
-/// The page list's context menu: Insert Page… next to `row`, the row clicked, and Delete Page… for
-/// `pages`, the selection when the row is in it (#329).
+/// The template row of Insert Page… and Change Template… (#329, #337): a progress line while the
+/// tablet's list loads, then the list, system templates first and custom ones in their own section.
+struct TemplateRows: View {
+    let list: NoteEditor.TemplateList
+    let chosen: String?
+    /// What the progress line says while the list loads.
+    let loadingWords: String
+    let choose: (String) -> Void
+
+    var body: some View {
+        let choices = list.choices
+        let system = choices.filter { !$0.isCustom }
+        let custom = choices.filter(\.isCustom)
+        if list == .loading {
+            LabeledContent(Copy.template) {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(loadingWords).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } else if !choices.isEmpty {
+            Picker(Copy.template, selection: Binding(get: { chosen ?? "" }, set: choose)) {
+                ForEach(system) { Text(Copy.templateName($0)).tag($0.value) }
+                if !custom.isEmpty {
+                    Section(Copy.customTemplates) {
+                        ForEach(custom) { Text(Copy.templateName($0)).tag($0.value) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Why a template sheet offers only the note's own templates, or none, announced as it shows (#451).
+struct TemplateListNotice: View {
+    let list: NoteEditor.TemplateList
+
+    var body: some View {
+        if case .noteOnly(let fallback, let reason) = list {
+            let message = Copy.templatesFailed(reason, noteHasTemplates: !fallback.isEmpty)
+            Label(message, systemImage: "exclamationmark.triangle")
+                .font(.callout)
+                .fixedSize(horizontal: false, vertical: true)
+                .onAppear { AccessibilityNotification.Announcement(message).post() }
+        }
+    }
+}
+
+/// Which pages Change Template… changes.
+enum TemplatePages: Hashable {
+    case selected, all
+}
+
+/// The sheet of Edit › Change Template… (#337): the selected pages or all of them, and a template
+/// from the tablet's list, as Insert Page… reads it, the first selected page's template first.
+/// Change waits for the list; a change that would hide content asks first (`EditDialogs`).
+struct ChangeTemplateSheet: View {
+    let editor: NoteEditor
+    /// The selected pages, from 0, lowest first.
+    let selected: [Int]
+    /// Reads the tablet's list when the sheet opens; a render sets the list itself and passes false.
+    let loads: Bool
+    @State private var scope = TemplatePages.selected
+    @State private var template: String?
+    @Environment(\.dismiss) private var dismiss
+
+    init(editor: NoteEditor, selected: [Int], loads: Bool = true) {
+        self.editor = editor
+        self.selected = selected
+        self.loads = loads
+    }
+
+    var body: some View {
+        let list = editor.templateList
+        let chosen = template ?? list.choices.first?.value
+        VStack(alignment: .leading, spacing: 16) {
+            Text(Copy.changeTemplateTitle)
+                .font(.headline)
+            Form {
+                Picker(Copy.templatePages, selection: $scope) {
+                    Text(Copy.selectedPages(selected)).tag(TemplatePages.selected)
+                    Text(Copy.allPages(editor.pageCount)).tag(TemplatePages.all)
+                }
+                .pickerStyle(.radioGroup)
+                TemplateRows(list: list, chosen: chosen, loadingWords: Copy.readingTemplates) { template = $0 }
+            }
+            TemplateListNotice(list: list)
+            HStack {
+                Spacer()
+                SheetCancelButton()
+                Button {
+                    guard let chosen else { return }
+                    let pages = scope == .all ? Array(0..<editor.pageCount) : selected
+                    editor.askTemplateChange(pages: pages, template: chosen)
+                    dismiss()
+                } label: {
+                    Text(Copy.change)
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(list == .loading || chosen == nil)
+            }
+        }
+        .padding(InsertPageSheet.inset)
+        .frame(width: InsertPageSheet.width)
+        .task {
+            guard loads, let first = selected.first else { return }
+            await editor.loadTemplates(nextTo: first)
+        }
+    }
+}
+
+/// The page list's context menu: Insert Page… next to `row`, the row clicked, and Delete Page… and
+/// Change Template… for `pages`, the selection when the row is in it (#329, #337).
 struct PageMenu: View {
     let editor: NoteEditor?
     let row: Int
@@ -172,12 +264,14 @@ struct PageMenu: View {
                 .disabled(!editor.canInsertPage)
             Button(Copy.deletePagesEllipsis(pages.count)) { editor.askRemoval(of: pages) }
                 .disabled(!editor.canRemove(pages.count))
+            Button(Copy.changeTemplateEllipsis) { editor.templateChangeFor = pages.sorted() }
+                .disabled(!editor.canEdit || pages.isEmpty)
         }
     }
 }
 
-/// The window's sheet and confirmations of the edits: Insert Page…, Delete Page… and Revert to
-/// Backup (#313, #329). `show` turns to the page an edit added or left.
+/// The window's sheets and confirmations of the edits: Insert Page…, Delete Page…, Change
+/// Template… and Revert to Backup (#313, #329, #337). `show` turns to the page an edit added or left.
 struct EditDialogs: ViewModifier {
     let editor: NoteEditor?
     let show: (Int) -> Void
@@ -192,6 +286,18 @@ struct EditDialogs: ViewModifier {
             }
             .sheet(item: insertNextTo) { page in
                 if let editor { InsertPageSheet(editor: editor, page: page.value, inserted: show) }
+            }
+            .sheet(item: templateChangeFor) { pages in
+                if let editor { ChangeTemplateSheet(editor: editor, selected: pages.value) }
+            }
+            .alert(
+                Copy.changeTemplateAskTitle(editor?.templateChangeAsked?.pages ?? []),
+                isPresented: asked(\.templateChangeAsked), presenting: editor?.templateChangeAsked
+            ) { warning in
+                Button(Copy.changeTemplateTitle, role: .destructive) { editor?.changeTemplate(warning) }
+                Button(Copy.cancel, role: .cancel) {}
+            } message: { warning in
+                Text(Copy.changeTemplateWarning(hidden: warning.hidden, pdf: warning.pdf))
             }
             .alert(
                 Copy.deletePagesTitle(editor?.removalAsked ?? []), isPresented: asked(\.removalAsked),
@@ -226,6 +332,18 @@ struct EditDialogs: ViewModifier {
 
     private var insertRequest: Binding<InsertRequest?> {
         Binding(get: { editor?.insertRequest }, set: { editor?.insertRequest = $0 })
+    }
+
+    /// The selected pages as a sheet's item.
+    struct Pages: Identifiable {
+        let value: [Int]
+        var id: [Int] { value }
+    }
+
+    private var templateChangeFor: Binding<Pages?> {
+        Binding(
+            get: { editor?.templateChangeFor.map(Pages.init) },
+            set: { editor?.templateChangeFor = $0?.value })
     }
 
     private var imageChange: Binding<ImageChangeRequest?> {

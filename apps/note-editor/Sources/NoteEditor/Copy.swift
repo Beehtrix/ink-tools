@@ -420,6 +420,61 @@ nonisolated enum Copy {
         return String(localized: "The tablet deletes pages \(numbers) with their ink. Edit › Undo puts them back.")
     }
 
+    // MARK: Change Template (#337)
+
+    static let changeTemplateEllipsis = String(localized: "Change Template…")
+    static let changeTemplateTitle = String(localized: "Change Template")
+    static let templatePages = String(localized: "Pages")
+    static let change = String(localized: "Change")
+
+    /// The sheet's choice of the selected pages, from 0-based `pages`: the page by its number, or how many.
+    static func selectedPages(_ pages: [Int]) -> String {
+        pages.count == 1
+            ? String(localized: "Page \(pages[0] + 1)") : String(localized: "Selected Pages (\(pages.count))")
+    }
+
+    static func allPages(_ count: Int) -> String {
+        String(localized: "All Pages (\(count))")
+    }
+
+    /// The confirmation's title before a change that hides content or drops a PDF background.
+    static func changeTemplateAskTitle(_ pages: [Int]) -> String {
+        pages.count == 1
+            ? String(localized: "Change the template of page \(pages[0] + 1)?")
+            : String(localized: "Change the template of \(pages.count) pages?")
+    }
+
+    /// The confirmation's message: the pages whose content the new template hides, the pages that
+    /// lose their PDF background, then the undo; each page by its number, from 0-based lists.
+    static func changeTemplateWarning(hidden: [Int], pdf: [Int]) -> String {
+        func numbers(_ pages: [Int]) -> String { pages.map { String($0 + 1) }.formatted(.list(type: .and)) }
+        var lines: [String] = []
+        if !hidden.isEmpty {
+            lines.append(
+                hidden.count == 1
+                    ? String(
+                        localized:
+                            "Some content of page \(numbers(hidden)) falls outside the new template and is hidden.")
+                    : String(
+                        localized:
+                            "Some content of pages \(numbers(hidden)) falls outside the new template and is hidden."))
+        }
+        if !pdf.isEmpty {
+            lines.append(
+                pdf.count == 1
+                    ? String(
+                        localized:
+                            "Page \(numbers(pdf)) loses its PDF background: the tablet's list has no PDF template to change back to."
+                    )
+                    : String(
+                        localized:
+                            "Pages \(numbers(pdf)) lose their PDF background: the tablet's list has no PDF template to change back to."
+                    ))
+        }
+        lines.append(String(localized: "Edit › Undo puts the old template back."))
+        return lines.joined(separator: " ")
+    }
+
     static let readingTemplates = String(localized: "Reading the tablet's templates…")
     /// Insert pressed while the list loads (#531): the page is added once the list is read.
     static let insertWaits = String(localized: "The page is added once the tablet's templates are read.")

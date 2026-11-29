@@ -955,6 +955,59 @@ extension RenderTests {
         editor.imageFinding = nil
     }
 
+    /// Edit › Change Template… (#337): the sheet while the tablet's list loads and with it, over two
+    /// pages selected in the page list, and the confirmation of a change that hides content and
+    /// drops a PDF background, each over the window it opens from.
+    @Test func templateChangeStates() async throws {
+        let (live, editor, drawn) = try await tabletNote("Retemplated")
+        await drawn.loadPage(1)
+        let selected = [1, 2]
+        let lists: [(String, NoteEditor.TemplateList)] = [
+            ("change-template-loading", .loading),
+            (
+                "change-template",
+                .tablet(
+                    TabletTemplates.ordered(
+                        [
+                            .system("style_white"), .system("style_5mm_grid"), .system("style_8mm_ruled_line"),
+                            .system("style_5mm_dots"),
+                            .custom(name: "Week plan", path: "/storage/emulated/0/MyStyle/Week plan.png"),
+                        ], first: editor.shown.pages[1].style))
+            ),
+        ]
+        for (name, list) in lists {
+            editor.templateList = list
+            try await render(name, Self.sizes) {
+                ZStack(alignment: .top) {
+                    NotebookView(pages: drawn, page: 1, live: live, editor: editor, picked: Set(selected))
+                    ChangeTemplateSheet(editor: editor, selected: selected, loads: false)
+                        .background(.background, in: .rect(cornerRadius: 12))
+                        .shadow(radius: 12)
+                        .padding(.top, 52)
+                }
+            }
+        }
+        for dark in [false, true] {
+            let alert = try Self.alertImage(
+                title: Copy.changeTemplateAskTitle(selected),
+                message: Copy.changeTemplateWarning(hidden: [1], pdf: [2]),
+                buttons: [Copy.changeTemplateTitle, Copy.cancel], dark: dark)
+            for (sizeName, size) in Self.sizes {
+                let png = try await OffscreenWindow.png(
+                    of: AnyView(
+                        ZStack {
+                            NotebookView(pages: drawn, page: 1, live: live, editor: editor, picked: Set(selected))
+                            // The alert's panel draws its material behind it on screen only.
+                            Image(nsImage: alert)
+                                .background(.regularMaterial, in: .rect(cornerRadius: 16))
+                                .shadow(radius: 12)
+                        }), size: size, dark: dark)
+                try png.write(
+                    to: folder.appending(path: "change-template-ask-\(dark ? "dark" : "light")-\(sizeName).png"))
+            }
+        }
+    }
+
     /// The Keywords sidebar (#346): a tablet-made note's keywords by page with an added keyword on
     /// its way, and a note from a file with none.
     @Test func keywordStates() async throws {

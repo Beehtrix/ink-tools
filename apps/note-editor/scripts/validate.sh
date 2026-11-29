@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Invariants of the app that need no compiler: the version and build number agree, the property
 # lists are valid, the logic target imports only what swift-apps.md allows, and the String Catalog
-# gives every entry its English value.
+# gives every entry its English value and has an entry for every String(localized:) key.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -45,6 +45,11 @@ for key in stale:
     print(f"stale, run make strings: {key}", file=sys.stderr)
 sys.exit(1 if missing or stale else 0)
 PY
+
+# Every String(localized:) key has its catalog entry, read from the sources with no compiler, so
+# a key `make strings` was not run for fails here, not in a build of the app.
+python3 -B scripts/catalog_keys.py Sources || fail "a String(localized:) key has no entry in Support/Localizable.xcstrings; run make strings"
+python3 -B -m unittest scripts/test_catalog_keys.py || fail "scripts/test_catalog_keys.py failed"
 
 # `make renders` runs each render test in its own `swift test`, so no run of one group outlasts a
 # loaded Mac's bound (1369 s in full, 2026-11-29, #134); none may be left out.
