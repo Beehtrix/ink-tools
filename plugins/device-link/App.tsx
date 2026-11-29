@@ -1,24 +1,14 @@
-import React, {useCallback, useEffect, useState} from 'react';
-import {Text, ToastAndroid, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {ToastAndroid} from 'react-native';
 import {armBackKey as armModule, closePluginView} from '@ink-tools/sn-adapter/official';
-import {
-  Button,
-  ChoiceList,
-  shared,
-  RowGroup,
-  SwitchRow,
-  TitleBar,
-  useArmOnRoot,
-  useBackKey,
-  useWorking,
-  WorkingStrip,
-} from '@ink-tools/ui-kit';
+import {useArmOnRoot, useBackKey, useWorking, WorkingStrip} from '@ink-tools/ui-kit';
 import {copy} from './src/copy';
-import {Device} from './src/localsend/protocol';
 import {relay, Relay} from './src/native';
-import {ALIAS, noteHost, pickDeps, textDeps} from './src/run';
-import {onBackgroundSwitch, setBackground} from './src/receive/background';
-import {PickDevice, PickView, SelectionView} from './src/PickDevice';
+import {pickDeps, textDeps} from './src/run';
+import {PickView, SelectionView} from './src/PickDevice';
+import {ReceiveView} from './src/ReceiveView';
+import {SettingsView} from './src/SettingsView';
+import {TextView} from './src/TextView';
 import {
   cancelPick,
   chooseKind,
@@ -29,29 +19,20 @@ import {
   pickState,
   PickState,
 } from './src/send/pickSession';
-import {
-  cancelTextSend,
-  confirmTextSend,
-  onTextState,
-  TextState,
-  textState,
-} from './src/send/textSession';
-import {discoverDevices} from './src/send/sendPng';
+import {cancelTextSend, confirmTextSend, onTextState, TextState, textState} from './src/send/textSession';
 import {working} from './src/working';
-import {
-  ownFingerprint,
-  loadSettings,
-  renamed,
-  trusted,
-  saveSettings,
-  Settings,
-} from './src/settings/device';
 import {
   onReceiveState,
   receiveState,
   ReceiveState,
   stopReceiving,
 } from './src/receive/session';
+
+// Each view lives in its own file under src/; this root only routes between them (#626). The views
+// the renders and tests import from here stay exported from here.
+export {deviceLabel, SettingsForm} from './src/SettingsView';
+export {ReceiveView} from './src/ReceiveView';
+export {TextView} from './src/TextView';
 
 /** The pick view's title for each send (#307, #504). */
 const PICK_TITLES = {page: copy.sendPage, selection: copy.sendSelection, note: copy.sendNote};
@@ -69,86 +50,6 @@ const armDeviceBackKey = (rootTag: number) => armModule(BACK_MODULE, rootTag);
 
 /** One instance, so the view's effects do not run again on every render. */
 const defaultRelay = relay();
-
-/** Two receivers with one alias are told apart by their address (Plan › Review focus). */
-export function deviceLabel(device: Device, all: Device[]): string {
-  const twins = all.filter(other => other.alias === device.alias).length;
-  return twins > 1 ? `${device.alias} · ${device.ip}` : device.alias;
-}
-
-/**
- * While a receive runs (#49): who the tablet is to the sender, and «Stop». The title bar's × and
- * Back only close the view: the receiver goes on with the view closed and places what arrives in
- * the open note (#289); a tap on «Receive» shows this view again.
- */
-export function ReceiveView({
-  state,
-  onStop,
-  onClose,
-}: {
-  state: ReceiveState;
-  onStop: () => void;
-  onClose: () => void;
-}) {
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={copy.title} onClose={onClose} />
-      <Text accessibilityLiveRegion="polite" style={shared.text}>
-        {state === 'ready' ? copy.ready(ALIAS) : copy.starting}
-      </Text>
-      <Text style={shared.hint}>{copy.readyHint}</Text>
-      <Button label={copy.stop} onPress={onStop} />
-    </View>
-  );
-}
-
-/**
- * «Send Text» (#99): the recognised text, read before it is sent, with the receivers found, one
- * tap each to send (#307); an empty recognition shows only its line. The title bar's × is its one
- * Cancel, except while the text is read or sent, which ends by itself (#256, #526).
- */
-export function TextView({
-  state,
-  onSend,
-  onCancel,
-}: {
-  state: TextState;
-  onSend: (device: Device) => void;
-  onCancel: () => void;
-}) {
-  return (
-    <View style={shared.screen}>
-      <TitleBar
-        title={copy.sendText}
-        onClose={state.phase === 'ready' || state.phase === 'empty' ? onCancel : undefined}
-      />
-      {state.phase === 'ready' || state.phase === 'sending' ? (
-        <>
-          <Text style={shared.text}>{state.text}</Text>
-          {state.phase === 'sending' && (
-            <Text accessibilityLiveRegion="polite" style={shared.hint}>
-              {copy.sending(state.to.alias)}
-            </Text>
-          )}
-          <PickDevice
-            devices={state.devices}
-            onPick={state.phase === 'ready' ? onSend : undefined}
-          />
-        </>
-      ) : state.phase === 'empty' ? (
-        <>
-          <Text accessibilityLiveRegion="polite" style={shared.text}>
-            {copy.noText}
-          </Text>
-        </>
-      ) : (
-        <Text accessibilityLiveRegion="polite" style={shared.text}>
-          {copy.readingText}
-        </Text>
-      )}
-    </View>
-  );
-}
 
 /**
  * Relay's views: the «Loading…» strip, «Send Text», the pick of «Send Page» and «Send Selection»
@@ -245,176 +146,4 @@ export default function App({
     );
   }
   return <SettingsView key="settings" native={native} close={close} />;
-}
-
-/**
- * `afterEmptySend`: a send's own search found no receiver (#638, #639). The view says nothing was
- * sent and shows that result at once, with no second search; «Search again» still searches.
- */
-function SettingsView({
-  native,
-  close,
-  afterEmptySend = false,
-}: {
-  native: Relay;
-  close: () => void;
-  afterEmptySend?: boolean;
-}) {
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
-
-  const search = useCallback(
-    async (current: Settings) => {
-      setDevices(null);
-      const found = await discoverDevices(native, {
-        alias: ALIAS,
-        fingerprint: await ownFingerprint(native, current),
-      });
-      setDevices(found.ok ? found.value : []);
-      // The chosen receiver, renamed since, is named as it is now (#98); read again first, so a
-      // switch turned meanwhile is kept.
-      const fresh = found.ok ? renamed(await loadSettings(native), found.value) : null;
-      if (fresh !== null) {
-        setSettings(shown => (shown === null ? shown : {...shown, pins: fresh.pins, last: fresh.last}));
-        saveSettings(native, fresh);
-      }
-    },
-    [native],
-  );
-
-  useEffect(() => {
-    loadSettings(native).then(loaded => {
-      setSettings(loaded);
-      if (!afterEmptySend) {
-        search(loaded);
-      }
-    });
-  }, [native, search, afterEmptySend]);
-
-  // A background receive that ended («Stop», or a receiver that could not start) reads off here too.
-  useEffect(
-    () =>
-      onBackgroundSwitch(on =>
-        setSettings(current => (current === null ? current : {...current, background: on})),
-      ),
-    [],
-  );
-
-  const choose = (device: Device) => {
-    if (settings === null) {
-      return;
-    }
-    const next = trusted(settings, device);
-    setSettings(next);
-    saveSettings(native, next);
-  };
-
-  // «Receive in the background» (#289): saved, then the receiver starts or stops at once.
-  const switchBackground = (on: boolean) => {
-    if (settings === null) {
-      return;
-    }
-    setSettings({...settings, background: on});
-    const onItem = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
-    setBackground({native, host: noteHost, alias: ALIAS, onItem}, on).then(saved => {
-      if (!saved) {
-        // Not saved: the switch shows what is saved.
-        setSettings(current => (current === null ? current : {...current, background: !on}));
-      }
-    });
-  };
-
-  return (
-    <SettingsForm
-      settings={settings}
-      devices={devices}
-      nothingSent={afterEmptySend}
-      onChoose={choose}
-      onSearch={() => settings !== null && search(settings)}
-      onBackground={switchBackground}
-      onClose={close}
-    />
-  );
-}
-
-/**
- * Settings (#307, #289): «Receive in the background» first, in its own group with its note, so it
- * stays in place while the search below fills in; then the receivers found, the one listed first on
- * the next send chosen, named as its row is, and «Search Again». Nothing shows under the title bar
- * until the saved values are read (`settings` null), never a default off first on e-ink; `devices`
- * is null while the search runs.
- */
-export function SettingsForm({
-  settings,
-  devices,
-  nothingSent = false,
-  onChoose,
-  onSearch,
-  onBackground,
-  onClose,
-}: {
-  settings: Settings | null;
-  devices: Device[] | null;
-  /** A send found no receiver: the empty result says that nothing was sent (#638). */
-  nothingSent?: boolean;
-  onChoose: (device: Device) => void;
-  onSearch: () => void;
-  onBackground: (on: boolean) => void;
-  onClose: () => void;
-}) {
-  if (settings === null) {
-    // Nothing under the bar until the saved values are read: no default drawn first, no row moving.
-    return (
-      <View style={shared.screen}>
-        <TitleBar title={copy.title} onClose={onClose} />
-      </View>
-    );
-  }
-  const chosen = settings.last;
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={copy.title} onClose={onClose} />
-      <RowGroup note={copy.receiveInBackgroundNote}>
-        <SwitchRow
-          title={copy.receiveInBackground}
-          subtitle={copy.receiveInBackgroundHint}
-          value={settings.background}
-          onChange={onBackground}
-        />
-      </RowGroup>
-      {devices === null ? (
-        <Text style={shared.text}>{copy.searching}</Text>
-      ) : devices.length === 0 ? (
-        // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
-        <Text style={shared.text} accessibilityLiveRegion="polite">
-          {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
-        </Text>
-      ) : (
-        <ChoiceList
-          // Any number of receivers: the values page above the button, never run under it (#548).
-          paged
-          title={copy.listedFirst}
-          choices={devices.map(device => ({
-            value: device.fingerprint,
-            label: deviceLabel(device, devices),
-          }))}
-          value={chosen?.fingerprint ?? null}
-          note={chosen === null ? undefined : copy.chosen(deviceLabel(chosen, devices))}
-          onChange={fingerprint => {
-            const device = devices.find(
-              each => each.fingerprint === fingerprint,
-            );
-            if (device) {
-              onChoose(device);
-            }
-          }}
-        />
-      )}
-      <Button
-        label={copy.searchAgain}
-        disabled={devices === null}
-        onPress={onSearch}
-      />
-    </View>
-  );
 }
