@@ -1517,10 +1517,13 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   2026-11-27]. A replay hung at `getCurrentPageNum` after Smart Pen's Settings view was opened from
   the Settings app: PluginHost kept `com.ratta.settings` as its note app (`getNoteAppPkgName`) after
   the view closed and a note opened, until PluginHost was restarted (`am force-stop
-  com.ratta.supernote.pluginhost`) [measured, Manta, 2026-11-27]. Not yet seen on the tablet, an
-  inference until a device round [inference]: whether `input stylus motionevent` reaches a plugin's
-  own React Native view, such as Image Editing's Crop and Erase, where inkctl could draw with no
-  replay at all.
+  com.ratta.supernote.pluginhost`) [measured, Manta, 2026-11-27]. `adb shell input stylus
+  motionevent` does reach a plugin's own React Native view: in Image Editing's editor, a `DOWN`, a
+  few `MOVE`s and an `UP` inside the `editor-canvas` bounds (screen pixels, from `inkctl snapshot`)
+  drew Crop's dots and enabled its Crop button, and erased a band to white in Erase; Crop then
+  took 689 ms and Erase's Done 638 ms. A stroke that starts outside the canvas draws nothing. So
+  inkctl can draw Crop and Erase marks with no replay; the lasso still takes the real pen only
+  [measured, Manta, tablet shift 36, 2026-11-29, [#298](https://github.com/martonpaulo/ink-tools/issues/298)].
 - USB ADB needs Sideloading on; Wi-Fi ADB is turned on over the cable (`inkctl wifi on`) and off
   with `inkctl wifi off` [measured]. With the tablet's Wi-Fi off (`adb -d shell svc wifi disable`),
   `adb -d` still answers over the cable [measured, 2026-11-16,
