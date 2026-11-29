@@ -366,6 +366,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   shapes read as 8 and 1 in other cells of the page [measured, Puzzles from `main` `25ff3afd`,
   Manta, tablet row 160, 2026-11-28, [#584](https://github.com/martonpaulo/ink-tools/issues/584)];
   puzzle-core's `normalizeRead` folds both.
+- A two-digit number written in one 16 x 16 sudoku cell (synthetic ink, `inkctl ink write`) read
+  as one letter: «11» as «M» twice in 12 mm cells, «14» as «H» in a 9 mm cell, while 8 of 10 other
+  two-digit values read right [measured, Puzzles s28 page 2, Manta, 2026-11-29,
+  [#634](https://github.com/martonpaulo/ink-tools/issues/634)]; `normalizeRead` folds the whole
+  read «M» to 11 and «H» to 14 for the number alphabet only.
 - PluginHost's JS runs plain text work far slower than a Mac: picture-search's text scorers took
   about 120 ms per pass over 12 results, and its first ranking in a fresh JS instance (after an
   install) took 1057 ms for 18 results, against 87 ms later on the same instance [measured,

@@ -41,6 +41,12 @@ export interface CheckResult {
  * a 1 with a flag «/». No game of digits expects a 0, so «◦» folds to the 8 its strokes showed.
  */
 const AS_DIGIT: Readonly<Record<string, string>> = { O: '0', I: '1', L: '1', '|': '1', '/': '1', Z: '2', S: '5', B: '8', '◦': '8', G: '9', Q: '9' };
+/**
+ * A whole read that stands for a two-digit number. In a 16 x 16 sudoku cell the tablet read a
+ * synthetic 11 as «M» and 14 as «H» (#634). Only the whole token folds: «1M» stays unread, so an
+ * uncertain read never marks a right cell wrong.
+ */
+const AS_NUMBER: Readonly<Record<string, string>> = { M: '11', H: '14' };
 const AS_LETTER: Readonly<Record<string, string>> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '9': 'G' };
 const VALID: Readonly<Record<Alphabet, RegExp>> = { digit: /^[0-9]$/, number: /^[0-9]+$/, letter: /^\p{L}$/u };
 const SINGLE: Readonly<Record<Alphabet, boolean>> = { digit: true, number: false, letter: true };
@@ -51,7 +57,9 @@ const SINGLE: Readonly<Record<Alphabet, boolean>> = { digit: true, number: false
  */
 export function normalizeRead(text: string, alphabet: Alphabet): string | null {
   const fold = alphabet === 'letter' ? AS_LETTER : AS_DIGIT;
-  const value = [...text.replace(/\s+/g, '').toUpperCase()].map(ch => fold[ch] ?? ch).join('');
+  const compact = text.replace(/\s+/g, '').toUpperCase();
+  const whole = alphabet === 'number' ? AS_NUMBER[compact] : undefined;
+  const value = whole ?? [...compact].map(ch => fold[ch] ?? ch).join('');
   return VALID[alphabet].test(value) ? value : null;
 }
 

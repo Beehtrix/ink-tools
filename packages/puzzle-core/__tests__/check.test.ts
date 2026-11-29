@@ -174,6 +174,12 @@ describe('normalizeRead', () => {
     ['/', 'digit', '1'],
     ['12', 'digit', null],
     ['1 2', 'number', '12'],
+    // The tablet's answers for a synthetic 11 and 14 in a 16 x 16 sudoku cell (#634).
+    ['M', 'number', '11'],
+    ['h', 'number', '14'],
+    ['1M', 'number', null],
+    ['M', 'digit', null],
+    ['M', 'letter', 'M'],
     ['0', 'letter', 'O'],
     ['a', 'letter', 'A'],
     ['ç', 'letter', 'Ç'],
