@@ -18,6 +18,11 @@ import {writableSize} from './pageArea';
 /** Space between the word and the picture, in page pixels. */
 export const PLACE_GAP = 24;
 /**
+ * Space between a picture placed with no lasso and any element (#605): its lasso frame, PLACE_GAP
+ * wider on each side, then stays PLACE_GAP clear of the element, so a lasso never takes the writing.
+ */
+export const FRAME_CLEAR = 2 * PLACE_GAP;
+/**
  * The smallest band a picture is placed in: the host's own insertImage minimum per side. A lower
  * band would shrink the picture out of sight.
  */
@@ -197,25 +202,40 @@ export function placeRect(
 /**
  * Where a picture of `picture`'s size goes on a page with no lasso to place it by (#540): its size
  * scaled down to fit the page, at the place that crosses the fewest of `occupied`, the centre
- * first, then the nearest to it. Each candidate sits PLACE_GAP clear of an occupied rect's side or
- * of the page's edge, so a free place is found whenever one of that size exists beside the ink.
+ * first, then the nearest to it. Each candidate sits FRAME_CLEAR or PLACE_GAP from an occupied
+ * rect's side, or PLACE_GAP from the page's edge, so a free place is found whenever one of that size exists beside
+ * the ink; among places crossing as few, one with fewer elements nearer than FRAME_CLEAR wins.
  */
 export function freePlaceRect(picture: Picture, page: Size, occupied: readonly Rect[]): Rect {
+  const near = occupied.map(o => ({
+    left: o.left - FRAME_CLEAR,
+    top: o.top - FRAME_CLEAR,
+    right: o.right + FRAME_CLEAR,
+    bottom: o.bottom + FRAME_CLEAR,
+  }));
   const scale = Math.min(1, page.width / picture.width, page.height / picture.height);
   const width = Math.floor(picture.width * scale);
   const height = Math.floor(picture.height * scale);
   const centre = {left: Math.floor((page.width - width) / 2), top: Math.floor((page.height - height) / 2)};
-  const lefts = [centre.left, PLACE_GAP, page.width - width - PLACE_GAP, ...occupied.flatMap(o => [o.right + PLACE_GAP, o.left - PLACE_GAP - width])];
-  const tops = [centre.top, PLACE_GAP, page.height - height - PLACE_GAP, ...occupied.flatMap(o => [o.bottom + PLACE_GAP, o.top - PLACE_GAP - height])];
+  // Beside each element at FRAME_CLEAR, and at PLACE_GAP for a page too full to keep FRAME_CLEAR.
+  const sides = (start: number, end: number, size: number) =>
+    [PLACE_GAP, FRAME_CLEAR].flatMap(gap => [end + gap, start - gap - size]);
+  const lefts = [centre.left, PLACE_GAP, page.width - width - PLACE_GAP, ...occupied.flatMap(o => sides(o.left, o.right, width))];
+  const tops = [centre.top, PLACE_GAP, page.height - height - PLACE_GAP, ...occupied.flatMap(o => sides(o.top, o.bottom, height))];
   const fits = (value: number, room: number) => value >= 0 && value <= room;
-  let best: {rect: Rect; hits: number; distance: number} | null = null;
+  let best: {rect: Rect; hits: number; close: number; distance: number} | null = null;
   for (const left of lefts.filter(value => fits(value, page.width - width))) {
     for (const top of tops.filter(value => fits(value, page.height - height))) {
       const rect = {left, top, right: left + width, bottom: top + height};
       const hits = occupied.filter(other => crosses(rect, other)).length;
+      const close = near.filter(other => crosses(rect, other)).length;
       const distance = Math.hypot(left - centre.left, top - centre.top);
-      if (!best || hits < best.hits || (hits === best.hits && distance < best.distance)) {
-        best = {rect, hits, distance};
+      const better =
+        !best ||
+        hits < best.hits ||
+        (hits === best.hits && (close < best.close || (close === best.close && distance < best.distance)));
+      if (better) {
+        best = {rect, hits, close, distance};
       }
     }
   }

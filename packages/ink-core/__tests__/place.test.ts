@@ -1,4 +1,5 @@
 import {
+  FRAME_CLEAR,
   freePlaceRect,
   inkUnderRect,
   insertPictureAt,
@@ -257,7 +258,7 @@ describe('freePlaceRect, a picture with no lasso to place it by (#540)', () => {
     const rect = freePlaceRect(photo, page, [writing]);
     expect(crossing(rect, [writing])).toBeNull();
     expect([rect.right - rect.left, rect.bottom - rect.top]).toEqual([923, 1200]);
-    expect(rect.top).toBe(writing.bottom + PLACE_GAP);
+    expect(rect.top).toBe(writing.bottom + FRAME_CLEAR);
   });
 
   test('a page with no free place takes the place that crosses the fewest', () => {
