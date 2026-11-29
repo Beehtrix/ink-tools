@@ -16,10 +16,7 @@ import Testing
     let tablet: WritePathTests.FakeTablet
 
     init() throws {
-        folder = try WritePathTests.makeFolder("note-editor-tests")
-        copy = folder.appending(path: "Edit.note")
-        original = try Fixtures.data("content.note")
-        try original.write(to: copy)
+        (folder, copy, original) = try WritePathTests.fixtureCopy("note-editor-tests")
         tablet = WritePathTests.FakeTablet(bytes: original)
     }
 
@@ -499,7 +496,7 @@ import Testing
         let sent = try #require(tablet.sent.first { $0["op"] as? String == "insertElements" })
         let element = try #require((sent["elements"] as? [[String: Any]])?.first)
         #expect(element["kind"] as? String == "text" && element["text"] as? String == "Plan\nBuy paper")
-        #expect(element["fontSize"] as? Int == InsertSheet.defaultFontSize)
+        #expect(element["fontSize"] as? Int == TextBoxSizes.defaultSize)
         // No colour travels with a text box: the tablet sets it in black.
         #expect(element.keys.sorted() == ["fontSize", "kind", "rect", "text"])
         let rect = try #require(element["rect"] as? [String: Int])
@@ -530,17 +527,14 @@ import Testing
     @Test func aTextBoxMadeOnTheTabletOpensWithItsTextAndFontSize() throws {
         let editor = try editor()
         let box = try textBox()
-        let request = try #require(editor.textBoxRequest([box.item], page: 0))
-        guard case .editText(let element, let text, let fontSize) = request.content else {
-            Issue.record("not a text box edit")
-            return
-        }
-        #expect(text == box.text && fontSize == Int(box.fontSize.rounded()))
+        let draft = try #require(editor.textDraft([box.item], page: 0))
+        let element = try #require(draft.editing)
+        #expect(draft.text == box.text && draft.fontSize == Int(box.fontSize.rounded()))
         #expect(element.record == box.item.record && element.box == EditRect(box.item.bounds))
         // Two elements, a picture or a stroke open nothing.
-        #expect(editor.textBoxRequest([box.item, box.item], page: 0) == nil)
+        #expect(editor.textDraft([box.item, box.item], page: 0) == nil)
         let picture = try picture()
-        #expect(editor.textBoxRequest([picture.selectable], page: 0) == nil)
+        #expect(editor.textDraft([picture.selectable], page: 0) == nil)
     }
 
     @Test func anEditedTextBoxIsDrawnAtOnceSentAsOneModifyAndUndoneByItsBackup() async throws {
@@ -572,12 +566,10 @@ import Testing
         let box = try textBox()
         #expect(editor.editText(page: 0, element: MovedElement(box.item), text: "Newer", fontSize: 60))
         let rect = try #require(editor.insertions(on: 0).first?.rect)
-        let request = try #require(editor.textBoxRequest([box.item], page: 0))
-        guard case .editText(let element, let text, let fontSize) = request.content else {
-            Issue.record("not a text box edit")
-            return
-        }
-        #expect(text == "Newer" && fontSize == 60 && element.box == rect && element.record == box.item.record)
+        let draft = try #require(editor.textDraft([box.item], page: 0))
+        let element = try #require(draft.editing)
+        #expect(
+            draft.text == "Newer" && draft.fontSize == 60 && element.box == rect && element.record == box.item.record)
     }
 
     @Test func aLongLineWrapsToMoreLinesInANarrowBox() {

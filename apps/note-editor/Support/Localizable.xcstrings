@@ -181,6 +181,17 @@
         }
       }
     },
+    "%lld px" : {
+      "comment" : "A text box font size in page pixels",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld px"
+          }
+        }
+      }
+    },
     "A backup of the note is always kept before an edit is saved." : {
       "localizations" : {
         "en" : {
@@ -251,13 +262,13 @@
         }
       }
     },
-    "A text box needs text. To remove the text box, close this and choose Edit › Delete." : {
-      "comment" : "Why a text box sheet's button is off",
+    "A text box needs text. To remove it, press Escape, select the text box and choose Edit › Delete." : {
+      "comment" : "Why Done is off for an opened text box with no text",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A text box needs text. To remove the text box, close this and choose Edit › Delete."
+            "value" : "A text box needs text. To remove it, press Escape, select the text box and choose Edit › Delete."
           }
         }
       }
@@ -648,6 +659,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the tablet is connected and awake, then open Insert Page again."
+          }
+        }
+      }
+    },
+    "Click on the page where the text goes, or drag to set its width. Escape ends the Text tool." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click on the page where the text goes, or drag to set its width. Escape ends the Text tool."
           }
         }
       }
@@ -1104,23 +1125,12 @@
       }
     },
     "Edit Text Box" : {
-      "comment" : "Sheet title and undo name",
+      "comment" : "Edit menu item, undo name and accessibility action",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit Text Box"
-          }
-        }
-      }
-    },
-    "Edit Text Box…" : {
-      "comment" : "Edit menu item",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Edit Text Box…"
           }
         }
       }
@@ -1181,6 +1191,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enclosing Folder"
+          }
+        }
+      }
+    },
+    "End Text Tool" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End Text Tool"
           }
         }
       }
@@ -1335,12 +1355,13 @@
         }
       }
     },
-    "Font size: %lld" : {
+    "Font size" : {
+      "comment" : "The size control of a text box being typed",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Font size: %lld"
+            "value" : "Font size"
           }
         }
       }
@@ -2539,7 +2560,7 @@
       }
     },
     "Select one text box to edit its text." : {
-      "comment" : "Why Edit Text Box… is off",
+      "comment" : "Why Edit Text Box is off",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2565,6 +2586,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selection Tool"
+          }
+        }
+      }
+    },
+    "Send the text box to the tablet. Command-Return or a click outside the box does the same." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the text box to the tablet. Command-Return or a click outside the box does the same."
           }
         }
       }
@@ -2789,12 +2820,35 @@
         }
       }
     },
-    "Text Box…" : {
+    "Text" : {
+      "comment" : "Toolbar: the Text tool",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text Box…"
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "Text Box" : {
+      "comment" : "Insert menu item: the Text tool and a box",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text Box"
+          }
+        }
+      }
+    },
+    "Text box" : {
+      "comment" : "Accessibility label of a text box being typed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text box"
           }
         }
       }
@@ -3239,16 +3293,6 @@
         }
       }
     },
-    "The tablet sets the text in its own font, in black. The Mac shows it in its own font until the tablet's copy returns." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The tablet sets the text in its own font, in black. The Mac shows it in its own font until the tablet's copy returns."
-          }
-        }
-      }
-    },
     "The tablet shows 16 greys, so the picture is shown and sent in them." : {
       "localizations" : {
         "en" : {
@@ -3285,6 +3329,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The tablet's note is not the backup after the restore."
+          }
+        }
+      }
+    },
+    "The text box was not sent: the note cannot take an edit now. Press Escape to drop it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The text box was not sent: the note cannot take an edit now. Press Escape to drop it."
           }
         }
       }
@@ -3465,6 +3519,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type a keyword in the field below to add it to the page in view, or add one with the lasso on the tablet."
+          }
+        }
+      }
+    },
+    "Type text to send the text box. Escape removes it." : {
+      "comment" : "Why Done is off for a new text box with no text",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type text to send the text box. Escape removes it."
           }
         }
       }

@@ -25,6 +25,7 @@ public enum Registry {
         Item(id: "notefile.format-versions", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "#293 adds a parse of a fixture note per firmware", active: "note-editor NoteFile.swift", off: nil),
         Item(id: "notefile.writer-byte-edit", level: 5, impact: "user", owner: "note-editor", probe: nil, unprobed: "a written note is checked by opening it on the tablet", active: "note-editor NoteWriter.swift", off: nil),
         Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "note-editor RattaRLE.swift", off: nil),
+        Item(id: "notefile.text-box-font-sizes", level: 1, impact: "user", owner: "note-editor", probe: nil, unprobed: "the tablet's own text box size list is read in #509's device round", active: "note-editor NoteEditorKit TextDraft.swift", off: nil),
         Item(id: "storage.helper-channel", level: 2, impact: "tests", owner: "ink-tools-probe", probe: "inkctl helper", unprobed: nil, active: "ink-tools-probe src/helper.ts", off: nil),
     ]
 
@@ -78,6 +79,12 @@ public enum Registry {
         public static let inkCodes: [Int] = [97, 0, 98, 255, 99, 157, 100, 201, 101, 254, 102, 0, 103, 157, 104, 201]
         public static let greyscaleInkCodes: [Int] = [97, 0, 98, 255, 157, 157, 201, 201, 101, 254, 102, 0, 158, 157, 202, 201, 99, 48, 100, 80]
         public static let pictureCodeSwaps: [Int] = [97, 0, 102, 1, 99, 48, 100, 80, 101, 254, 98, 255, 103, 49, 104, 81]
+    }
+
+    /// The font sizes a typed text box offers in Note Editor, and the one a new box starts at (notefile.text-box-font-sizes).
+    public enum NotefileTextBoxFontSizes {
+        public static let sizes: [Int] = [8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48, 52, 56, 60, 64, 68, 72, 76, 80, 84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200]
+        public static let defaultSize: Int = 40
     }
 
     /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).

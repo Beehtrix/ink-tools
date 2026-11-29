@@ -31,6 +31,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `notefile.format-versions` | 2 | note-editor | unprobed |
 | `notefile.writer-byte-edit` | 5 | note-editor | unprobed |
 | `notefile.greyscale-codes` | 2 | note-editor | not checked |
+| `notefile.text-box-font-sizes` | 1 | note-editor | not checked |
 | `pen.digitizer-units` | 5 | sn-adapter | unprobed |
 | `pen.pen-types` | 5 | smart-pen | unprobed |
 | `pen.replay-route` | 1 | sn-adapter | unprobed |

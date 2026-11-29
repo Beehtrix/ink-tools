@@ -109,13 +109,23 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   side in the 16 greys. Apply sends the new image on the same route as Crop; Escape changes
   nothing. An image with no subject or no page, or a subject that fills it, says so and opens no
   sheet.
-- Insert › Picture…, Screenshot and Text Box…, a picture dropped on a page and Paste send a picture
+- Insert › Picture…, Screenshot and Text Box, a picture dropped on a page and Paste send a picture
   or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is converted to the 16 screen greys
   by Image Editing's Photo style (`MantaGreys`, through `ImageStyles`, the Swift twin of the
   tablet's conversion, [#356](https://github.com/martonpaulo/ink-tools/issues/356)) before the Mac draws or sends it; an insert's undo is the backup kept before it.
-- Edit › Edit Text Box…, a double-click on a text box or its VoiceOver action opens one text box,
-  made on the tablet or on the Mac, with its text and font size read from the Mac's copy, or from
-  its edit still on its way ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). Done sends one `modifyElements`
+- The Text tool (the toolbar's Text, added with View › Customize Toolbar, or Insert › Text Box,
+  Option-Command-T) types a text box in place on the page, with no dialog
+  ([#509](https://github.com/martonpaulo/ink-tools/issues/509)): a click opens an empty box there
+  and a drag sets its width; the text shows in the page's scale, Return makes a new line, and a
+  small bar above the box sets the font size from the registry's list
+  (`notefile.text-box-font-sizes`). A click outside the box, Command-Return, Done or another tool
+  sends it as one `insertText` at its box; Escape cancels an empty box and an empty box is never
+  sent. The tool stays on for the next box until Escape or another tool, and is off for a note
+  that cannot take an edit.
+- Edit › Edit Text Box, a double-click on a text box, a click on one with the Text tool or its
+  VoiceOver action opens one text box in place, made on the tablet or on the Mac, with its text and
+  font size read from the Mac's copy, or from its edit still on its way
+  ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). Sending it sends one `modifyElements`
   with the new `text` and `fontSize`, which the helper sets on that text box; the box keeps its
   place and width and takes the height of its lines, wrapped ones counted. The Mac draws the template where the old
   text was and the new text over it at once; Undo is the backup kept before the send.

@@ -15,10 +15,7 @@ import Testing
     let original: Data
 
     init() throws {
-        folder = try WritePathTests.makeFolder("pending-edits-tests")
-        copy = folder.appending(path: "Edit.note")
-        original = try Fixtures.data("content.note")
-        try original.write(to: copy)
+        (folder, copy, original) = try WritePathTests.fixtureCopy("pending-edits-tests")
     }
 
     deinit {

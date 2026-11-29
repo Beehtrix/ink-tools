@@ -19,23 +19,57 @@ final class PageViewer {
     }
 
     var layout: Layout {
-        didSet { if layout != .scroll { shapeTool = nil } }
+        didSet {
+            if layout != .scroll {
+                shapeTool = nil
+                endText()
+            }
+        }
     }
     var zoom: PageZoom
     /// Picking a selection tool puts away a shape that waits for its drag (#350).
     var tool: SelectionTool = .rectangle {
-        didSet { shapeTool = nil }
+        didSet {
+            shapeTool = nil
+            endText()
+        }
     }
-    /// The selection tool the toolbar and the Tools menu show as on: none while a shape waits.
+    /// The selection tool the toolbar and the Tools menu show as on: none while a shape waits or
+    /// the Text tool is on.
     var shownTool: SelectionTool? {
-        get { shapeTool == nil ? tool : nil }
+        get { shapeTool == nil && !textTool ? tool : nil }
         set { if let newValue { tool = newValue } }
     }
     /// The shape Insert › Shape waits to draw by a drag on the page, until it is drawn or Escape
     /// (#350); only in Continuous Scroll, where a page takes a drag.
     var shapeTool: ShapeKind? {
-        didSet { if shapeTool != nil { selection.clear() } }
+        didSet {
+            if shapeTool != nil {
+                selection.clear()
+                endText()
+            }
+        }
     }
+    /// The Text tool (#509): while it is on, a click on a page opens a text box there and a drag
+    /// sets its width; it stays on for the next box until another tool is picked. Turning it off
+    /// commits the box being typed.
+    var textTool = false {
+        didSet {
+            guard textTool != oldValue else { return }
+            if textTool {
+                layout = .scroll
+                shapeTool = nil
+                selection.clear()
+            } else {
+                commitText()
+            }
+        }
+    }
+    /// The text box being typed on a page, by the Text tool or a double-click on a text box (#509).
+    var textDraft: TextDraft?
+    /// The edits of the window's note, which a typed text box is sent through; nil for a note
+    /// opened from a file. The window sets it when it opens.
+    @ObservationIgnored weak var editor: NoteEditor?
     /// The elements selected on one page: read-only, the base the edits build on (#324). A new
     /// selection ends crop mode and drops its unapplied box (#355).
     var selection = PageSelection() {
@@ -125,6 +159,73 @@ final class PageViewer {
         guard let page = selection.page, page == current, !selection.isEmpty, let all = pages.selectable(page)
         else { return nil }
         return (page, all.filter { selection.ids.contains($0.id) })
+    }
+
+    /// Sends the text box being typed and closes it (#509); an empty or unchanged box closes and
+    /// sends nothing. A box the note cannot take stays open with its text, and the refusal says so.
+    func commitText() {
+        guard let draft = textDraft else { return }
+        guard !draft.isEmpty, draft.isChanged else {
+            textDraft = nil
+            return
+        }
+        if editor?.commit(draft) == true {
+            textDraft = nil
+        } else {
+            editor?.refusal = Copy.textBoxNotSent
+        }
+    }
+
+    /// Closes the text box being typed and sends nothing.
+    func cancelText() {
+        textDraft = nil
+    }
+
+    /// Escape in the text box being typed: an empty box is cancelled, a box with text is sent, and
+    /// one that could not be sent is dropped.
+    func escapeText() {
+        if textDraft?.isEmpty == true || editor?.refusal == Copy.textBoxNotSent {
+            cancelText()
+        } else {
+            commitText()
+        }
+    }
+
+    /// Insert › Text Box and the toolbar's Text tool (#509): the tool on, and a new box in the middle
+    /// of `page`, the page in view, ready for typing.
+    func startText(page: Int, editor: NoteEditor) {
+        guard editor.canEdit else { return }
+        self.editor = editor
+        textTool = true
+        commitText()
+        let size = editor.pageSize(page)
+        let pageSize = CGSize(width: size.width, height: size.height)
+        let width = (pageSize.width * TextBoxPlacement.widthShare).rounded()
+        textDraft = TextDraft.at(
+            CGPoint(x: (pageSize.width - width) / 2, y: pageSize.height / 2), page: page, pageSize: pageSize,
+            fontSize: TextBoxSizes.defaultSize)
+    }
+
+    /// Ends the Text tool and commits its box, for another tool.
+    private func endText() {
+        textTool = false
+        commitText()
+    }
+
+    /// A click on `point` of `page`, or a drag from it to `dragTo`, in page pixels, while the Text
+    /// tool is on or a text box is open (#509). A click outside the open box commits it and does
+    /// nothing else; with the tool on and no box open, it opens one there. Returns whether the
+    /// click was the Text tool's, so the page's selection leaves it alone.
+    @discardableResult
+    func textClick(page: Int, at point: CGPoint, dragTo: CGPoint? = nil, pageSize: CGSize) -> Bool {
+        if textDraft != nil {
+            commitText()
+            return true
+        }
+        guard textTool, editor?.canEdit == true else { return false }
+        textDraft = TextDraft.at(
+            point, page: page, pageSize: pageSize, dragTo: dragTo, fontSize: TextBoxSizes.defaultSize)
+        return true
     }
 
     /// Sets `zoom` from the View menu, which shows the pages if the grid is in front.

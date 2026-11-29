@@ -183,6 +183,8 @@ struct NotebookView: View {
                                 viewer.shapeTool = nil
                             }
                         }
+                        // The Text tool waits for a click on the page, and says how (#509).
+                        TextToolBar(viewer: viewer)
                     }
                 }
                 // The refusal bar may close on its own (#316): the bar and the pages move together.
@@ -199,11 +201,16 @@ struct NotebookView: View {
         .onCommand(#selector(NSResponder.selectAll(_:))) { selectAll() }
         .onExitCommand {
             viewer.shapeTool = nil
+            viewer.textTool = false
             viewer.selection.clear()
         }
         .onKeyPress(.escape) {
             if viewer.shapeTool != nil {
                 viewer.shapeTool = nil
+                return .handled
+            }
+            if viewer.textTool {
+                viewer.textTool = false
                 return .handled
             }
             guard !viewer.selection.isEmpty else { return .ignored }
@@ -244,7 +251,10 @@ struct NotebookView: View {
             if let index { viewer.page = pages.size(of: index) }
         }
         .onChange(of: displayScale, initial: true) { _, scale in viewer.scale = scale }
-        .onAppear { pageFocused = true }
+        .onAppear {
+            pageFocused = true
+            viewer.editor = editor
+        }
         .onChange(of: pageFocused, initial: true) { _, focused in viewer.pagesFocused = focused }
     }
 

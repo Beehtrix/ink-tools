@@ -121,7 +121,7 @@ struct SelectionLayer: View {
             }
         }
         .contentShape(.rect)
-        .pointerStyle(shaping ? .rectSelection : nil)
+        .pointerStyle(shaping ? .rectSelection : viewer.textTool ? .horizontalText : nil)
         // Where Paste puts elements (#327).
         .onContinuousHover { phase in
             switch phase {
@@ -178,8 +178,8 @@ struct SelectionLayer: View {
                 ForEach(SelectionChange.allCases.filter { !$0.turns || turnable }, id: \.self) { change in
                     Button(change.title) { change.apply(to: items, page: index, editor: editor) }
                 }
-                if let request = editor.textBoxRequest(items, page: index) {
-                    Button(Copy.editTextBoxTitle) { editor.insertRequest = request }
+                if let draft = editor.textDraft(items, page: index) {
+                    Button(Copy.editTextBox) { viewer.textDraft = draft }
                 }
                 if items.allSatisfy(\.isPicture), !cropping, !editor.pictureWaiting(on: index) {
                     // Crop, Trim Margins and Invert of the selected image (#355).
@@ -208,6 +208,12 @@ struct SelectionLayer: View {
                 let item = items.first(where: { $0.id == crop.id })
             {
                 CropLayer(viewer: viewer, editor: editor, item: item, pixels: pixels, size: size)
+            }
+        }
+        // The text box being typed on this page, over everything else (#509).
+        .overlay(alignment: .topLeading) {
+            if viewer.textDraft?.page == index {
+                InlineTextBox(viewer: viewer, pixels: pixels, pageSize: pixelSize)
             }
         }
     }
@@ -374,10 +380,11 @@ struct SelectionLayer: View {
             insert(kind, value, editor: editor)
             return
         }
-        let adding = NSEvent.modifierFlags.contains(.shift)
-        // A double-click on a text box, selected or not, opens it for editing (#264).
-        let opens = (NSApp.currentEvent?.clickCount ?? 0) >= 2 && !adding
         let moved = hypot(value.translation.width, value.translation.height) >= Self.reach
+        if typesText(value, moved: moved) { return }
+        let adding = NSEvent.modifierFlags.contains(.shift)
+        // A double-click on a text box, selected or not, opens it in place (#264, #509).
+        let opens = (NSApp.currentEvent?.clickCount ?? 0) >= 2 && !adding
         let selected = viewer.selection.page == index ? viewer.selection.ids : []
         let shown = (pages.selectable(index) ?? []).filter { selected.contains($0.id) }
         let placed = editor?.chain(shown, page: index).elements.map(\.selectable) ?? shown
@@ -395,10 +402,9 @@ struct SelectionLayer: View {
             if !moved {
                 viewer.selection.click(HitTest.click(end, in: items, tolerance: tolerance), page: index, adding: adding)
                 if opens, let editor,
-                    let request = editor.textBoxRequest(
-                        items.filter { viewer.selection.ids.contains($0.id) }, page: index)
+                    let draft = editor.textDraft(items.filter { viewer.selection.ids.contains($0.id) }, page: index)
                 {
-                    editor.insertRequest = request
+                    viewer.textDraft = draft
                 }
             } else if tool == .lasso {
                 viewer.selection.take(HitTest.lasso(lasso, in: items), page: index, adding: adding)
@@ -414,6 +420,23 @@ struct SelectionLayer: View {
                 if let items = pages.selectable(index) { apply(items) }
             }
         }
+    }
+
+    /// The Text tool's click or drag (#509): a click outside the open text box sends it; with the
+    /// tool on, a click on a text box opens it, a click elsewhere opens a new box there and a drag
+    /// sets its width. Returns whether the Text tool took it.
+    private func typesText(_ value: DragGesture.Value, moved: Bool) -> Bool {
+        guard viewer.textDraft != nil || viewer.textTool else { return false }
+        let point = page(value.startLocation)
+        if viewer.textDraft == nil, let editor, !moved, let items = pages.selectable(index),
+            let hit = HitTest.click(point, in: items, tolerance: Self.reach * pixels),
+            let draft = editor.textDraft(items.filter { $0.id == hit }, page: index)
+        {
+            viewer.textDraft = draft
+            return true
+        }
+        return viewer.textClick(
+            page: index, at: point, dragTo: moved ? page(value.location) : nil, pageSize: pixelSize)
     }
 
     /// Whether a drag here draws Insert › Shape's waiting shape (#350).

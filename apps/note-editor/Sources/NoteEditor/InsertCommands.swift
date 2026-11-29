@@ -2,14 +2,11 @@ import AppKit
 import NoteEditorKit
 import SwiftUI
 
-/// What an insert waits on: the picture or the text, its page, and the point it lands around, in
-/// page pixels; nil for the page's middle (#264).
+/// What an insert waits on: the picture, its page, and the point it lands around, in page pixels;
+/// nil for the page's middle (#264). A text box is typed in place instead (#509).
 struct InsertRequest: Identifiable {
     enum Content {
         case picture(PictureImport)
-        case text(String)
-        /// A text box already on the page, made on the tablet or on the Mac, opened for editing.
-        case editText(MovedElement, text: String, fontSize: Int)
     }
 
     let id = UUID()
@@ -18,8 +15,8 @@ struct InsertRequest: Identifiable {
     var centre: CGPoint?
 }
 
-/// The Insert menu, as Pages holds one: a picture from a file or the screen, a text box (#264) and
-/// a shape drawn by a drag on the page (#350).
+/// The Insert menu, as Pages holds one: a picture from a file or the screen, a text box typed in
+/// place (#264, #509) and a shape drawn by a drag on the page (#350).
 struct InsertCommands: View {
     @FocusedValue(\.pageViewer) private var viewer: PageViewer?
     @FocusedValue(\.noteEditor) private var editor
@@ -39,9 +36,9 @@ struct InsertCommands: View {
                 InsertActions.screenshot(editor: editor, page: page)
             }
             Divider()
-            Button(Copy.insertTextBoxEllipsis) {
-                guard let page else { return }
-                editor?.insertRequest = InsertRequest(page: page, content: .text(""))
+            Button(Copy.insertTextBox) {
+                guard let editor, let page else { return }
+                viewer?.startText(page: page, editor: editor)
             }
             .keyboardShortcut("t", modifiers: [.command, .option])
             Menu(Copy.insertShape) {
@@ -58,8 +55,8 @@ struct InsertCommands: View {
     }
 }
 
-/// Edit › Edit Text Box…: the one selected text box, made on the tablet or on the Mac, opened with
-/// its text and font size (#264); a double-click on a text box opens it too.
+/// Edit › Edit Text Box: the one selected text box, made on the tablet or on the Mac, opened in
+/// place with its text and font size (#264, #509); a double-click on a text box opens it too.
 struct EditTextBoxCommand: View {
     @FocusedValue(\.pageViewer) private var viewer: PageViewer?
     @FocusedValue(\.noteEditor) private var editor
@@ -68,8 +65,8 @@ struct EditTextBoxCommand: View {
     var body: some View {
         // The selection's own page: a text box opens wherever it is selected.
         let selected = pages.flatMap { pages in viewer.flatMap { $0.selected(in: pages, on: $0.selection.page) } }
-        let textBox = selected.flatMap { editor?.textBoxRequest($0.items, page: $0.page) }
-        Button(Copy.editTextBoxEllipsis) { editor?.insertRequest = textBox }
+        let textBox = selected.flatMap { editor?.textDraft($0.items, page: $0.page) }
+        Button(Copy.editTextBox) { viewer?.textDraft = textBox }
             .disabled(textBox == nil)
             .help(textBox == nil ? Copy.editTextBoxHelp : "")
     }
@@ -184,58 +181,39 @@ extension NoteEditor {
         let size = pageSize(page)
         let lines = TextPreview.lines(
             text, width: Int((Double(size.width) * TextBoxPlacement.widthShare).rounded()),
-            fontSize: InsertSheet.defaultFontSize)
+            fontSize: TextBoxSizes.defaultSize)
         let box = TextBoxPlacement.box(
-            lines: lines, fontSize: InsertSheet.defaultFontSize,
+            lines: lines, fontSize: TextBoxSizes.defaultSize,
             centredOn: CGPoint(x: size.width / 2, y: size.height / 2),
             page: CGSize(width: size.width, height: size.height))
-        return insertText(page: page, text: text, rect: box, fontSize: InsertSheet.defaultFontSize)
+        return insertText(page: page, text: text, rect: box, fontSize: TextBoxSizes.defaultSize)
     }
 }
 
-/// The sheet before an insert is sent: the picture in Manta greys and its width, or the text box's
-/// text and font size, as the tablet will show them (#264).
+/// The sheet before a picture is inserted: the picture in Manta greys and its width, as the tablet
+/// will show it (#264). A text box is typed in place on the page (#509).
 struct InsertSheet: View {
     /// The sheet's width, and the preview's height, in points.
     static let width: CGFloat = 396
     static let previewHeight: CGFloat = 220
-    /// The tablet's text box font sizes, in page pixels (the helper's own limits), and the one a
-    /// new text box starts at, as `inkctl note insert-text` does.
-    static let fontSizes = 8...200
-    static let defaultFontSize = 40
-    /// One step of the font size, in page pixels.
-    static let fontStep = 4
     /// The narrowest a picture may be placed, as a share of the page's width.
     static let narrowest = 0.1
 
     let editor: NoteEditor
     let request: InsertRequest
     @State private var share: Double
-    @State private var text: String
-    @State private var fontSize = Self.defaultFontSize
     @Environment(\.dismiss) private var dismiss
 
     init(editor: NoteEditor, request: InsertRequest) {
         self.editor = editor
         self.request = request
         let page = editor.pageSize(request.page)
-        if case .picture(let picture) = request.content {
+        switch request.content {
+        case .picture(let picture):
             let box = PicturePlacement.box(
                 pixels: CGSize(width: picture.image.width, height: picture.image.height), centredOn: .zero,
                 page: CGSize(width: page.width, height: page.height))
             _share = State(initialValue: Double(box.right - box.left) / Double(page.width))
-            _text = State(initialValue: "")
-        } else {
-            _share = State(initialValue: TextBoxPlacement.widthShare)
-            switch request.content {
-            case .text(let initial):
-                _text = State(initialValue: initial)
-            case .editText(_, let initial, let size):
-                _text = State(initialValue: initial)
-                _fontSize = State(initialValue: Self.kept(size))
-            case .picture:
-                _text = State(initialValue: "")
-            }
         }
     }
 
@@ -256,47 +234,19 @@ struct InsertSheet: View {
                         .accessibilityValue(Copy.percentOfPage(share))
                 }
                 Text(Copy.greysNote).font(.callout).foregroundStyle(.secondary)
-            case .text, .editText:
-                Text(title).font(.headline)
-                TextEditor(text: $text)
-                    .font(.body)
-                    .frame(height: Self.previewHeight / 2)
-                    .accessibilityLabel(title)
-                Stepper(value: $fontSize, in: Self.fontSizes, step: Self.fontStep) {
-                    Text(Copy.fontSize(fontSize))
-                }
-                .accessibilityLabel(Copy.fontSize(fontSize))
-                Text(Copy.textBoxNote).font(.callout).foregroundStyle(.secondary)
             }
             HStack {
                 Spacer()
                 SheetCancelButton()
-                Button(isEdit ? Copy.done : Copy.insert) {
+                Button(Copy.insert) {
                     insert()
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(isTextEmpty)
-                .help(isTextEmpty ? Copy.textBoxNeedsText : "")
             }
         }
         .padding(InsertPageSheet.inset)
         .frame(width: Self.width)
-    }
-
-    /// A font size inside the tablet's limits, as the stepper shows it.
-    static func kept(_ size: Int) -> Int { min(max(size, fontSizes.lowerBound), fontSizes.upperBound) }
-
-    private var isEdit: Bool {
-        if case .editText = request.content { return true }
-        return false
-    }
-
-    private var title: String { isEdit ? Copy.editTextBoxTitle : Copy.insertTextBoxTitle }
-
-    private var isTextEmpty: Bool {
-        if case .picture = request.content { return false }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private func insert() {
@@ -309,15 +259,6 @@ struct InsertSheet: View {
                 pixels: CGSize(width: picture.image.width, height: picture.image.height), centredOn: centre, page: size,
                 width: size.width * share)
             editor.insertPicture(page: request.page, file: picture.file, rect: box, image: picture.image)
-        case .text:
-            let lines = TextPreview.lines(
-                text, width: Int((size.width * TextBoxPlacement.widthShare).rounded()), fontSize: fontSize)
-            let box = TextBoxPlacement.box(lines: lines, fontSize: fontSize, centredOn: centre, page: size)
-            editor.insertText(page: request.page, text: text, rect: box, fontSize: fontSize)
-        case .editText(let element, let before, let size):
-            // An unchanged text box sends nothing, and its size changes only by the stepper.
-            guard text != before || fontSize != Self.kept(size) else { return }
-            editor.editText(page: request.page, element: element, text: text, fontSize: fontSize)
         }
     }
 }

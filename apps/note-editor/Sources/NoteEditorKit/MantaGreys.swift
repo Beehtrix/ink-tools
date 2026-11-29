@@ -80,6 +80,17 @@ public enum TextBoxPlacement {
         return EditRect(CGRect(origin: CGPoint(x: left.rounded(), y: top.rounded()), size: size))
     }
 
+    /// The box of `lines` lines at `fontSize` typed in place (#509): its top-left at `topLeft`,
+    /// `width` wide, kept inside a page of `page` pixels, moved up only when it would pass the bottom.
+    public static func box(topLeft: CGPoint, width: Double, lines: Int, fontSize: Int, page: CGSize) -> EditRect {
+        let size = CGSize(
+            width: min(width.rounded(), page.width),
+            height: min((Double(max(lines, 1) * fontSize) * lineShare).rounded(), page.height))
+        let left = min(max(topLeft.x, 0), page.width - size.width)
+        let top = min(max(topLeft.y, 0), page.height - size.height)
+        return EditRect(CGRect(origin: CGPoint(x: left.rounded(), y: top.rounded()), size: size))
+    }
+
     /// The box of an edited text box (#264): its place and width kept, its height that of `lines`
     /// lines at `fontSize`, as a new box's, moved up only when it would pass the page's bottom.
     public static func box(editing box: EditRect, lines: Int, fontSize: Int, page: CGSize) -> EditRect {

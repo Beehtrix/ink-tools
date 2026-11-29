@@ -564,24 +564,36 @@ nonisolated enum Copy {
 
     static let insertMenu = String(localized: "Insert")
     static let insertPictureEllipsis = String(localized: "Picture…")
-    static let textBoxNote = String(
-        localized:
-            "The tablet sets the text in its own font, in black. The Mac shows it in its own font until the tablet's copy returns."
-    )
     static let insertScreenshot = String(localized: "Screenshot")
-    static let insertTextBoxEllipsis = String(localized: "Text Box…")
+    static let insertTextBox = String(localized: "Text Box", comment: "Insert menu item: the Text tool and a box")
     static let greysNote = String(
         localized: "The tablet shows 16 greys, so the picture is shown and sent in them.")
     static let insertPictureTitle = String(localized: "Insert Picture")
-    static let insertTextBoxTitle = String(localized: "Insert Text Box")
-    /// Edit › Edit Text Box… and its sheet (#264).
-    static let editTextBoxEllipsis = String(localized: "Edit Text Box…", comment: "Edit menu item")
-    static let editTextBoxTitle = String(localized: "Edit Text Box", comment: "Sheet title and undo name")
+    /// Edit › Edit Text Box, opening the box in place (#264, #509).
+    static let editTextBox = String(
+        localized: "Edit Text Box", comment: "Edit menu item, undo name and accessibility action")
     static let editTextBoxHelp = String(
-        localized: "Select one text box to edit its text.", comment: "Why Edit Text Box… is off")
+        localized: "Select one text box to edit its text.", comment: "Why Edit Text Box is off")
     static let textBoxNeedsText = String(
-        localized: "A text box needs text. To remove the text box, close this and choose Edit › Delete.",
-        comment: "Why a text box sheet's button is off")
+        localized: "A text box needs text. To remove it, press Escape, select the text box and choose Edit › Delete.",
+        comment: "Why Done is off for an opened text box with no text")
+    static let newTextBoxNeedsText = String(
+        localized: "Type text to send the text box. Escape removes it.",
+        comment: "Why Done is off for a new text box with no text")
+    static let endTextTool = String(localized: "End Text Tool")
+    static let textBoxNotSent = String(
+        localized: "The text box was not sent: the note cannot take an edit now. Press Escape to drop it.")
+    /// The Text tool and the box typed in place (#509).
+    static let textTool = String(localized: "Text", comment: "Toolbar: the Text tool")
+    static let textToolHint = String(
+        localized: "Click on the page where the text goes, or drag to set its width. Escape ends the Text tool.")
+    static let textBoxDraft = String(localized: "Text box", comment: "Accessibility label of a text box being typed")
+    static let textBoxSize = String(localized: "Font size", comment: "The size control of a text box being typed")
+    static let textBoxDoneHelp = String(
+        localized: "Send the text box to the tablet. Command-Return or a click outside the box does the same.")
+    static func fontSizeValue(_ size: Int) -> String {
+        String(localized: "\(size) px", comment: "A text box font size in page pixels")
+    }
     static let pictureWidth = String(localized: "Width")
 
     // MARK: Insert › Shape (#350)
@@ -602,7 +614,6 @@ nonisolated enum Copy {
     static let insertShape = String(localized: "Shape")
     /// The toolbar's Markup items and their help (#460).
     static let insertShapeTool = String(localized: "Insert Shape")
-    static let insertTextBoxTool = String(localized: "Insert Text Box")
 
     /// The bar over the pages while a shape waits for its drag.
     static func shapeHint(_ kind: ShapeKind) -> String {
@@ -644,10 +655,6 @@ nonisolated enum Copy {
         String(localized: "The picture could not be inserted: \(reason)")
     }
 
-    static func fontSize(_ size: Int) -> String {
-        String(localized: "Font size: \(size)")
-    }
-
     static func percentOfPage(_ share: Double) -> String {
         String(localized: "\(share.formatted(.percent.precision(.fractionLength(0)))) of the page's width")
     }
@@ -684,7 +691,7 @@ nonisolated enum Copy {
         case .insertText: String(localized: "Insert Text Box")
         case .insertShape: String(localized: "Insert Shape")
         case .pasteElements: String(localized: "Paste")
-        case .editText: editTextBoxTitle
+        case .editText: editTextBox
         case .revertInsert: String(localized: "Remove Insert")
         case .transformElements(let transform) where transform.pictureChange != nil:
             transform.pictureChange.map(name(of:)) ?? ""

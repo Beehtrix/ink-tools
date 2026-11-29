@@ -51,6 +51,7 @@ public final class Registry {
       new Item("notefile.format-versions", 2, "user", "note-editor", null, "#293 adds a parse of a fixture note per firmware", "note-editor NoteFile.swift", null),
       new Item("notefile.writer-byte-edit", 5, "user", "note-editor", null, "a written note is checked by opening it on the tablet", "note-editor NoteWriter.swift", null),
       new Item("notefile.greyscale-codes", 2, "user", "note-editor", null, "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", "note-editor RattaRLE.swift", null),
+      new Item("notefile.text-box-font-sizes", 1, "user", "note-editor", null, "the tablet's own text box size list is read in #509's device round", "note-editor NoteEditorKit TextDraft.swift", null),
       new Item("pen.digitizer-units", 5, "user", "sn-adapter", null, "needs a pen stroke; the effect test is the Smart Pen device round", "sn-adapter official/elements.ts", null),
       new Item("pen.pen-types", 5, "user", "smart-pen", null, "needs a pen stroke and a lasso; the effect test is the Smart Pen device round", "smart-pen src/modules/shapes/guard.ts", null),
       new Item("pen.replay-route", 1, "tests", "sn-adapter", null, "needs one real-pen recording; the effect test is Smart Pen's replay in the device round (#298)", "sn-adapter official/penTape.ts", null),

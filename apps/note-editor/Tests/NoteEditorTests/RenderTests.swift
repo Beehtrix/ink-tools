@@ -270,7 +270,7 @@ final class RenderTests {
 
     /// A copy of `content.note` opened as if from the tablet, named `name`: its edits never reach a
     /// tablet, as the watch never starts and the tablet never answers; every thumbnail drawn.
-    private func tabletNote(_ name: String, pullWaits: Bool = false, fixture: String = "content.note") async throws
+    func tabletNote(_ name: String, pullWaits: Bool = false, fixture: String = "content.note") async throws
         -> (LiveNote, NoteEditor, PageImages)
     {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
@@ -290,24 +290,20 @@ final class RenderTests {
         return (live, editor, drawn)
     }
 
-    /// Edit Text Box… (#264): the sheet over a text box made on the tablet, with its text and font
-    /// size, and the edit on its way, drawn at once as the template and the new text.
+    /// Edit Text Box (#264, #509): a text box made on the tablet opened in place, with its text and
+    /// font size, and the edit on its way, drawn at once as the template and the new text.
     @Test func editTextStates() async throws {
         let (live, editor, drawn) = try await tabletNote("EditedText", pullWaits: true)
         await drawn.loadPage(0)
         await drawn.loadElements(0)
         let item = try #require(drawn.selectable(0)?.first { $0.isArea && !$0.isPicture })
-        let request = try #require(editor.textBoxRequest([item], page: 0))
+        let draft = try #require(editor.textDraft([item], page: 0))
+        let viewer = PageViewer()
+        viewer.textDraft = draft
         try await render("edit-text", Self.sizes) {
-            ZStack(alignment: .top) {
-                NotebookView(pages: drawn, page: 0, live: live, editor: editor)
-                InsertSheet(editor: editor, request: request)
-                    .background(.background, in: .rect(cornerRadius: 12))
-                    .shadow(radius: 12)
-                    .padding(.top, 52)
-            }
+            NotebookView(pages: drawn, page: 0, viewer: viewer, live: live, editor: editor)
         }
-        guard case .editText(let element, _, _) = request.content else { return }
+        let element = try #require(draft.editing)
         editor.editText(page: 0, element: element, text: "Edited on the Mac\nSecond line", fontSize: 48)
         // The lift draws the whole page twice off the main actor: over 5 s on a loaded Mac, so the
         // deadline is a minute, as the move's (#649).
@@ -439,8 +435,8 @@ final class RenderTests {
         }
     }
 
-    /// Inserting a picture and a text box (#264): each sheet over the window it opens from, as a
-    /// sheet is a window of its own, and both inserts drawn at once while on their way.
+    /// Inserting a picture (#264): its sheet over the window it opens from, as a sheet is a window
+    /// of its own, and a picture and a text box drawn at once while on their way.
     @Test func insertStates() async throws {
         let (live, editor, drawn) = try await tabletNote("Inserted", pullWaits: true)
         await drawn.loadPage(1)
@@ -465,9 +461,6 @@ final class RenderTests {
         }
         try await render("insert-picture", Self.sizes) {
             sheet(InsertRequest(page: 1, content: .picture(picture)))
-        }
-        try await render("insert-text", Self.sizes) {
-            sheet(InsertRequest(page: 1, content: .text("Shopping\nPaper, ink, tea")))
         }
         let size = editor.pageSize(1)
         let page = CGSize(width: size.width, height: size.height)

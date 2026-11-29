@@ -190,7 +190,7 @@ struct GatherCommand: View {
     @FocusedValue(\.pageViewer) private var viewer: PageViewer?
 
     var body: some View {
-        // The selection's own page, as Edit Text Box… takes it.
+        // The selection's own page, as Edit Text Box takes it.
         let selected = pages.flatMap { viewer?.selected(in: $0, on: viewer?.selection.page) }
         let clipping = selected.flatMap { editor?.clipping(records: Set($0.items.map(\.record)), page: $0.page) }
         Button(Copy.addToClipboard) {

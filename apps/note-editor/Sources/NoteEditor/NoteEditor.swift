@@ -376,27 +376,38 @@ final class NoteEditor {
         return insert(.insertText(page: page, text: text, rect: rect, fontSize: fontSize), image: image)
     }
 
-    /// The text box sheet for the one selected `items` of `page` when it is a text box, made on the
-    /// tablet or on the Mac, with its text and font size from the Mac's copy (#264); nil for any
-    /// other selection. Its box is where the changes on its way put it.
-    func textBoxRequest(_ items: [Selectable], page: Int) -> InsertRequest? {
+    /// The draft of the one selected `items` of `page` when it is a text box, made on the tablet or
+    /// on the Mac, with its text and font size from the Mac's copy (#264, #509); nil for any other
+    /// selection. Its box is where the changes on its way put it.
+    func textDraft(_ items: [Selectable], page: Int) -> TextDraft? {
         guard canEdit, items.count == 1, let item = items.first, item.isArea, !item.isPicture,
             let element = ((try? base.elements(page: page)) ?? []).first(where: { $0.record == item.record }),
             case .textBox(let text, let fontSize) = element.content,
             let moved = chain(items, page: page).elements.first
         else { return nil }
-        // An edit of the same box still on its way is what the page shows: the sheet starts there.
+        // An edit of the same box still on its way is what the page shows: the draft starts there.
         for waiting in pending.reversed() {
             if case .editText(page, let edited, let newer, let size, let rect) = waiting.edit,
                 edited.record == item.record
             {
-                return InsertRequest(
-                    page: page,
-                    content: .editText(MovedElement(record: edited.record, box: rect), text: newer, fontSize: size))
+                return .editing(MovedElement(record: edited.record, box: rect), page: page, text: newer, fontSize: size)
             }
         }
-        return InsertRequest(
-            page: page, content: .editText(moved, text: text, fontSize: Int(fontSize.rounded())))
+        return .editing(moved, page: page, text: text, fontSize: Int(fontSize.rounded()))
+    }
+
+    /// Sends a text box typed in place (#509): a new one as `insertText` at the draft's box, an
+    /// opened one as `editText`; an empty draft or an unchanged box sends nothing.
+    @discardableResult
+    func commit(_ draft: TextDraft) -> Bool {
+        guard canEdit, !draft.isEmpty, draft.isChanged else { return false }
+        if let element = draft.editing {
+            return editText(page: draft.page, element: element, text: draft.text, fontSize: draft.fontSize)
+        }
+        let size = pageSize(draft.page)
+        let lines = TextPreview.lines(draft.text, width: Int(draft.width), fontSize: draft.fontSize)
+        let box = draft.box(pageSize: CGSize(width: size.width, height: size.height), lines: lines)
+        return insertText(page: draft.page, text: draft.text, rect: box, fontSize: draft.fontSize)
     }
 
     /// Sets the text box `element` of `page` to `text` at `fontSize` (#264): drawn at once as the

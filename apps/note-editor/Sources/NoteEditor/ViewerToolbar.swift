@@ -71,13 +71,14 @@ struct ViewerToolbar: CustomizableToolbarContent {
         // Off by default, so the find field keeps its place in a window of the default width;
         // View › Customize Toolbar adds them, as the Insert menu holds them.
         .defaultCustomization(.hidden)
+        // The Text tool (#509): on, a click on the page opens a text box there.
         ToolbarItem(id: "textBox") {
-            Button(Copy.insertTextBoxTool, systemImage: "character.textbox") {
-                guard let page else { return }
-                editor?.insertRequest = InsertRequest(page: page, content: .text(""))
+            Toggle(isOn: textTool) {
+                Label(Copy.textTool, systemImage: "character.textbox")
             }
+            .toggleStyle(.button)
             .disabled(!canEdit || page == nil)
-            .help(canEdit ? Copy.insertTextBoxTool : Copy.editOnlyFromTablet)
+            .help(canEdit ? Copy.textTool : Copy.editOnlyFromTablet)
         }
         .defaultCustomization(.hidden)
         ToolbarItem(id: "share") {
@@ -101,6 +102,16 @@ struct ViewerToolbar: CustomizableToolbarContent {
                     .help(Copy.findInNote)
             }
         }
+    }
+
+    /// The Text tool's toggle: on, it sends its box through the window's editor.
+    private var textTool: Binding<Bool> {
+        Binding(
+            get: { viewer.textTool },
+            set: { on in
+                viewer.editor = editor
+                viewer.textTool = on && canEdit
+            })
     }
 
     /// Whether the Markup tools can insert: a note from the tablet, as the Insert menu asks.

@@ -20,6 +20,16 @@ import Testing
         return made
     }
 
+    /// A new folder holding `Edit.note`, a copy of `content.note`: the folder, the copy and the
+    /// fixture's bytes, for a suite that edits a note from the tablet.
+    static func fixtureCopy(_ name: String) throws -> (folder: URL, copy: URL, original: Data) {
+        let folder = try makeFolder(name)
+        let copy = folder.appending(path: "Edit.note")
+        let original = try Fixtures.data("content.note")
+        try original.write(to: copy)
+        return (folder, copy, original)
+    }
+
     deinit {
         try? FileManager.default.removeItem(at: folder)
     }

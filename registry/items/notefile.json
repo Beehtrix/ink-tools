@@ -231,6 +231,86 @@
           81
         ]
       }
+    },
+    {
+      "id": "notefile.text-box-font-sizes",
+      "title": "The font sizes a typed text box offers in Note Editor, and the one a new box starts at",
+      "level": 1,
+      "impact": "user",
+      "owner": "note-editor",
+      "readers": [
+        "note-editor"
+      ],
+      "reason": "level 1 is the highest: until a device round reads the list the tablet's own text box offers, the sizes are Device Link's own limits (8 to 200, plugins/device-link/src/editor/operations.ts FONT_SIZES) in steps of 4, and the default is the size inkctl note insert-text writes",
+      "evidence": {
+        "source": "Device Link's FONT_SIZES and the Mac's former Insert Text Box stepper (8 to 200 by 4); the default 40 measured by inkctl note insert-text on a Manta (#115)",
+        "date": "2026-11-29"
+      },
+      "upgradePath": "a device round reads the font sizes the tablet's own text box offers and replaces this list with no code change (#509 task 7); the item then moves to level 5, observed device behaviour",
+      "lastVerified": "unverified",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "the tablet's own text box size list is read in #509's device round"
+      },
+      "active": "note-editor NoteEditorKit TextDraft.swift",
+      "issues": [
+        509,
+        115
+      ],
+      "values": {
+        "sizes": [
+          8,
+          12,
+          16,
+          20,
+          24,
+          28,
+          32,
+          36,
+          40,
+          44,
+          48,
+          52,
+          56,
+          60,
+          64,
+          68,
+          72,
+          76,
+          80,
+          84,
+          88,
+          92,
+          96,
+          100,
+          104,
+          108,
+          112,
+          116,
+          120,
+          124,
+          128,
+          132,
+          136,
+          140,
+          144,
+          148,
+          152,
+          156,
+          160,
+          164,
+          168,
+          172,
+          176,
+          180,
+          184,
+          188,
+          192,
+          196,
+          200
+        ],
+        "defaultSize": 40
+      }
     }
   ]
 }
