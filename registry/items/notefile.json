@@ -145,6 +145,92 @@
         "textBoxStyle": "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,",
         "textBoxEndField": 47
       }
+    },
+    {
+      "id": "notefile.greyscale-codes",
+      "title": "The colour codes of a layer bitmap: ink, greyscale ink and the greys inside a picture or a text box",
+      "level": 2,
+      "impact": "user",
+      "owner": "note-editor",
+      "readers": [
+        "note-editor"
+      ],
+      "reason": "the layer encoding is not documented; supernotelib's palette gives the ink codes, and the picture codes were measured",
+      "evidence": {
+        "source": "inkCodes and greyscaleInkCodes: supernotelib color.py (commit c1019f1), every fixture page against the tablet's PNG within 0.003 %; pictureCodeSwaps: picture-tablet.note (the greys 97 to 104 inserted on a Manta, firmware Chauvet.E103.2610191001.2559) and content.note against the tablet's PNG, pixel for pixel (#512)",
+        "date": "2026-11-29"
+      },
+      "upgradePath": "a documented format or an export API",
+      "lastVerified": "unverified",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again"
+      },
+      "active": "note-editor RattaRLE.swift",
+      "issues": [
+        261,
+        512
+      ],
+      "values": {
+        "inkCodes": [
+          97,
+          0,
+          98,
+          255,
+          99,
+          157,
+          100,
+          201,
+          101,
+          254,
+          102,
+          0,
+          103,
+          157,
+          104,
+          201
+        ],
+        "greyscaleInkCodes": [
+          97,
+          0,
+          98,
+          255,
+          157,
+          157,
+          201,
+          201,
+          101,
+          254,
+          102,
+          0,
+          158,
+          157,
+          202,
+          201,
+          99,
+          48,
+          100,
+          80
+        ],
+        "pictureCodeSwaps": [
+          97,
+          0,
+          102,
+          1,
+          99,
+          48,
+          100,
+          80,
+          101,
+          254,
+          98,
+          255,
+          103,
+          49,
+          104,
+          81
+        ]
+      }
     }
   ]
 }

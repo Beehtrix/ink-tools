@@ -1294,6 +1294,11 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   1920 x 2560 [measured].
 - A page has a main and a background layer, both `RATTA_RLE`; the three other layers are absent
   (address `0`) until used, and `LAYERINFO` lists them as deleted [measured].
+- A layer's colour codes mean black, transparent, the pen greys and the compat greys in ink, but
+  inside a picture or a text box each of those codes swaps with the grey of its own value; the
+  three tables, with their evidence (`picture-tablet.note`, `content.note`), are the registry item
+  `notefile.greyscale-codes` [measured, 2026-11-29,
+  [#512](https://github.com/martonpaulo/ink-tools/issues/512)].
 - The page style carries the screen's suffix in the file (`style_5mm_grid_a5x2`), while
   `insertNotePage` takes the name without it (`style_5mm_grid`) [measured]. The background of every
   template is stored in the note itself, so the note draws without the tablet's template files.

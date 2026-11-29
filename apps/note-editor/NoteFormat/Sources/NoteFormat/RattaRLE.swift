@@ -17,19 +17,15 @@ public enum RattaRLE {
         static let grayCompat: UInt8 = 0x50
     }
 
-    /// The colour codes of files before `firstGreyscaleVersion`.
-    static let codes: [UInt8: UInt8] = [
-        0x61: Grey.black, 0x62: Grey.transparent, 0x63: Grey.darkGray, 0x64: Grey.gray,
-        0x65: Grey.white, 0x66: Grey.black, 0x67: Grey.darkGray, 0x68: Grey.gray,
-    ]
+    /// The colour codes of files before `firstGreyscaleVersion`, as (code, grey) pairs in the
+    /// registry's order (`notefile.greyscale-codes`, #512).
+    static let codePairs = pairs(Registry.NotefileGreyscaleCodes.inkCodes)
+    static let codes = Dictionary(uniqueKeysWithValues: codePairs)
 
     /// The colour codes of greyscale files: four codes moved, the old two mean compat greys, and
     /// any other code is an anti-aliased grey whose value is the code itself.
-    static let greyscaleCodes: [UInt8: UInt8] = [
-        0x61: Grey.black, 0x62: Grey.transparent, 0x9d: Grey.darkGray, 0xc9: Grey.gray,
-        0x65: Grey.white, 0x66: Grey.black, 0x9e: Grey.darkGray, 0xca: Grey.gray,
-        0x63: Grey.darkGrayCompat, 0x64: Grey.grayCompat,
-    ]
+    static let greyscaleCodePairs = pairs(Registry.NotefileGreyscaleCodes.greyscaleInkCodes)
+    static let greyscaleCodes = Dictionary(uniqueKeysWithValues: greyscaleCodePairs)
 
     /// The colour codes inside a picture or a text box of a greyscale file (#512): a grey whose value is one of
     /// the ink codes is stored as the grey that code means, and that grey as the code, so each pair
@@ -37,13 +33,15 @@ public enum RattaRLE {
     /// (each of the greys 97 to 104) and `content.note` (black and white). The same codes in ink
     /// mean black, transparent and the compat greys (`greyscaleCodes`), so a layer's pixels take
     /// this table only inside a picture's or a text box's box, which the element records give.
-    static let pictureCodes: [UInt8: UInt8] = {
-        let pairs: [(UInt8, UInt8)] = [
-            (0x61, 0x00), (0x66, 0x01), (0x63, 0x30), (0x64, 0x50), (0x65, 0xfe), (0x62, 0xff),
-            (0x67, 0x31), (0x68, 0x51),
-        ]
-        return Dictionary(uniqueKeysWithValues: pairs.flatMap { [($0.0, $0.1), ($0.1, $0.0)] })
-    }()
+    static let pictureCodes = Dictionary(
+        uniqueKeysWithValues: pairs(Registry.NotefileGreyscaleCodes.pictureCodeSwaps).flatMap {
+            [($0.0, $0.1), ($0.1, $0.0)]
+        })
+
+    /// A registry list of codes and greys, one after the other, as (code, grey) pairs.
+    static func pairs(_ flat: [Int]) -> [(UInt8, UInt8)] {
+        stride(from: 0, to: flat.count - 1, by: 2).map { (UInt8(flat[$0]), UInt8(flat[$0 + 1])) }
+    }
 
     static let longRunMarker: UInt8 = 0xff
     static let longRun = 0x4000
@@ -135,11 +133,8 @@ public enum RattaRLE {
 
     static func code(for grey: UInt8, greyscale: Bool) -> UInt8 {
         let table = greyscale ? greyscaleCodes : codes
-        // The first code of each grey, in the order the tables list black, transparent and white.
-        let preferred: [UInt8] =
-            greyscale
-            ? [0x61, 0x62, 0x9d, 0xc9, 0x65, 0x63, 0x64] : [0x61, 0x62, 0x63, 0x64, 0x65]
-        if let found = preferred.first(where: { table[$0] == grey }) { return found }
+        // The first code of each grey, in the registry's order.
+        if let found = (greyscale ? greyscaleCodePairs : codePairs).first(where: { $0.1 == grey }) { return found.0 }
         // A grey that is itself a table code would decode as another grey: the nearest that is not.
         var value = grey
         while table[value] != nil { value = value < 0x80 ? value + 1 : value - 1 }

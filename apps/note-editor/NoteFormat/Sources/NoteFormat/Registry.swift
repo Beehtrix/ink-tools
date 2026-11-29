@@ -24,6 +24,7 @@ public enum Registry {
         Item(id: "image-editing.styles", level: 1, impact: "user", owner: "image-editing", probe: nil, unprobed: "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", active: "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", off: nil),
         Item(id: "notefile.format-versions", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "#293 adds a parse of a fixture note per firmware", active: "note-editor NoteFile.swift", off: nil),
         Item(id: "notefile.writer-byte-edit", level: 5, impact: "user", owner: "note-editor", probe: nil, unprobed: "a written note is checked by opening it on the tablet", active: "note-editor NoteWriter.swift", off: nil),
+        Item(id: "notefile.greyscale-codes", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", active: "note-editor RattaRLE.swift", off: nil),
         Item(id: "storage.helper-channel", level: 2, impact: "tests", owner: "ink-tools-probe", probe: "inkctl helper", unprobed: nil, active: "ink-tools-probe src/helper.ts", off: nil),
     ]
 
@@ -70,6 +71,13 @@ public enum Registry {
         public static let areaDocument: String = "name is not set"
         public static let textBoxStyle: String = "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,"
         public static let textBoxEndField: Int = 47
+    }
+
+    /// The colour codes of a layer bitmap: ink, greyscale ink and the greys inside a picture or a text box (notefile.greyscale-codes).
+    public enum NotefileGreyscaleCodes {
+        public static let inkCodes: [Int] = [97, 0, 98, 255, 99, 157, 100, 201, 101, 254, 102, 0, 103, 157, 104, 201]
+        public static let greyscaleInkCodes: [Int] = [97, 0, 98, 255, 157, 157, 201, 201, 101, 254, 102, 0, 158, 157, 202, 201, 99, 48, 100, 80]
+        public static let pictureCodeSwaps: [Int] = [97, 0, 102, 1, 99, 48, 100, 80, 101, 254, 98, 255, 103, 49, 104, 81]
     }
 
     /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).

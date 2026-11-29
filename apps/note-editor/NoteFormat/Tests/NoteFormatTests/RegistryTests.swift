@@ -18,4 +18,26 @@ struct RegistryTests {
         #expect(NoteFile.knownVersions.contains(NoteFile.firstGreyscaleVersion))
         #expect(NoteWriter.pageKeyPrefixes.allSatisfy { $0.hasSuffix("_") })
     }
+
+    /// The layer colour codes come from the registry (#512): each list is whole pairs, no code is
+    /// listed twice, and the encoder's first code for each palette grey is the one the tables
+    /// listed by hand before the move (black, transparent, the two greys, white, the compat greys).
+    @Test func theLayerCodesComeFromTheRegistryAsPairs() {
+        let lists = [
+            Registry.NotefileGreyscaleCodes.inkCodes, Registry.NotefileGreyscaleCodes.greyscaleInkCodes,
+            Registry.NotefileGreyscaleCodes.pictureCodeSwaps,
+        ]
+        for list in lists {
+            #expect(list.count.isMultiple(of: 2) && list.allSatisfy { (0...255).contains($0) })
+        }
+        #expect(RattaRLE.codes.count == RattaRLE.codePairs.count)
+        #expect(RattaRLE.greyscaleCodes.count == RattaRLE.greyscaleCodePairs.count)
+        #expect(RattaRLE.pictureCodes.count == 2 * RattaRLE.pairs(lists[2]).count)
+        #expect(
+            [0x00, 0xff, 0x9d, 0xc9, 0xfe].map { RattaRLE.code(for: $0, greyscale: false) }
+                == [0x61, 0x62, 0x63, 0x64, 0x65])
+        #expect(
+            [0x00, 0xff, 0x9d, 0xc9, 0xfe, 0x30, 0x50].map { RattaRLE.code(for: $0, greyscale: true) }
+                == [0x61, 0x62, 0x9d, 0xc9, 0x65, 0x63, 0x64])
+    }
 }
