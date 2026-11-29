@@ -70,9 +70,9 @@ final class Copy {
   static final String BUTTON_DESCRIPTION = "Handwriting language %s. Tap to switch to the next language.";
   static final String BUTTON_FAILED_DESCRIPTION = "The language could not be switched. Open Handwriting Language from the sidebar.";
 
-  private static final String TRY_SWITCH_AGAIN = "Tap Switch to Next Language again; if it keeps failing, restart the tablet.";
+  private static final String TRY_SWITCH_AGAIN = "Tap Retry; if it keeps failing, restart the tablet.";
   private static final String TRY_INSTALL = "Install it in Settings › Display & Input › Language & Region › Handwriting Recognition Language, then try again.";
-  static final String FAILURE_CANNOT_READ = "The language folder could not be read. Close this screen and open it again; if it still fails, restart the tablet.";
+  static final String FAILURE_CANNOT_READ = "The language folder could not be read. Try again; if it still fails, restart the tablet.";
   static final String FAILURE_CANNOT_CREATE = "The new language could not be set. " + TRY_SWITCH_AGAIN;
   static final String FAILURE_CANNOT_DELETE = "The switch did not finish, so two languages are set. " + TRY_SWITCH_AGAIN;
   static final String FAILURE_NOT_INSTALLED = "That language is not installed. " + TRY_INSTALL;

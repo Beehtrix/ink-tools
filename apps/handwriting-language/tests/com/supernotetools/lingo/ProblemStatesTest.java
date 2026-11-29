@@ -32,6 +32,10 @@ public final class ProblemStatesTest {
       LanguageCycleTest.check(reason.endsWith("."), kind + " has a reason");
       LanguageCycleTest.check(next == null || next.endsWith("."), kind + " has a next step or none");
       LanguageCycleTest.check(sentence.equals(next == null ? reason : reason + " " + next), kind + " splits without loss");
+      // The Error state's buttons are Retry and Close, and Close dismisses the state, not the
+      // screen: what to try names neither the action row nor closing the screen (#258).
+      LanguageCycleTest.check(next == null || !next.contains(Copy.SWITCH_LANGUAGE) && !next.contains("this screen"),
+          kind + " names only the Error state's own buttons: " + next);
     }
     System.out.println("ProblemStatesTest ok");
   }
