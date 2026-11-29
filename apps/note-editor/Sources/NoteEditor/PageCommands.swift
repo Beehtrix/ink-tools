@@ -161,7 +161,9 @@ struct TemplateRows: View {
                 .accessibilityElement(children: .combine)
             }
         } else if !choices.isEmpty {
-            Picker(Copy.template, selection: Binding(get: { chosen ?? "" }, set: choose)) {
+            // A closure, not `choose` itself: Swift 6.4.0 (the CI runner) warns that passing a
+            // non-Sendable function value as the binding's setter may race; 6.4.2 does not.
+            Picker(Copy.template, selection: Binding(get: { chosen ?? "" }, set: { choose($0) })) {
                 ForEach(system) { Text(Copy.templateName($0)).tag($0.value) }
                 if !custom.isEmpty {
                     Section(Copy.customTemplates) {
