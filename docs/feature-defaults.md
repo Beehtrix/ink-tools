@@ -51,6 +51,11 @@ show only while that module is on.
 | Smart Shapes › Hold still at the end | 350 ms | fixed: Snap's default | - |
 | Smart Shapes › Tolerance | 3 of 5 | fixed: Snap's middle tolerance | - |
 | Smart Shapes › Straighten to the page axes | within 8° | fixed: no setting yet; the owner decides whether one is needed | - |
+| Gestures | on; unavailable until Handwriting Language's accessibility service runs ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | Smart Pen › Modules › Gestures | `modules.gestures` |
+| Gestures › Double tap | Pen 1 | Smart Pen › Double tap | `gestures.doubleTap` |
+| Gestures › Triple tap | Eraser 1 | Smart Pen › Triple tap | `gestures.tripleTap` |
+| Gestures › Two-finger tap | Nothing | Smart Pen › Two-finger tap | `gestures.twoFingerTap` |
+| Gestures › Three-finger tap | Nothing | Smart Pen › Three-finger tap | `gestures.threeFingerTap` |
 
 ## Lasso Actions
 
@@ -159,6 +164,8 @@ below are what a game never used opens on ([#569](https://github.com/martonpaulo
 | Star Battle | 5 x 5, 1 star, Easy | Puzzles › Star Battle › Size, Stars, Difficulty | `star-battle` |
 | Binairo | 6 x 6, Easy | Puzzles › Binairo › Size, Difficulty | `binairo` |
 | Hitori | 5 x 5, Easy | Puzzles › Hitori › Size, Difficulty | `hitori` |
+| Light Up | 5 x 5, Easy | Puzzles › Light Up › Size, Difficulty | `light-up` |
+| Word Search | English, Easy | Puzzles › Word Search › Language, Difficulty | `word-search` |
 | Dots and Boxes | no choices | fixed: a pass-and-play board has one layout | `dots-and-boxes` |
 | Gomoku | no choices | fixed: a pass-and-play board has one layout | `gomoku` |
 | Ultimate Tic-Tac-Toe | no choices | fixed: a pass-and-play board has one layout | `ultimate-tic-tac-toe` |
