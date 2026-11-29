@@ -54,7 +54,7 @@ import {
 import {sendText} from './send/sendText';
 import {sendNote} from './send/sendNote';
 import {TextDeps} from './send/textSession';
-import {Capture, PickDeps, startPick} from './send/pickSession';
+import {Capture, PickDeps, showNoReceiver, startPick} from './send/pickSession';
 import {preselect, SelectionRead} from './send/selectionKind';
 import {working} from './working';
 import {Device} from './localsend/protocol';
@@ -166,6 +166,7 @@ export async function beginSend(
   strip: SendStrip,
   find: () => Promise<Found> = () => findForSend(),
   pick: (capture: Capture, devices: Device[]) => void = startPick,
+  none: () => void = showNoReceiver,
 ): Promise<void> {
   await strip.run(async () => {
     const result = await find();
@@ -175,6 +176,8 @@ export async function beginSend(
     } else {
       if (result.kind === 'pick') {
         pick(capture, result.devices);
+      } else {
+        none();
       }
       strip.handOver();
     }
@@ -427,5 +430,6 @@ export function textDeps(
     closeView,
     toast,
     needs: problem => working.hold(problem, 'needs'),
+    none: showNoReceiver,
   };
 }

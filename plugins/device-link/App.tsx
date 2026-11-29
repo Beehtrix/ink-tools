@@ -223,6 +223,10 @@ export default function App({
       />
     );
   }
+  if (picking.phase === 'none') {
+    // A send that found no receiver says so, also while a background receive runs (#636).
+    return <SettingsView native={native} close={() => cancelPick({closeView: close})} />;
+  }
   if (receiving !== 'idle') {
     return (
       <ReceiveView
@@ -355,7 +359,8 @@ export function SettingsForm({
       {devices === null ? (
         <Text style={shared.text}>{copy.searching}</Text>
       ) : devices.length === 0 ? (
-        <Text style={shared.text}>{copy.noDevice}</Text>
+        // The one result of a send that found no receiver: read out when it replaces «Searching» (#636).
+        <Text style={shared.text} accessibilityLiveRegion="polite">{copy.noDevice}</Text>
       ) : (
         <ChoiceList
           // Any number of receivers: the values page above the button, never run under it (#548).

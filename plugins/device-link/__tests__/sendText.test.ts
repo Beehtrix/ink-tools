@@ -137,6 +137,7 @@ function deps(overrides: Partial<TextDeps> = {}): TextDeps {
     closeView: jest.fn(),
     toast: jest.fn(),
     needs: jest.fn(),
+    none: jest.fn(),
     ...overrides,
   };
 }
@@ -186,6 +187,7 @@ describe('the view', () => {
     const d = deps({devices: jest.fn(async () => [])});
     await startTextSend(d);
     expect(textState().phase).toBe('idle');
+    expect(d.none).toHaveBeenCalledTimes(1);
     expect(d.read).not.toHaveBeenCalled();
   });
 

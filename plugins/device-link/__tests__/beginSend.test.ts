@@ -2,7 +2,7 @@
 import {createWorking} from '@ink-tools/ui-kit';
 import {beginSend} from '../src/run';
 import {copy} from '../src/copy';
-import {pickState, cancelPick} from '../src/send/pickSession';
+import {pickState, cancelPick, clearNoReceiver, startPick} from '../src/send/pickSession';
 import type {Device} from '../src/localsend/protocol';
 
 const DEVICE = {alias: 'Mac', fingerprint: 'f'} as unknown as Device;
@@ -35,6 +35,7 @@ test.each(['page', 'selection'] as const)(
       await beginSend(capture, working, async () => ({kind: 'none'}));
       expect(events).toEqual(['show']);
       expect(working.isWorking()).toBe(false);
+      expect(pickState()).toEqual({phase: 'none'});
     }
     expect(copy.noDevice).toBe('No LocalSend device found');
   },
@@ -54,4 +55,15 @@ test('a refused permission holds the Needs state on the open view', async () => 
   expect(events).toEqual(['show']);
   expect(working.problem()).toEqual(problem);
   expect(working.heldState()).toBe('needs');
+});
+
+test('a press on Receive drops the no-receiver Settings, and only that state (#636)', async () => {
+  const {working} = strip();
+  await beginSend('page', working, async () => ({kind: 'none'}));
+  expect(pickState()).toEqual({phase: 'none'});
+  clearNoReceiver();
+  expect(pickState()).toEqual({phase: 'idle'});
+  startPick('page', [DEVICE]);
+  clearNoReceiver();
+  expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [DEVICE]});
 });

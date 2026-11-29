@@ -17,7 +17,12 @@ export type PickState =
   /** The selection is read for the choice, after the tap on its receiver. */
   | {phase: 'reading'; device: Device}
   /** Text or image for the selection; `text` is the preview as the person edited it. */
-  | {phase: 'choosing'; device: Device; kind: SendKind; text: string};
+  | {phase: 'choosing'; device: Device; kind: SendKind; text: string}
+  /**
+   * The search found no receiver: the view shows Settings with «No LocalSend device found», also
+   * in front of a background receive's view (#636).
+   */
+  | {phase: 'none'};
 
 const IDLE: PickState = {phase: 'idle'};
 let state: PickState = IDLE;
@@ -43,6 +48,21 @@ export function onPickState(listener: (next: PickState) => void): () => void {
 /** The search found `devices` (never empty): the view lists them. */
 export function startPick(capture: Capture, devices: Device[]): void {
   setState({phase: 'picking', capture, devices});
+}
+
+/** The search found no receiver (#636): Settings shows its «No LocalSend device found». */
+export function showNoReceiver(): void {
+  setState({phase: 'none'});
+}
+
+/**
+ * A press on «Receive» drops a no-receiver Settings left from a send, so the Receive view, with
+ * «Stop», shows (#636).
+ */
+export function clearNoReceiver(): void {
+  if (state.phase === 'none') {
+    setState(IDLE);
+  }
 }
 
 export type PickDeps = {

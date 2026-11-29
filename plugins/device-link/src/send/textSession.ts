@@ -50,6 +50,8 @@ export type TextDeps = {
   toast(line: string): void;
   /** Holds the Needs state on the view, which stays open until Close (#428). */
   needs(problem: Problem): void;
+  /** Shows Settings with «No LocalSend device found», whatever the receive state (#636). */
+  none(): void;
 };
 
 /** The button press: reads the lasso and shows what it found. A press while one runs is ignored. */
@@ -67,8 +69,9 @@ export async function startTextSend(deps: TextDeps): Promise<void> {
   }
   const devices = await deps.devices();
   if (devices.length === 0) {
-    // The view shows Settings, with «No LocalSend device found», while the state is idle.
+    // The view shows Settings, with «No LocalSend device found», in front of any receive (#636).
     setState(IDLE);
+    deps.none();
     return;
   }
   const text = await deps.read();

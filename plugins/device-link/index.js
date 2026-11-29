@@ -34,6 +34,7 @@ import {
   textDeps,
 } from './src/run';
 import {startTextSend} from './src/send/textSession';
+import {clearNoReceiver} from './src/send/pickSession';
 import {relay} from './src/native';
 import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
@@ -118,6 +119,7 @@ function showLine(line) {
  * shows only when no item landed.
  */
 function receive() {
+  clearNoReceiver();
   let landed = 0;
   runReceive(relay(), noteHost, ALIAS, () => showPluginView(), line => {
     landed += 1;

@@ -8,7 +8,8 @@ import {ownFingerprint} from '../src/settings/device';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeRelay} from '../test-support/fakeRelay';
 import {Device} from '../src/localsend/protocol';
-import {receivingInBackground, runReceive} from '../src/receive/session';
+import {receivingInBackground, runBackgroundReceive, runReceive} from '../src/receive/session';
+import {pickState, showNoReceiver} from '../src/send/pickSession';
 
 const lan = (...parts: number[]) => parts.join('.');
 const answer = (alias: string, fingerprint: string) =>
@@ -197,6 +198,38 @@ test('Back on a running receive closes only the view; the receiver goes on (#289
   release();
   await running;
   back.restore();
+});
+
+test('a send with no receiver shows «No LocalSend device found» in front of a background receive (#636)', async () => {
+  // Manta, 2026-11-29: with the background receive on, Send Page with no peer showed the Receive view.
+  let release!: () => void;
+  const {api} = fakeRelay({
+    nextReceived: jest.fn(
+      () => new Promise(resolve => (release = () => resolve({kind: 'stopped'}))),
+    ),
+  });
+  const host = {
+    permissions: async () => null,
+    canDelete: async () => true,
+    pluginDir: async () => ok('/plugin'),
+  } as never;
+  const running = runBackgroundReceive(api, host, 'Supernote', () => {});
+  const close = jest.fn();
+  const tree = await render(api, close);
+  await act(async () => {});
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(1);
+  await act(async () => showNoReceiver());
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({children: 'No LocalSend device found'}).length,
+  ).toBeGreaterThan(0);
+  await act(async () => {
+    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+  });
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(pickState()).toEqual({phase: 'idle'});
+  release();
+  await running;
 });
 
 test('Send Text keeps the title bar\'s Close while it waits, never while it reads or sends (#256)', async () => {
