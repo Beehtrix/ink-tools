@@ -11,6 +11,7 @@
  * now, and a press never waits on a question it cannot show.
  */
 import {FileUtils} from 'sn-plugin-lib';
+import {PICTURE_TYPE} from './page';
 import {hasPermission, PERMISSION_FILE_DELETE} from './plugin';
 import {attempt, ok, Result} from './result';
 import {SHARED_ROOT} from './storage';
@@ -20,9 +21,6 @@ export const HOST_COPY_FOLDER = `${SHARED_ROOT}/.data/plugin/`;
 
 /** A copy's name: the ms time of the read and `.png`, nothing else (`1795941339642.png`). */
 const COPY_NAME = /^\d{10,16}\.png$/;
-
-/** The picture element's type in the SDK's `Element` model. */
-const PICTURE_TYPE = 200;
 
 /** Whether `path` is a host copy: a ms-named PNG straight in {@link HOST_COPY_FOLDER}. */
 export function isHostCopy(path: unknown): path is string {
