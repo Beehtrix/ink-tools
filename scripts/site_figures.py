@@ -147,9 +147,8 @@ def prefix_of(tool):
 def fetch(root):
     """Write docs/releases.json from the GitHub REST API, through the gh command line.
 
-    shortcut: run by hand after a release, so a new release or count reaches the page only with the next
-    fetch commit; upgrade to a fetch in the deploy's staging step and a weekly scheduled deploy, as
-    windowhop's deploy.yml does, when a workflow change can land (a cloud session cannot push one)."""
+    validate-site.yml runs it in the deploy's staging step, on each deploy and weekly, as windowhop's
+    deploy.yml does (#443); a fetch commit only refreshes the counts the committed page shows."""
     out = subprocess.run(["gh", "api", "--paginate", "--slurp", f"repos/{REPO}/releases?per_page=100"],
                          capture_output=True, text=True, check=True).stdout
     releases = [rel for page in json.loads(out) for rel in page]
