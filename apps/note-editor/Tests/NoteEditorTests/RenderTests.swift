@@ -455,6 +455,14 @@ final class RenderTests {
         try await render("crop-mode", Self.sizes) {
             NotebookView(pages: drawn, viewer: cropping, live: live, editor: cropEditor)
         }
+        // Crop mode opened on a zoomed page (#651): the page scrolls, as little as needed, so the
+        // picture, its handles and the bar are in the window; the bar first on a short window.
+        let zoomed = PageViewer(zoom: .magnification(2))
+        zoomed.selection.selectAll(Set(pictures.map(\.id)), page: 0)
+        zoomed.crop = crop
+        try await render("crop-mode-zoomed", Self.sizes) {
+            NotebookView(pages: drawn, viewer: zoomed, live: live, editor: cropEditor)
+        }
         // The picture inverted on its way: drawn at once as its new file, in Manta greys.
         let inverting = slowEditor("InvertBackups")
         await inverting.edit(pictures, page: 0, .invert)

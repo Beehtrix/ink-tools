@@ -61,12 +61,25 @@ struct CropLayer: View {
                 ForEach(ResizeHandle.allCases, id: \.self) { handle in
                     handleTarget(handle, at: ResizeHandle.point(of: handle, in: kept), crop: crop)
                 }
+                let barPlace = CGPoint(x: min(max(box.minX, 0), max(size.width - barWidth, 0)), y: barTop(box))
+                // The kept box, its handles and the bar scroll into view when crop mode opens (#651).
+                // On a window shorter than both, the bar shows first.
+                let barBox = CGRect(origin: barPlace, size: CGSize(width: barWidth, height: Self.barHeight))
+                let shown = kept.insetBy(dx: -SelectionLayer.handle, dy: -SelectionLayer.handle).union(barBox)
+                RevealInScroll(key: [crop.page, crop.id], first: barBox.offsetBy(dx: -shown.minX, dy: -shown.minY)) {
+                    viewer.scrollTarget = $0
+                }
+                .frame(width: shown.width, height: shown.height)
+                .offset(x: shown.minX, y: shown.minY)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 bar(crop)
-                    .offset(x: min(max(box.minX, 0), max(size.width - barWidth, 0)), y: barTop(box))
+                    .offset(x: barPlace.x, y: barPlace.y)
             }
             .frame(width: size.width, height: size.height, alignment: .topLeading)
             .onAppear {
-                focused = .topLeft
+                // The first handle on the bar's side, which shows first on a short window (#651).
+                focused = barTop(points(crop.box)) > points(crop.box).minY ? .bottomLeft : .topLeft
                 AccessibilityNotification.Announcement(Copy.cropHint).post()
             }
         }
