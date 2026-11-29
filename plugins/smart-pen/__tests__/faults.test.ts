@@ -1,41 +1,29 @@
-/** The failure a device round arms (#257): the next «Convert to Text» fails once, then converts again. */
-import {convertLasso} from '../src/modules/text/lasso';
-import {setLastConversion} from '@ink-tools/ink-core/conversion';
+/** The failure a device round arms (#257): Real-Time Text's next recognition fails once, then runs again. */
+import {ok} from '@ink-tools/sn-adapter/official';
 import {ARMED_FAILURE, armConvertFailure, withArmedFailure} from '../src/faults';
-import {fakeTablet} from '../test-support/host';
-import {stroke} from '../../../packages/ink-core/testing/ink';
 
-beforeEach(() => setLastConversion(null));
-
-function lassoedWord() {
-  const tablet = fakeTablet('word');
-  tablet.lassoStrokes([stroke(100, 200, 200, 60)]);
-  const recognize = tablet.host.recognizeElements;
-  const logs: string[] = [];
-  const host = {...tablet.host, recognizeElements: withArmedFailure(recognize), log: (line: string) => logs.push(line)};
-  return {tablet, host, recognize, logs};
+function armedRecognize() {
+  const recognize = jest.fn(async (_elements: object[], _size: {width: number; height: number}) => ok('word'));
+  return {recognize, wrapped: withArmedFailure(recognize)};
 }
 
-test('an armed failure fails the next Convert to Text before the recognition runs, and keeps the page', async () => {
-  const {tablet, host, recognize, logs} = lassoedWord();
+test('an armed failure answers before the recognition runs', async () => {
+  const {recognize, wrapped} = armedRecognize();
   armConvertFailure();
-  expect(await convertLasso(host)).toBe('failed');
+  expect(await wrapped([], {width: 1404, height: 1872})).toMatchObject({ok: false, message: ARMED_FAILURE});
   expect(recognize).not.toHaveBeenCalled();
-  expect(tablet.host.batchUpdatePageElements).not.toHaveBeenCalled();
-  expect(logs).toContain(`lasso kept: recognizeElements ${ARMED_FAILURE}`);
 });
 
-test('the failure answers once: the next Convert to Text runs the recognition again', async () => {
-  const first = lassoedWord();
+test('the failure answers once: the next recognition runs again', async () => {
+  const {recognize, wrapped} = armedRecognize();
   armConvertFailure();
-  expect(await convertLasso(first.host)).toBe('failed');
-  const second = lassoedWord();
-  expect(await convertLasso(second.host)).toBe('converted');
-  expect(second.recognize).toHaveBeenCalledTimes(1);
+  await wrapped([], {width: 1404, height: 1872});
+  expect(await wrapped([], {width: 1404, height: 1872})).toEqual(ok('word'));
+  expect(recognize).toHaveBeenCalledTimes(1);
 });
 
 test('with nothing armed the recognition runs as it is', async () => {
-  const {host, recognize} = lassoedWord();
-  expect(await convertLasso(host)).toBe('converted');
+  const {recognize, wrapped} = armedRecognize();
+  expect(await wrapped([], {width: 1404, height: 1872})).toEqual(ok('word'));
   expect(recognize).toHaveBeenCalledTimes(1);
 });

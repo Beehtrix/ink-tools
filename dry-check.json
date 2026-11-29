@@ -640,7 +640,7 @@
     "plugins/account-sync/src/settingsStore.ts": 1,
     "plugins/device-link/native/src/com/relay/localsend/Timeouts.java": 1,
     "plugins/device-link/src/receive/receive.ts": 2,
-    "plugins/device-link/src/run.ts": 3,
+    "plugins/device-link/src/run.ts": 2,
     "plugins/image-editing/native/src/com/retouch/image/Retouch.java": 3,
     "plugins/image-editing/src/edits.ts": 2,
     "plugins/image-editing/src/working.ts": 1,
@@ -649,7 +649,7 @@
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,
     "plugins/smart-pen/src/modules/shapes/geometry.ts": 1,
-    "plugins/smart-pen/src/modules/text/buttons.ts": 3,
+    "plugins/smart-pen/src/modules/text/buttons.ts": 2,
     "scripts/dry_cross.py": 1,
     "scripts/icons.py": 1,
     "scripts/license_check.py": 1

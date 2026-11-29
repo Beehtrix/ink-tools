@@ -1,7 +1,7 @@
 /**
  * A failure a device round asks for (#257): no input makes the tablet's recognition fail on
- * purpose, so `inkctl plugin action smart-pen fail-next-convert` arms one. The next «Convert to
- * Text» then answers this failure in place of the recognition, once, and the tablet shows the
+ * purpose, so `inkctl plugin action smart-pen fail-next-convert` arms one. Real-Time Text's next
+ * word conversion then answers this failure in place of the recognition, once, and the tablet shows the
  * failure the person would see. Nothing else arms it, and it lives in memory only: a restart
  * clears it.
  */

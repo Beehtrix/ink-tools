@@ -80,5 +80,5 @@ test('fail-next-convert arms the failure and says so (#257)', async () => {
   const fake = host();
   const answer = await penActions(fake)['fail-next-convert']({});
   expect(fake.armConvertFailure).toHaveBeenCalledTimes(1);
-  expect(answer.line).toBe('SmartPen: the next Convert to Text fails on purpose');
+  expect(answer.line).toBe('SmartPen: the next word conversion fails on purpose');
 });

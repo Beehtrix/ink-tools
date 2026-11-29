@@ -2,7 +2,7 @@
  * Smart Pen's actions inkctl runs by command, with no screen (#298): `record-pen` turns the pen
  * recorder on (`args.on` true) or off (false, answering the tape), `replay-pen` plays a tape to
  * the modules that are on, as if the pen had written it (sn-adapter `penTape.ts`), and
- * `fail-next-convert` makes the next «Convert to Text» fail, for a device round (#257, `faults.ts`). The request file
+ * `fail-next-convert` makes Real-Time Text's next word conversion fail, for a device round (#257, `faults.ts`). The request file
  * sits in Smart Pen's folder of the hidden `.data/plugin/`, which inkctl writes and Supernote Cloud
  * does not sync; sn-adapter's channel owns the request and answer format.
  */
@@ -93,7 +93,7 @@ export function penActions(host: PenActionsHost = DEVICE): Record<string, Action
     },
     'fail-next-convert': async () => {
       host.armConvertFailure();
-      return {line: 'SmartPen: the next Convert to Text fails on purpose'};
+      return {line: 'SmartPen: the next word conversion fails on purpose'};
     },
   };
 }
