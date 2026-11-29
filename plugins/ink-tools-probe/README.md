@@ -46,8 +46,10 @@ can a plugin reach the Digest (Knowledge) provider that `adb` is denied? The nat
   selected by row id `-1`, which matches no row, so no row is inserted, since the Calendar cannot
   delete a row again ([#213](https://github.com/martonpaulo/ink-tools/issues/213)).
 
-Targets: `content://com.ratta.supernote.knowledge.provider` (root) and `.../digest`, plus the
-known-open task (`tasks_table`) and calendar (`data_info`) providers as controls. If the controls
+Targets: `content://com.ratta.supernote.knowledge.provider` (root) and `.../knowledge`, plus the
+known-open task (`tasks_table`) and calendar (`data_info`) providers as controls. The Digest is only
+queried: its provider refuses a plugin's delete, so a dry insert there would leave an entry
+([#42](https://github.com/martonpaulo/ink-tools/issues/42)). If the controls
 answer and the Digest provider does not, the cause is its `READ_KNOWLEDGE` / `WRITE_KNOWLEDGE`
 permissions, not the plumbing. A control insert may be refused for missing columns; that is a
 result, not a permission failure. Lines name the target and the outcome, never a row's value.

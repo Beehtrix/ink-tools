@@ -51,11 +51,9 @@ public final class Registry {
     private CalendarProvider() {}
   }
 
-  /** Ink Tools Probe's direct provider probes: the Digest root and digest paths, the control task and calendar rows (diagnostics.provider-probes). */
+  /** Ink Tools Probe's direct provider probes: the Digest root and knowledge table, the control task and calendar rows (diagnostics.provider-probes). */
   public static final class DiagnosticsProviderProbes {
     public static final String DIGEST_ROOT_PATH = "";
-    public static final String DIGEST_PATH = "digest";
-    public static final String DIGEST_MARKER_COLUMN = "digest_content";
 
     private DiagnosticsProviderProbes() {}
   }

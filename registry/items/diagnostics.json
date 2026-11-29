@@ -3,7 +3,7 @@
   "items": [
     {
       "id": "diagnostics.provider-probes",
-      "title": "Ink Tools Probe's direct provider probes: the Digest root and digest paths, the control task and calendar rows",
+      "title": "Ink Tools Probe's direct provider probes: the Digest root and knowledge table, the control task and calendar rows",
       "level": 2,
       "impact": "tests",
       "owner": "ink-tools-probe",
@@ -25,12 +25,11 @@
       "issues": [
         59,
         208,
-        217
+        217,
+        42
       ],
       "values": {
-        "digestRootPath": "",
-        "digestPath": "digest",
-        "digestMarkerColumn": "digest_content"
+        "digestRootPath": ""
       }
     }
   ]

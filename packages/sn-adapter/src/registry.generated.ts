@@ -57,8 +57,6 @@ export const REGISTRY = {
   },
   diagnosticsProviderProbes: {
     digestRootPath: '',
-    digestPath: 'digest',
-    digestMarkerColumn: 'digest_content',
   },
   digestProvider: {
     authority: 'com.ratta.supernote.knowledge.provider',

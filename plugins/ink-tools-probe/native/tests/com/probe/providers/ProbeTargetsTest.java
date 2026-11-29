@@ -16,14 +16,14 @@ public final class ProbeTargetsTest {
     boolean tasks = false;
     boolean calendar = false;
     for (ProbeTargets.Target t : ProbeTargets.all()) {
-      digest |= t.uri.equals("content://com.ratta.supernote.knowledge.provider/digest") && t.writable;
+      digest |= t.uri.equals("content://com.ratta.supernote.knowledge.provider/knowledge") && !t.writable;
       tasks |= t.label.equals("control-task");
       calendar |= t.label.equals("control-calendar");
       if (t.writable && t.markerColumn.isEmpty()) {
         throw new AssertionError(t.label + " is writable but has no marker column");
       }
     }
-    check(digest, "the digest table is probed with a dry insert");
+    check(digest, "the Digest's knowledge table is queried and never written: its provider refuses a plugin's delete (#42)");
     check(tasks && calendar, "both control providers are present");
     check(ProbeTargets.all().get(0).uri.equals("content://com.ratta.supernote.knowledge.provider"), "the provider root is queried first");
     calendarWritesNoRow();
@@ -89,7 +89,7 @@ public final class ProbeTargetsTest {
     String json = descriptor();
     check(target("control-calendar").uri.equals(Registry.CalendarProvider.EVENTS_URI), "the calendar URI is the registry's events table");
     check(target("control-task").uri.equals(Registry.TodoProvider.TASKS_URI), "the task URI is the registry's tasks table");
-    check(target("digest").markerColumn.equals(Registry.DiagnosticsProviderProbes.DIGEST_MARKER_COLUMN), "the digest marker column is the registry's");
+    check(target("digest").uri.equals(Registry.DigestProvider.KNOWLEDGE_URI), "the digest URI is the registry's knowledge table");
     for (String authority :
         new String[] {Registry.CalendarProvider.AUTHORITY, Registry.TodoProvider.AUTHORITY, Registry.DigestProvider.AUTHORITY}) {
       check(json.contains("\"authority\": \"" + authority + "\""), "the descriptor names the authority " + authority);

@@ -10,8 +10,12 @@ import java.util.Map;
  * The providers the probe tries (#59): the Digest (Knowledge) provider under test and two
  * known-open providers as controls. The URIs come from the registry of internals through {@link
  * Registry}, which scripts/registry.py writes (#294): the provider items' authorities and tables,
- * and the Digest paths and marker column of diagnostics.provider-probes. The columns still mirror
- * the sn-adapter descriptor, which ProbeTargetsTest keeps them equal to.
+ * and the Digest root path of diagnostics.provider-probes. The columns still mirror the sn-adapter
+ * descriptor, which ProbeTargetsTest keeps them equal to.
+ *
+ * <p>The Digest is only queried, on its {@code knowledge} table (#42): its provider refuses every
+ * delete from a plugin, so a dry insert would leave a marker entry in the person's Digest and in
+ * Supernote Cloud (docs/research/2026-11-digest-provider.md, section 9).
  */
 public final class ProbeTargets {
   /** Written into a dry insert and the only row the revert may delete. */
@@ -134,11 +138,7 @@ public final class ProbeTargets {
           Arrays.asList(
               new Target(
                   "digest-root", digestUri(Registry.DiagnosticsProviderProbes.DIGEST_ROOT_PATH), "", false),
-              new Target(
-                  "digest",
-                  digestUri(Registry.DiagnosticsProviderProbes.DIGEST_PATH),
-                  Registry.DiagnosticsProviderProbes.DIGEST_MARKER_COLUMN,
-                  true),
+              new Target("digest", Registry.DigestProvider.KNOWLEDGE_URI, "", false),
               new Target("control-task", Registry.TodoProvider.TASKS_URI, "title", true, Kind.TASK),
               new Target(
                   "control-calendar", Registry.CalendarProvider.EVENTS_URI, "title", true, Kind.CALENDAR)));
