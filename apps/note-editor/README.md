@@ -87,8 +87,9 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   of every pixel darker than the two lightest greys, and an image with no margin says so. Crop and
   Trim Margins take one image, Invert each selected image.
 - Insert › Picture…, Screenshot and Text Box…, a picture dropped on a page and Paste send a picture
-  or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is rounded to the 16 screen greys
-  (`MantaGreys`) before the Mac draws or sends it; an insert's undo is the backup kept before it.
+  or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is converted to the 16 screen greys
+  by Image Editing's Photo style (`MantaGreys`, through `ImageStyles`, the Swift twin of the
+  tablet's conversion, [#356](https://github.com/martonpaulo/ink-tools/issues/356)) before the Mac draws or sends it; an insert's undo is the backup kept before it.
 - Edit › Edit Text Box…, a double-click on a text box or its VoiceOver action opens one text box,
   made on the tablet or on the Mac, with its text and font size read from the Mac's copy, or from
   its edit still on its way ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). Done sends one `modifyElements`

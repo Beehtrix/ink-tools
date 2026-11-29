@@ -81,10 +81,12 @@ import UniformTypeIdentifiers
         CGImageDestinationAddImage(destination, try Self.colourImage(), nil)
         #expect(CGImageDestinationFinalize(destination))
         let picture = try PictureImport.make(try PictureImport.image(at: png), folder: folder)
-        #expect(Set(try Self.greys(picture.image)) == [51, 17])
+        // Image Editing's Photo style (#356): red and blue stay two greys, of the 16.
+        let shown = try Self.greys(picture.image)
+        #expect(Set(shown).count == 2 && shown.allSatisfy { MantaGreys.levels.contains($0) }, "\(Set(shown))")
         // The file the helper inserts holds the same greys.
         let sent = try PictureImport.image(at: picture.file)
-        #expect(Set(try Self.greys(sent)) == [51, 17])
+        #expect(try Self.greys(sent) == shown)
         #expect(picture.file.pathExtension == "png")
     }
 

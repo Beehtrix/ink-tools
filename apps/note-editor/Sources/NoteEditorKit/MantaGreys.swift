@@ -1,15 +1,12 @@
-// Only Manta tones (owner, 2026-11-26): an inserted picture is rounded to the screen's 16 greys
-// before the Mac draws it or sends it (#264), so the Mac shows it as the tablet will
-// (docs/supernote.md › Greys and colours).
+// Only Manta tones (owner, 2026-11-26): an inserted picture is converted to the screen's 16 greys
+// by Image Editing's Photo style (#356) before the Mac draws it or sends it (#264), so the Mac shows
+// it as the tablet will (docs/supernote.md › Greys and colours).
 import CoreGraphics
 import Foundation
 
 public enum MantaGreys {
     /// The screen's 16 greys, black to white, evenly spaced.
     public static let levels: [UInt8] = (0..<16).map { UInt8($0 * 17) }
-
-    /// The weight of red, green and blue in a grey: Rec. 709 luma.
-    static let lumaWeights = [0.2126, 0.7152, 0.0722]
 
     /// The bytes of one RGBA pixel, and where its alpha is.
     public enum Channel {
@@ -23,8 +20,12 @@ public enum MantaGreys {
         return UInt8(min(max((grey + step / 2) / step, 0), levels.count - 1) * step)
     }
 
+    /// The weight of red, green and blue in a grey: Rec. 709 luma.
+    static let lumaWeights = [0.2126, 0.7152, 0.0722]
+
     /// One grey per pixel of RGBA bytes (8 bits each, not premultiplied): the Rec. 709 luma laid on
-    /// white by its alpha, rounded to the nearest of the 16 greys.
+    /// white by its alpha, rounded to the nearest of the 16 greys. For pixels already in the 16
+    /// greys, such as a picture read back from a page, each grey stays as it is.
     public static func greys(rgba: [UInt8]) -> [UInt8] {
         stride(from: 0, to: rgba.count - Channel.alpha, by: Channel.count).map { index in
             let luma = zip(lumaWeights, rgba[index..<(index + Channel.alpha)]).map { $0 * Double($1) }.reduce(0, +)
@@ -32,6 +33,15 @@ public enum MantaGreys {
             let onWhite = luma * alpha + Double(UInt8.max) * (1 - alpha)
             return nearest(Int(onWhite.rounded()))
         }
+    }
+
+    /// A new picture converted for the page (#356): Image Editing's Photo style, the same pixels the
+    /// tablet's Styles grid gives, one grey per pixel of RGBA bytes, `width` x `height`. Only for a
+    /// picture coming in: its contrast curve would change a picture already on the page each time.
+    public static func photo(rgba: [UInt8], width: Int, height: Int) -> [UInt8] {
+        var picture = ImagePixels(rgba: rgba, width: width, height: height)
+        ImageStyles.photo(&picture)
+        return picture.greys
     }
 }
 

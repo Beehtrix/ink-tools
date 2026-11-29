@@ -51,6 +51,7 @@ public final class RetouchTest {
     inputStatsCountAlphaAndGrays();
     maskPictureIsBlackWhereKept();
     pngWritesGrayAndRgbaThatDecodeBack();
+    TwinStyles.check();
     System.out.println("RetouchTest ok");
   }
 

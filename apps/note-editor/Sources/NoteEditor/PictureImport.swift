@@ -52,11 +52,12 @@ nonisolated struct PictureImport: @unchecked Sendable {
 
     /// `image` in Manta greys, written to `folder` as a new PNG.
     static func make(_ image: CGImage, folder: URL) throws(Failure) -> PictureImport {
-        try write(try greys(of: image), folder: folder)
+        try write(try greys(of: image, photo: true), folder: folder)
     }
 
-    /// `image`'s pixels rounded to the Manta's 16 greys, a see-through pixel laid on white.
-    static func greys(of image: CGImage) throws(Failure) -> PictureEdit {
+    /// `image`'s pixels rounded to the Manta's 16 greys, a see-through pixel laid on white; with
+    /// `photo`, a new picture, converted by Image Editing's Photo style (#356).
+    static func greys(of image: CGImage, photo: Bool = false) throws(Failure) -> PictureEdit {
         let width = image.width
         let height = image.height
         var rgba = [UInt8](repeating: 0, count: width * height * MantaGreys.Channel.count)
@@ -81,7 +82,9 @@ nonisolated struct PictureImport: @unchecked Sendable {
                 rgba[index + channel] = UInt8(min(Int(rgba[index + channel]) * Int(UInt8.max) / alpha, Int(UInt8.max)))
             }
         }
-        return PictureEdit(width: width, height: height, pixels: MantaGreys.greys(rgba: rgba))
+        return PictureEdit(
+            width: width, height: height,
+            pixels: photo ? MantaGreys.photo(rgba: rgba, width: width, height: height) : MantaGreys.greys(rgba: rgba))
     }
 
     /// Grey `pixels` as an image.

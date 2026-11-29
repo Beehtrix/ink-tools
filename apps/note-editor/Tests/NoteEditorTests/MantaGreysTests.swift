@@ -8,16 +8,37 @@ import Testing
 @Suite struct MantaGreysTests {
     @Test func everyGreyIsOneOfTheSixteen() {
         let rgba: [UInt8] = (0...255).flatMap { value in [UInt8(value), UInt8(255 - value), 40, 255] }
-        let greys = MantaGreys.greys(rgba: rgba)
+        let greys = MantaGreys.photo(rgba: rgba, width: 16, height: 16)
         #expect(greys.count == 256)
         #expect(greys.allSatisfy { MantaGreys.levels.contains($0) })
         #expect(MantaGreys.levels.count == 16 && MantaGreys.levels.first == 0 && MantaGreys.levels.last == 255)
     }
 
-    @Test func colourIsItsLumaAndSeeThroughIsWhite() {
+    @Test func anInsertedPictureIsImageEditingsPhotoAndSeeThroughIsWhite() {
+        // Pure red, green and blue, then a fully see-through pixel (#356).
+        let rgba: [UInt8] = [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 12, 34, 56, 0]
+        var photo = ImagePixels(rgba: rgba, width: 4, height: 1)
+        try? ImageStyles.style(MantaGreysTests.photo, &photo, transparent: false, thick: false)
+        let greys = MantaGreys.photo(rgba: rgba, width: 4, height: 1)
+        #expect(greys == photo.greys)
+        #expect(greys.last == 255)
+    }
+
+    static let photo = "photo"
+
+    @Test func aReadBackColourIsItsLumaAndSeeThroughIsWhite() {
         // Pure red, green and blue by Rec. 709 luma, then a fully see-through pixel.
         let greys = MantaGreys.greys(rgba: [255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 12, 34, 56, 0])
         #expect(greys == [51, 187, 17, 255])
+    }
+
+    /// A picture read back from a page keeps its greys: the Photo style is only for a picture
+    /// coming in (#356), since its contrast curve would change the picture at each edit.
+    @Test func aPictureAlreadyInTheSixteenGreysReadsBackUnchanged() {
+        let levels = MantaGreys.levels
+        let rgba: [UInt8] = levels.flatMap { [$0, $0, $0, UInt8.max] }
+        #expect(MantaGreys.greys(rgba: rgba) == levels)
+        #expect(MantaGreys.photo(rgba: rgba, width: levels.count, height: 1) != levels)
     }
 
     @Test(arguments: [
