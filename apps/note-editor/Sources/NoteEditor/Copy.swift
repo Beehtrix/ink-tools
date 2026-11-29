@@ -566,9 +566,6 @@ nonisolated enum Copy {
     static let insertPictureEllipsis = String(localized: "Picture…")
     static let insertScreenshot = String(localized: "Screenshot")
     static let insertTextBox = String(localized: "Text Box", comment: "Insert menu item: the Text tool and a box")
-    static let greysNote = String(
-        localized: "The tablet shows 16 greys, so the picture is shown and sent in them.")
-    static let insertPictureTitle = String(localized: "Insert Picture")
     /// Edit › Edit Text Box, opening the box in place (#264, #509).
     static let editTextBox = String(
         localized: "Edit Text Box", comment: "Edit menu item, undo name and accessibility action")
@@ -594,7 +591,37 @@ nonisolated enum Copy {
     static func fontSizeValue(_ size: Int) -> String {
         String(localized: "\(size) px", comment: "A text box font size in page pixels")
     }
-    static let pictureWidth = String(localized: "Width")
+    /// A picture placed on the page and sized in place before it is sent (#511).
+    static let pictureWidth = String(
+        localized: "Picture width", comment: "Accessibility label of the width in a placed picture's bar")
+    static let insertPictureHelp = String(
+        localized: "Send the picture to the tablet at this size. Return or a click outside it does the same.")
+    static let pictureNotSent = String(
+        localized: "The picture was not sent: the note cannot take an edit now. Press Escape to drop it.")
+    static let placedPictureHint = String(
+        localized:
+            "Drag the picture to move it, or a handle to size it. It keeps its shape and is shown in the tablet's greys."
+    )
+    static let placedPicture = String(
+        localized: "Placed picture", comment: "Accessibility label of a picture placed on the page")
+    static let placedPictureKeys = String(
+        localized:
+            "Use a size handle to resize the picture. It keeps its shape and is shown in the tablet's greys. Press Return to insert it or Escape to cancel."
+    )
+
+    /// A placed picture's resize handle, for VoiceOver and the keyboard (#511).
+    static func pictureHandle(_ handle: ResizeHandle) -> String {
+        switch handle {
+        case .topLeft: String(localized: "Top left size handle")
+        case .top: String(localized: "Top size handle")
+        case .topRight: String(localized: "Top right size handle")
+        case .right: String(localized: "Right size handle")
+        case .bottomRight: String(localized: "Bottom right size handle")
+        case .bottom: String(localized: "Bottom size handle")
+        case .bottomLeft: String(localized: "Bottom left size handle")
+        case .left: String(localized: "Left size handle")
+        }
+    }
 
     // MARK: Insert › Shape (#350)
 

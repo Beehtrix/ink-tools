@@ -533,12 +533,42 @@
         }
       }
     },
+    "Bottom left size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom left size handle"
+          }
+        }
+      }
+    },
     "Bottom right crop handle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bottom right crop handle"
+          }
+        }
+      }
+    },
+    "Bottom right size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom right size handle"
+          }
+        }
+      }
+    },
+    "Bottom size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom size handle"
           }
         }
       }
@@ -1053,6 +1083,16 @@
         }
       }
     },
+    "Drag the picture to move it, or a handle to size it. It keeps its shape and is shown in the tablet's greys." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the picture to move it, or a handle to size it. It keeps its shape and is shown in the tablet's greys."
+          }
+        }
+      }
+    },
     "Drawing the page…" : {
       "localizations" : {
         "en" : {
@@ -1552,6 +1592,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left crop handle"
+          }
+        }
+      }
+    },
+    "Left size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left size handle"
           }
         }
       }
@@ -2168,6 +2218,17 @@
         }
       }
     },
+    "Picture width" : {
+      "comment" : "Accessibility label of the width in a placed picture's bar",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Picture width"
+          }
+        }
+      }
+    },
     "Picture…" : {
       "localizations" : {
         "en" : {
@@ -2184,6 +2245,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Place"
+          }
+        }
+      }
+    },
+    "Placed picture" : {
+      "comment" : "Accessibility label of a picture placed on the page",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placed picture"
           }
         }
       }
@@ -2488,6 +2560,16 @@
         }
       }
     },
+    "Right size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right size handle"
+          }
+        }
+      }
+    },
     "Rotate" : {
       "localizations" : {
         "en" : {
@@ -2586,6 +2668,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Selection Tool"
+          }
+        }
+      }
+    },
+    "Send the picture to the tablet at this size. Return or a click outside it does the same." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send the picture to the tablet at this size. Return or a click outside it does the same."
           }
         }
       }
@@ -3183,6 +3275,16 @@
         }
       }
     },
+    "The picture was not sent: the note cannot take an edit now. Press Escape to drop it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The picture was not sent: the note cannot take an edit now. Press Escape to drop it."
+          }
+        }
+      }
+    },
     "The selection does not fit on the page after this change. Nothing changed." : {
       "localizations" : {
         "en" : {
@@ -3289,16 +3391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The tablet is not connected"
-          }
-        }
-      }
-    },
-    "The tablet shows 16 greys, so the picture is shown and sent in them." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The tablet shows 16 greys, so the picture is shown and sent in them."
           }
         }
       }
@@ -3473,12 +3565,42 @@
         }
       }
     },
+    "Top left size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top left size handle"
+          }
+        }
+      }
+    },
     "Top right crop handle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Top right crop handle"
+          }
+        }
+      }
+    },
+    "Top right size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top right size handle"
+          }
+        }
+      }
+    },
+    "Top size handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top size handle"
           }
         }
       }
@@ -3564,6 +3686,16 @@
         }
       }
     },
+    "Use a size handle to resize the picture. It keeps its shape and is shown in the tablet's greys. Press Return to insert it or Escape to cancel." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a size handle to resize the picture. It keeps its shape and is shown in the tablet's greys. Press Return to insert it or Escape to cancel."
+          }
+        }
+      }
+    },
     "Wait until every edit reached the tablet." : {
       "localizations" : {
         "en" : {
@@ -3590,16 +3722,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Where edits are saved"
-          }
-        }
-      }
-    },
-    "Width" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Width"
           }
         }
       }

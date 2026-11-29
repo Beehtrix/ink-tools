@@ -34,7 +34,9 @@ struct CropLayer: View {
             let box = points(crop.box)
             let kept = points(crop.keptOnPage)
             ZStack(alignment: .topLeading) {
+                // One handle wider than the page on each side, so a handle on the page's edge shows whole.
                 Canvas { context, _ in
+                    context.translateBy(x: SelectionLayer.handle, y: SelectionLayer.handle)
                     var cut = Path(box)
                     cut.addRect(kept)
                     context.fill(cut, with: .color(.black.opacity(Self.dim)), style: FillStyle(eoFill: true))
@@ -56,6 +58,8 @@ struct CropLayer: View {
                         }
                     }
                 }
+                .frame(width: size.width + 2 * SelectionLayer.handle, height: size.height + 2 * SelectionLayer.handle)
+                .offset(x: -SelectionLayer.handle, y: -SelectionLayer.handle)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
                 ForEach(ResizeHandle.allCases, id: \.self) { handle in

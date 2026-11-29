@@ -200,12 +200,15 @@ struct NotebookView: View {
         // Edit › Select All and Escape, by the menu or by the keys when no menu holds them (#324).
         .onCommand(#selector(NSResponder.selectAll(_:))) { selectAll() }
         .onExitCommand {
+            viewer.cancelPicture()
             viewer.shapeTool = nil
             viewer.textTool = false
             viewer.selection.clear()
         }
         .onKeyPress(.escape) {
-            if viewer.shapeTool != nil {
+            // A placed picture is dropped and nothing is sent (#511); a waiting shape is put away.
+            if viewer.pictureDraft != nil || viewer.shapeTool != nil {
+                viewer.cancelPicture()
                 viewer.shapeTool = nil
                 return .handled
             }
@@ -458,7 +461,7 @@ struct NotebookView: View {
         ) { _ in
             // Elements land under the pointer when it is over a page, else on the current page (#327).
             guard let editor, let page = viewer.pointer?.page ?? navigator.index else { return }
-            InsertActions.paste(.general, editor: editor, page: page, pointer: viewer.pointer?.point)
+            InsertActions.paste(.general, editor: editor, viewer: viewer, page: page, pointer: viewer.pointer?.point)
         }
         // Edit › Cut on a note from the tablet: the selection's copy, then its delete (#327).
         .onCutCommand(perform: cutAction)

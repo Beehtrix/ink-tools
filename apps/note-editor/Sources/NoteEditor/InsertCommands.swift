@@ -2,19 +2,6 @@ import AppKit
 import NoteEditorKit
 import SwiftUI
 
-/// What an insert waits on: the picture, its page, and the point it lands around, in page pixels;
-/// nil for the page's middle (#264). A text box is typed in place instead (#509).
-struct InsertRequest: Identifiable {
-    enum Content {
-        case picture(PictureImport)
-    }
-
-    let id = UUID()
-    let page: Int
-    let content: Content
-    var centre: CGPoint?
-}
-
 /// The Insert menu, as Pages holds one: a picture from a file or the screen, a text box typed in
 /// place (#264, #509) and a shape drawn by a drag on the page (#350).
 struct InsertCommands: View {
@@ -27,13 +14,13 @@ struct InsertCommands: View {
         let ready = editor?.canEdit == true && page != nil
         Group {
             Button(Copy.insertPictureEllipsis) {
-                guard let editor, let page else { return }
-                InsertActions.choosePicture(editor: editor, page: page)
+                guard let editor, let viewer, let page else { return }
+                InsertActions.choosePicture(editor: editor, viewer: viewer, page: page)
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
             Button(Copy.insertScreenshot) {
-                guard let editor, let page else { return }
-                InsertActions.screenshot(editor: editor, page: page)
+                guard let editor, let viewer, let page else { return }
+                InsertActions.screenshot(editor: editor, viewer: viewer, page: page)
             }
             Divider()
             Button(Copy.insertTextBox) {
@@ -109,16 +96,16 @@ enum InsertActions {
     static let screenshotTool = URL(filePath: "/usr/sbin/screencapture")
 
     /// File chooser: a PNG, a JPEG or a PDF's first page.
-    static func choosePicture(editor: NoteEditor, page: Int) {
+    static func choosePicture(editor: NoteEditor, viewer: PageViewer, page: Int) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = PictureImport.types
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        request(editor: editor, page: page, centre: nil) { try PictureImport.image(at: url) }
+        request(editor: editor, viewer: viewer, page: page, centre: nil) { try PictureImport.image(at: url) }
     }
 
     /// The system's interactive screenshot of a part of the screen, as Insert › Screenshot.
-    static func screenshot(editor: NoteEditor, page: Int) {
+    static func screenshot(editor: NoteEditor, viewer: PageViewer, page: Int) {
         let file = FileManager.default.temporaryDirectory.appending(path: "screenshot-\(UUID().uuidString).png")
         let process = Process()
         process.executableURL = screenshotTool
@@ -128,7 +115,7 @@ enum InsertActions {
                 defer { try? FileManager.default.removeItem(at: file) }
                 // Escape in the screenshot leaves no file: nothing to insert.
                 guard FileManager.default.fileExists(atPath: file.path(percentEncoded: false)) else { return }
-                request(editor: editor, page: page, centre: nil) { try PictureImport.image(at: file) }
+                request(editor: editor, viewer: viewer, page: page, centre: nil) { try PictureImport.image(at: file) }
             }
         }
         do {
@@ -139,10 +126,13 @@ enum InsertActions {
     }
 
     /// Paste: elements cut or copied in this app land again as elements, centred on `pointer`
-    /// when there is one (#327); else an image becomes a picture, text a text box with its plain
-    /// text and line breaks. Returns whether the pasteboard held any.
+    /// when there is one (#327); else an image is placed on the page there, or in its middle, to
+    /// size in place (#511), and text becomes a text box with its plain text and line breaks.
+    /// Returns whether the pasteboard held any.
     @discardableResult
-    static func paste(_ pasteboard: NSPasteboard, editor: NoteEditor, page: Int, pointer: CGPoint? = nil) -> Bool {
+    static func paste(
+        _ pasteboard: NSPasteboard, editor: NoteEditor, viewer: PageViewer, page: Int, pointer: CGPoint? = nil
+    ) -> Bool {
         if let clipping = ElementPasteboard.clipping(on: pasteboard) {
             do {
                 return try editor.paste(clipping, page: page, at: pointer)
@@ -155,20 +145,21 @@ enum InsertActions {
             }
         }
         if let image = PictureImport.image(on: pasteboard) {
-            request(editor: editor, page: page, centre: nil) { image }
+            request(editor: editor, viewer: viewer, page: page, centre: pointer) { image }
             return true
         }
         guard let text = TextPreview.plain(from: pasteboard), !text.isEmpty else { return false }
         return editor.pasteText(text, page: page)
     }
 
-    /// Converts the picture `read` gives and asks for its placement.
+    /// Converts the picture `read` gives and places it on `page` around `centre`, in page pixels,
+    /// or in the page's middle, to size in place before it is sent (#511).
     static func request(
-        editor: NoteEditor, page: Int, centre: CGPoint?, read: () throws -> CGImage
+        editor: NoteEditor, viewer: PageViewer, page: Int, centre: CGPoint?, read: () throws -> CGImage
     ) {
         do {
-            let picture = try PictureImport.make(try read(), folder: try PictureImport.folder())
-            editor.insertRequest = InsertRequest(page: page, content: .picture(picture), centre: centre)
+            let picture = try PictureImport.make(try read(), folder: try editor.pictureFolder())
+            viewer.placePicture(picture, page: page, centre: centre, editor: editor)
         } catch {
             editor.refusal = Copy.cannotInsert(String(describing: error))
         }
@@ -187,78 +178,5 @@ extension NoteEditor {
             centredOn: CGPoint(x: size.width / 2, y: size.height / 2),
             page: CGSize(width: size.width, height: size.height))
         return insertText(page: page, text: text, rect: box, fontSize: TextBoxSizes.defaultSize)
-    }
-}
-
-/// The sheet before a picture is inserted: the picture in Manta greys and its width, as the tablet
-/// will show it (#264). A text box is typed in place on the page (#509).
-struct InsertSheet: View {
-    /// The sheet's width, and the preview's height, in points.
-    static let width: CGFloat = 396
-    static let previewHeight: CGFloat = 220
-    /// The narrowest a picture may be placed, as a share of the page's width.
-    static let narrowest = 0.1
-
-    let editor: NoteEditor
-    let request: InsertRequest
-    @State private var share: Double
-    @Environment(\.dismiss) private var dismiss
-
-    init(editor: NoteEditor, request: InsertRequest) {
-        self.editor = editor
-        self.request = request
-        let page = editor.pageSize(request.page)
-        switch request.content {
-        case .picture(let picture):
-            let box = PicturePlacement.box(
-                pixels: CGSize(width: picture.image.width, height: picture.image.height), centredOn: .zero,
-                page: CGSize(width: page.width, height: page.height))
-            _share = State(initialValue: Double(box.right - box.left) / Double(page.width))
-        }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            switch request.content {
-            case .picture(let picture):
-                Text(Copy.insertPictureTitle).font(.headline)
-                Image(decorative: picture.image, scale: 1)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: Self.previewHeight)
-                    .background(.white)
-                    .accessibilityLabel(Copy.insertPictureTitle)
-                LabeledContent(Copy.pictureWidth) {
-                    Slider(value: $share, in: Self.narrowest...1)
-                        .accessibilityLabel(Copy.pictureWidth)
-                        .accessibilityValue(Copy.percentOfPage(share))
-                }
-                Text(Copy.greysNote).font(.callout).foregroundStyle(.secondary)
-            }
-            HStack {
-                Spacer()
-                SheetCancelButton()
-                Button(Copy.insert) {
-                    insert()
-                    dismiss()
-                }
-                .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(InsertPageSheet.inset)
-        .frame(width: Self.width)
-    }
-
-    private func insert() {
-        let page = editor.pageSize(request.page)
-        let size = CGSize(width: page.width, height: page.height)
-        let centre = request.centre ?? CGPoint(x: size.width / 2, y: size.height / 2)
-        switch request.content {
-        case .picture(let picture):
-            let box = PicturePlacement.box(
-                pixels: CGSize(width: picture.image.width, height: picture.image.height), centredOn: centre, page: size,
-                width: size.width * share)
-            editor.insertPicture(page: request.page, file: picture.file, rect: box, image: picture.image)
-        }
     }
 }

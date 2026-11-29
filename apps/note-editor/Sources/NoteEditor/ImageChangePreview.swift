@@ -18,8 +18,8 @@ struct ImageChangeRequest: Identifiable {
 struct ImageChangePreview: View {
     /// The sheet's width in points: two images side by side.
     static let width: CGFloat = 560
-    /// Each image's height, the Insert sheet's preview height, so both previews match.
-    static let imageHeight = InsertSheet.previewHeight
+    /// Each image's height, in points.
+    static let imageHeight = CGFloat(220)
     /// The gap between the sheet's parts, and between an image and its caption.
     static let spacing: CGFloat = 16
     static let captionSpacing: CGFloat = 6

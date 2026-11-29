@@ -49,6 +49,8 @@ public enum MantaGreys {
 public enum PicturePlacement {
     /// The widest a placed picture starts, as a share of the page's width.
     public static let widestShare = 0.5
+    /// The narrowest a placed picture may be sized, as a share of the page's width (#511).
+    public static let narrowestShare = 0.1
 
     /// The box of a picture of `pixels` centred on `point` on a page of `page` pixels: at most half
     /// the page's width, its aspect kept, and inside the page.

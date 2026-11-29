@@ -113,6 +113,15 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is converted to the 16 screen greys
   by Image Editing's Photo style (`MantaGreys`, through `ImageStyles`, the Swift twin of the
   tablet's conversion, [#356](https://github.com/martonpaulo/ink-tools/issues/356)) before the Mac draws or sends it; an insert's undo is the backup kept before it.
+- A picture is placed on the page and sized in place, with no dialog
+  ([#511](https://github.com/martonpaulo/ink-tools/issues/511)), as Preview and Freeform place an
+  image: it lands where it was dropped, under the pointer for a paste, or in the middle of the page
+  for Insert › Picture… and Screenshot, at the default width, already in the 16 greys. A drag on it
+  moves it within the page, and its eight handles size it, its aspect always kept (`PictureDraft`),
+  never past the page's edge nor under a tenth of its width; Tab reaches a handle and the arrow keys
+  move it, by 10 pixels with Shift. The bar below it, as crop mode's, names its width as a share of
+  the page. Return, Insert, a click outside it or another tool sends it as one `insertPicture` at
+  the box shown; Escape or Cancel drops it and sends nothing.
 - The Text tool (the toolbar's Text, added with View › Customize Toolbar, or Insert › Text Box,
   Option-Command-T) types a text box in place on the page, with no dialog
   ([#509](https://github.com/martonpaulo/ink-tools/issues/509)): a click opens an empty box there

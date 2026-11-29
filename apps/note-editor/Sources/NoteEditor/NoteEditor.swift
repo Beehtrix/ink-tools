@@ -67,8 +67,6 @@ final class NoteEditor {
     }
     /// The pages Edit › Delete Page… removes, lowest first, while its confirmation shows (#329).
     var removalAsked: [Int]?
-    /// The picture or text an insert waits on, while its sheet shows (#264).
-    var insertRequest: InsertRequest?
     /// Remove Image Background or Straighten Image waiting on its preview (#357).
     var imageChange: ImageChangeRequest?
     /// What Vision is looking for in an image for its preview, while it looks: the two items wait

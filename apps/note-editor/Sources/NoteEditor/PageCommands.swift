@@ -285,9 +285,6 @@ struct EditDialogs: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: insertRequest) { request in
-                if let editor { InsertSheet(editor: editor, request: request) }
-            }
             .sheet(item: imageChange) { request in
                 if let editor { ImageChangePreview(editor: editor, request: request) }
             }
@@ -335,10 +332,6 @@ struct EditDialogs: ViewModifier {
     struct Page: Identifiable {
         let value: Int
         var id: Int { value }
-    }
-
-    private var insertRequest: Binding<InsertRequest?> {
-        Binding(get: { editor?.insertRequest }, set: { editor?.insertRequest = $0 })
     }
 
     /// The selected pages as a sheet's item.

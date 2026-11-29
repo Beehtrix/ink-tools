@@ -435,8 +435,9 @@ final class RenderTests {
         }
     }
 
-    /// Inserting a picture (#264): its sheet over the window it opens from, as a sheet is a window
-    /// of its own, and a picture and a text box drawn at once while on their way.
+    /// Inserting a picture (#264, #511): placed on the page with its handles and its bar, at its
+    /// default, smallest and largest width, and a picture and a text box drawn at once while on their
+    /// way.
     @Test func insertStates() async throws {
         let (live, editor, drawn) = try await tabletNote("Inserted", pullWaits: true)
         await drawn.loadPage(1)
@@ -450,18 +451,27 @@ final class RenderTests {
             context.fill(CGRect(x: band * 80, y: 0, width: 80, height: 320))
         }
         let picture = try PictureImport.make(try #require(context.makeImage()), folder: scratch)
-        let sheet = { (request: InsertRequest) in
-            ZStack(alignment: .top) {
-                NotebookView(pages: drawn, page: 1, live: live, editor: editor)
-                InsertSheet(editor: editor, request: request)
-                    .background(.background, in: .rect(cornerRadius: 12))
-                    .shadow(radius: 12)
-                    .padding(.top, 52)
-            }
-        }
+        let viewer = PageViewer()
+        viewer.placePicture(picture, page: 1, centre: CGPoint(x: 960, y: 900), editor: editor)
         try await render("insert-picture", Self.sizes) {
-            sheet(InsertRequest(page: 1, content: .picture(picture)))
+            NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
         }
+        let placed = CGSize(width: editor.pageSize(1).width, height: editor.pageSize(1).height)
+        // Read, then written: one statement doing both is an overlapping access to the viewer.
+        let smallest = try #require(viewer.pictureDraft?.draft).resized(.bottomRight, to: .zero, pageSize: placed)
+        viewer.pictureDraft?.draft = smallest
+        try await render("insert-picture-smallest", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
+        }
+        // Moved to the page's top left first, so the largest size spans the page's width.
+        let largest = try #require(viewer.pictureDraft?.draft)
+            .moved(dx: -placed.width, dy: -placed.height, pageSize: placed)
+            .resized(.bottomRight, to: CGPoint(x: placed.width, y: placed.height), pageSize: placed)
+        viewer.pictureDraft?.draft = largest
+        try await render("insert-picture-largest", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
+        }
+        viewer.cancelPicture()
         let size = editor.pageSize(1)
         let page = CGSize(width: size.width, height: size.height)
         editor.insertPicture(

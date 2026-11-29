@@ -23,6 +23,7 @@ final class PageViewer {
             if layout != .scroll {
                 shapeTool = nil
                 endText()
+                commitPicture()
             }
         }
     }
@@ -32,6 +33,7 @@ final class PageViewer {
         didSet {
             shapeTool = nil
             endText()
+            commitPicture()
         }
     }
     /// The selection tool the toolbar and the Tools menu show as on: none while a shape waits or
@@ -47,6 +49,7 @@ final class PageViewer {
             if shapeTool != nil {
                 selection.clear()
                 endText()
+                commitPicture()
             }
         }
     }
@@ -60,6 +63,7 @@ final class PageViewer {
                 layout = .scroll
                 shapeTool = nil
                 selection.clear()
+                commitPicture()
             } else {
                 commitText()
             }
@@ -67,6 +71,10 @@ final class PageViewer {
     }
     /// The text box being typed on a page, by the Text tool or a double-click on a text box (#509).
     var textDraft: TextDraft?
+    /// The picture placed on a page and sized in place before it is sent (#511): Insert › Picture…,
+    /// Insert › Screenshot, a drop and a paste open it; Return, Insert, a click outside it or another
+    /// tool sends it at the box shown, Escape drops it.
+    var pictureDraft: (draft: PictureDraft, picture: PictureImport)?
     /// The edits of the window's note, which a typed text box is sent through; nil for a note
     /// opened from a file. The window sets it when it opens.
     @ObservationIgnored weak var editor: NoteEditor?
@@ -226,6 +234,45 @@ final class PageViewer {
         textDraft = TextDraft.at(
             point, page: page, pageSize: pageSize, dragTo: dragTo, fontSize: TextBoxSizes.defaultSize)
         return true
+    }
+
+    /// Places `picture` on `page` around `centre`, in page pixels, or in the page's middle (#511),
+    /// at the default width, ready to size in place. A picture already placed is sent first, on its
+    /// own page, and a text box being typed too.
+    func placePicture(_ picture: PictureImport, page: Int, centre: CGPoint?, editor: NoteEditor) {
+        guard editor.canEdit else { return }
+        self.editor = editor
+        commitPicture()
+        textTool = false
+        commitText()
+        shapeTool = nil
+        layout = .scroll
+        selection.clear()
+        let size = editor.pageSize(page)
+        let pageSize = CGSize(width: size.width, height: size.height)
+        pictureDraft = (
+            PictureDraft.at(
+                centre ?? CGPoint(x: pageSize.width / 2, y: pageSize.height / 2), page: page,
+                pixels: CGSize(width: picture.image.width, height: picture.image.height), pageSize: pageSize),
+            picture
+        )
+    }
+
+    /// Sends the placed picture at the box shown and closes it (#511): one insert, drawn at once and
+    /// sent in the background, one undo step. A picture the note cannot take stays placed, and the
+    /// refusal says so.
+    func commitPicture() {
+        guard let (draft, picture) = pictureDraft else { return }
+        if editor?.insertPicture(page: draft.page, file: picture.file, rect: draft.box, image: picture.image) == true {
+            pictureDraft = nil
+        } else {
+            editor?.refusal = Copy.pictureNotSent
+        }
+    }
+
+    /// Drops the placed picture and sends nothing.
+    func cancelPicture() {
+        pictureDraft = nil
     }
 
     /// Sets `zoom` from the View menu, which shows the pages if the grid is in front.

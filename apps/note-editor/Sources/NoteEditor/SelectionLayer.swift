@@ -210,6 +210,12 @@ struct SelectionLayer: View {
                 CropLayer(viewer: viewer, editor: editor, item: item, pixels: pixels, size: size)
             }
         }
+        // The picture placed on this page, to size in place before it is sent (#511).
+        .overlay(alignment: .topLeading) {
+            if viewer.pictureDraft?.draft.page == index {
+                PlacedPicture(viewer: viewer, pixels: pixels, pageSize: pixelSize, size: size)
+            }
+        }
         // The text box being typed on this page, over everything else (#509).
         .overlay(alignment: .topLeading) {
             if viewer.textDraft?.page == index {
@@ -314,7 +320,8 @@ struct SelectionLayer: View {
         lifted = nil
     }
 
-    /// Opens dropped notes, and asks to place a dropped picture on a note from the tablet.
+    /// Opens dropped notes, and places a dropped picture where it was dropped on a note from the
+    /// tablet, to size in place (#511).
     private func drop(_ urls: [URL], at location: CGPoint) -> Bool {
         let notes = urls.filter { TabletListing.isNote($0.lastPathComponent) }
         for url in notes {
@@ -325,7 +332,7 @@ struct SelectionLayer: View {
                 PictureImport.types.contains { UTType(filenameExtension: url.pathExtension)?.conforms(to: $0) == true }
             })
         else { return !notes.isEmpty }
-        InsertActions.request(editor: editor, page: index, centre: page(location)) {
+        InsertActions.request(editor: editor, viewer: viewer, page: index, centre: page(location)) {
             try PictureImport.image(at: picture)
         }
         return true
@@ -376,6 +383,11 @@ struct SelectionLayer: View {
     /// it. A drag that starts on a selected element never gets here: it takes the selection out
     /// to another app (#323). A click on a page whose elements are still being read applies once they are.
     private func finish(_ value: DragGesture.Value) {
+        // A click outside the placed picture sends it and does nothing else (#511).
+        if viewer.pictureDraft != nil {
+            viewer.commitPicture()
+            return
+        }
         if let kind = viewer.shapeTool, let editor, editor.canEdit {
             insert(kind, value, editor: editor)
             return
