@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Type-check only the subprojects a change reaches, before any full gate (#180).
 
-    quick_check.py                 # paths from $SKD_CHANGED_PATHS (one per line), else the tree against HEAD
+    quick_check.py                 # paths from $BENCH_CHANGED_PATHS (one per line), else the tree against HEAD
     quick_check.py PATH...         # these paths
     quick_check.py --list PATH...  # print the directories that would be checked, run nothing
 
@@ -69,14 +69,19 @@ def tree_paths(root: pathlib.Path) -> list[str]:
     return sorted(set(changed + gates.git(root, "ls-files", "-z", "--others", "--exclude-standard")))
 
 
+def changed_paths(root: pathlib.Path, environ: dict) -> list[str]:
+    """The paths `land.py finish` committed, from `BENCH_CHANGED_PATHS`, else the tree against HEAD: a
+    landing's tree is clean, so reading the old `SKD_` name checked nothing at landing (#520)."""
+    return [line for line in environ.get("BENCH_CHANGED_PATHS", "").splitlines() if line] or tree_paths(root)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     listing = "--list" in args
     paths = [arg for arg in args if arg != "--list"]
     root = pathlib.Path(__file__).resolve().parent.parent
     if not paths:
-        env = os.environ.get("SKD_CHANGED_PATHS", "")
-        paths = [line for line in env.splitlines() if line] or tree_paths(root)
+        paths = changed_paths(root, dict(os.environ))
     try:
         folders = typecheck_dirs(root, paths)
         linted = lint_dirs(root, paths)

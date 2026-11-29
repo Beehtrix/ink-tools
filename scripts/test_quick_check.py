@@ -36,6 +36,11 @@ class QuickCheckSelection(unittest.TestCase):
             ["apps/note-editor"])
         self.assertEqual(quick_check.lint_dirs(ROOT, ["plugins/lasso-actions/src/a.ts"]), [])
 
+    def test_the_paths_land_py_commits_are_read(self):
+        # land.py finish passes BENCH_CHANGED_PATHS; the old SKD_ name left a landing's lint unrun (#520).
+        swift = "apps/note-editor/Sources/NoteEditor/NoteEditor.swift"
+        self.assertEqual(quick_check.changed_paths(ROOT, {"BENCH_CHANGED_PATHS": f"{swift}\n"}), [swift])
+
 
 if __name__ == "__main__":
     unittest.main()
