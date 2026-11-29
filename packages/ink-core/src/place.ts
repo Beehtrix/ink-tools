@@ -13,7 +13,7 @@ import {
   type Size,
 } from './lasso';
 import type {Outcome} from './outcome';
-import {writableSize} from './pageArea';
+import {safeArea} from './pageArea';
 
 /** Space between the word and the picture, in page pixels. */
 export const PLACE_GAP = 24;
@@ -185,8 +185,34 @@ export function placeRect(
   placement: Placement = 'below',
   occupied: readonly Rect[] = [],
 ): Rect | null {
-  // Nothing goes under the note's page bar (#577).
-  const area = writableSize(page);
+  // Nothing goes under the note's page bar or toolbar (#577).
+  return inSafeArea(page, (area, at) => placeIn(at(lasso), picture, area, placement, occupied.map(at)));
+}
+
+/**
+ * `place` run in the page's safe area as if it were a page of its own: its rects moved by `at` to the
+ * area's top-left corner, and the rect it answers moved back onto the page.
+ */
+function inSafeArea<R extends Rect | null>(page: Size, place: (area: Size, at: (rect: Rect) => Rect) => R): R {
+  const safe = safeArea(page);
+  const move = (rect: Rect, x: number, y: number): Rect => ({
+    left: rect.left + x,
+    top: rect.top + y,
+    right: rect.right + x,
+    bottom: rect.bottom + y,
+  });
+  const area = {width: safe.right - safe.left, height: safe.bottom - safe.top};
+  const placed = place(area, rect => move(rect, -safe.left, -safe.top));
+  return (placed && move(placed, safe.left, safe.top)) as R;
+}
+
+function placeIn(
+  lasso: Rect,
+  picture: Picture,
+  area: Size,
+  placement: Placement,
+  occupied: readonly Rect[],
+): Rect | null {
   switch (placement) {
     case 'beside': {
       const beside = besideRect(lasso, picture, area);
@@ -207,6 +233,11 @@ export function placeRect(
  * the ink; among places crossing as few, one with fewer elements nearer than FRAME_CLEAR wins.
  */
 export function freePlaceRect(picture: Picture, page: Size, occupied: readonly Rect[]): Rect {
+  // Nothing goes under the note's page bar or toolbar (#577).
+  return inSafeArea(page, (area, at) => freePlaceIn(picture, area, occupied.map(at)));
+}
+
+function freePlaceIn(picture: Picture, page: Size, occupied: readonly Rect[]): Rect {
   const near = occupied.map(o => ({
     left: o.left - FRAME_CLEAR,
     top: o.top - FRAME_CLEAR,

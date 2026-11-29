@@ -278,7 +278,7 @@ describe('insertPicture (#12)', () => {
 
   it('places the picture at the lasso, else falls back to insertImage (#20)', async () => {
     const place = {
-      rect: {left: 100, top: 200, right: 300, bottom: 260},
+      rect: {left: 300, top: 200, right: 500, bottom: 260},
       page: 3,
       pageSize: {width: 1920, height: 2560},
     };
@@ -299,7 +299,7 @@ describe('insertPicture (#12)', () => {
       type: 200,
       pageNum: 3,
       // Below the word, never over it (#39).
-      picture: {rect: {left: 100, top: 284, right: 740, bottom: 877}},
+      picture: {rect: {left: 300, top: 284, right: 940, bottom: 877}},
     });
     expect(PluginNoteAPI.insertImage).not.toHaveBeenCalled();
 
@@ -366,12 +366,12 @@ describe('insertPicture (#12)', () => {
 describe('the inserted picture is left lassoed (#73)', () => {
   // The whole page was read and holds only the word: nothing else is under the picture (#168).
   const place = {
-    rect: {left: 100, top: 200, right: 300, bottom: 260},
+    rect: {left: 300, top: 200, right: 500, bottom: 260},
     page: 3,
     pageSize: {width: 1920, height: 2560},
     occupied: [{left: 110, top: 210, right: 290, bottom: 250}],
   };
-  const placedRect = {left: 100, top: 284, right: 740, bottom: 877};
+  const placedRect = {left: 300, top: 284, right: 940, bottom: 877};
   const lasso = PluginCommAPI.lassoElements as jest.Mock;
 
   beforeEach(() => {
@@ -560,7 +560,7 @@ describe('«Insert Sticker» pastes a sticker made of pen strokes (#35, D62 A)',
 
   it('moves the sticker below the lassoed word, not to the page centre where insertSticker leaves it', async () => {
     const place = {
-      rect: {left: 100, top: 200, right: 300, bottom: 260},
+      rect: {left: 300, top: 200, right: 500, bottom: 260},
       page: 0,
       pageSize: {width: 1920, height: 2560},
       occupied: [{left: 110, top: 210, right: 290, bottom: 250}],
@@ -576,7 +576,7 @@ describe('«Insert Sticker» pastes a sticker made of pen strokes (#35, D62 A)',
     expect(paste).not.toHaveBeenCalled();
     expect(placeSticker).toHaveBeenCalledWith(convert.mock.calls[0][0].stickerPath, expect.any(Function));
     // Its own 180 x 180 size, at the word's left, PLACE_GAP under it.
-    expect(targets).toEqual([{left: 100, top: 284, right: 280, bottom: 464}]);
+    expect(targets).toEqual([{left: 300, top: 284, right: 480, bottom: 464}]);
   });
 
   it('inserts a picture when the sticker fails, and the picture insert never asks for a sticker', async () => {

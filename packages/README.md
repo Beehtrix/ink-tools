@@ -102,7 +102,9 @@ page printed ([#573](https://github.com/martonpaulo/ink-tools/issues/573)). A ch
 Every tool that places text or a picture on a page takes the area above the note's page bar from
 `ink-core`'s `PAGE_BAR_PX` and `writableSize`, and its test names the path
 ([#577](https://github.com/martonpaulo/ink-tools/issues/577)): `placeRect` (Word Lookup, Lasso Actions),
-`textBoxFor` (Smart Pen's pen-up conversion), Device Link's received text and Puzzles' pictures. Image Editing and
+`textBoxFor` (Smart Pen's pen-up conversion), Device Link's received text and Puzzles' pictures.
+`placeRect` and `freePlaceRect` (Device Link's received picture) place in `safeArea`, which also keeps
+`SIDE_MARGIN_PX` clear of each side, past either toolbar band. Image Editing and
 Smart Shapes only rewrite the person's own picture or stroke where it is.
 
 `ink-core`'s pinyin index (3.4 MB) is not exported from `index.ts`, so a plugin bundles it only

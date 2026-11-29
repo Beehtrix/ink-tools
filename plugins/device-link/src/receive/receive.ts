@@ -466,8 +466,8 @@ async function freeImageRect(host: NoteHost, path: string, read: OccupiedRead): 
   if (!page.ok || !picture.ok) {
     return null;
   }
-  // Above the page bar, as every other placement (#577).
-  const rect = freePlaceRect(picture.value, writableSize(page.value), read.rects);
+  // In the page's safe area, clear of the page bar and toolbar, as every other placement (#577).
+  const rect = freePlaceRect(picture.value, page.value, read.rects);
   if (!isFree(rect, read.rects)) {
     host.log('receive: no free place for the picture: it goes where it covers the fewest elements');
   }

@@ -10,11 +10,15 @@ import {
   placeRect,
   type PlaceHost,
   type Rect,
+  safeArea,
+  SIDE_MARGIN_PX,
 } from '../src';
 
 const page = {width: 1920, height: 2560};
 /** The bottom of what a tool may place on: above the note's page bar (#577). */
 const floor = 2560 - PAGE_BAR_PX;
+/** The right edge of what a tool may place on: left of the right toolbar's band (#577). */
+const rightEdge = 1920 - SIDE_MARGIN_PX;
 const picture = {width: 640, height: 593};
 
 function placed(...args: Parameters<typeof placeRect>): Rect {
@@ -27,12 +31,12 @@ function placed(...args: Parameters<typeof placeRect>): Rect {
 
 describe('placeRect (#20, #39)', () => {
   it('goes just below the word, left-aligned, never over it', () => {
-    const word = {left: 100, top: 200, right: 300, bottom: 260};
+    const word = {left: 300, top: 200, right: 500, bottom: 260};
     const rect = placed(word, picture, page);
     expect(rect).toEqual({
-      left: 100,
+      left: 300,
       top: 260 + PLACE_GAP,
-      right: 740,
+      right: 940,
       bottom: 260 + PLACE_GAP + 593,
     });
     expect(rect.top).toBeGreaterThan(word.bottom);
@@ -41,9 +45,9 @@ describe('placeRect (#20, #39)', () => {
   it('goes just above the word when it does not fit below', () => {
     const word = {left: 1800, top: 2300, right: 1900, bottom: 2400};
     expect(placeRect(word, picture, page)).toEqual({
-      left: 1280,
+      left: rightEdge - 640,
       top: 2300 - PLACE_GAP - 593,
-      right: 1920,
+      right: rightEdge,
       bottom: 2300 - PLACE_GAP,
     });
   });
@@ -65,8 +69,10 @@ describe('placeRect (#20, #39)', () => {
       wide,
       page,
     );
-    expect(rect.right - rect.left).toBe(1920);
-    expect(rect.bottom - rect.top).toBe(200);
+    // As wide as the page between the toolbar bands (#577).
+    expect(rect.left).toBe(SIDE_MARGIN_PX);
+    expect(rect.right).toBe(rightEdge);
+    expect(rect.bottom - rect.top).toBe(Math.round((400 * (rightEdge - SIDE_MARGIN_PX)) / 3840));
   });
 
   it('gives no rect when neither band is high enough to show the picture (#47)', () => {
@@ -82,16 +88,27 @@ describe('placeRect (#20, #39)', () => {
   });
 });
 
-describe('placeRect above the page bar (#577)', () => {
+describe('placeRect in the page\'s safe area (#577)', () => {
   it.each(['below', 'beside'] as const)('never reaches into the page bar (%s)', placement => {
     const low = {left: 100, top: 2200, right: 300, bottom: 2260};
     const rect = placeRect(low, {width: 640, height: 900}, page, placement);
     expect(rect && rect.bottom).toBeLessThanOrEqual(floor);
   });
+
+  it.each(['below', 'beside'] as const)('never reaches into either toolbar band (%s)', placement => {
+    const left = placed({left: 40, top: 300, right: 240, bottom: 360}, picture, page, placement);
+    expect(left.left).toBeGreaterThanOrEqual(SIDE_MARGIN_PX);
+    const right = placed({left: 1700, top: 300, right: 1900, bottom: 360}, picture, page, placement);
+    expect(right.right).toBeLessThanOrEqual(rightEdge);
+  });
+
+  it('is the page past both toolbar bands and above the page bar', () => {
+    expect(safeArea(page)).toEqual({left: SIDE_MARGIN_PX, top: 0, right: rightEdge, bottom: floor});
+  });
 });
 
 describe('placeRect in free space (#152)', () => {
-  const word = {left: 100, top: 200, right: 300, bottom: 260};
+  const word = {left: 300, top: 200, right: 500, bottom: 260};
   const box = {width: 640, height: 200};
   const below = 260 + PLACE_GAP;
   // A written line right under the word, and the next one further down.
@@ -246,7 +263,8 @@ describe('placeAtLasso (#109)', () => {
 
 describe('freePlaceRect, a picture with no lasso to place it by (#540)', () => {
   const photo = {width: 923, height: 1200};
-  const centred = {left: 498, top: 680, right: 1421, bottom: 1880};
+  // The centre of the safe area, clear of the toolbar bands and the page bar (#577).
+  const centred = {left: 498, top: Math.floor((floor - 1200) / 2), right: 1421, bottom: Math.floor((floor - 1200) / 2) + 1200};
   const crossing = (rect: Rect, occupied: Rect[]) => inkUnderRect(rect, {rects: occupied, complete: true});
 
   test('an empty page keeps the centre the host would choose', () => {
@@ -254,7 +272,8 @@ describe('freePlaceRect, a picture with no lasso to place it by (#540)', () => {
   });
 
   test('writing in the centre moves the picture to a free place of the same size', () => {
-    const writing = {left: 700, top: 1200, right: 1200, bottom: 1300};
+    // High enough that the photo fits under it, above the page bar (#577).
+    const writing = {left: 700, top: 900, right: 1200, bottom: 1000};
     const rect = freePlaceRect(photo, page, [writing]);
     expect(crossing(rect, [writing])).toBeNull();
     expect([rect.right - rect.left, rect.bottom - rect.top]).toEqual([923, 1200]);
@@ -270,7 +289,10 @@ describe('freePlaceRect, a picture with no lasso to place it by (#540)', () => {
 
   test('a picture larger than the page shrinks to fit it', () => {
     const rect = freePlaceRect({width: 3840, height: 2560}, page, []);
-    expect(rect).toEqual({left: 0, top: 640, right: 1920, bottom: 1920});
+    const width = rightEdge - SIDE_MARGIN_PX;
+    const height = Math.floor((2560 * width) / 3840);
+    const top = Math.floor((floor - height) / 2);
+    expect(rect).toEqual({left: SIDE_MARGIN_PX, top, right: rightEdge, bottom: top + height});
   });
 });
 

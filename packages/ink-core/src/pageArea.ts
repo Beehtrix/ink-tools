@@ -4,7 +4,7 @@
  * so nothing a tool places reaches into it. The note's toolbar covers a 116 px band at a page's left
  * or right edge (`docs/supernote.md` › Screen and units, #577).
  */
-import type {Size} from './lasso';
+import type {Rect, Size} from './lasso';
 
 /** The page bar's height over a page's bottom edge, in page pixels [measured, Manta, #553]. */
 export const PAGE_BAR_PX = 116;
@@ -30,3 +30,12 @@ export const TOOLBAR_CLEARANCE_PX = 12;
 
 /** The left and right edge a tool's placement keeps on a page: past each side's toolbar band. */
 export const SIDE_MARGIN_PX = TOOLBAR_PX + TOOLBAR_CLEARANCE_PX;
+
+/**
+ * The page's safe area (#577): the rect a tool may place in, above the page bar and `SIDE_MARGIN_PX`
+ * in from each side, past either toolbar band. Every placement reads it, so no tool drifts apart.
+ */
+export function safeArea(page: Size): Rect {
+  const left = Math.min(SIDE_MARGIN_PX, Math.floor(page.width / 2));
+  return {left, top: 0, right: page.width - left, bottom: writableSize(page).height};
+}
