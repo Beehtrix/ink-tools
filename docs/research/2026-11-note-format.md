@@ -16,6 +16,7 @@ not yet seen here; **[unknown]** not established.
 - [The file](#the-file)
 - [Element records](#element-records)
 - [Per feature: how the tablet does it and how the editor does it](#per-feature-how-the-tablet-does-it-and-how-the-editor-does-it)
+- [Links, measured on the Manta](#links-measured-on-the-manta)
 - [The proof notes](#the-proof-notes)
 - [Left to study](#left-to-study)
 - [Sources](#sources)
@@ -119,7 +120,7 @@ The editor's features: [`plugin-scope.md` › Ink Notebook Editor](../plugin-sco
 | Text boxes | `0000` record with text, font size and font path; the page shows the main layer's pixels, and the tablet draws the box again in its font when the box is edited or moved | route T; the proof writer writes the record and its own pixels | the Mac must draw the text in a font the tablet has, or the box changes look on its first edit | observed on the device, measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | Headings | a `0001` band record and a footer `TITLE_` block with the picture of the ink under it | route T; the proof writer writes both | matches the reader; the device check confirms | measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | Keywords | a footer `KEYWORD_` block and a block with the word; on a page move only the key's page changes | the proof writer writes both | matches | measured, observed on the device | — |
-| Links | a `LINKO_` block per link (`LINKTYPE` `0` page, `1` file, `4` web; `LINKFILE` the target's path in base64, `LINKFILEID` its `FILE_ID`, `PAGEID` the target page, `LINKBITMAP` the picture of the linked ink) and a `0000` record with operation `500` and element type `20000000` | not written | a link names its target by path, `FILE_ID` and `PAGEID`, so the Mac must keep all three | community documentation (a Nomad sample) | [#347](https://github.com/martonpaulo/ink-tools/issues/347), [#348](https://github.com/martonpaulo/ink-tools/issues/348) |
+| Links | a `LINKO_` block per link on the page that holds the link: `LINKTYPE` `0` a page of this note, `1` another note, `2` another file, `4` a web address; `LINKFILE` the target in base64; `PAGEID` and `OBJPAGE` the target page; `LINKBITMAP` the picture of the linked ink ([Links, measured on the Manta](#links-measured-on-the-manta)) | not written | a link names its target by path, `FILE_ID` and `PAGEID`, so the Mac must keep all three | measured | [#347](https://github.com/martonpaulo/ink-tools/issues/347), [#348](https://github.com/martonpaulo/ink-tools/issues/348) |
 | Templates | the page draws the template bitmap stored in the note (`STYLE_`, `BGLAYER`), not the tablet's template file | the proof writer draws its own grid under a built-in name | a Mac-drawn template must equal the tablet's own pixels, or the note shows the Mac's | measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | PDF backgrounds | `user_pdf_` style, a PNG in the background layer, `PDFSTYLELIST` | read | matches | measured | — |
 | Layers | `LAYER1` to `LAYER3` blocks, `LAYERINFO` and `LAYERSEQ`, the record's layer number | the proof writer writes Layer 1 | matches the reader | measured | — |
@@ -130,6 +131,39 @@ The editor's features: [`plugin-scope.md` › Ink Notebook Editor](../plugin-sco
 | Supernote Cloud | uploads and downloads whole files, checked by MD5 and size | not built ([#363](https://github.com/martonpaulo/ink-tools/issues/363)) | an upload must give the file's MD5 | observed on the device | [#363](https://github.com/martonpaulo/ink-tools/issues/363) |
 | `DIRTY` | the count of page saves appended since the last compaction; above a limit that falls with the file's size the tablet compacts the note on open or close, which sets it back to `0` | a new Mac note writes `0`; each `NoteWriter` page append adds one | matches | observed on the device, measured | [#362](https://github.com/martonpaulo/ink-tools/issues/362) |
 | Write path | appends changed blocks and a new footer | route T by default; route B appends the same way | matches | observed on the device, measured | — |
+
+## Links, measured on the Manta
+
+Made with the tablet's own lasso › Link on `Note/Tests/Links 347 2026-11-29.note`, three white
+pages, one link of each target the dialog offers, then pulled and read on the Mac [measured, tablet
+shift 35, 2026-11-29, [#347](https://github.com/martonpaulo/ink-tools/issues/347)]. The file is the
+fixture `apps/note-editor/NoteFormat/Tests/NoteFormatTests/Fixtures/links-tablet.note`.
+
+- Each link is one footer entry `LINKO_<page><top><left><height><width>`, each number in four
+  digits, the page from 1 and the rest in page pixels: `LINKO_00010393029201710785` is a link on
+  page 1 at x 292, y 393, 785 wide and 171 high. Its value is the address of the link's block.
+- The block holds `LINKTYPE`, `LINKINOUT` (`0`), `LINKBITMAP` (the address of the ink's picture),
+  `LINKSTYLE` (`20000000`), `LINKTIMESTAMP` (the creation time, `yyyyMMddHHmmss` and six more
+  digits), `LINKRECT` and `LINKRECTORI` (`x,y,width,height`, the same four numbers as the key),
+  `LINKPROTOCAL` (`RATTA_RLE`, the picture's encoding), `LINKFILE`, `LINKFILEID`, `PAGEID`,
+  `OBJPAGE`, then `FONTSIZE`, `FONTPATH`, `FULLTEXT`, `SHOWTEXT` (all empty for a link on ink) and
+  `ANTI`, `BOLD`, `ITALIC`.
+
+| Dialog choice | `LINKTYPE` | `LINKFILE` (decoded) | `LINKFILEID` | `PAGEID` | `OBJPAGE` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Another Page in Current File, page 3 | `0` | this note's full path, `/storage/emulated/0/Note/Tests/…` | this note's `FILE_ID` | page 3's `PAGEID` | `3` |
+| Other Files, a note | `1` | the target note's full path | the target's `FILE_ID` | `none` | `0` |
+| Other Files, a PDF in `EXPORT/` | `2` | the PDF's full path | `none` | `none` | `0` |
+| Web Page | `4` | the address as typed (`example.com/ink-tools-347`, no scheme: the dialog accepts it) | `none` | `none` | `0` |
+
+- No `LINKI_` entry was written by any of the four, in the note that holds the links or in the
+  target note: the target note's bytes and date stayed the same after the link was made, after
+  the target was opened and after page 3, the target of the page link, was edited and saved.
+  What writes `LINKI_` stays [unknown].
+- `OBJPAGE` counts from 1, as the key's page does; a link to a page holds both the page number and
+  its `PAGEID`, so a page move must keep the `PAGEID` for the link to follow it.
+- The dialog's «Select Page» tab in Other Files did not open a page list for a note: a tap on a note
+  in the file list made the link at once, with no page (`OBJPAGE` `0`) [observed on the device].
 
 ## The proof notes
 
@@ -151,7 +185,7 @@ The editor's features: [`plugin-scope.md` › Ink Notebook Editor](../plugin-sco
    the lasso; how the text box, the grid template and the Heading look.
 2. `LINKI_` on a page move and what the tablet rewrites in the header then
    ([#442](https://github.com/martonpaulo/ink-tools/issues/442)).
-3. A Manta note with links of each kind, read on the Mac.
+3. What writes a `LINKI_` entry: none of the four link kinds made on the Manta did.
 
 ## Sources
 
