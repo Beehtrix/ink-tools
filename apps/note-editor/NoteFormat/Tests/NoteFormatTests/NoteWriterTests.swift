@@ -179,3 +179,128 @@ import Testing
         #expect(again == pixels)
     }
 }
+
+/// The stroke writer of #648: real stroke records the tablet lassos and erases.
+@Suite struct StrokeWriterTests {
+    static func note(_ name: String) throws -> NoteFile {
+        try NoteFile(data: try FixtureTests.fixture(name))
+    }
+
+    static let wave = (0..<40).map { CGPoint(x: 300 + Double($0) * 12, y: 900 + 40 * sin(Double($0) / 4)) }
+
+    static func added(_ name: String, page: Int = 0, _ strokes: [PenStroke]) throws -> (NoteFile, NoteFile) {
+        let file = try note(name)
+        return (file, try NoteFile(bytes: try NoteWriter.addStrokes(file, page: page, strokes: strokes)))
+    }
+
+    @Test func testAWrittenStrokeReadsBackWithItsPoints() throws {
+        let (before, after) = try Self.added("content.note", [PenStroke(points: Self.wave, tone: 157, thickness: 500)])
+        let elements = try after.elements(page: 0)
+        #expect(elements.count == (try before.elements(page: 0)).count + 1)
+        let stroke = try #require(elements.last)
+        #expect(stroke.content == .stroke(penColor: 157, thickness: 500))
+        #expect(stroke.layer == 0)
+        #expect(stroke.points.count == Self.wave.count)
+        for (read, written) in zip(stroke.points, Self.wave) {
+            #expect(abs(read.x - written.x) <= 1 && abs(read.y - written.y) <= 1)
+        }
+        // The box holds half the width of ink around the points; the lasso selects by the outline.
+        #expect(stroke.bounds.minX == 297 && stroke.bounds.maxX == 771)
+        #expect((stroke.outline?.first?.count ?? 0) == 2 * Self.wave.count + 1)
+    }
+
+    @Test func testUntouchedPagesKeepTheirBytes() throws {
+        let (before, after) = try Self.added("content.note", page: 1, [PenStroke(points: Self.wave)])
+        #expect(NoteDiff.untouchedChanged(before, after, edited: [1]).isEmpty)
+        #expect(NoteDiff.changedPages(before, after) == [1])
+        // Every block before the old footer is the old file's.
+        let footer = NoteWriter.footerAddress(before)
+        #expect(Array(after.bytes[..<footer]) == Array(before.bytes[..<footer]))
+        // One page save appended: the footer's DIRTY count grows by one.
+        let dirty = try #require(Int(before.footer["DIRTY"] ?? ""))
+        #expect(Int(after.footer["DIRTY"] ?? "") == dirty + 1)
+    }
+
+    @Test func testExistingRecordsKeepTheirBytes() throws {
+        let (before, after) = try Self.added("elements-tablet.note", [PenStroke(points: Self.wave)])
+        let old = Array(try before.block(at: try #require(before.pages[0].metadata.address("TOTALPATH"))))
+        let new = Array(try after.block(at: try #require(after.pages[0].metadata.address("TOTALPATH"))))
+        #expect(NoteFile.word(new, at: 0) == NoteFile.word(old, at: 0) + 1)
+        #expect(Array(new[4..<old.count]) == Array(old[4...]))
+        #expect(Array(try after.elements(page: 0).dropLast()) == (try before.elements(page: 0)))
+    }
+
+    @Test func testANewStrokeTakesANumberPastErasedRecords() throws {
+        let file = try Self.note("realtime-text-tablet.note")
+        let block = Array(try file.block(at: try #require(file.pages[0].metadata.address("TOTALPATH"))))
+        let highest = try ElementRecord.highestNumber(block, page: 0)
+        // The page holds records the tablet no longer draws; the highest number counts them too.
+        let shown = try file.readElements(page: 0)
+        #expect(NoteFile.word(block, at: 0) > shown.elements.count + shown.skipped.count)
+        #expect(highest >= (shown.elements.map(\.record).max() ?? -1) + 1)
+        let after = try NoteFile(
+            bytes: try NoteWriter.addStrokes(file, page: 0, strokes: [PenStroke(points: Self.wave)]))
+        #expect(try after.elements(page: 0).last?.record == highest)
+    }
+
+    @Test func testThePageWithNoStrokesGetsItsFirstRecord() throws {
+        let (_, after) = try Self.added("blank.note", [PenStroke(points: Self.wave)])
+        let elements = try after.elements(page: 0)
+        #expect(elements.count == 1)
+        #expect(elements.first?.record == 0)
+    }
+
+    @Test func testTheLayerShowsTheStrokeInItsTone() throws {
+        let (_, after) = try Self.added("blank.note", [PenStroke(points: Self.wave, tone: 201, thickness: 800)])
+        let page = after.pages[0]
+        let layer = try #require(page.layers.first { $0.name == "MAINLAYER" })
+        let pixels = try after.layerPixels(layer, of: page, width: 1920, height: 2560)
+        let at = { (point: CGPoint) in pixels[Int(point.y) * 1920 + Int(point.x)] }
+        #expect(Self.wave.allSatisfy { at($0) == 201 })
+        #expect(at(CGPoint(x: 100, y: 100)) == RattaRLE.Grey.transparent)
+    }
+
+    @Test(arguments: [1, 128, 255])
+    func testAToneOutsideTheMantaFourIsRefused(tone: Int) throws {
+        let file = try Self.note("blank.note")
+        #expect(throws: NoteFormatError.badTone(tone)) {
+            try NoteWriter.addStrokes(file, page: 0, strokes: [PenStroke(points: Self.wave, tone: tone)])
+        }
+    }
+
+    @Test func testAStrokeTheWriterCannotPlaceIsRefused() throws {
+        let file = try Self.note("blank.note")
+        let refusals: [[PenStroke]] = [
+            [],
+            [PenStroke(points: [])],
+            [PenStroke(points: Self.wave, thickness: 0)],
+            [PenStroke(points: [CGPoint(x: 1920, y: 10)])],
+            [PenStroke(points: [CGPoint(x: -1, y: 10)])],
+            [PenStroke(points: Self.wave, layer: 4)],
+            [PenStroke(points: Self.wave), PenStroke(points: Self.wave, layer: 1)],
+        ]
+        for strokes in refusals {
+            #expect(throws: NoteFormatError.self) { try NoteWriter.addStrokes(file, page: 0, strokes: strokes) }
+        }
+        #expect(throws: NoteFormatError.badPage(1)) {
+            try NoteWriter.addStrokes(file, page: 1, strokes: [PenStroke(points: Self.wave)])
+        }
+    }
+
+    @Test func testAMissingLayerIsRefused() throws {
+        let file = try Self.note("blank.note")
+        #expect(throws: NoteFormatError.badStroke("page 1 has no LAYER2")) {
+            try NoteWriter.addStrokes(file, page: 0, strokes: [PenStroke(points: Self.wave, layer: 2)])
+        }
+    }
+
+    @Test func testALandscapePageIsRefused() throws {
+        let file = try Self.note("landscape-tablet.note")
+        let index = try #require(file.pages.firstIndex { $0.isHorizontal })
+        #expect(throws: NoteFormatError.self) {
+            try NoteWriter.addStrokes(
+                file, page: index, strokes: [PenStroke(points: [CGPoint(x: 10, y: 10)])]
+            )
+        }
+    }
+}

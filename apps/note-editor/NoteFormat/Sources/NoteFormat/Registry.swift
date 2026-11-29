@@ -45,6 +45,14 @@ public enum Registry {
     public enum NotefileWriterByteEdit {
         public static let tailMarker: String = "tail"
         public static let pageKeyPrefixes: [String] = ["TITLE_", "KEYWORD_", "LINKO_", "LINKI_"]
+        public static let penTones: [Int] = [0, 157, 201, 254]
+        public static let strokeHead: [Int] = [0, 32, 32, 0]
+        public static let strokeRecordClass: Int = 5000
+        public static let strokeBoxWord: Int = 26
+        public static let storedPressure: Int = 2000
+        public static let screenUnits: [Int] = [16224, 21632]
+        public static let widthUnitsPerPixel: Int = 100
+        public static let needlePenThickness: Int = 400
     }
 
     /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).

@@ -23,6 +23,10 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
     case badHeading(String)
     /// A keyword's footer key or block cannot be read (#346).
     case badKeyword(String)
+    /// A stroke tone that is not one of the Manta's four pen tones (#648).
+    case badTone(Int)
+    /// A stroke the writer refuses: why (#648).
+    case badStroke(String)
 
     public var description: String {
         switch self {
@@ -48,6 +52,10 @@ public enum NoteFormatError: Error, Equatable, CustomStringConvertible {
             return "A Heading cannot be read: \(reason)."
         case .badKeyword(let reason):
             return "A keyword cannot be read: \(reason)."
+        case .badTone(let tone):
+            return "A stroke's tone \(tone) is not a pen tone of the tablet: 0, 157, 201 or 254."
+        case .badStroke(let reason):
+            return "A stroke cannot be written: \(reason)."
         }
     }
 }

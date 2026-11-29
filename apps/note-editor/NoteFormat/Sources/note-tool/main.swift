@@ -1,5 +1,6 @@
 // note-tool: the measurements of #263. `diff` compares two notes page by page; `move`,
-// `picture` and `text` write an edited copy through NoteWriter, the Mac route.
+// `picture` and `text` write an edited copy through NoteWriter, the Mac route; `stroke` writes
+// real stroke records for the device round of #648.
 import Foundation
 import NoteFormat
 
@@ -8,8 +9,10 @@ let usage = """
            note-tool move FILE --from N --to M --out FILE
            note-tool picture FILE --page N --image PNG --rect X,Y,W,H --out FILE
            note-tool text FILE --page N --text TEXT --rect X,Y,W,H [--size PX] --out FILE
+           note-tool stroke FILE --page N [--layer L] --out FILE
     Pages count from 1, as the tablet shows them. `diff` finds each page of BEFORE in AFTER by its
-    PAGEID and says which of its blocks kept their bytes; it never prints their content.
+    PAGEID and says which of its blocks kept their bytes; it never prints their content. `stroke`
+    adds four test waves, one in each pen tone, to the page as real strokes.
     Exit codes: 0 done, 2 usage, 3 unreadable file, 4 the edit was refused.
     """
 
@@ -107,6 +110,20 @@ case "text":
     let (page, area) = (number("page"), rect())
     let size = Double(options["size"] ?? "48") ?? 48
     write { try NoteWriter.drawText(file, page: page, text: text, in: area, fontSize: size) }
+case "stroke":
+    guard positional.count == 1 else { fail(usage, .usage) }
+    let file = read(positional[0])
+    let page = number("page")
+    let layer = Int(options["layer"] ?? "0") ?? -1
+    // Four waves down the page, black to near white, as the study note of #362 drew them.
+    let strokes = [0, 157, 201, 254].enumerated().map { row, tone in
+        PenStroke(
+            points: (0..<60).map { step in
+                CGPoint(x: 300 + Double(step) * 22, y: 600 + Double(row) * 300 + 60 * sin(Double(step) / 5))
+            },
+            tone: tone, thickness: 500, layer: layer)
+    }
+    write { try NoteWriter.addStrokes(file, page: page, strokes: strokes) }
 default:
     fail(usage, .usage)
 }

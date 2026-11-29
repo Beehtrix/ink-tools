@@ -77,8 +77,8 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib",
-        "date": "2026-11-24"
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26)",
+        "date": "2026-11-29"
       },
       "upgradePath": "a documented format or a write API",
       "lastVerified": "unverified",
@@ -88,7 +88,8 @@
       },
       "active": "note-editor NoteWriter.swift",
       "issues": [
-        262
+        262,
+        648
       ],
       "values": {
         "tailMarker": "tail",
@@ -97,7 +98,28 @@
           "KEYWORD_",
           "LINKO_",
           "LINKI_"
-        ]
+        ],
+        "penTones": [
+          0,
+          157,
+          201,
+          254
+        ],
+        "strokeHead": [
+          0,
+          32,
+          32,
+          0
+        ],
+        "strokeRecordClass": 5000,
+        "strokeBoxWord": 26,
+        "storedPressure": 2000,
+        "screenUnits": [
+          16224,
+          21632
+        ],
+        "widthUnitsPerPixel": 100,
+        "needlePenThickness": 400
       }
     }
   ]

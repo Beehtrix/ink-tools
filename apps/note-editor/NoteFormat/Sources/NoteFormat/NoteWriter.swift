@@ -98,6 +98,58 @@ public enum NoteWriter {
     }
 
     static let halfCoverage: UInt8 = 128
+    static let dirtyKey = "DIRTY"
+
+    /// Adds `strokes` to page `index` (from 0) as real stroke records, which the tablet lassos and
+    /// erases (#648), after the page's own records, and draws them into their layer with the same
+    /// geometry the records hold, so the tablet's first paint and its redraw agree (device round
+    /// 13 of #362). Every old block keeps its bytes; the page points at a new element block, layer
+    /// and page block.
+    /// shortcut: a portrait Manta page only, where the record's screen units were measured; a
+    /// landscape page or another model is refused until a device round measures it.
+    public static func addStrokes(_ file: NoteFile, page index: Int, strokes: [PenStroke]) throws -> [UInt8] {
+        guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
+        let page = file.pages[index]
+        let (width, height) = file.pageSize
+        guard (width, height) == StrokeRecord.mantaPage, !page.isHorizontal else {
+            throw NoteFormatError.badStroke("only a portrait page of a Manta note takes a stroke")
+        }
+        guard let layer = strokes.first?.layer else { throw NoteFormatError.badStroke("no stroke to add") }
+        for stroke in strokes {
+            guard Registry.NotefileWriterByteEdit.penTones.contains(stroke.tone) else {
+                throw NoteFormatError.badTone(stroke.tone)
+            }
+            guard stroke.layer == layer else { throw NoteFormatError.badStroke("the strokes are on two layers") }
+            guard StrokeRecord.layers.contains(stroke.layer) else {
+                throw NoteFormatError.badStroke("no layer \(stroke.layer)")
+            }
+            guard stroke.thickness > 0 else { throw NoteFormatError.badStroke("a stroke has no width") }
+            guard !stroke.points.isEmpty else { throw NoteFormatError.badStroke("a stroke has no point") }
+            guard stroke.points.allSatisfy({ (0..<width).contains(Int($0.x)) && (0..<height).contains(Int($0.y)) })
+            else { throw NoteFormatError.badStroke("a point lies outside the page") }
+        }
+        guard let elementsAddress = page.metadata.address(ElementRecord.key) else {
+            throw NoteFormatError.badStroke("page \(index + 1) has no \(ElementRecord.key)")
+        }
+        let old = elementsAddress == 0 ? word(0) : Array(try file.block(at: elementsAddress))
+        let first = try ElementRecord.highestNumber(old, page: index) + 1
+        let records = strokes.enumerated().flatMap { offset, stroke in
+            lengthPrefixed(StrokeRecord.bytes(stroke, page: index + 1, number: first + offset))
+        }
+        let count = NoteFile.word(old, at: 0) + strokes.count
+        let elements = word(count) + old[NoteFile.wordSize...] + records
+        let key = layer == 0 ? NoteFile.mainLayer : "LAYER\(layer)"
+        return try replaceLayer(
+            file, page: index, key: key,
+            edit: { pixels, width in
+                for stroke in strokes { StrokeRecord.draw(stroke, into: &pixels, width: width) }
+            },
+            append: { out in
+                let address = out.count
+                out += lengthPrefixed(elements)
+                return [(ElementRecord.key, address)]
+            })
+    }
 
     // MARK: - Blocks
 
@@ -148,11 +200,16 @@ public enum NoteWriter {
 
     /// The raw text of a metadata block with one `<KEY:old>` token's value replaced.
     static func replacing(_ key: String, with value: Int, inBlockAt address: Int, of file: NoteFile) throws -> [UInt8] {
-        let raw = String(decoding: try file.block(at: address), as: UTF8.self)
+        try replacing(key, with: value, in: Array(try file.block(at: address)), block: address)
+    }
+
+    /// `text`, the raw text of the metadata block at `block`, with one `<KEY:old>` token's value replaced.
+    static func replacing(_ key: String, with value: Int, in text: [UInt8], block: Int) throws -> [UInt8] {
+        let raw = String(decoding: text, as: UTF8.self)
         let pattern = "<\(key):"
         guard let start = raw.range(of: pattern),
             let end = raw[start.upperBound...].firstIndex(of: ">")
-        else { throw NoteFormatError.badFooter("block \(address) has no \(key)") }
+        else { throw NoteFormatError.badFooter("block \(block) has no \(key)") }
         return Array((raw[..<start.upperBound] + String(value) + raw[end...]).utf8)
     }
 
@@ -161,11 +218,29 @@ public enum NoteWriter {
     static func replaceMainLayer(
         _ file: NoteFile, page index: Int, edit: (inout [UInt8], Int) -> Void
     ) throws -> [UInt8] {
+        try replaceLayer(file, page: index, key: NoteFile.mainLayer, edit: edit)
+    }
+
+    /// Decodes the layer `key` of page `index`, lets `edit` change its pixels, and appends the new
+    /// bitmap and layer block, then what `append` adds (each a page key and its new block's
+    /// address), the page block that points at all of them and a footer pointing at the new page.
+    static func replaceLayer(
+        _ file: NoteFile, page index: Int, key: String, edit: (inout [UInt8], Int) -> Void,
+        append: (inout [UInt8]) throws -> [(String, Int)] = { _ in [] }
+    ) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = file.pages[index]
-        guard let layer = page.layers.first(where: { $0.name == NoteFile.mainLayer }),
+        // A second MAINLAYER is the background (`NoteFile.page`), so the main layer is found by name.
+        guard
+            let layer = page.layers.first(where: {
+                key == NoteFile.mainLayer ? $0.name == NoteFile.mainLayer : $0.key == key
+            }),
             let layerAddress = page.metadata.address(layer.key)
-        else { throw NoteFormatError.unknownProtocol("a page without a main layer") }
+        else {
+            throw key == NoteFile.mainLayer
+                ? NoteFormatError.unknownProtocol("a page without a main layer")
+                : NoteFormatError.badStroke("page \(index + 1) has no \(key)")
+        }
         let (portraitWidth, portraitHeight) = file.pageSize
         let (width, height) =
             page.isHorizontal
@@ -181,12 +256,25 @@ public enum NoteWriter {
         out += lengthPrefixed(RattaRLE.encode(pixels, greyscale: file.storesGreyscale))
         let newLayerAddress = out.count
         out += lengthPrefixed(try replacing("LAYERBITMAP", with: bitmapAddress, inBlockAt: layerAddress, of: file))
+        let changes = [(layer.key, newLayerAddress)] + (try append(&out))
         let pageAddress = try pageAddresses(file)[index]
+        var pageText = Array(try file.block(at: pageAddress))
+        for (pageKey, address) in changes {
+            pageText = try replacing(pageKey, with: address, in: pageText, block: pageAddress)
+        }
         let newPageAddress = out.count
-        out += lengthPrefixed(try replacing(layer.key, with: newLayerAddress, inBlockAt: pageAddress, of: file))
+        out += lengthPrefixed(pageText)
+        // `DIRTY` counts the page saves appended since the tablet last compacted the note; the
+        // tablet adds one per page it appends, and so does the Mac
+        // (`docs/research/2026-11-note-format.md` › Per feature).
         let pairs = file.footer.pairs.map { pair in
-            pageNumber(of: pair.key) == index + 1
-                ? Metadata.Pair(key: pair.key, value: String(newPageAddress)) : pair
+            if pageNumber(of: pair.key) == index + 1 {
+                return Metadata.Pair(key: pair.key, value: String(newPageAddress))
+            }
+            if pair.key == dirtyKey, let count = Int(pair.value) {
+                return Metadata.Pair(key: pair.key, value: String(count + 1))
+            }
+            return pair
         }
         return try withFooter(file, prefix: out, pairs: pairs)
     }
@@ -214,6 +302,217 @@ public enum NoteWriter {
             CTLineDraw(line, context)
         }
         return coverage
+    }
+}
+
+/// One pen stroke for `NoteWriter.addStrokes` (#648): its points in page pixels from the top left,
+/// its tone (one of the tablet's four pen tones), its width in hundredths of a pixel as the record
+/// stores it, its pen (the needle pen, 10, by default) and its layer (0 the main layer, 1 to 3).
+public struct PenStroke: Sendable, Equatable {
+    /// The needle pen's usual width, 4 pixels.
+    public static let defaultThickness = Registry.NotefileWriterByteEdit.needlePenThickness
+
+    public let tone: Int
+    public let thickness: Int
+    public let points: [CGPoint]
+    public let pen: Int
+    public let layer: Int
+
+    public init(
+        points: [CGPoint], tone: Int = 0, thickness: Int = PenStroke.defaultThickness, pen: Int = 10,
+        layer: Int = 0
+    ) {
+        self.points = points
+        self.tone = tone
+        self.thickness = thickness
+        self.pen = pen
+        self.layer = layer
+    }
+}
+
+/// The bytes of one stroke record, as the study note of #362 wrote them and the tablet opened,
+/// drew and lassoed (device round 13): `docs/research/2026-11-note-format.md` › Element records.
+/// `ElementRecord` reads the same layout.
+enum StrokeRecord {
+    static let mantaPage = (1920, 2560)
+    static let nameLength = ElementRecord.nameLength
+    static let kind = "others"
+    /// A record's page size, after the outline (section 4 of the format notes).
+    static let recordPage = [1920, 2560]
+    /// The trail status words after the five arrays: drawn, the copy count, the element number,
+    /// then fixed values.
+    static let trailTail = [0, 0, 0, 0, 1, 1, 0, 0, 1, 1]
+    static let ringEnd = [UInt8](repeating: 0xff, count: 16)
+    static let groupFields = 9
+    /// The main layer, then Layers 1 to 3.
+    static let layers = 0...3
+    /// A width is stored in hundredths of a pixel.
+    static let pixelsPerWidth = Double(Registry.NotefileWriterByteEdit.widthUnitsPerPixel)
+    /// The record's last fields after its data: a word of 3, an empty array, then 5 zero bytes.
+    static let endWord = 3
+    static let endPadding = 5
+
+    static func bytes(_ stroke: PenStroke, page: Int, number: Int) -> [UInt8] {
+        let values = Registry.NotefileWriterByteEdit.self
+        let (screenWidth, screenHeight) = (values.screenUnits[0], values.screenUnits[1])
+        let (pageWidth, pageHeight) = mantaPage
+        let box = bounds(stroke)
+        var out: [UInt8] = []
+        func int(_ value: Int) { out += NoteWriter.word(value) }
+        func name(_ text: String) {
+            let utf8 = Array(text.utf8)
+            out += utf8 + [UInt8](repeating: 0, count: nameLength - utf8.count)
+        }
+        // The head: 208 bytes.
+        for value in [stroke.pen, stroke.tone, stroke.thickness] + values.strokeHead + [page, 0, 0] { int(value) }
+        int(values.strokeRecordClass)
+        int(stroke.layer)
+        name(kind)
+        for value in [box.left, box.top, 0, 0, box.right, box.bottom, values.strokeBoxWord, screenHeight, screenWidth] {
+            int(value)
+        }
+        name(Registry.NotefileFormatVersions.strokeDocument)
+        for value in [1, 0, 0, 0, 0] { int(value) }
+        // The arrays: no disabled area, the points down from the top and in from the right in
+        // screen units, a pressure per point, no angle, a draw flag per point, no smoothed point.
+        let count = stroke.points.count
+        int(0)
+        int(count)
+        for point in stroke.points {
+            int(Int((point.y * CGFloat(screenHeight) / CGFloat(pageHeight)).rounded()))
+            int(Int((CGFloat(screenWidth) - point.x * CGFloat(screenWidth) / CGFloat(pageWidth)).rounded()))
+        }
+        int(count)
+        for _ in 0..<count { out += [UInt8(values.storedPressure & 0xff), UInt8(values.storedPressure >> 8)] }
+        int(0)
+        int(count)
+        out += [UInt8](repeating: 1, count: count)
+        int(0)
+        int(0)
+        // The trail status, then the control numbers and the group fields.
+        int(0)
+        int(0)
+        int(number)
+        for value in trailTail { int(value) }
+        int(0)
+        out += [UInt8](repeating: 0, count: groupFields + 1)
+        // The outline, one ring, which the lasso selects by.
+        let ring = outline(stroke)
+        int(1)
+        int(ring.count)
+        for point in ring {
+            out += word(Float(point.x)) + word(Float(point.y))
+        }
+        int(1)
+        out += ringEnd
+        int(-1)
+        out += withUnsafeBytes(of: Double(1).bitPattern.littleEndian, Array.init)
+        out.append(0)
+        int(0)
+        int(0)
+        for value in recordPage + [0] { int(value) }
+        out.append(0)
+        // The data: `none`, one more `none`, then the record's end.
+        for text in ["none", "none"] {
+            int(text.utf8.count)
+            out += Array(text.utf8)
+        }
+        int(0)
+        int(endWord)
+        int(0)
+        out += [UInt8](repeating: 0, count: endPadding)
+        return out
+    }
+
+    static func word(_ value: Float) -> [UInt8] {
+        withUnsafeBytes(of: value.bitPattern.littleEndian, Array.init)
+    }
+
+    /// Half the stroke's width, rounded up, in page pixels.
+    static func half(_ stroke: PenStroke) -> Int {
+        Int((Double(stroke.thickness) / pixelsPerWidth / 2).rounded(.up))
+    }
+
+    /// The record's box: the points' box grown by half the width, in page pixels.
+    static func bounds(_ stroke: PenStroke) -> (left: Int, top: Int, right: Int, bottom: Int) {
+        let xs = stroke.points.map(\.x)
+        let ys = stroke.points.map(\.y)
+        let grow = half(stroke)
+        return (
+            Int(xs.min() ?? 0) - grow, Int(ys.min() ?? 0) - grow,
+            Int(xs.max() ?? 0) + grow, Int(ys.max() ?? 0) + grow
+        )
+    }
+
+    /// A closed ring around the polyline: one side forward, the other back, half the width out.
+    static func outline(_ stroke: PenStroke) -> [CGPoint] {
+        let radius = CGFloat(Double(stroke.thickness) / pixelsPerWidth / 2)
+        let points = stroke.points
+        var left: [CGPoint] = []
+        var right: [CGPoint] = []
+        for (index, point) in points.enumerated() {
+            let before = points[max(index - 1, 0)]
+            let after = points[min(index + 1, points.count - 1)]
+            let (dx, dy) = (after.x - before.x, after.y - before.y)
+            let length = max(hypot(dx, dy), 1)
+            let (nx, ny) = (-dy / length * radius, dx / length * radius)
+            left.append(CGPoint(x: point.x + nx, y: point.y + ny))
+            right.append(CGPoint(x: point.x - nx, y: point.y - ny))
+        }
+        return left + right.reversed() + [left[0]]
+    }
+
+    /// Draws the stroke into a layer's grey pixels in its tone: the polyline at its width with round
+    /// ends, no smoothing, so each pixel is the tone or left as it was.
+    static func draw(_ stroke: PenStroke, into pixels: inout [UInt8], width: Int) {
+        let height = pixels.count / width
+        var coverage = [UInt8](repeating: 0, count: width * height)
+        coverage.withUnsafeMutableBytes { buffer in
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                    bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                    bitmapInfo: CGImageAlphaInfo.none.rawValue)
+            else { return }
+            // Page rows count from the top; CoreGraphics counts from the bottom.
+            context.translateBy(x: 0, y: CGFloat(height))
+            context.scaleBy(x: 1, y: -1)
+            context.setShouldAntialias(false)
+            context.setStrokeColor(gray: 1, alpha: 1)
+            context.setLineWidth(max(CGFloat(Double(stroke.thickness) / pixelsPerWidth), 1))
+            context.setLineCap(.round)
+            context.setLineJoin(.round)
+            context.addLines(between: stroke.points.count == 1 ? stroke.points + stroke.points : stroke.points)
+            context.strokePath()
+        }
+        let tone = UInt8(stroke.tone)
+        for index in coverage.indices where coverage[index] >= NoteWriter.halfCoverage {
+            pixels[index] = tone
+        }
+    }
+}
+
+extension ElementRecord {
+    /// The highest element number the records of `block` (a count, then length-prefixed records)
+    /// store, erased and lasso-deleted ones too, so a new record never takes a used number; 0 with
+    /// none.
+    static func highestNumber(_ block: [UInt8], page: Int) throws -> Int {
+        let reader = Reader(bytes: block, page: page)
+        var offset = word
+        var highest = 0
+        for number in 0..<(try reader.word(at: 0)) {
+            let length = try reader.word(at: offset)
+            guard length <= block.count - offset - word else {
+                throw reader.failure("element \(number + 1) runs past the block")
+            }
+            let record = Reader(bytes: Array(block[offset..<(offset + word + length)]), page: page)
+            let areas = try record.word(at: disabledAreas)
+            let pointsAt = disabledAreas + word + areas * disabledAreaLength
+            let points = try record.word(at: pointsAt)
+            highest = max(highest, try record.trail(after: pointsAt + word + points * pointLength).number)
+            offset += word + length
+        }
+        return highest
     }
 }
 
