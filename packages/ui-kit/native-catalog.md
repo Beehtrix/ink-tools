@@ -30,6 +30,7 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 - [Lasso toolbar](#lasso-toolbar)
 - [Toast](#toast)
 - [Keyboard](#keyboard)
+- [Home screen](#home-screen)
 - [Component table](#component-table)
 - [How the native widgets draw](#how-the-native-widgets-draw)
 - [Not measured yet](#not-measured-yet)
@@ -319,6 +320,23 @@ the screen tree, so every value comes from the capture. Crop: `0, 1745, 1920, 81
 - At the trailing side: ←, →, delete and a closing chevron.
 - Under the bar, the writing area, paper, to the bottom of the screen.
 
+## Home screen
+
+Read 2026-11-29 on the Manta, firmware 2559, with every note closed (with a note open the Home task
+is translucent and a capture shows the note under it), by `screencap` and `inkctl snapshot --all`
+([#272](https://github.com/martonpaulo/ink-tools/issues/272)).
+
+- The whole screen is paper: no title bar, no navigation, no control a tap can press.
+- One empty-state text at `658, 386` to `1262, 652` (604 px wide): bold, black, left-aligned, four
+  lines, ink from x 659. Line pitch 70 px (lines start at y 400, 470, 540, 610); cap height 31 to
+  32 px, about a 44 px type size.
+- One hint drawing at `900, 800` to `1896, 1760` (ink x 1079 to 1895, y 931 to 1597): a line
+  drawing about 4 px thick, black, with dotted parts in 6 px dashes, right of and below the text.
+- Only black and paper: no grey.
+
+Nothing Ink Tools draws mirrors this screen. What it gives a tool's empty state: bold text of about
+44 px on a 70 px pitch in a column of about 604 px, and a hint drawing beside it.
+
 ## Component table
 
 From the sweep of 2026-11-25: a `screencap` and an `inkctl snapshot --all` of each screen (a plain
@@ -375,6 +393,6 @@ Measured from the vendor UI library in `com.ratta.settings` (`supernoteuilib`, f
 
 ## Not measured yet
 
-Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)): the Home screen, the
+Still to read ([#272](https://github.com/martonpaulo/ink-tools/issues/272)): the
 lasso toolbar's More list, and each new component's exact pixel sizes, which the table above
 gives only as element bounds.
