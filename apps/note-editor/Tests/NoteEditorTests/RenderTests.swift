@@ -584,12 +584,12 @@ final class RenderTests {
         for (name, script) in cases {
             let browser = TabletBrowser(inkctl: try fakeInkctl(script), copies: TabletCopyLocation(root: scratch))
             await browser.load()
-            try await render(name, Self.tabletSizes) { OpenFromTabletView(browser: quiet(browser)) }
+            try await render(name, Self.tabletSizes) { tabletWindow(browser) }
         }
         let missing = TabletBrowser(
             inkctl: Inkctl(executable: nil, environment: [:]), copies: TabletCopyLocation(root: scratch))
         await missing.load()
-        try await render("tablet-missing", Self.tabletSizes) { OpenFromTabletView(browser: quiet(missing)) }
+        try await render("tablet-missing", Self.tabletSizes) { tabletWindow(missing) }
         // A folder gone from the tablet offers its enclosing folder; a failed copy names the copy.
         let tablet = try fakeInkctl(
             """
@@ -604,25 +604,19 @@ final class RenderTests {
         if case .listed(let entries) = gone.phase, let meetings = entries.entries.first(where: \.isFolder) {
             _ = await gone.choose(meetings)
         }
-        try await render("tablet-not-found", Self.tabletSizes) { OpenFromTabletView(browser: quiet(gone)) }
+        try await render("tablet-not-found", Self.tabletSizes) { tabletWindow(gone) }
         let failedCopy = TabletBrowser(inkctl: tablet, copies: TabletCopyLocation(root: scratch))
         await failedCopy.load()
         if case .listed(let entries) = failedCopy.phase, let note = entries.entries.first(where: { !$0.isFolder }) {
             _ = await failedCopy.choose(note)
         }
-        try await render("tablet-copy-failed", Self.tabletSizes) { OpenFromTabletView(browser: quiet(failedCopy)) }
+        try await render("tablet-copy-failed", Self.tabletSizes) { tabletWindow(failedCopy) }
         let copying = TabletBrowser(inkctl: tablet, copies: TabletCopyLocation(root: scratch))
         copying.phase = .copying("Sample notebook.note")
-        try await render("tablet-copying", Self.tabletSizes) { OpenFromTabletView(browser: quiet(copying)) }
+        try await render("tablet-copying", Self.tabletSizes) { tabletWindow(copying) }
         let loading = TabletBrowser(
             inkctl: Inkctl(executable: nil, environment: [:]), copies: TabletCopyLocation(root: scratch))
-        try await render("tablet-loading", Self.tabletSizes) { OpenFromTabletView(browser: quiet(loading)) }
-    }
-
-    /// The browser as it stands, without the window's own reload when it appears.
-    private func quiet(_ browser: TabletBrowser) -> TabletBrowser {
-        browser.loadsOnAppear = false
-        return browser
+        try await render("tablet-loading", Self.tabletSizes) { tabletWindow(loading) }
     }
 
     private func fakeInkctl(_ script: String) throws -> Inkctl {
@@ -636,8 +630,7 @@ final class RenderTests {
 
     /// Draws `content` in both appearances at each size, as `<name>-<light|dark>-<size>.png`. A
     /// capture is kept once two fresh windows in a row draw the same (`OffscreenWindow.settled`, #472).
-    private func render(_ name: String, _ sizes: [(name: String, size: CGSize)], content: () -> some View) async throws
-    {
+    func render(_ name: String, _ sizes: [(name: String, size: CGSize)], content: () -> some View) async throws {
         for (sizeName, size) in sizes {
             for dark in [false, true] {
                 let label = "\(name)-\(dark ? "dark" : "light")-\(sizeName)"

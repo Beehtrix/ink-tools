@@ -64,7 +64,8 @@ public struct NoteWatch: Sendable, Equatable {
         switch failure {
         case .notConnected(let message): state = .notConnected(message)
         case .notFound(let message), .failed(let message): state = .failed(message)
-        case .missing: state = .failed(String(localized: "inkctl is not installed."))
+        case .missing:
+            state = .failed(String(localized: "No connection to the tablet yet. Choose one in Tablet Settings."))
         case .cancelled: break
         }
     }

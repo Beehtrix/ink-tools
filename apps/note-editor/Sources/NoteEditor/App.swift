@@ -9,6 +9,8 @@ import os
 @main
 struct NoteEditorApp: App {
     @State private var tablet = TabletBrowser(inkctl: .system(), copies: TabletBrowser.defaultCopies())
+    /// The routes to the tablet, for Settings › Tablet and Open from Tablet (#496).
+    @State private var connection = TabletConnection.system()
 
     /// A build under the app's first name kept its backups, copies and window places under that
     /// name; they move to the new one before any window opens (#461).
@@ -86,10 +88,15 @@ struct NoteEditorApp: App {
         }
 
         Window(Copy.openFromTabletTitle, id: OpenFromTabletView.windowID) {
-            OpenFromTabletView(browser: tablet)
+            OpenFromTabletView(browser: tablet, connection: connection)
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 560, height: 440)
+
+        // Settings › Tablet: how the app reaches the tablet and where edits are saved (#496).
+        Settings {
+            TabletSettingsView(connection: connection)
+        }
     }
 }
 

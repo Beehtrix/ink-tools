@@ -243,7 +243,7 @@ extension InkctlFailure {
     /// inkctl's own words, or what the app knows of the failure.
     public var words: String {
         switch self {
-        case .missing: String(localized: "inkctl is not installed.")
+        case .missing: String(localized: "No connection to the tablet yet. Choose one in Tablet Settings.")
         case .notConnected(let text), .notFound(let text), .failed(let text): text
         case .cancelled: String(localized: "the send was cancelled.")
         }

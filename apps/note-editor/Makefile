@@ -63,11 +63,11 @@ icon: ## Render the app icon's four appearances to build/icon to check them by e
 strings: ## Refresh Support/Localizable.xcstrings from the String(localized:) calls
 	@scripts/strings.sh
 
-# The render tests, read from RenderTests.swift so a new one is never left out. `make renders` runs
+# The render tests, read from every RenderTests*.swift so a new one is never left out. `make renders` runs
 # each in its own `swift test`, so a caller can bound one group (RENDERS=editStates) and a hung test
 # stops only its own group. The whole run took 1369 s on a Mac under load from other lanes
 # (2026-11-29), past the 900 s a caller had allowed it: bound a full run at 2400 s, or run groups.
-RENDER_TESTS := $(shell sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/NoteEditorTests/RenderTests.swift)
+RENDER_TESTS := $(shell sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/NoteEditorTests/RenderTests*.swift)
 RENDERS ?= $(RENDER_TESTS)
 
 renders: ## Every window state, light and dark, at three sizes, off screen, into $RENDER_EVIDENCE (RENDERS=<test> for one group)

@@ -105,6 +105,8 @@ final class TabletBrowser {
 
 struct OpenFromTabletView: View {
     @Bindable var browser: TabletBrowser
+    /// The route in use: without one that brings notes from the tablet, the window says so (#496).
+    let connection: TabletConnection
     @Environment(\.openDocument) private var openDocument
     @Environment(\.dismissWindow) private var dismissWindow
     /// The copy in progress, so Cancel and closing the window stop it.
@@ -123,7 +125,7 @@ struct OpenFromTabletView: View {
         }
         .frame(minWidth: 480, idealWidth: 560, minHeight: 360, idealHeight: 440)
         .task {
-            if browser.loadsOnAppear { await browser.load() }
+            if browser.loadsOnAppear { await reload() }
         }
         .onDisappear { copy?.cancel() }
     }
@@ -148,7 +150,7 @@ struct OpenFromTabletView: View {
                 .accessibilityLabel(browser.path)
             Spacer()
             Button {
-                Task { await browser.load() }
+                Task { await reload() }
             } label: {
                 Label(Copy.refresh, systemImage: "arrow.clockwise")
                     .labelStyle(.iconOnly)
@@ -161,11 +163,21 @@ struct OpenFromTabletView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if let gate = connection.openFromTabletGate {
+            StateView(TabletMessages.message(for: gate)) { TabletSettingsButton() }
+        } else {
+            listing
+        }
+    }
+
+    @ViewBuilder private var listing: some View {
         switch browser.phase {
         case .loading:
             StateView(.loading(Copy.loadingTablet))
         case .copying(let name):
             StateView(.loading(Copy.copying(name)))
+        case .failed(.missing):
+            StateView(TabletMessages.message(for: .missing)) { TabletSettingsButton() }
         case .failed(.notFound(let reason)) where browser.canGoUp:
             StateView(TabletMessages.message(for: .notFound(reason))) {
                 Button(Copy.enclosingFolder) { Task { await browser.goUp() } }
@@ -221,6 +233,12 @@ struct OpenFromTabletView: View {
         .padding(12)
     }
 
+    /// Looks for a route again, then lists the tablet when one brings notes from it.
+    private func reload() async {
+        await connection.refresh()
+        if connection.openFromTabletGate == nil { await browser.load() }
+    }
+
     private func open(_ entry: TabletEntry) {
         copy?.cancel()
         copy = Task {
@@ -243,7 +261,7 @@ enum TabletMessages {
     static func message(for failure: InkctlFailure) -> StateMessage {
         switch failure {
         case .missing:
-            StateMessage(kind: .problem, title: Copy.missingTitle, detail: Copy.missingNext, systemImage: "terminal")
+            message(for: .noRoute)
         case .notConnected(let reason):
             StateMessage(
                 kind: .problem, title: Copy.notConnectedTitle, detail: "\(reason)\n\n\(Copy.notConnectedNext)",
@@ -256,6 +274,21 @@ enum TabletMessages {
             problem(Copy.failedTitle, reason)
         case .cancelled:
             problem(Copy.failedTitle, Copy.cancelled)
+        }
+    }
+
+    /// No route brings notes from the tablet, or the pinned one opens notes on this Mac only: no
+    /// failure, so the symbol stays neutral (interface standard rule 15), as approved (D124).
+    static func message(for gate: OpenFromTabletGate) -> StateMessage {
+        switch gate {
+        case .noRoute:
+            StateMessage(
+                kind: .empty, title: Copy.missingTitle, detail: Copy.missingNext,
+                systemImage: "ipad.landscape.badge.exclamationmark")
+        case .pinnedMacOnly(let id):
+            StateMessage(
+                kind: .empty, title: Copy.pinnedMacOnlyTitle, detail: Copy.pinnedMacOnlyNext(Copy.routeName(id)),
+                systemImage: "ipad.landscape.badge.exclamationmark")
         }
     }
 
@@ -293,5 +326,15 @@ private struct TabletRow: View {
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Opens Settings › Tablet, the next step of a window that cannot reach the tablet (#496).
+struct TabletSettingsButton: View {
+    var body: some View {
+        SettingsLink {
+            Text(Copy.tabletSettings)
+        }
+        .keyboardShortcut(.defaultAction)
     }
 }

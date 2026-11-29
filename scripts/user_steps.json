@@ -32,11 +32,6 @@
       "issue": 493
     },
     {
-      "path": "apps/note-editor/Sources/NoteEditor/Copy.swift",
-      "text": "Install inkctl as cli/inkctl/README.md says",
-      "issue": 493
-    },
-    {
       "path": "plugins/account-sync/README.md",
       "text": "with a `inkctl` command",
       "issue": 487

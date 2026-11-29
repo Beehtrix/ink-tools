@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ (not built yet)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (not built yet)"
+          }
+        }
+      }
+    },
     "%@ The app tries again in 2 s." : {
       "localizations" : {
         "en" : {
@@ -167,6 +177,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "A backup of the note is always kept before an edit is saved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A backup of the note is always kept before an edit is saved."
+          }
+        }
+      }
+    },
+    "A few seconds per edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A few seconds per edit"
           }
         }
       }
@@ -332,6 +362,16 @@
         }
       }
     },
+    "Advanced mode (cable or Wi-Fi)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced mode (cable or Wi-Fi)"
+          }
+        }
+      }
+    },
     "After" : {
       "localizations" : {
         "en" : {
@@ -358,6 +398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All Pages (%lld)"
+          }
+        }
+      }
+    },
+    "Allows" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allows"
           }
         }
       }
@@ -392,12 +442,42 @@
         }
       }
     },
+    "As fast as the Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As fast as the Wi-Fi"
+          }
+        }
+      }
+    },
+    "As fast as the internet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As fast as the internet"
+          }
+        }
+      }
+    },
     "At %lld, %lld in the image" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "At %1$lld, %2$lld in the image"
+          }
+        }
+      }
+    },
+    "Automatic (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic (%@)"
           }
         }
       }
@@ -448,6 +528,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bottom right crop handle"
+          }
+        }
+      }
+    },
+    "Browse & Access turned on on the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse & Access turned on on the tablet"
           }
         }
       }
@@ -582,6 +672,16 @@
         }
       }
     },
+    "Connect with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect with"
+          }
+        }
+      }
+    },
     "Contact Sheet" : {
       "localizations" : {
         "en" : {
@@ -598,6 +698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuous Scroll"
+          }
+        }
+      }
+    },
+    "Copies from the tablet %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copies from the tablet %@"
           }
         }
       }
@@ -782,12 +892,42 @@
         }
       }
     },
+    "Device Link plugin (Wi-Fi)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Link plugin (Wi-Fi)"
+          }
+        }
+      }
+    },
+    "Device access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device access"
+          }
+        }
+      }
+    },
     "Diamond" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diamond"
+          }
+        }
+      }
+    },
+    "Disk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disk"
           }
         }
       }
@@ -1245,6 +1385,16 @@
         }
       }
     },
+    "In Supernote Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Supernote Cloud"
+          }
+        }
+      }
+    },
     "Insert" : {
       "localizations" : {
         "en" : {
@@ -1305,12 +1455,12 @@
         }
       }
     },
-    "Install inkctl as cli/inkctl/README.md says, then try again." : {
+    "Instant" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install inkctl as cli/inkctl/README.md says, then try again."
+            "value" : "Instant"
           }
         }
       }
@@ -1375,6 +1525,16 @@
         }
       }
     },
+    "Level %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level %lld"
+          }
+        }
+      }
+    },
     "Line" : {
       "localizations" : {
         "en" : {
@@ -1421,6 +1581,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Make a note on the tablet, then refresh."
+          }
+        }
+      }
+    },
+    "Measuring…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Measuring…"
           }
         }
       }
@@ -1485,6 +1655,16 @@
         }
       }
     },
+    "Needs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs"
+          }
+        }
+      }
+    },
     "Next Match" : {
       "localizations" : {
         "en" : {
@@ -1545,6 +1725,26 @@
         }
       }
     },
+    "No connection to the tablet yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection to the tablet yet"
+          }
+        }
+      }
+    },
+    "No connection to the tablet yet. Choose one in Tablet Settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No connection to the tablet yet. Choose one in Tablet Settings."
+          }
+        }
+      }
+    },
     "No notes in this folder" : {
       "localizations" : {
         "en" : {
@@ -1585,12 +1785,42 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
     "Note" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note"
+          }
+        }
+      }
+    },
+    "Note Editor needs a way to reach the tablet to bring a note from it. Choose one in Tablet Settings." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note Editor needs a way to reach the tablet to bring a note from it. Choose one in Tablet Settings."
+          }
+        }
+      }
+    },
+    "Note file on this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note file on this Mac"
           }
         }
       }
@@ -1615,6 +1845,16 @@
         }
       }
     },
+    "Nowhere yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nowhere yet"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "en" : {
@@ -1625,12 +1865,62 @@
         }
       }
     },
+    "Off · not built yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off · not built yet"
+          }
+        }
+      }
+    },
+    "On" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        }
+      }
+    },
     "On its way to the tablet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "On its way to the tablet"
+          }
+        }
+      }
+    },
+    "On the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the tablet"
+          }
+        }
+      }
+    },
+    "On this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this Mac"
+          }
+        }
+      }
+    },
+    "One step missing · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One step missing · %@"
           }
         }
       }
@@ -2289,6 +2579,16 @@
         }
       }
     },
+    "Sideloading turned on on the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sideloading turned on on the tablet"
+          }
+        }
+      }
+    },
     "Some content of page %@ falls outside the new template and is hidden." : {
       "localizations" : {
         "en" : {
@@ -2305,6 +2605,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Some content of pages %@ falls outside the new template and is hidden."
+          }
+        }
+      }
+    },
+    "Speed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speed"
+          }
+        }
+      }
+    },
+    "Status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status"
           }
         }
       }
@@ -2329,6 +2649,26 @@
         }
       }
     },
+    "Supernote Browse & Access (Wi-Fi)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supernote Browse & Access (Wi-Fi)"
+          }
+        }
+      }
+    },
+    "Supernote Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supernote Cloud"
+          }
+        }
+      }
+    },
     "Synced %lld s ago" : {
       "localizations" : {
         "en" : {
@@ -2345,6 +2685,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Syncing…"
+          }
+        }
+      }
+    },
+    "Tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tablet"
+          }
+        }
+      }
+    },
+    "Tablet Settings…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tablet Settings…"
           }
         }
       }
@@ -2385,6 +2745,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text Box…"
+          }
+        }
+      }
+    },
+    "Text index %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text index %@"
           }
         }
       }
@@ -2859,6 +3229,16 @@
         }
       }
     },
+    "This connection opens notes on this Mac only" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This connection opens notes on this Mac only"
+          }
+        }
+      }
+    },
     "This file is not a notebook the app can read" : {
       "localizations" : {
         "en" : {
@@ -3079,6 +3459,16 @@
         }
       }
     },
+    "Where edits are saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where edits are saved"
+          }
+        }
+      }
+    },
     "Width" : {
       "localizations" : {
         "en" : {
@@ -3139,12 +3529,62 @@
         }
       }
     },
+    "a .note file on this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a .note file on this Mac"
+          }
+        }
+      }
+    },
+    "a Supernote Cloud account" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "a Supernote Cloud account"
+          }
+        }
+      }
+    },
+    "bring notes from the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bring notes from the tablet"
+          }
+        }
+      }
+    },
     "cannot be drawn" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "cannot be drawn"
+          }
+        }
+      }
+    },
+    "could not be measured" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "could not be measured"
+          }
+        }
+      }
+    },
+    "create notes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "create notes"
           }
         }
       }
@@ -3199,26 +3639,6 @@
         }
       }
     },
-    "inkctl is not installed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "inkctl is not installed"
-          }
-        }
-      }
-    },
-    "inkctl is not installed." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "inkctl is not installed."
-          }
-        }
-      }
-    },
     "inkctl reported a copy, but no file arrived." : {
       "localizations" : {
         "en" : {
@@ -3249,6 +3669,26 @@
         }
       }
     },
+    "no connection yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "no connection yet"
+          }
+        }
+      }
+    },
+    "open notes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "open notes"
+          }
+        }
+      }
+    },
     "page %lld" : {
       "localizations" : {
         "en" : {
@@ -3269,12 +3709,92 @@
         }
       }
     },
+    "save edits in Supernote Cloud" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "save edits in Supernote Cloud"
+          }
+        }
+      }
+    },
+    "save edits on the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "save edits on the tablet"
+          }
+        }
+      }
+    },
+    "save edits on this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "save edits on this Mac"
+          }
+        }
+      }
+    },
+    "send notes to the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "send notes to the tablet"
+          }
+        }
+      }
+    },
+    "the Device Link plugin on the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the Device Link plugin on the tablet"
+          }
+        }
+      }
+    },
+    "the USB cable or the same Wi-Fi" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the USB cable or the same Wi-Fi"
+          }
+        }
+      }
+    },
+    "the same Wi-Fi as this Mac" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "the same Wi-Fi as this Mac"
+          }
+        }
+      }
+    },
     "the send was cancelled." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "the send was cancelled."
+          }
+        }
+      }
+    },
+    "«%@» is chosen in Tablet Settings. Choose a connection that reaches the tablet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«%@» is chosen in Tablet Settings. Choose a connection that reaches the tablet."
           }
         }
       }

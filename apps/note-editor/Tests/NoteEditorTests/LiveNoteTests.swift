@@ -316,7 +316,9 @@ import Testing
         watch.failed(.missing)
         let (text, _, problem) = SyncStatusLine.words(watch, now: time)
         #expect(problem)
-        #expect(text.hasPrefix("inkctl is not installed. The app tries again in 2 s."))
+        #expect(
+            text.hasPrefix(
+                "No connection to the tablet yet. Choose one in Tablet Settings. The app tries again in 2 s."))
         #expect(text.hasSuffix(Copy.showingCopy(from: time)))
     }
 }
