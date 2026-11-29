@@ -119,19 +119,21 @@ export function SelectionView({
             />
           </RowGroup>
           {kind === 'text' && (
-            <TextInput
-              accessibilityLabel={copy.textPreview}
-              value={text}
-              onChangeText={onText}
-              placeholder={copy.textPreview}
-              placeholderTextColor={metrics.placeholder}
-              selectionColor={metrics.selection}
-              multiline
-              style={[shared.outline, shared.text, styles.preview]}
-            />
+            // The hint sits right under the field it explains, closer to it than to Send (#307).
+            <View style={styles.field}>
+              <TextInput
+                accessibilityLabel={copy.textPreview}
+                value={text}
+                onChangeText={onText}
+                placeholder={copy.textPreview}
+                placeholderTextColor={metrics.placeholder}
+                selectionColor={metrics.selection}
+                multiline
+                style={[shared.outline, shared.text, styles.preview]}
+              />
+              <Text style={shared.hint}>{copy.textPreviewHint}</Text>
+            </View>
           )}
-          {/* The hint sits right under the field it explains, with no line between them (#307). */}
-          {kind === 'text' && <Text style={[shared.hint, styles.hint]}>{copy.textPreviewHint}</Text>}
           <Button
             label={copy.send}
             kind="primary"
@@ -150,5 +152,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: metrics.controlPadding,
     textAlignVertical: 'top',
   },
-  hint: {marginTop: metrics.controlGap},
+  field: {gap: metrics.controlGap},
 });
