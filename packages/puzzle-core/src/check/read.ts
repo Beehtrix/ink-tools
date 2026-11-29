@@ -88,10 +88,53 @@ function splitRow(text: string, count: number, alphabet: Alphabet): string[] | n
   return single && characters.length === count ? characters : null;
 }
 
+/**
+ * The cell's strokes cut at the widest horizontal gap between them, left group first, or null when
+ * every stroke overlaps the next across the cell, so there is no gap to cut at.
+ */
+function splitAtGap<E>(strokes: readonly InkStroke<E>[]): [InkStroke<E>[], InkStroke<E>[]] | null {
+  const spans = strokes
+    .map(stroke => ({ stroke, left: Math.min(...stroke.points.map(p => p.x)), right: Math.max(...stroke.points.map(p => p.x)) }))
+    .sort((a, b) => a.left - b.left);
+  let reach = -Infinity;
+  let cut = -1;
+  let widest = 0;
+  spans.forEach((span, i) => {
+    if (i > 0 && span.left - reach > widest) {
+      widest = span.left - reach;
+      cut = i;
+    }
+    reach = Math.max(reach, span.right);
+  });
+  if (cut < 0) return null;
+  return [spans.slice(0, cut).map(span => span.stroke), spans.slice(cut).map(span => span.stroke)];
+}
+
+/**
+ * A number cell that gave no text, read again one group of strokes at a time: a small synthetic 11
+ * in a 9 mm cell gave no text whole, while one digit alone reads (#635). The cell reads only when
+ * each group reads as one digit; otherwise it stays unread.
+ */
+async function readDigitsApart<E>(strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<string | null> {
+  const groups = splitAtGap(strokes);
+  if (!groups) return null;
+  const digits: string[] = [];
+  for (const group of groups) {
+    const answer = await call(recognize, group.map(stroke => stroke.element));
+    const digit = answer.ok && answer.text !== null ? normalizeRead(answer.text, 'digit') : null;
+    if (digit === null) return null;
+    digits.push(digit);
+  }
+  return digits.join('');
+}
+
 async function readCell<E>(index: number, strokes: readonly InkStroke<E>[], recognize: Recognize<E>, alphabet: Alphabet): Promise<CellRead> {
   const answer = await call(recognize, strokes.map(stroke => stroke.element));
   if (!answer.ok) return { index, status: 'unread', reason: answer.message };
-  if (answer.text === null || answer.text.trim() === '') return { index, status: 'unread', reason: 'no text' };
+  if (answer.text === null || answer.text.trim() === '') {
+    const apart = alphabet === 'number' ? await readDigitsApart(strokes, recognize) : null;
+    return apart === null ? { index, status: 'unread', reason: 'no text' } : { index, status: 'read', text: apart };
+  }
   return readOf(index, answer.text, alphabet);
 }
 

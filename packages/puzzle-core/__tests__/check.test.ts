@@ -19,7 +19,7 @@ import { generateKakuro } from '../src/kakuro';
 import { checkKakuro, kakuroPageSpec } from '../src/kakuro-page';
 import { cellCenter, type Grid } from '../src/page/grid';
 import { layoutPage } from '../src/page/layout';
-import { fakeRecognizer, write, type Tag } from '../testing/ink';
+import { fakeRecognizer, write, writeNumber, type Tag } from '../testing/ink';
 
 const line = (from: InkPoint, to: InkPoint, steps = 20): InkPoint[] =>
   Array.from({ length: steps + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
@@ -81,6 +81,28 @@ describe('the ink check on a sudoku page in inkctl ink', () => {
     expect(result.right).toEqual([0]);
     expect(result.wrong).toEqual([]);
     expect(result.unread).toEqual([{ index: 1, reason: 'no text' }]);
+  });
+
+  test('a number cell that reads no text is read again one digit at a time (#635)', async () => {
+    const grid = sudokuGrid();
+    const strokes = [...writeNumber(grid, 0, 0, '11'), ...writeNumber(grid, 1, 0, '14')];
+    // A small synthetic 11 gave no text in a 9 mm cell, read whole (#635); each digit alone reads.
+    const calls: number[] = [];
+    const recognize = async (elements: Tag[]): Promise<ReadText> => {
+      calls.push(elements.length);
+      const copies = [...new Set(elements)];
+      if (copies.length !== 1) return { ok: true, text: null };
+      return { ok: true, text: copies[0].ch === '4' ? 'A' : copies[0].ch };
+    };
+    const reads = await readCells(grid, strokes, [0, 1], recognize, 'number');
+    expect(reads[0]).toEqual({ index: 0, status: 'read', text: '11' });
+    // A half that reads a letter leaves the cell unread, never a guessed number.
+    expect(reads[1]).toEqual({ index: 1, status: 'unread', reason: 'no text' });
+    // The digit alphabet keeps one call per cell.
+    calls.length = 0;
+    const digit = await readCells(grid, writeNumber(grid, 0, 0, '11'), [0], recognize, 'digit');
+    expect(digit[0]).toEqual({ index: 0, status: 'unread', reason: 'no text' });
+    expect(calls).toHaveLength(2);
   });
 
   test('a failed or throwing recogniser leaves its cells unread with the message', async () => {

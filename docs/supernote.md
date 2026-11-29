@@ -371,6 +371,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   two-digit values read right [measured, Puzzles s28 page 2, Manta, 2026-11-29,
   [#634](https://github.com/martonpaulo/ink-tools/issues/634)]; `normalizeRead` folds the whole
   read «M» to 11 and «H» to 14 for the number alphabet only.
+- A smaller synthetic «11» (`--size 38`) in a 9 mm 16 x 16 cell gave no text at all, whole
+  [measured, Puzzles s28 page 3, `314c5f4f`, Manta, 2026-11-29,
+  [#635](https://github.com/martonpaulo/ink-tools/issues/635)]; a number cell that gives no text
+  is read again one stroke group at a time, cut at the widest horizontal gap.
 - PluginHost's JS runs plain text work far slower than a Mac: picture-search's text scorers took
   about 120 ms per pass over 12 results, and its first ranking in a fresh JS instance (after an
   install) took 1057 ms for 18 results, against 87 ms later on the same instance [measured,
