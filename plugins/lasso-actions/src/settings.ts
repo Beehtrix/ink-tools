@@ -259,7 +259,8 @@ export const DEFAULT_COLLECTION: CollectionSettings = {keepAfterPaste: false};
 
 /**
  * Headings' own setting (owner D90): the size each press gives the heading. `moveFirstWaitMs` is a
- * measuring flag with no Settings row (#252): set by hand in the settings file, a press moves the
+ * measuring flag with no Settings row (#252): set by `inkctl plugin action lasso-actions settings`
+ * (src/actions.ts, which takes the same bound), a press moves the
  * strokes first, waits that many ms, then titles them, so a device round can time that order
  * against the default title, lasso again, move.
  * shortcut: a change of «Heading Size» in Settings drops the flag; give it a row if the order wins.
@@ -267,7 +268,7 @@ export const DEFAULT_COLLECTION: CollectionSettings = {keepAfterPaste: false};
 export type HeadingsSettings = {size: HeadingSize; moveFirstWaitMs?: number};
 
 /** The longest wait the move-first flag takes: the press's own 1 s limit, so a typo never stalls it. */
-const MOVE_FIRST_WAIT_MAX_MS = 1000;
+export const MOVE_FIRST_WAIT_MAX_MS = 1000;
 
 export type LassoSettings = {
   /** One switch per module; a module off registers no lasso button. */

@@ -517,7 +517,7 @@ ACTION_SYNC_MODULES = ("calendar", "todo")
 # The plugins with actions, by folder name: where each reads its request, and the actions it runs.
 ACTION_PLUGINS = {
     # `settings` sets the settings a device round needs and restores them (#29): plugins/account-sync/src/actions.ts.
-    "account-sync": {"folder": SIGN_IN_DROP_FOLDER, "actions": ("sync", "settings")},
+    "account-sync": {"folder": SIGN_IN_DROP_FOLDER, "actions": ("sync", "settings"), "restores": True},
     "ink-tools-probe": {"folder": HELPER_FOLDER, "actions": ("run-probe",)},
     # Device Link's folder in the hidden .data/plugin/, where the editor helper reads its request and
     # the pictures an edit inserts (plugins/device-link/src/editor/operations.ts EDITOR_FOLDER, #312).
@@ -531,6 +531,13 @@ ACTION_PLUGINS = {
     },
     # Smart Pen's folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #298);
     # fail-next-convert makes Real-Time Text's next word conversion fail, for a device round (#257).
+    # Lasso Actions' folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #252):
+    # `settings --set` sets what has no Settings row, such as headings.moveFirstWaitMs, in the
+    # settings file of the plugin host's private folder, which adb cannot write.
+    "lasso-actions": {
+        "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-lasso-actions",
+        "actions": ("settings",),
+    },
     "smart-pen": {
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-smart-pen",
         "actions": ("record-pen", "replay-pen", "fail-next-convert"),
@@ -551,24 +558,29 @@ PAGE_COUNTER = re.compile(r"\s*(\d+)\s*/\s*\d+\s*")  # the note bottom bar's «3
 PAGE_READS = 6  # reads of the counter after a jump, WAIT_INTERVAL apart
 # The test fixtures note (#220): one fixture per page, built by hand on the tablet; this table mirrors
 # its page map and is the one source the docs and `fixture --list` read. Rects are page pixels,
-# [left, top, right, bottom]; "serves" names the issues and checks that use the page.
+# [left, top, right, bottom]; "serves" names the issues and checks that use the page. "ink" is each
+# handwriting rect's strokes' box, ink included, read from the Mac's copy of the note with Note
+# Editor's reader; its rect is that box grown by FIXTURE_LASSO_MARGIN on every side, as a rect
+# drawn on the strokes' points lassoed 4 of the 5 strokes of «apple», its «l» touching the top
+# edge (tablet shift 35, #252); the inkctl tests check every rect covers its ink.
 FIXTURES_NOTE = f"{TEST_NOTES_FOLDER}/Fixtures.note"
 FIXTURES_MAP = "https://github.com/martonpaulo/ink-tools/issues/214#issuecomment-6936338459"
 FIXTURE_LABEL = [60, 40, 1860, 110]  # every page's typed label, a text box at its top
+FIXTURE_LASSO_MARGIN = 8  # page pixels between a handwriting rect and its strokes' ink
 FIXTURES = (
-    {"name": "apple", "page": 1, "content": "the word «apple», handwritten", "rects": {"word": [500, 400, 727, 518]}, "serves": ["#13", "#35", "#169", "#19"]},
-    {"name": "maca", "page": 2, "content": "the word «maçã», handwritten", "rects": {"word": [500, 400, 762, 511]}, "serves": ["#114", "Word Lookup definitions"]},
-    {"name": "casa", "page": 3, "content": "the word «casa», handwritten", "rects": {"word": [500, 400, 697, 447]}, "serves": ["Word Lookup translation", "Smart Pen Real-Time Text"]},
-    {"name": "cafe", "page": 4, "content": "the word «café» with its accent, handwritten", "rects": {"word": [500, 400, 684, 486]}, "serves": ["Smart Pen Real-Time Text accents", "#144"]},
+    {"name": "apple", "page": 1, "content": "the word «apple», handwritten", "rects": {"word": [490, 390, 736, 528]}, "ink": {"word": [498, 398, 728, 520]}, "serves": ["#13", "#35", "#169", "#19"]},
+    {"name": "maca", "page": 2, "content": "the word «maçã», handwritten", "rects": {"word": [490, 390, 772, 520]}, "ink": {"word": [498, 398, 764, 512]}, "serves": ["#114", "Word Lookup definitions"]},
+    {"name": "casa", "page": 3, "content": "the word «casa», handwritten", "rects": {"word": [490, 390, 706, 457]}, "ink": {"word": [498, 398, 698, 449]}, "serves": ["Word Lookup translation", "Smart Pen Real-Time Text"]},
+    {"name": "cafe", "page": 4, "content": "the word «café» with its accent, handwritten", "rects": {"word": [490, 390, 693, 495]}, "ink": {"word": [498, 398, 685, 487]}, "serves": ["Smart Pen Real-Time Text accents", "#144"]},
     {"name": "coffee", "page": 5, "content": "label only: «coffee» is still to be written with the pen", "rects": {}, "serves": ["Word Lookup English cases"]},
-    {"name": "translation", "page": 6, "content": "Spanish and Chinese words, handwritten", "rects": {"aprovechar": [300, 400, 795, 506], "manzana": [300, 700, 760, 769], "pingguo": [300, 1000, 593, 1127]}, "serves": ["#127"]},
-    {"name": "full-name", "page": 7, "content": "a full name at the end of a line, and the name alone", "rects": {"line": [60, 383, 1868, 558], "name": [300, 900, 1316, 1075]}, "serves": ["#18"]},
-    {"name": "no-letters", "page": 8, "content": "a selection with no letters: one synthetic zigzag stroke", "rects": {"zigzag": [400, 500, 1000, 580]}, "serves": ["#165", "#166"]},
-    {"name": "marks", "page": 9, "content": "an arrow and a scribble, handwritten; a drawing is still to be made with the pen", "rects": {"arrow": [300, 500, 542, 534], "scribble": [900, 450, 1349, 621]}, "serves": ["#165", "Real-Time Conversion non-words"]},
+    {"name": "translation", "page": 6, "content": "Spanish and Chinese words, handwritten", "rects": {"aprovechar": [290, 390, 804, 515], "manzana": [290, 690, 769, 778], "pingguo": [290, 990, 603, 1137]}, "ink": {"aprovechar": [298, 398, 796, 507], "manzana": [298, 698, 761, 770], "pingguo": [298, 998, 595, 1129]}, "serves": ["#127"]},
+    {"name": "full-name", "page": 7, "content": "a full name at the end of a line, and the name alone", "rects": {"line": [50, 373, 1878, 568], "name": [290, 890, 1325, 1085]}, "ink": {"line": [58, 381, 1870, 560], "name": [298, 898, 1317, 1077]}, "serves": ["#18"]},
+    {"name": "no-letters", "page": 8, "content": "a selection with no letters: one synthetic zigzag stroke", "rects": {"zigzag": [390, 490, 1010, 590]}, "ink": {"zigzag": [398, 498, 1002, 582]}, "serves": ["#165", "#166"]},
+    {"name": "marks", "page": 9, "content": "an arrow and a scribble, handwritten; a drawing is still to be made with the pen", "rects": {"arrow": [290, 490, 551, 543], "scribble": [890, 440, 1358, 631]}, "ink": {"arrow": [298, 498, 543, 535], "scribble": [898, 448, 1350, 623]}, "serves": ["#165", "Real-Time Conversion non-words"]},
     {"name": "photo", "page": 10, "content": "an inserted apple photo, 960 x 870, placed by the host near the page centre; its rect is not measured", "rects": {}, "serves": ["#170", "#182", "#137", "#196", "#145", "#134"]},
     {"name": "illustration", "page": 11, "content": "an inserted banana line drawing", "rects": {"drawing": [640, 1053, 1280, 1506]}, "serves": ["Image Editing on clipart", "#134"]},
     {"name": "blank", "page": 12, "content": "label only", "rects": {}, "serves": ["Smart Pen pen tests"]},
-    {"name": "below-word", "page": 13, "content": "handwriting right below a word", "rects": {"word": [577, 400, 804, 518], "line": [500, 560, 1252, 662]}, "serves": ["#152", "#168"]},
+    {"name": "below-word", "page": 13, "content": "handwriting right below a word", "rects": {"word": [490, 390, 736, 528], "line": [490, 550, 1262, 671]}, "ink": {"word": [498, 398, 728, 520], "line": [498, 558, 1254, 663]}, "serves": ["#152", "#168"]},
 )
 PAGE_WIDTH = 1920  # the owner's tablet (docs/supernote.md › Screen and units)
 PAGE_HEIGHT = 2560
@@ -1533,7 +1545,7 @@ def command_fixture(device: Device, args: argparse.Namespace):
     """Open the fixtures note at a fixture's page and prove the page; optionally lasso one rect (#220)."""
     if args.list_fixtures:
         listed = [{**fixture, "rects": fixture_rects(fixture)} for fixture in FIXTURES]
-        data = {"note": FIXTURES_NOTE, "map": FIXTURES_MAP, "fixtures": listed}
+        data = {"note": FIXTURES_NOTE, "map": FIXTURES_MAP, "inkMargin": FIXTURE_LASSO_MARGIN, "fixtures": listed}
         return data, "\n".join([f"{FIXTURES_NOTE} (page map: {FIXTURES_MAP})", *map(fixture_line, FIXTURES)])
     if not args.name:
         raise bad_usage("name a fixture, or pass --list")
@@ -3878,11 +3890,14 @@ def command_plugin_action(device: Device, args: argparse.Namespace):
         if (args.plugin, args.action) != ("account-sync", "sync"):
             raise bad_usage("--module is for account-sync sync")
         request_args["module"] = args.module
-    settings = (args.plugin, args.action) == ("account-sync", "settings")
+    settings = args.action == "settings"
+    restores = plugin.get("restores", False)
     if (args.set or args.restore) and not settings:
-        raise bad_usage("--set and --restore are for account-sync settings")
+        raise bad_usage("--set and --restore are for a plugin's settings action")
+    if args.restore and not restores:
+        raise bad_usage(f"{args.plugin} settings takes --set KEY=VALUE only; set a key to null to clear it")
     if settings and bool(args.set) == bool(args.restore):
-        raise bad_usage("account-sync settings takes --set KEY=VALUE or --restore, one of them")
+        raise bad_usage(f"{args.plugin} settings takes --set KEY=VALUE" + (" or --restore, one of them" if restores else ""))
     if args.restore:
         request_args["restore"] = True
     elif args.set:
@@ -5370,7 +5385,7 @@ def build_parser() -> argparse.ArgumentParser:
     acting.add_argument("plugin", help=f"a plugin with actions, by folder name: {', '.join(ACTION_PLUGINS)}")
     acting.add_argument("action", help=", ".join(f"{name}: {' '.join(entry['actions'])}" for name, entry in ACTION_PLUGINS.items()))
     acting.add_argument("--module", choices=ACTION_SYNC_MODULES, help="account-sync sync: this module alone")
-    acting.add_argument("--set", action="append", metavar="KEY=VALUE", help="account-sync settings: set one setting for a device round, such as defaultCalendarId=ID or sendTabletOnly.calendar=true; repeatable")
+    acting.add_argument("--set", action="append", metavar="KEY=VALUE", help="settings: set one setting for a device round, such as account-sync's defaultCalendarId=ID or lasso-actions' headings.moveFirstWaitMs=250 (null clears it); repeatable")
     acting.add_argument("--restore", action="store_true", help="account-sync settings: put back what the round's --set replaced")
     acting.add_argument("--timeout", type=float, default=ACTION_TIMEOUT, help="seconds for the plugin's answer")
     permitting = add(plugins, "permissions", command_plugin_permissions, changes=True)

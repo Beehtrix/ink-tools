@@ -23,7 +23,9 @@ import {headingLasso} from './src/headings/run';
 import {ADD_ID, CUT_ID, PASTE_ID} from './src/collection/buttons';
 import {addToCollection, DEVICE_HOST} from './src/collection/run';
 import {closeCollection, openCollection} from './src/collection/view';
-import {getSettings, saveSettings} from './src/profile';
+import {getSettings, readText, saveSettings} from './src/profile';
+import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
+import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
 import {working} from './src/working';
 
@@ -121,6 +123,21 @@ const listening = startButtonQueue(id => {
 if (!listening.ok) {
   console.error(`Lookup: button listener failed: ${listening.message}`);
 }
+
+// The settings a device round sets by command (#252): inkctl's request file, read on the native
+// timer, which ticks with no view open.
+startActionChannel({
+  plugin: 'lasso-actions',
+  read: async () => {
+    const text = await readText(ACTION_PATH);
+    if (!text.ok) {
+      throw new Error(text.message);
+    }
+    return text.value;
+  },
+  actions: {settings: settingsAction({getSettings, saveSettings})},
+  timers: nativeTimers(TICKS_MODULE),
+});
 
 // Once per JS instance, after the buttons are registered: the first press then ranks as fast as
 // the next one, since the scorers' first-run cost is spent here (#19).

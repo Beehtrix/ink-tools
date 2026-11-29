@@ -1717,14 +1717,17 @@ check "an unknown rect of a fixture is a usage error before any call to the note
 jump_answer 5
 counter_screen 6
 run fixture translation --lasso manzana >/dev/null
-check "fixture --lasso lassoes the named rect after the jump" "$?$(command_field "d['op'], d['rect']")" "0('lassoRect', {'left': 300, 'top': 700, 'right': 760, 'bottom': 769})"
+check "fixture --lasso lassoes the named rect after the jump" "$?$(command_field "d['op'], d['rect']")" "0('lassoRect', {'left': 290, 'top': 690, 'right': 769, 'bottom': 778})"
 printf 'f %s\n' "$root/Note/A note.note" > "$files/paths"
 run fixture casa >/dev/null 2>"$work/err"
 check "a missing fixtures note stops with not found, names the page map and creates nothing" "$?$(grep -c 'issues/214#issuecomment' "$work/err")$(called 'am start')$(called ' push ')" "4100"
 result=$(run fixture --list --json)
 check "fixture --list reaches no tablet" "$?$(grep -c . "$log")" "00"
 check "fixture --list gives every fixture in page order" "$(printf '%s' "$result" | expression "[f['name'] for f in d['fixtures']], [f['page'] for f in d['fixtures']] == list(range(1, 14))")" "(['apple', 'maca', 'casa', 'cafe', 'coffee', 'translation', 'full-name', 'no-letters', 'marks', 'photo', 'illustration', 'blank', 'below-word'], True)"
-check "fixture --list gives each rect and what the page serves" "$(printf '%s' "$result" | expression "d['fixtures'][12]['rects']['line'], d['fixtures'][0]['rects']['label'], d['fixtures'][5]['serves']")" "([500, 560, 1252, 662], [60, 40, 1860, 110], ['#127'])"
+check "fixture --list gives each rect and what the page serves" "$(printf '%s' "$result" | expression "d['fixtures'][12]['rects']['line'], d['fixtures'][0]['rects']['label'], d['fixtures'][5]['serves']")" "([490, 550, 1262, 671], [60, 40, 1860, 110], ['#127'])"
+# A rect drawn on the strokes' points lassoed 4 of the 5 strokes of «apple» (tablet shift 35, #252):
+# every handwriting rect covers its strokes' ink, measured on the Mac's copy, with the margin to spare.
+check "every fixture rect covers its strokes' ink with the lasso margin, and only the picture rect has no ink" "$(printf '%s' "$result" | expression "[(f['name'], k) for f in d['fixtures'] for k, r in f['rects'].items() if k != 'label' and (k not in f.get('ink', {}) or not (r[0] <= f['ink'][k][0] - d['inkMargin'] and r[1] <= f['ink'][k][1] - d['inkMargin'] and r[2] >= f['ink'][k][2] + d['inkMargin'] and r[3] >= f['ink'][k][3] + d['inkMargin']))]")" "[('illustration', 'drawing')]"
 check "fixture --list runs in read-only mode" "$(run --read-only fixture --list >/dev/null; echo $?)" "0"
 jump_answer 2
 counter_screen 3
@@ -1886,6 +1889,11 @@ run plugin action account-sync settings --restore >/dev/null
 check "settings --restore asks the plugin to put the round's values back" "$(action_field "d['args']")" "{'restore': True}"
 check "settings needs one of --set and --restore, and --set a KEY=VALUE" "$(exit_and_pushes plugin action account-sync settings)$(exit_and_pushes plugin action account-sync settings --set a=1 --restore)$(exit_and_pushes plugin action account-sync settings --set novalue)" "202020"
 check "--set belongs to account-sync settings only" "$(exit_and_pushes plugin action account-sync sync --set a=1)" "20"
+# Lasso Actions' settings with no Settings row (#252): its own hidden folder, --set only.
+action_line 'lasso-actions ACTION_ID 1/1 {"ok":true,"action":"settings","line":"Lookup: settings: headings.moveFirstWaitMs 250 ms"}' > "$files/action-answer"
+result=$(run plugin action lasso-actions settings --set headings.moveFirstWaitMs=250)
+check "lasso-actions settings --set writes the request in its hidden folder and prints its line" "$?$(cat "$files/action-path")|$result|$(action_field "d['args']")" "0$root/.data/plugin/inktools-lasso-actions/action.json|Lookup: settings: headings.moveFirstWaitMs 250 ms|{'set': {'headings.moveFirstWaitMs': '250'}}"
+check "lasso-actions settings takes no --restore and needs --set" "$(exit_and_pushes plugin action lasso-actions settings --restore)$(exit_and_pushes plugin action lasso-actions settings)" "2020"
 action_line 'ink-tools-probe ACTION_ID 1/2 {"ok":true,"action":"run-probe","ms":40,' > "$files/action-answer"
 action_line 'ink-tools-probe ACTION_ID 2/2 "line":"SNPROBE probe done","lines":["probe done"]}' >> "$files/action-answer"
 check "run-probe joins an answer in chunks, in Probe's hidden folder" "$(run plugin action ink-tools-probe run-probe)$(cat "$files/action-path")" "SNPROBE probe done$root/.data/plugin/inktools-probe/action.json"

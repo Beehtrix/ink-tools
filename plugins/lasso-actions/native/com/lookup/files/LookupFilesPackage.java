@@ -6,6 +6,7 @@ import com.inktools.backkey.BackKeyModule;
 import com.inktools.files.Ink2PicFilesPackage;
 import com.inktools.files.Registry;
 import com.inktools.files.SafePaths;
+import com.inktools.timer.TickModule;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,6 +18,11 @@ import java.util.List;
 public class LookupFilesPackage extends Ink2PicFilesPackage {
   /** PluginConfig.json `pluginID`, the name of the plugin's private folder; a test pins the two. */
   static final String PLUGIN_ID = "t2obvupqt3edmnrr";
+  /** src/actions.ts `ACTION_HOME`: Lasso Actions' own folder in the hidden .data/plugin/ (#252). */
+  static final String ACTION_HOME = Registry.PluginhostFileSandbox.SHARED_ROOT + "/"
+      + Registry.PluginhostFileSandbox.HIDDEN_FOLDER + "/inktools-lasso-actions";
+  /** The native timer's module name; src/actions.ts `TICKS_MODULE` names the same. */
+  static final String TICKS_MODULE = "LassoActionsTicks";
   /** The Back key module's name; App.tsx `BACK_MODULE` names the same (#300). */
   static final String BACK_MODULE = "LassoActionsBack";
 
@@ -29,13 +35,16 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
 
   public LookupFilesPackage() {
     // Its private folder, EXPORT and MyStyle/Lookup, the profile's folder (src/profile.ts, #302),
-    // and the retired picture plugin's folders it replaces.
-    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols"));
+    // the retired picture plugin's folders it replaces, and its folder in the hidden .data/plugin/,
+    // where inkctl writes the action request (#252).
+    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols", ACTION_HOME));
   }
 
   @Override
   public List<NativeModule> createNativeModules(ReactApplicationContext context) {
     List<NativeModule> modules = new ArrayList<>(super.createNativeModules(context));
+    // The action channel ticks with no view open, where a JS timer stops (#283, #252).
+    modules.add(new TickModule(context, TICKS_MODULE));
     // sn-adapter's Back key: Back closes the view, never the note behind it (#300).
     modules.add(new BackKeyModule(context, BACK_MODULE));
     return modules;
