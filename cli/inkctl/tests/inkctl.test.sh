@@ -1556,8 +1556,15 @@ result=$(run ink write "maçã" --at 100 200 --json)
 check "ink write pushes the strokes of each letter and accent" "$?$(command_field "d['op'], len(d['strokes'])")" "0('insertStrokes', 8)"
 check "ink write places the text's top-left corner at --at" "$(command_field "min(p[0] for s in d['strokes'] for p in s), min(p[1] for s in d['strokes'] for p in s) >= 200")" "(100, True)"
 check "ink write presses Run Command and reads Probe's answer" "$(called 'input tap 350 1450')$(printf '%s' "$result" | field "['ok'],d['rect']['left']")" "1(True, 100)"
-check "ink write reads only the log after its push" "$(called 'logcat -d -v time -T 11-16 23:00:00.000 -s ReactNativeJS')" "1"
+check "ink write reads only the log after each push, Probe's insert then the save (#572)" "$(called 'logcat -d -v time -T 11-16 23:00:00.000 -s ReactNativeJS')" "2"
 check "ink write presses Run Command from its one screen read (#286)" "$(called 'uiautomator dump')" "1"
+# Probe's insert does not save, and Back then dropped the strokes (#572): ink write saves after it.
+check "ink write asks Device Link to save the note after its insert (#572)" "$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['action'])" "$files/action.json")$(printf '%s' "$result" | field "['saved']")" "save-note$root/Note/Tests/Round one.note"
+check "the save is pushed after Probe's insert" "$(grep -n -E 'push .*(command|action)\.json' "$log" | tail -1 | grep -c 'action.json')" "1"
+printf '11-16 23:00:01.000 I/ReactNativeJS(  900): INKTOOLS action device-link ACTION_ID 1/1 {"ok":false,"code":1,"message":"saveCurrentNote did not save the open note: answered false"}\n' > "$files/action-answer"
+run ink write "a" --at 100 200 >/dev/null 2>"$work/err"
+check "a failed save fails ink write and says the strokes went in unsaved (#572)" "$?$(grep -c 'inserted: .*but the note did not save' "$work/err")" "11"
+helper_ready
 # With more than 8 plugins «Run Command» sits below the Plugins panel's first rows (device round 6, #421).
 helper_panel() {  # the note with its title, and the panel's list holding the given rows
     printf "<?xml version='1.0' ?><hierarchy rotation=\"0\"><node resource-id=\"\" text=\"\" content-desc=\"plugins\" class=\"L\" bounds=\"[0,1400][116,1540]\" /><node resource-id=\"\" text=\"\" content-desc=\"\" class=\"ListView\" scrollable=\"true\" bounds=\"[200,1000][700,1800]\">"

@@ -2857,9 +2857,17 @@ def need_test_note(device: Device, allow_notes: bool, helper: bool = False) -> s
 
 
 def insert_ink(device: Device, args: argparse.Namespace, strokes: list) -> tuple[dict, str]:
+    """Insert the strokes, then save the note through Device Link's `save-note` (#572): Probe's
+    insert does not save, and Back then closed the note without them (tablet shift 37; the save
+    costs about 0.2 s). A failed save fails the command, which names the strokes it inserted."""
     check_on_page(strokes)
     guard = need_test_note(device, args.allow_notes, helper=True)
-    return ink_answer(strokes, helper_call(device, args, {"op": "insertStrokes", "strokes": strokes}, guard))
+    data, text = ink_answer(strokes, helper_call(device, args, {"op": "insertStrokes", "strokes": strokes}, guard))
+    try:
+        saved = run_action(device, "device-link", "save-note", {}, args.timeout)
+    except Failure as failure:
+        raise Failure(failure.code, failure.kind, f"{text}, but the note did not save, so Back would drop them: {failure.message}", failure.next_step) from failure
+    return {**data, "saved": saved.get("openNote")}, f"{text}; saved {saved.get('openNote')}"
 
 
 def ink_answer(strokes: list, answer: dict) -> tuple[dict, str]:
