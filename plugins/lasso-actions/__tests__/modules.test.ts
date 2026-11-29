@@ -8,8 +8,7 @@ import {
   syncModules,
 } from '../src/modules';
 import {HEADING_BUTTONS} from '../src/headings/buttons';
-import {COLLECTION_BUTTONS} from '../src/collection/buttons';
-import {CONVERT_ID} from '../src/convert/buttons';
+import {COLLECTION_BUTTONS, PASTE_ID} from '../src/collection/buttons';
 import {
   defaultSettings,
   LASSO_SETTINGS_VERSION,
@@ -29,7 +28,7 @@ import {
   resetButtonsForTests,
 } from '../src/buttons';
 
-const ALL_ON = {lookup: true, convert: true, headings: true, collection: true};
+const ALL_ON = {lookup: true, headings: true, collection: true};
 
 test('every module id has one row', () => {
   expect(MODULES.map(row => row.id)).toEqual([...MODULE_IDS]);
@@ -61,7 +60,7 @@ test("Word Lookup's file is read whole as Lookup's settings, every module on, to
 test('a file already in the new shape is read as it is, not marked for a rewrite', () => {
   const settings = {
     ...parseLassoSettings(null).settings,
-    modules: {lookup: false, convert: true, headings: true, collection: true},
+    modules: {lookup: false, headings: true, collection: true},
     otherModules: {gestures: true},
   };
   const again = parseLassoSettings(serializeLassoSettings(settings));
@@ -70,7 +69,6 @@ test('a file already in the new shape is read as it is, not marked for a rewrite
   expect(JSON.parse(serializeLassoSettings(again.settings)).modules).toEqual({
     gestures: true,
     lookup: false,
-    convert: true,
     headings: true,
     collection: true,
   });
@@ -97,26 +95,17 @@ test('with the Lookup module off no Lookup button is on, and on again its switch
   expect(activeLookup(ALL_ON, lookup)).toBe(lookup);
 });
 
-test('Convert to Text registers its lasso button while it is on, and none while it is off (#306)', () => {
-  const on = (modules: typeof ALL_ON) =>
-    moduleStates({...parseLassoSettings(null).settings, modules})
-      .filter(state => state.on)
-      .map(state => state.button.id);
-  expect(on(ALL_ON)).toContain(CONVERT_ID);
-  expect(on({...ALL_ON, convert: false})).not.toContain(CONVERT_ID);
-  // Convert to Text off and Lookup on: Lookup's buttons stay, Convert's goes.
-  const lookupOnly = on({lookup: true, convert: false, headings: false, collection: false});
-  expect(lookupOnly).not.toContain(CONVERT_ID);
-  expect(lookupOnly.length).toBeGreaterThan(0);
-  expect(on({lookup: false, convert: true, headings: false, collection: false})).toEqual([CONVERT_ID]);
-});
-
-test('a file written before Convert to Text joined reads it on, the default for a new module', () => {
+test('a switch of the removed Convert to Text module is kept and registers no button (#609)', () => {
   const {settings, problems} = parseLassoSettings(
-    JSON.stringify({version: 2, modules: {lookup: true, headings: false, collection: true}, lookup: {}}),
+    JSON.stringify({version: 2, modules: {lookup: true, convert: true, headings: true, collection: true}, lookup: {}}),
   );
   expect(problems).toEqual([]);
-  expect(settings.modules).toEqual({lookup: true, convert: true, headings: false, collection: true});
+  expect(settings.modules).toEqual(ALL_ON);
+  expect(settings.otherModules).toEqual({convert: true});
+  // Collection's Paste was the last id before Convert to Text's, PASTE_ID + 1.
+  const ids = moduleStates(settings).map(state => state.button.id);
+  expect(ids).not.toContain(PASTE_ID + 1);
+  expect(MODULES.map(row => row.id)).not.toContain('convert');
 });
 
 test('Headings registers its four lasso buttons while it is on, and none while it is off (#252)', async () => {
@@ -130,7 +119,7 @@ test('Headings registers its four lasso buttons while it is on, and none while i
     expect.arrayContaining([ids[0]]),
   );
   // Turning Lookup off leaves the Headings buttons on.
-  expect(on({lookup: false, convert: false, headings: true, collection: false})).toEqual(ids);
+  expect(on({lookup: false, headings: true, collection: false})).toEqual(ids);
 
   resetButtonsForTests();
   const deps = {

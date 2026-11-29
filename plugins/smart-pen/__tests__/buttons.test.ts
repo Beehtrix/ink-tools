@@ -54,7 +54,7 @@ beforeEach(() => {
 test('every button registers at start-up, the switch off by default', async () => {
   const {host, buttons, tablet} = setup();
   await buttons.registerAll();
-  // «Convert to Text» is Lasso Actions' since #306: Smart Pen registers no lasso button.
+  // Smart Pen registers no lasso button: the tablet's «Recognize as Text» converts a lasso (#609).
   expect(host.register).not.toHaveBeenCalledWith(2, expect.anything(), expect.anything());
   expect(host.register).toHaveBeenCalledTimes(2);
   expect(host.register).toHaveBeenCalledWith(

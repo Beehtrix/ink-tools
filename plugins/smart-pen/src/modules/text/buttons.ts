@@ -1,7 +1,7 @@
 /**
  * The two sidebar buttons (#184, #188), NOTE only, with no view: «Real-Time Text» switches the
- * mode, «Undo Conversion» undoes the last conversion. The lasso button «Convert to Text» (#250) is
- * Lasso Actions' Convert to Text module since #306. sn-plugin-lib 0.2.3's `setButtonState` only
+ * mode, «Undo Conversion» undoes the last conversion. A lassoed paragraph becomes text with the
+ * tablet's own «Recognize as Text» (#609). sn-plugin-lib 0.2.3's `setButtonState` only
  * enables or disables a button, so the switch shows on or off by its icon, registered again on
  * each change, and a toast says the new state in words (no colour cue alone).
  */

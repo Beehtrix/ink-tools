@@ -18,8 +18,8 @@ would draw shapes. Log lines start `SmartPen:`.
 that is off is never registered: no button, no pen listener.
 
 - **Real-Time Text** (`src/modules/text/`, [#184](https://github.com/martonpaulo/ink-tools/issues/184) to [#188](https://github.com/martonpaulo/ink-tools/issues/188)): the sidebar buttons «Real-Time Text»
-  (the mode, `buttons.ts`) and «Undo Conversion»; the lasso button «Convert to Text»
-  ([#250](https://github.com/martonpaulo/ink-tools/issues/250)) is Lasso Actions' since [#306](https://github.com/martonpaulo/ink-tools/issues/306), and «Undo Conversion» cannot undo it yet ([#525](https://github.com/martonpaulo/ink-tools/issues/525)). `setButtonState` in sn-plugin-lib 0.2.3 only enables or
+  (the mode, `buttons.ts`) and «Undo Conversion»; a lassoed paragraph becomes text with the
+  tablet's own «Recognize as Text», so no plugin adds a lasso «Convert to Text» ([#609](https://github.com/martonpaulo/ink-tools/issues/609)). `setButtonState` in sn-plugin-lib 0.2.3 only enables or
   disables a button, so the mode shows by its icon (`assets/mode-on.png`, `assets/mode-off.png`),
   registered again on each change, and a toast says it in words. The engine (the word-end rule, what
   stays handwriting, the conversion, the undo) is `ink-core`'s `@ink-tools/ink-core/conversion`

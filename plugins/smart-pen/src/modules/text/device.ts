@@ -35,8 +35,8 @@ export const DEVICE_CONVERT: ConvertHost = {
   getCurrentPageNum,
   getPageSize,
   readEmrRange,
-  // A failure inkctl armed for a device round answers first, once (#257); Convert to Text moved to
-  // Lasso Actions (#306), so Real-Time Text's word conversion is the one it fails.
+  // A failure inkctl armed for a device round answers first, once (#257): Real-Time Text's word
+  // conversion is the one it fails.
   recognizeElements: withArmedFailure(recognizeElements),
   getElements,
   createTextBox,

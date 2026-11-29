@@ -78,7 +78,6 @@ Settings live in the private folder's `settings.json`, version 2.
 | Word Lookup › Data saver | off | Lasso Actions › Data saver | `lookup.dataSaver` |
 | Word Lookup › Picture size | 200 px, below the word | fixed: the owner's one small size | - |
 | Word Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
-| Convert to Text | on | Lasso Actions › Modules › Convert to Text ([#306](https://github.com/martonpaulo/ink-tools/issues/306)) | `modules.convert` |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Collection | on | Lasso Actions › Modules › Collection | `modules.collection` |

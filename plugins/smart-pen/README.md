@@ -16,8 +16,8 @@ its Settings; an off module has no button and never listens to the pen.
   pause closes a word, and an accent written just after still joins it. Drawings, arrows and
   scribbles stay handwriting.
   - «Undo Conversion» in the sidebar brings back the handwriting of the last conversion.
-  - «Convert to Text», for a whole lasso, is in Lasso Actions since
-    [#306](https://github.com/martonpaulo/ink-tools/issues/306).
+  - For a whole lasso, use the tablet's own «Recognize as Text» in the lasso menu
+    ([#609](https://github.com/martonpaulo/ink-tools/issues/609)).
   - Settings: start with Real-Time Text on, word spacing, and how long to wait before converting.
 - **Smart Shapes**: draw a triangle, circle, square, rectangle or arrow and hold the pen still at
   the end; it becomes a clean shape. A figure under the smallest size stays handwriting, so a held
