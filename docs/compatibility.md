@@ -24,6 +24,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `handwriting.language-file` | 2 | handwriting-language | unprobed |
 | `handwriting.changed-broadcast` | 3 | handwriting-language | unprobed |
 | `handwriting.writing-screens` | 3 | handwriting-language | unprobed |
+| `image-editing.styles` | 1 | image-editing | not checked |
 | `note.activity` | 3 | inkctl | ok |
 | `note.screen-ids` | 4 | inkctl | unprobed |
 | `note.fonts-folder` | 5 | inkctl | unprobed |

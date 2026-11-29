@@ -10,6 +10,7 @@ import {
   ok,
   Result,
 } from '@ink-tools/sn-adapter/official';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 
 export const IMAGE_MODULE = 'RetouchImage';
 export const FILES_MODULE = 'RetouchFiles';
@@ -33,19 +34,20 @@ export type PixelEdit =
   | 'erase'
   | StyleId;
 
-/** The grid's styles (#133), each ending on the screen's greys. */
-export type StyleId =
-  | 'photo'
-  | 'line_art'
-  | 'black_white'
-  | 'dither'
-  | 'atkinson';
+/**
+ * The grid's styles (#133), each ending on the screen's greys. The registry item
+ * `image-editing.styles` owns the list, which Note Editor reads too (#356).
+ */
+export type StyleId = (typeof REGISTRY.imageEditingStyles.styles)[number];
+
+/** The names of a style's options, from the same registry item. */
+export type StyleOption = (typeof REGISTRY.imageEditingStyles.options)[number];
 
 /**
  * A style's two options (#133): `transparent` clears near-white pixels so the page template shows
  * through; `thick` widens Line art's lines. The other edits ignore them.
  */
-export type StyleOptions = {transparent: boolean; thick: boolean};
+export type StyleOptions = Record<StyleOption, boolean>;
 
 export const NO_OPTIONS: StyleOptions = {transparent: false, thick: false};
 

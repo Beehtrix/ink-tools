@@ -93,7 +93,9 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
 ## Rules
 
 - No slider and no live preview: every step on e-ink costs a refresh. An edit is one tap.
-- A new edit is one row of `EDITS` in `src/edits.ts`, one place in `EDITOR_GROUPS` of
+- A new edit is one entry appended to the `edits` of the registry item `image-editing.styles`
+  (`registry/items/image-editing.json`, which Note Editor reads too,
+  [#356](https://github.com/martonpaulo/ink-tools/issues/356)), one place in `EDITOR_GROUPS` of
   `src/editor.ts` and, for pixel work, one `Retouch.Edit`. Never a lasso button of its own: the
   lasso menu holds one Image Editing row ([#226](https://github.com/martonpaulo/ink-tools/issues/226)).
 - A failure never writes on the page: it is logged, and the picture stays as it was.

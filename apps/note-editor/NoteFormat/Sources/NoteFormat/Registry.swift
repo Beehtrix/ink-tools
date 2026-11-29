@@ -21,10 +21,18 @@ public enum Registry {
     }
 
     public static let items: [Item] = [
+        Item(id: "image-editing.styles", level: 1, impact: "user", owner: "image-editing", probe: nil, unprobed: "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", active: "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", off: nil),
         Item(id: "notefile.format-versions", level: 2, impact: "user", owner: "note-editor", probe: nil, unprobed: "#293 adds a parse of a fixture note per firmware", active: "note-editor NoteFile.swift", off: nil),
         Item(id: "notefile.writer-byte-edit", level: 5, impact: "user", owner: "note-editor", probe: nil, unprobed: "a written note is checked by opening it on the tablet", active: "note-editor NoteWriter.swift", off: nil),
         Item(id: "storage.helper-channel", level: 2, impact: "tests", owner: "ink-tools-probe", probe: "inkctl helper", unprobed: nil, active: "ink-tools-probe src/helper.ts", off: nil),
     ]
+
+    /// Image Editing's styles, style options and edits, in their order, which Note Editor reads too (image-editing.styles).
+    public enum ImageEditingStyles {
+        public static let styles: [String] = ["photo", "line_art", "black_white", "dither", "atkinson"]
+        public static let options: [String] = ["transparent", "thick"]
+        public static let edits: [String] = ["enhance", "lighter", "darker", "undo", "restore", "rotate", "mirror", "flip", "invert", "trim", "background", "sticker", "document", "styles", "enhance_all", "undo_all", "crop", "erase"]
+    }
 
     /// The .note format and the versions the reader accepts (notefile.format-versions).
     public enum NotefileFormatVersions {

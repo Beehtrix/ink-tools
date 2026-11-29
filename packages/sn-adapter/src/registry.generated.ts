@@ -22,6 +22,7 @@ export const REGISTRY_ITEMS: readonly RegistryItem[] = [
   {id: 'calendar.reading-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a row\'s visibility shows only on the screen; the effect test is the device round (#293 adds a read round-trip on a known row)', active: 'sn-adapter internals/calendar.ts', off: null},
   {id: 'diagnostics.provider-probes', level: 2, impact: 'tests', owner: 'ink-tools-probe', probe: 'ink-tools-probe Run Probe', unprobed: null, active: 'ink-tools-probe native ProbeTargets.java', off: null},
   {id: 'digest.provider', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeCapability(digest)', unprobed: null, active: 'sn-adapter internals/digest.ts', off: null},
+  {id: 'image-editing.styles', level: 1, impact: 'user', owner: 'image-editing', probe: null, unprobed: 'our own names, no device fact; Image Editing\'s tests and Note Editor\'s ImageStylesTests read them', active: 'image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift', off: null},
   {id: 'pen.digitizer-units', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'needs a pen stroke; the effect test is the Smart Pen device round', active: 'sn-adapter official/elements.ts', off: null},
   {id: 'pen.pen-types', level: 5, impact: 'user', owner: 'smart-pen', probe: null, unprobed: 'needs a pen stroke and a lasso; the effect test is the Smart Pen device round', active: 'smart-pen src/modules/shapes/guard.ts', off: null},
   {id: 'pen.replay-route', level: 1, impact: 'tests', owner: 'sn-adapter', probe: null, unprobed: 'needs one real-pen recording; the effect test is Smart Pen\'s replay in the device round (#298)', active: 'sn-adapter official/penTape.ts', off: null},
@@ -62,6 +63,11 @@ export const REGISTRY = {
   digestProvider: {
     authority: 'com.ratta.supernote.knowledge.provider',
     knowledgeUri: 'content://com.ratta.supernote.knowledge.provider/knowledge',
+  },
+  imageEditingStyles: {
+    styles: ['photo', 'line_art', 'black_white', 'dither', 'atkinson'],
+    options: ['transparent', 'thick'],
+    edits: ['enhance', 'lighter', 'darker', 'undo', 'restore', 'rotate', 'mirror', 'flip', 'invert', 'trim', 'background', 'sticker', 'document', 'styles', 'enhance_all', 'undo_all', 'crop', 'erase'],
   },
   penDigitizerUnits: {
     strokeTimeMsPerUnit: 1,

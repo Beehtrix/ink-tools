@@ -1,30 +1,15 @@
 /**
  * Retouch's edits (#136): each one is a button of the editor view and a switch in Settings. A new
- * edit is one row here; the editor and the Settings view follow it. The lasso menu holds one
- * «Image Editing» row, which opens the editor (#226).
+ * edit is one entry appended to the registry item `image-editing.styles` (#356); the editor and
+ * the Settings view follow it. The lasso menu holds one «Image Editing» row, which opens the
+ * editor (#226).
  */
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {copy} from './copy';
 import type {StyleId} from './native';
 
-export type EditId =
-  | 'enhance'
-  | 'lighter'
-  | 'darker'
-  | 'undo'
-  | 'restore'
-  | 'rotate'
-  | 'mirror'
-  | 'flip'
-  | 'invert'
-  | 'trim'
-  | 'background'
-  | 'sticker'
-  | 'document'
-  | 'styles'
-  | 'enhance_all'
-  | 'undo_all'
-  | 'crop'
-  | 'erase';
+/** Every edit's id, in `ORDER`; the registry item `image-editing.styles` owns the list (#356). */
+export type EditId = (typeof REGISTRY.imageEditingStyles.edits)[number];
 
 export type EditDefinition = {
   id: EditId;
@@ -45,34 +30,11 @@ export const EDITOR_TOOLBAR_ID = 301;
  */
 const FIRST_LEGACY_BUTTON_ID = 200;
 
-const ORDER: readonly EditId[] = [
-  'enhance',
-  'lighter',
-  'darker',
-  'undo',
-  'restore',
-  // #131: appended, so the ids above keep theirs.
-  'rotate',
-  'mirror',
-  'flip',
-  'invert',
-  // #132
-  'trim',
-  // #134: appended, so the ids above keep theirs.
-  'background',
-  'sticker',
-  // #137
-  'document',
-  // #133: the grid of styles, a view.
-  'styles',
-  // #140: every picture on the page, from the lasso of one of them.
-  'enhance_all',
-  'undo_all',
-  // #132: the rectangle drawn with the pen over the picture, lassoed with it.
-  'crop',
-  // #134: the marks drawn with the pen over the picture, lassoed with it.
-  'erase',
-];
+/**
+ * The edits in their order. Each new edit is appended to the registry list (#131, #134, #137), so
+ * the legacy lasso ids above keep theirs.
+ */
+const ORDER: readonly EditId[] = REGISTRY.imageEditingStyles.edits;
 
 export const EDITS: readonly EditDefinition[] = ORDER.map(id => ({
   id,
@@ -84,13 +46,7 @@ export const LEGACY_BUTTON_IDS: readonly number[] = ORDER.map(
 );
 
 /** The grid's styles in their default order (#133); each is a switch in Settings. */
-export const STYLE_ORDER: readonly StyleId[] = [
-  'photo',
-  'line_art',
-  'black_white',
-  'dither',
-  'atkinson',
-];
+export const STYLE_ORDER: readonly StyleId[] = REGISTRY.imageEditingStyles.styles;
 
 export type StyleDefinition = {id: StyleId; name: string};
 
