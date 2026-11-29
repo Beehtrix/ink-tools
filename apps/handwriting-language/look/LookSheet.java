@@ -233,7 +233,7 @@ final class LookSheet {
     g.drawString("Measured, native then ours", x, HEADER - CAPTION_GAP);
     g.setFont(new Font(FONT, Font.PLAIN, TEXT_SIZE));
     for (Look.Finding finding : findings) {
-      g.setColor(!finding.nativeFound() ? FRAME : finding.agrees() ? AGREE : OURS_MARK);
+      g.setColor(!finding.nativeFound() || !finding.oursFound() ? FRAME : finding.agrees() ? AGREE : OURS_MARK);
       g.drawString(finding.verdict(), x, y + TEXT_SIZE);
       g.setColor(INK);
       g.drawString(finding.name, x + NAME_X, y + TEXT_SIZE);

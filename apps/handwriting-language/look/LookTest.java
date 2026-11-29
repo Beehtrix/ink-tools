@@ -71,6 +71,16 @@ public final class LookTest {
     // A value the native screen does not have is neither the same nor a difference.
     Look.Finding none = new Look.Finding("Dotted rule thickness", "px", -1, 1, "");
     check(!none.agrees() && none.verdict().equals("no native"), "a value with no native counterpart agrees");
+    // A screen with a switch and no radio row (#299): the knob inside the track is no ring, a ring beside it is.
+    int ringSize = Look.px(Tokens.RADIO_SIZE_MM);
+    Look.Mark track = new Look.Mark(100, 100, Look.px(Tokens.SWITCH_WIDTH_MM), Look.px(Tokens.SWITCH_HEIGHT_MM));
+    Look.Mark knob = new Look.Mark(track.x + 2, track.y + 2, ringSize, ringSize);
+    check(Look.radioRing(java.util.Arrays.asList(track, knob), track) == null, "a switch's knob reads as a radio ring");
+    Look.Mark beside = new Look.Mark(track.x + track.width + 40, track.y, ringSize, ringSize);
+    check(Look.radioRing(java.util.Arrays.asList(track, knob, beside), track) == beside, "a ring beside a switch is not found");
+    // A value the measured screen does not have is no difference, and no agreement either (#299).
+    Look.Finding missing = new Look.Finding("Switch track width", "px", Look.px(Tokens.SWITCH_WIDTH_MM), -1, "");
+    check(!missing.agrees() && missing.verdict().equals("not here"), "a switch missing from our screen reads " + missing.verdict());
     System.out.println("LookTest ok: " + findings.size() + " values measured");
   }
 }

@@ -130,9 +130,17 @@ final class Look {
       return nativeFound() && ours >= 0 && Math.abs(ours - nativeValue) <= TOLERANCE_PX;
     }
 
-    /** «same», «differs», or «no native» when the native screen has none to compare. */
+    /** False when the measured screen has none of it, such as a switch on a screen of radio rows. */
+    boolean oursFound() {
+      return ours >= 0;
+    }
+
+    /**
+     * «same», «differs», «no native» when the native screen has none to compare, or «not here» when the
+     * measured screen has none, which is no difference of size (a screen with no switch, #299).
+     */
     String verdict() {
-      return !nativeFound() ? "no native" : agrees() ? "same" : "differs";
+      return !nativeFound() ? "no native" : !oursFound() ? "not here" : agrees() ? "same" : "differs";
     }
   }
 
@@ -311,11 +319,16 @@ final class Look {
     return null;
   }
 
-  /** The first square mark of the radio ring's size, or null. */
-  static Mark radioRing(List<Mark> marks) {
+  /**
+   * The first square mark of the radio ring's size, or null. A mark inside the switch's track is its
+   * knob, never a ring: a screen with a switch and no radio read the knob as a 47 px ring (#299).
+   */
+  static Mark radioRing(List<Mark> marks, Mark pill) {
     int size = px(Tokens.RADIO_SIZE_MM);
     for (Mark mark : marks) {
-      if (Math.abs(mark.width - mark.height) <= TOLERANCE_PX && mark.width >= size / 2 && mark.width <= size * 2
+      boolean knob = pill != null && mark != pill && mark.x >= pill.x && mark.y >= pill.y
+          && mark.x + mark.width <= pill.x + pill.width && mark.y + mark.height <= pill.y + pill.height;
+      if (!knob && Math.abs(mark.width - mark.height) <= TOLERANCE_PX && mark.width >= size / 2 && mark.width <= size * 2
           && mark.width >= MARK_MIN_PX && mark.width <= MARK_MAX_PX) {
         return mark;
       }
@@ -434,7 +447,7 @@ final class Look {
     Mark pill = switchPill(marks);
     findings.add(new Finding("Switch track width", "px", px(Tokens.SWITCH_WIDTH_MM), pill == null ? -1 : pill.width, ""));
     findings.add(new Finding("Switch track height", "px", px(Tokens.SWITCH_HEIGHT_MM), pill == null ? -1 : pill.height, ""));
-    Mark ring = radioRing(marks);
+    Mark ring = radioRing(marks, pill);
     findings.add(new Finding("Radio ring", "px", px(Tokens.RADIO_SIZE_MM), ring == null ? -1 : ring.width, ""));
     return findings;
   }
