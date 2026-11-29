@@ -6,7 +6,7 @@ import {readFileSync} from 'fs';
 import {join} from 'path';
 import {ActionRefused} from '@ink-tools/sn-adapter/official';
 import {ACTION_PATH, settingsAction, TICKS_MODULE} from '../src/actions';
-import {defaultLassoSettings, parseLassoSettings, serializeLassoSettings, type LassoSettings} from '../src/settings';
+import {defaultLassoSettings, moveFirstWait, parseLassoSettings, serializeLassoSettings, type LassoSettings} from '../src/settings';
 
 function host(initial: LassoSettings = defaultLassoSettings()) {
   const saved: LassoSettings[] = [];
@@ -36,9 +36,17 @@ test('null clears the flag and keeps every other setting', async () => {
   const start = defaultLassoSettings();
   const store = host({...start, headings: {size: 'full', moveFirstWaitMs: 400}, collection: {keepAfterPaste: true}});
   const answer = await settingsAction(store)({set: {'headings.moveFirstWaitMs': null}});
-  expect(answer.line).toBe('Lookup: settings: headings.moveFirstWaitMs off (the title goes first)');
+  expect(answer.line).toBe('Lookup: settings: headings.moveFirstWaitMs 300 ms (the default)');
   expect(store.saved[0].headings).toEqual({size: 'full'});
   expect(store.saved[0].collection.keepAfterPaste).toBe(true);
+});
+
+test('the default press order is move first with a 300 ms wait, and the setting overrides the wait (#252)', () => {
+  expect(moveFirstWait(defaultLassoSettings().headings)).toBe(300);
+  expect(moveFirstWait(parseLassoSettings(null).settings.headings)).toBe(300);
+  expect(moveFirstWait({size: 'own', moveFirstWaitMs: 150})).toBe(150);
+  const run = readFileSync(join(__dirname, '../src/headings/run.ts'), 'utf8');
+  expect(run).toContain('moveFirst: async () => moveFirstWait((await getSettings()).headings),');
 });
 
 test('an unknown key, a wrong value or no set is refused and nothing is saved', async () => {

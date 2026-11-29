@@ -21,6 +21,7 @@ import {working} from '../working';
 import {currentPageSize} from '../pageSize';
 import {lookupLog, UNPLACED, whyNot} from '../textBox';
 import {getSettings} from '../profile';
+import {moveFirstWait} from '../settings';
 import {levelStyle, placement, type HeadingLevel, type HeadingSize} from './levels';
 
 export type HeadingHost = {
@@ -170,7 +171,7 @@ async function moveThenTitle(
 export const DEVICE_HOST: HeadingHost = {
   lassoRect: getLassoRect,
   size: async () => (await getSettings()).headings.size,
-  moveFirst: async () => (await getSettings()).headings.moveFirstWaitMs ?? null,
+  moveFirst: async () => moveFirstWait((await getSettings()).headings),
   // No timer: one never fired with the plugin view closed (Collection, device round 9), and a
   // Heading press opens none before 1 s. So the wait spends its time on lasso reads, which answer.
   wait: async ms => {

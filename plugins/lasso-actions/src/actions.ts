@@ -7,7 +7,7 @@
  * format, and it reads the file on the native timer (`TICKS_MODULE`), which ticks with no view open.
  */
 import {ACTION_FILE, ActionRefused, pluginDataFolder, type Action, type ActionResult} from '@ink-tools/sn-adapter/official';
-import {MOVE_FIRST_WAIT_MAX_MS, type LassoSettings} from './settings';
+import {DEFAULT_MOVE_FIRST_WAIT_MS, MOVE_FIRST_WAIT_MAX_MS, type LassoSettings} from './settings';
 
 /** Lasso Actions' own folder in the hidden `.data/plugin/`; LookupFilesPackage.java `ACTION_HOME`. */
 export const ACTION_HOME = pluginDataFolder('inktools-lasso-actions');
@@ -59,7 +59,7 @@ export function settingsAction(host: SettingsHost): Action {
       headings.moveFirstWaitMs = wait;
     }
     await host.saveSettings({...current, headings});
-    const shown = wait === undefined ? 'off (the title goes first)' : `${wait} ms`;
+    const shown = wait === undefined ? `${DEFAULT_MOVE_FIRST_WAIT_MS} ms (the default)` : `${wait} ms`;
     return {line: `Lookup: settings: headings.moveFirstWaitMs ${shown}`, keys: Object.keys(asked)};
   };
 }

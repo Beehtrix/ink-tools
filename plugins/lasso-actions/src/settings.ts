@@ -269,6 +269,15 @@ export type HeadingsSettings = {size: HeadingSize; moveFirstWaitMs?: number};
 
 /** The longest wait the move-first flag takes: the press's own 1 s limit, so a typo never stalls it. */
 export const MOVE_FIRST_WAIT_MAX_MS = 1000;
+/**
+ * The default press order (#252): move first, then wait this long, then title. Measured on the Manta
+ * (Lasso Actions c8a5a034), warm Heading 2 presses: 150 ms gave 573 to 603 ms, 300 ms 703 to 725 ms,
+ * 600 ms 991 ms; 300 keeps a margin under the 1 s limit with a safer settle than 150.
+ */
+export const DEFAULT_MOVE_FIRST_WAIT_MS = 300;
+
+/** The wait of the move-first order: the settings file's override, else the default. */
+export const moveFirstWait = (headings: HeadingsSettings): number => headings.moveFirstWaitMs ?? DEFAULT_MOVE_FIRST_WAIT_MS;
 
 export type LassoSettings = {
   /** One switch per module; a module off registers no lasso button. */
