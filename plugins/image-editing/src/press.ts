@@ -30,6 +30,7 @@ import {EditDefinition, EditId} from './edits';
 import {NO_OPTIONS} from './native';
 import {PAGE_EDITS, PageDone, runPageEdit} from './page';
 import {sweepOrphans} from './orphans';
+import {dropHostCopies} from './hostCopies';
 import {askFilePermissions} from './permissions';
 import {showToast, STRIP_AFTER_MS, working} from './working';
 
@@ -54,7 +55,8 @@ export type PressDeps = {
   toast: (text: string) => void;
   /** Holds a failure on the tablet on the Error state, with its reason and Close (#256). */
   fail: (problem: Problem) => void;
-  /** Removes the PNGs earlier builds left, once per session, after the press's own work (#182). */
+  /** Removes the PNGs earlier builds left, once per session, and the host copies the press's reads
+   * made (#641), after the press's own work (#182). */
   sweep: () => Promise<void>;
   log: (line: string) => void;
 };
@@ -93,7 +95,10 @@ export const PRESS_DEVICE: PressDeps = {
   page: edit => working.run(() => runPageEdit(edit)),
   toast: showToast,
   fail: problem => working.hold(problem),
-  sweep: () => sweepOrphans(EDIT_DEVICE),
+  sweep: async () => {
+    await sweepOrphans(EDIT_DEVICE);
+    await dropHostCopies(line => console.log(`Retouch: ${line}`));
+  },
   log: line => console.log(`Retouch: ${line}`),
 };
 

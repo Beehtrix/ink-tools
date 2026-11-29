@@ -29,6 +29,7 @@ import {
   STROKE_TYPE,
   strokePoints,
 } from '@ink-tools/sn-adapter/official';
+import {noting} from './hostCopies';
 import type {Done} from './edit';
 
 type Lassoed = {
@@ -105,7 +106,7 @@ export type GuideDeps = {
 };
 
 export const GUIDE_DEVICE: GuideDeps = {
-  lassoed: getLassoElements,
+  lassoed: noting(getLassoElements),
   notePath: getCurrentFilePath,
   pageNum: getCurrentPageNum,
   pageSize: getPageSize,

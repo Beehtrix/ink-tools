@@ -596,6 +596,23 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   - a modify with a PNG that exists and a moved rect is accepted on the open and on a closed note,
     but the page then draws the picture twice, at the old and the new rect, also after a reopen.
     So Device Link moves a picture as a new picture at the new rect, then deletes the old one.
+- Each plugin read of a picture element makes the host write a copy of that picture, a
+  `<milliseconds>.png` at the root of `.data/plugin/`, which the host never removes: 828 such files
+  had piled up on the Manta from 2026-11-07. One `getLassoElements` over a lasso holding pictures
+  made one new file, with the same MD5 as the picture on the page; an insert, and a lasso with no
+  element read, made none [measured, Probe and Image Editing, Manta, tablet shift 29, 2026-11-29,
+  [#641](https://github.com/martonpaulo/ink-tools/issues/641)]. No note refers to such a copy: the
+  saved note holds its pictures' PNG data itself, no file of the `Note` folder names `data/plugin`,
+  and a note still showed its picture after the copy its read made was deleted. A plugin lists that
+  root with `FileUtils.listFiles` (117 ms for 850 files) and deletes a copy with
+  `FileUtils.deleteFile` (5 ms) with `FILE:DELETE` on Allow; with «Ask Every Time» the delete showed
+  no question and gave no answer in 20 s [measured, Probe, Manta, tablet shift 32, 2026-11-29,
+  [#641](https://github.com/martonpaulo/ink-tools/issues/641)]. So Image Editing removes, when a
+  press ends, the copies its own reads named in `picture.picturePath`, and only while `hasPermission`
+  answers `FILE:DELETE` held (sn-adapter `official/hostCopies.ts`); every other file there stays.
+  That the file the host writes is the one `picturePath` names is [unverified] (a read once found no
+  file at that name at once), until a round reads Image Editing's `host copies: removed N of M`
+  line and the root's count before and after a press.
 - A plugin can put ink and pictures on the open page and lasso them with no pen [measured,
   2026-11-16, a throwaway probe on sn-plugin-lib 0.2.3, [#148](https://github.com/martonpaulo/ink-tools/issues/148)]:
   - A stroke: `createElement(0)`, then for each point `stroke.points.add(i, {x, y})`,

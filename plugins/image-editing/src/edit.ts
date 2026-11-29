@@ -18,6 +18,7 @@ import {
   PICTURE_TYPE,
   Result,
 } from '@ink-tools/sn-adapter/official';
+import {noting} from './hostCopies';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {copy} from './copy';
 import {EditId} from './edits';
@@ -90,7 +91,8 @@ export type EditDeps = {
 
 export const DEVICE: EditDeps = {
   workDir: deviceWorkDir,
-  lassoElements: getLassoElements,
+  // Each read's host copy is removed when the press ends (#641).
+  lassoElements: noting(getLassoElements),
   notePath: getCurrentFilePath,
   pageNum: getCurrentPageNum,
   pageWidth: async (note, page) => {

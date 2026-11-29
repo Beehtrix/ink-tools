@@ -12,6 +12,7 @@ export * from './dialog';
 export * from './elements';
 export * from './file';
 export * from './headings';
+export * from './hostCopies';
 export * from './image';
 export * from './lasso';
 export * from './note';

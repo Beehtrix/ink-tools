@@ -29,6 +29,7 @@ import {
   recycleElement,
   Result,
 } from '@ink-tools/sn-adapter/official';
+import {noting} from './hostCopies';
 import {copy} from './copy';
 import {cropBox, GUIDE_OUTSIDE} from './crop';
 import {
@@ -198,7 +199,7 @@ export const EDITOR_DEVICE: EditorDeps = {
       () => undefined,
       error => console.error(`Retouch: permissions: ${error}`),
     ),
-  lassoed: getLassoElements,
+  lassoed: noting(getLassoElements),
   recycle: recycleElement,
   lasso: lassoElements,
   where: async () => {
