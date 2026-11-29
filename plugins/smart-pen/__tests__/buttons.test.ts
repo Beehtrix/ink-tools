@@ -97,21 +97,21 @@ test('switching the module off stops the mode and removes every button (#305)', 
   ]);
 });
 
-test('a press switches the mode, its icon and says so', async () => {
+test('a press switches the mode and its icon under one fixed name, and says so (#632)', async () => {
   const {host, buttons, tablet, toasts} = setup();
   await buttons.turn(true);
   expect(tablet.listening).toBe(true);
   expect(host.register).toHaveBeenLastCalledWith(
     1,
     ['NOTE'],
-    expect.objectContaining({icon: 'on.png'}),
+    expect.objectContaining({name: 'Real-Time Text', icon: 'on.png'}),
   );
   await buttons.turn(false);
   expect(tablet.listening).toBe(false);
   expect(host.register).toHaveBeenLastCalledWith(
     1,
     ['NOTE'],
-    expect.objectContaining({icon: 'off.png'}),
+    expect.objectContaining({name: 'Real-Time Text', icon: 'off.png'}),
   );
   expect(toasts).toEqual([copy['toast.on'], copy['toast.off']]);
   expect(buttons.press(MODE_BUTTON_ID)).toBe(true);

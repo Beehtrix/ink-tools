@@ -20,7 +20,7 @@ that is off is never registered: no button, no pen listener.
 - **Real-Time Text** (`src/modules/text/`, [#184](https://github.com/martonpaulo/ink-tools/issues/184) to [#188](https://github.com/martonpaulo/ink-tools/issues/188)): the sidebar buttons «Real-Time Text»
   (the mode, `buttons.ts`) and «Undo Conversion»; a lassoed paragraph becomes text with the
   tablet's own «Recognize as Text», so no plugin adds a lasso «Convert to Text» ([#609](https://github.com/martonpaulo/ink-tools/issues/609)). `setButtonState` in sn-plugin-lib 0.2.3 only enables or
-  disables a button, so the mode shows by its icon (`assets/mode-on.png`, `assets/mode-off.png`),
+  disables a button, so the mode shows by its icon (`assets/mode-on.png`, the glyph in a rounded square outline; `assets/mode-off.png`, the plain glyph; one fixed name, [#632](https://github.com/martonpaulo/ink-tools/issues/632)),
   registered again on each change, and a toast says it in words. The engine (the word-end rule, what
   stays handwriting, the conversion, the undo) is `ink-core`'s `@ink-tools/ink-core/conversion`
   (`packages/ink-core/src/conversion/`); its pure tests run in the packages gate, and the tests that

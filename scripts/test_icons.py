@@ -174,6 +174,14 @@ class Families(unittest.TestCase):
                     glyphs = {p if isinstance(p, str) else p["name"] for p in icon["tabler"]}
                     self.assertTrue(glyphs & set(families[name]["motif"]), icon["out"])
 
+    def test_real_time_texts_on_state_is_an_outline_and_its_off_state_the_plain_glyph(self):
+        # #632: the sidebar row has no native outline, so the on icon draws one; no check or cross badge.
+        tabler = {icon["out"].rsplit("/", 1)[1]: icon["tabler"] for icon in ICONS if icon["out"].startswith("plugins/smart-pen/")}
+        names = {out: [p if isinstance(p, str) else p["name"] for p in parts] for out, parts in tabler.items()}
+        self.assertEqual(names["mode-off"], ["text-recognition"])
+        self.assertEqual(names["mode-on"], ["square-rounded", "text-recognition"])
+        self.assertFalse(any(isinstance(p, dict) and p.get("badge") for p in tabler["mode-on"] + tabler["mode-off"]))
+
     def test_a_planned_icon_names_its_issue_and_lives_apart(self):
         for icon in ICONS:
             if "planned" in icon:

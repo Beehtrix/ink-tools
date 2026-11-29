@@ -142,14 +142,13 @@
    "out": "plugins/smart-pen/assets/mode-on",
    "kind": "plugin",
    "tabler": [
-    "text-recognition",
+    "square-rounded",
     {
-     "name": "check",
-     "badge": true,
+     "name": "text-recognition",
      "scale": 0.6,
      "at": [
-      11,
-      11
+      4.8,
+      4.8
      ]
     }
    ]
@@ -158,16 +157,7 @@
    "out": "plugins/smart-pen/assets/mode-off",
    "kind": "plugin",
    "tabler": [
-    "text-recognition",
-    {
-     "name": "x",
-     "badge": true,
-     "scale": 0.6,
-     "at": [
-      11,
-      11
-     ]
-    }
+    "text-recognition"
    ]
   },
   {
