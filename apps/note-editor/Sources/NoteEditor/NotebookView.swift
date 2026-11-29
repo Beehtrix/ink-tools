@@ -149,6 +149,10 @@ struct NotebookView: View {
                     ForEach(SidebarMode.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                // Small, as Xcode's and Finder's sidebar headers: at the regular size the three
+                // modes (#346) widened the sidebar to its maximum and pushed the toolbar's find
+                // field under the overflow button in a window of the default width.
+                .controlSize(.small)
                 .labelsHidden()
                 .padding(.horizontal, 8)
             }
