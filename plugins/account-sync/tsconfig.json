@@ -24,6 +24,8 @@
       // The Puzzles games' views in the renders (#386).
       "@ink-tools/puzzle-core": ["../../packages/puzzle-core/src"],
       "@ink-tools/puzzle-core/word-lists": ["../../packages/puzzle-core/src/words-data"],
+      // The language registry puzzle-core folds letters through (#500).
+      "@ink-tools/ink-core/languages": ["../../packages/ink-core/languages"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

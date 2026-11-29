@@ -15,7 +15,8 @@ Rule paths follow `gates.py` (`dir/` a folder, a `*` glob, else one file); workf
 GitHub's filter globs (`dir/**` a folder, `*` within one folder). A rule `dir/` is covered by
 `dir/**` or by a wider `parent/**`; a glob or file rule by the same text, by a `parent/**` it lies
 under, or, for a file, by any workflow glob that matches it. A gate with no `validate-*.yml` (such as
-`dry` or `case`) is skipped and listed on one `skip` line; a workflow with no gate fails.
+`dry` or `case`) is skipped and listed on one `skip` line; a workflow with no gate fails. Each
+shared package a plugin's `tsconfig.json` names must select that plugin's gate (`unmapped`, #500).
 
 Prints one `kind<TAB>workflow<TAB>path` line per problem. Exit 0 with none, 1 with problems, 2 on a
 bad root. Python's standard library only.
@@ -139,7 +140,24 @@ def check(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         rules = [rule["path"] for rule in data["rules"] if gate in rule["gates"]]
         problems += [("missing", name, rule) for rule in rules if not covered(rule, globs)]
         problems += [("extra", name, glob) for glob in globs if not reaches(glob, rules)]
+    problems += unmapped_packages(root, data)
     return problems, [gate for gate in gates if gate not in seen]
+
+
+def unmapped_packages(root: pathlib.Path, data: dict) -> list[tuple[str, str, str]]:
+    """Each shared package a plugin's tsconfig.json type-checks whose folder never selects that
+    plugin's gate: a change there passes locally and fails that plugin's CI (#500)."""
+    gates = {gate["name"] for gate in data["gates"]}
+    problems = []
+    for config in sorted((root / "plugins").glob("*/tsconfig.json")):
+        gate = config.parent.name
+        if gate not in gates:
+            continue
+        packages = sorted(set(re.findall(r'"\.\./\.\./(packages/[^/"]+)', config.read_text(encoding="utf-8"))))
+        rules = [rule["path"] for rule in data["rules"] if gate in rule["gates"]]
+        problems += [("unmapped", f"plugins/{gate}/tsconfig.json", f"{package}/") for package in packages
+                     if not any(rule_match(rule, f"{package}/x") for rule in rules)]
+    return problems
 
 
 def main(argv: list[str] | None = None) -> int:

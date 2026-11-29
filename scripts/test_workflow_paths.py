@@ -97,6 +97,17 @@ class WorkflowPathsTest(unittest.TestCase):
             self.assertEqual(workflow_paths.main(["--root", str(root)]), 1)
         self.assertIn("missing\tvalidate-a.yml\tb/", out.getvalue())
 
+    def test_a_package_a_plugin_type_checks_must_select_its_gate(self):
+        # Account Sync type-checked puzzle-core while puzzle-core selected only the packages and
+        # puzzles gates, so a puzzle-core change passed locally and broke its CI (#500).
+        folder, root = repository([("plugins/a/", ["a"]), ("packages/core/", ["packages"])], {"a": ["plugins/a/**"]})
+        with folder:
+            (root / "plugins" / "a").mkdir(parents=True)
+            (root / "plugins" / "a" / "tsconfig.json").write_text(
+                '{"compilerOptions": {"paths": {\n  // core\n  "@x/core": ["../../packages/core/src"]}}}')
+            self.assertEqual(workflow_paths.check(root)[0],
+                             [("unmapped", "plugins/a/tsconfig.json", "packages/core/")])
+
     def test_a_bad_root_exits_two(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(workflow_paths.main(["--root", folder]), 2)
