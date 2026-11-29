@@ -34,7 +34,7 @@ reasoned, not run.
 
 - Do not retry or delay the first call: it worked in every run.
 - When a stroke group of one or two short strokes answers `null`, add its strokes to the next word
-  instead of keeping them as ink. A follow-up issue carries this.
+  instead of keeping them as ink. [#633](https://github.com/martonpaulo/ink-tools/issues/633) carries this.
 - Redraw the page once the pen has been idle, so that the person sees each conversion as it happens
   ([#612](https://github.com/martonpaulo/ink-tools/issues/612)).
 

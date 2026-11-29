@@ -7,6 +7,7 @@
  * convert one at a time. Any failure keeps the handwriting and is logged. The host does not draw a
  * plugin's batch (docs/supernote.md), so a conversion ends with `reloadFile`, only with the pen up
  * (#296), and only once the writer is idle: no word open, no pen-up unread, no word queued (#631).
+ * A group of one or two strokes that reads no text joins the next word on its line (#633).
  */
 import type {Rect, Size} from '../lasso';
 import {writableSize} from '../pageArea';
@@ -16,6 +17,7 @@ import {
   type EmrRange,
   emrToPage,
   fail,
+  NO_TEXT_MESSAGE,
   batchRedrawn,
   type Motion,
   offPage,
@@ -29,7 +31,7 @@ import {
 import {answerKept, wordKept} from './shapes';
 import {setLastConversion} from './undo';
 import {typedWidth} from './typed';
-import {InkStroke, Point, rectOf, Word, WordOptions, WordTracker} from './words';
+import {InkStroke, Point, rectOf, union, Word, WordOptions, WordTracker} from './words';
 
 /** The text size for a line's letter height [inference: a typed x-height near the written one]. */
 export const FONT_PER_LETTER = 1.4;
@@ -73,6 +75,40 @@ export function afterBatch(answer: unknown, pen: PenState): AfterBatch {
     return 'pen down';
   }
   return pen === 'up' ? 'reload' : 'pen unknown';
+}
+
+/** What one word's conversion came to: converted, read as no text, or kept for another reason. */
+export type Outcome = 'converted' | 'no text' | 'kept';
+
+/**
+ * A group of at most this many strokes that reads no text joins the next word (#633): on the
+ * tablet one stroke of a letter alone, such as the «l» of «azul», answers `null`, and a run left
+ * one such group as ink beside the typed words (#610).
+ */
+export const CARRY_STROKES = 2;
+/**
+ * The widest gap, in letter heights, between a carried group and the next word it joins [inference:
+ * a word space is about one letter height, so a group farther off is not part of that word].
+ */
+export const CARRY_GAP_SHARE = 3;
+
+/**
+ * Whether the carried group `small` may join `word` (#633): on its line (their heights overlap)
+ * and within CARRY_GAP_SHARE letter heights of it, so the joined text box stays at the word.
+ */
+export function joins(small: Rect, word: Word): boolean {
+  const reach = CARRY_GAP_SHARE * Math.max(1, word.letterHeight);
+  const gap = Math.max(small.left - word.rect.right, word.rect.left - small.right, 0);
+  return small.top <= word.rect.bottom && small.bottom >= word.rect.top && gap <= reach;
+}
+
+/** The carried group and the next word as one word, the group's strokes first, as written. */
+export function joined<E>(small: Word<E>, word: Word<E>): Word<E> {
+  return {
+    strokes: [...small.strokes, ...word.strokes],
+    rect: union(small.rect, word.rect),
+    letterHeight: word.letterHeight,
+  };
 }
 
 /** The fields of a host element this module reads. */
@@ -157,6 +193,8 @@ export class Converter {
    * the stroke after it came past the idle time, so the next word split. It runs once idle.
    */
   private reloadWaits = false;
+  /** A small group that read no text, held to join the next word (#633); its elements stay unfreed. */
+  private carried: Word<object> | null = null;
 
   constructor(private readonly host: ConvertHost, private readonly options: WordOptions) {
     this.tracker = new WordTracker<object>(options);
@@ -217,6 +255,7 @@ export class Converter {
       this.timer = null;
     }
     this.free(this.tracker.reset().map(stroke => stroke.element));
+    this.dropCarried();
     // The open words are dropped, so nothing is being written: a reload still waiting runs now.
     if (this.reloadWaits) {
       this.reloadWaits = false;
@@ -483,35 +522,67 @@ export class Converter {
     }
   }
 
-  /** One word: kept, or replaced in one page change. Its elements are freed either way. */
+  /** A carried group left as written: the mode went off, or it could not join the next word. */
+  private dropCarried(): void {
+    this.free((this.carried?.strokes ?? []).map(stroke => stroke.element));
+    this.carried = null;
+  }
+
+  /**
+   * One word: kept, or replaced in one page change. Its elements are freed, unless it is a small
+   * group that read no text: that one is carried to join the next word (#633). A carried group
+   * that joins no word stays as written, and the word then converts alone, as it did before.
+   */
   private async convert(word: Word<object>): Promise<void> {
     const elements = word.strokes.map(stroke => stroke.element as object);
+    const small = this.carried;
+    this.carried = null;
+    const smallElements = (small?.strokes ?? []).map(stroke => stroke.element as object);
+    let carry = false;
     try {
-      await this.replace(word, elements);
+      if (small) {
+        if (joins(small.rect, word)) {
+          const both = joined(small, word);
+          if ((await this.replace(both, [...smallElements, ...elements])) === 'converted') {
+            return;
+          }
+        }
+        this.host.log(`kept: ${small.strokes.length} carried strokes, the word converts alone`);
+      }
+      const outcome = await this.replace(word, elements);
+      // A word that was the next one is never carried on, and nothing is held once the mode is off.
+      carry = outcome === 'no text' && !small && this.running && word.strokes.length <= CARRY_STROKES;
+      if (carry) {
+        this.carried = word;
+        this.host.log(`carried: ${word.strokes.length} strokes read no text, they join the next word`);
+      }
     } finally {
-      this.free(elements);
+      this.free(smallElements);
+      if (!carry) {
+        this.free(elements);
+      }
     }
   }
 
-  private async replace(word: Word<object>, elements: object[]): Promise<void> {
+  private async replace(word: Word<object>, elements: object[]): Promise<Outcome> {
     const {log} = this.host;
     const shape = wordKept(word);
     if (shape) {
       // The heights say which stroke kept it, as numbers only, for the device round (#206).
       const heights = word.strokes.map(({rect}) => Math.round(rect.bottom - rect.top)).join(',');
       log(`kept: ${shape}, ${word.strokes.length} strokes, heights ${heights} px`);
-      return;
+      return 'kept';
     }
     const path = await this.host.getCurrentFilePath();
     const page = await this.host.getCurrentPageNum();
     if (!path.ok || !page.ok) {
       log(`kept: ${path.ok ? (page as {message: string}).message : path.message}`);
-      return;
+      return 'kept';
     }
     const size = await this.host.getPageSize(path.value, page.value);
     if (!size.ok) {
       log(`kept: getPageSize ${size.message}`);
-      return;
+      return 'kept';
     }
     // Recognition reads the page's own elements, never the pen-up ones (#206): a pen-up element's
     // native points are EMR units, while recognizeElements takes page pixels at the page size, as
@@ -520,7 +591,7 @@ export class Converter {
     const read = await this.host.getElements(page.value, path.value);
     if (!read.ok) {
       log(`kept: getElements ${read.message}`);
-      return;
+      return 'kept';
     }
     try {
       const rects = await this.candidateRects(word, read.value);
@@ -531,18 +602,18 @@ export class Converter {
       }
       if (!found.ok) {
         log(`kept: ${found.message}`);
-        return;
+        return 'kept';
       }
       log(elementShape(found.value.elements, read.value.length));
       const text = await this.host.recognizeElements(found.value.elements, size.value);
       if (!text.ok) {
         log(`kept: recognizeElements ${text.message}`);
-        return;
+        return text.message.startsWith(NO_TEXT_MESSAGE) ? 'no text' : 'kept';
       }
       const answer = answerKept(text.value, word);
       if (answer) {
         log(`kept: ${answer} answer`);
-        return;
+        return answer === 'empty' ? 'no text' : 'kept';
       }
       // Kept for «Undo Conversion» before the strokes leave the page (#188).
       const saved: SavedStroke[] = [];
@@ -550,7 +621,7 @@ export class Converter {
         const one = await this.host.saveStroke(element);
         if (!one.ok) {
           log(`kept: saveStroke ${one.message}`);
-          return;
+          return 'kept';
         }
         // The rebuild writes page pixels (#148), so it keeps the converted points, not the raw ones.
         saved.push({...one.value, points: word.strokes[index].points});
@@ -559,17 +630,18 @@ export class Converter {
       const made = await this.host.createTextBox(box);
       if (!made.ok) {
         log(`kept: createTextBox ${made.message}`);
-        return;
+        return 'kept';
       }
       const nums = found.value.nums;
       const written = await this.host.batchUpdatePageElements(nums, [made.value], page.value);
       if (!written.ok || !written.value) {
         log(`kept: batchUpdatePageElements ${written.ok ? 'answered false' : written.message}`);
-        return;
+        return 'kept';
       }
       setLastConversion({path: path.value, page: page.value, box, strokes: saved});
       log(`converted ${[...box.text].length} characters from ${nums.length} strokes`);
       await this.redraw(written.value);
+      return 'converted';
     } finally {
       // The page read is freed only now: it may share its native cache with the word's strokes.
       this.free(read.value);

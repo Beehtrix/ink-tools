@@ -2,6 +2,7 @@ import {
   afterBatch,
   Converter,
   elementShape,
+  joins,
   MATCH_TOLERANCE_PX,
   matchShapes,
   pageStrokesOf,
@@ -11,6 +12,7 @@ import {
   DEFAULT_WORD_OPTIONS,
 } from '@ink-tools/ink-core/conversion';
 import {PAGE_BAR_PX} from '@ink-tools/ink-core';
+import {fail, NO_TEXT_MESSAGE, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {fakeTablet} from '../test-support/host';
 import {letter, stroke} from '../../../packages/ink-core/testing/ink';
 
@@ -42,6 +44,78 @@ test('a finished word becomes one text box in one page change', async () => {
   expect(tablet.page.map(element => element.type)).toEqual([0, 500]);
   expect(tablet.page[1].textBox?.textContentFull).toBe('café');
   expect(lastConversion()?.strokes).toHaveLength(3);
+});
+
+/** The tablet's no-text answer: `recognizeElements` gave `null` (#610). */
+const noText = () => fail(THROWN_CODE, `${NO_TEXT_MESSAGE} (null)`);
+
+/** One stroke alone, then, after its word closed, a three-letter word beside it on its line. */
+async function writeSmallThenWord(tablet: ReturnType<typeof fakeTablet>, converter: Converter) {
+  converter.start();
+  tablet.penUp(letter(0), 0);
+  const later = DEFAULT_WORD_OPTIONS.idleMs + DEFAULT_WORD_OPTIONS.graceMs + 400;
+  await tablet.advance(later);
+  [60, 90, 120].forEach((left, index) => tablet.penUp(letter(left), later + index * 200));
+  await tablet.advance(later + 400 + DEFAULT_WORD_OPTIONS.idleMs + DEFAULT_WORD_OPTIONS.graceMs);
+  await converter.idle();
+}
+
+test('a one-stroke group that reads no text joins the next word (#633)', async () => {
+  const tablet = fakeTablet('casa');
+  (tablet.host.recognizeElements as jest.Mock).mockResolvedValueOnce(noText());
+  const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+  await writeSmallThenWord(tablet, converter);
+  expect(tablet.host.batchUpdatePageElements).toHaveBeenCalledTimes(1);
+  expect(tablet.host.batchUpdatePageElements).toHaveBeenCalledWith(
+    [0, 1, 2, 3],
+    [expect.objectContaining({type: 500})],
+    0,
+  );
+  expect(tablet.page.map(element => element.type)).toEqual([500]);
+  expect(lastConversion()?.strokes).toHaveLength(4);
+  expect(tablet.logs).toContain('carried: 1 strokes read no text, they join the next word');
+});
+
+test('a carried group that reads no text with the next word leaves that word to convert alone (#633)', async () => {
+  const tablet = fakeTablet('casa');
+  (tablet.host.recognizeElements as jest.Mock)
+    .mockResolvedValueOnce(noText())
+    .mockResolvedValueOnce(noText());
+  const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+  await writeSmallThenWord(tablet, converter);
+  expect(tablet.host.batchUpdatePageElements).toHaveBeenCalledTimes(1);
+  expect(tablet.host.batchUpdatePageElements).toHaveBeenCalledWith(
+    [1, 2, 3],
+    [expect.objectContaining({type: 500})],
+    0,
+  );
+  expect(tablet.page.map(element => element.type)).toEqual([0, 500]);
+  expect(tablet.logs).toContain('kept: 1 carried strokes, the word converts alone');
+});
+
+test('a carried group is dropped untouched when the mode goes off (#633)', async () => {
+  const tablet = fakeTablet('casa');
+  (tablet.host.recognizeElements as jest.Mock).mockResolvedValueOnce(noText());
+  const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+  converter.start();
+  const small = letter(0);
+  tablet.penUp(small, 0);
+  await tablet.advance(DEFAULT_WORD_OPTIONS.idleMs + DEFAULT_WORD_OPTIONS.graceMs + 400);
+  await converter.idle();
+  const freed = () =>
+    (tablet.host.recycleElement as jest.Mock).mock.calls.filter(([element]) => element.uuid === small.id);
+  expect(freed()).toHaveLength(0);
+  converter.turnOff();
+  expect(freed()).toHaveLength(1);
+  expect(tablet.page.map(element => element.type)).toEqual([0]);
+});
+
+test('a carried group joins only a word on its line and near it (#633)', () => {
+  // Letter height 40, so the reach is CARRY_GAP_SHARE x 40 = 120 px.
+  const word = {strokes: [letter(200)], rect: {left: 200, top: 100, right: 300, bottom: 140}, letterHeight: 40};
+  expect(joins({left: 160, top: 110, right: 170, bottom: 140}, word)).toBe(true);
+  expect(joins({left: 0, top: 110, right: 10, bottom: 140}, word)).toBe(false);
+  expect(joins({left: 220, top: 300, right: 230, bottom: 340}, word)).toBe(false);
 });
 
 test('nothing converts before the word is finished', async () => {
