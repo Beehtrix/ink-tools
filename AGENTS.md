@@ -85,6 +85,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - Follow the patterns this project already repeats. When a change would break a recorded pattern or establish a new one, stop and ask first, naming the existing pattern, the proposed one, and why the existing one does not fit.
 - When a change sets or fixes a pattern, the same delivery adds the cheapest automatic check that guards it: a lint or type rule, a test over the repository, a gate script. A larger check becomes its own issue ([martonpaulo/skill-deck#732](https://github.com/martonpaulo/skill-deck/issues/732)).
 - Prefer the smallest correct, readable, reversible solution that is cheap to operate.
+- A feature that writes to disk, holds much memory or downloads data shows its size, asks before it grows past its bound and frees it in one action: [`docs/product.md` › Constraints](docs/product.md#constraints), each place a row of [`docs/storage.md`](docs/storage.md) ([#485](https://github.com/martonpaulo/ink-tools/issues/485)).
 - Keep one owner and one source of truth for each business rule, state, default, and copy value, outside presentation and adapter layers. Derive values instead of storing synchronized copies; model invalid states explicitly.
 - Deliver large changes in reviewable, executable increments. Implement errors, states, accessibility, and tests with the behavior.
 - Never return a success-shaped default (zero, an empty list, `ok`) for a value that failed or is missing; show or raise the failure. A result that is really empty stays empty ([#758](https://github.com/martonpaulo/skill-deck/issues/758)).
@@ -160,16 +161,13 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 
 - Add or update focused tests for changed behavior, regressions, persistence, migrations, security, and critical accessibility, at stable seams.
 - Every test, fixture, example and demo or default data holds synthetic data only: no real person's name, address, email, username or account, least of all the owner's. Person-shaped data comes from one shared list in the project, in its order; add a person there, never at the call site.
-- With more than one gate, choose them with the gate selector `scripts/gates.py` over `gates.json`, every gate for a path no rule names; CI runs path-filtered workflows whose paths `scripts/workflow_paths.py` keeps equal to `gates.json` ([#301](https://github.com/martonpaulo/ink-tools/issues/301)).
+- Gate selection, repository-wide checkers, the shared `bench-setup` copies (`text_check.py`, `run_suites.sh`, `dry_check.py`) and the shell rules: [`docs/architecture.md` › Gates and checks](docs/architecture.md#gates-and-checks); read it before changing a gate or a check.
 - Run the smallest check while iterating. Before each commit, run the full suite and repository validation when the full suite takes about 90 seconds or less; otherwise run the suites that cover a change or list its directory, let CI run the full suite, read its result with `bench-github-publishing`'s `scripts/ci_result.py <sha>` before reporting done, and require zero failures and zero warnings. Use a real integration only when local tests cannot prove the contract.
 - When a change alters behavior, run the real application with its native diagnostics and observe the changed behavior. Green tests are not seeing it run.
 - Before investigating or reporting a suspected defect, read `docs/answered-suspicions.md`; after measuring one that is not a defect, add its row there, as `bench-setup`'s `references/product-definition.md` defines.
 - Report skips, blockers, residual risk, what was verified manually, and what remains unverified.
 - A piped check reports the last command's status: `npm run lint | tail -3` exits 0 when lint fails. Run a gating check unpiped or with `set -o pipefail`. A check whose exit code you did not observe has not run.
 - Local browser tests follow `bench-setup`'s `references/browser-test-harness.md`.
-- Repository-wide rules live in one discovery-based checker that accepts `--root` and is tested over fixtures, never in scattered one-off scripts.
-- The gate runs unchanged copies of `bench-setup`'s `assets/text_check.py` and, with shell suites, `assets/run_suites.sh`; the `text-check` and `suite-runner` rules of `check_repository_conventions.py` check both ([martonpaulo/skill-deck#797](https://github.com/martonpaulo/skill-deck/issues/797)). In shell, no backslash escape in a `grep` pattern, no `$?` read after a pipeline, and no numeric compare of captured output before checking it is a number.
-- With code, the gate runs an unchanged copy of `bench-setup`'s `assets/dry_check.py` over a root `dry-check.json`, whose counts only go down (`references/dry-checks.md`, the `dry-gate` rule, [martonpaulo/skill-deck#722](https://github.com/martonpaulo/skill-deck/issues/722)). `scripts/dry_cross.py` imports that copy and adds what this monorepo needs: Java and Swift, and one constant value named in two tools ([#295](https://github.com/martonpaulo/ink-tools/issues/295)).
 
 ## Artifacts and processes
 
