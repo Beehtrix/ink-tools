@@ -4705,7 +4705,9 @@ class GoogleSandbox:
         self.call("DELETE", f"/calendars/{urllib.parse.quote(found['id'], safe='')}")
 
 
-ICLOUD_SIGN_IN_ACCOUNT = "ACCOUNT_SYNC_ICLOUD_SIGN_IN"
+ICLOUD_APPLE_ID_ACCOUNT = "ACCOUNT_SYNC_ICLOUD_APPLE_ID"
+ICLOUD_PASSWORD_ACCOUNT = "ACCOUNT_SYNC_ICLOUD_PASSWORD"
+ICLOUD_SECRET_STEP = "inkctl secret set icloud"
 DAV = "DAV:"
 CALDAV = "urn:ietf:params:xml:ns:caldav"
 
@@ -4731,7 +4733,7 @@ def dav_call(method: str, url: str, sign_in: str, body: str = "", depth: str | N
         raise Failure(
             EXIT_FAILED, "api_refused", f"iCloud refused {method} {path} (HTTP {refused.code})",
             cause="the stored sign-in is wrong or expired" if refused.code == http.HTTPStatus.UNAUTHORIZED else "",
-            next_step=f"store `<Apple ID>:<app-specific password>` in the Keychain item {KEYCHAIN_SERVICE} / {ICLOUD_SIGN_IN_ACCOUNT}" if refused.code == http.HTTPStatus.UNAUTHORIZED else "",
+            next_step=ICLOUD_SECRET_STEP if refused.code == http.HTTPStatus.UNAUTHORIZED else "",
             extra={"status": refused.code},
         ) from None
     except (urllib.error.URLError, OSError) as lost:
@@ -4750,6 +4752,20 @@ def xml_text(value: str) -> str:
     return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def icloud_sign_in() -> str:
+    """`<Apple ID>:<app-specific password>` from the two Keychain items `inkctl secret set icloud` writes and
+    Account Sync reads (docs/security.md); either one missing names that command."""
+    accounts = (ICLOUD_APPLE_ID_ACCOUNT, ICLOUD_PASSWORD_ACCOUNT)
+    found = [keychain_read(account) for account in accounts]
+    if not all(found):
+        missing = " and ".join(account for account, value in zip(accounts, found) if not value)
+        raise Failure(
+            EXIT_NOT_FOUND, "not_found", f"no iCloud sign-in in the Keychain item {KEYCHAIN_SERVICE} / {missing}",
+            next_step=ICLOUD_SECRET_STEP,
+        )
+    return ":".join(found)
+
+
 class ICloudSandbox:
     """The CalDAV test calendar (#566): found by its display name in the calendar home, as RFC 4791 and
     RFC 6764 discover it: the principal from the server root, then its calendar-home-set."""
@@ -4758,9 +4774,7 @@ class ICloudSandbox:
     kind = "calendar"
 
     def __init__(self):
-        self.sign_in = stored_secret(ICLOUD_SIGN_IN_ACCOUNT, "iCloud sign-in")
-        if ":" not in self.sign_in:
-            raise Failure(EXIT_NOT_FOUND, "not_found", f"the Keychain item {KEYCHAIN_SERVICE} / {ICLOUD_SIGN_IN_ACCOUNT} is not <Apple ID>:<app-specific password>")
+        self.sign_in = icloud_sign_in()
         self.home = self.calendar_home()
 
     def href(self, base: str, prop: str, body: str) -> str:

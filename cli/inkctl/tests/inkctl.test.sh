@@ -2471,7 +2471,8 @@ python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); s["todoistApi"]=sys
 export INKCTL_SERVICES="$work/services.json"
 printf 'todoist-SYNTHETIC-token' > "$KEYCHAIN/ACCOUNT_SYNC_TODOIST_TOKEN"
 printf '1//SYNTHETIC-refresh' > "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN"
-printf 'sample-SYNTHETIC@example.test:app-SYNTHETIC-password' > "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_SIGN_IN"
+printf 'sample-SYNTHETIC@example.test' > "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_APPLE_ID"
+printf 'app-SYNTHETIC-password' > "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_PASSWORD"
 printf '{"installed": {"client_id": "client-SYNTHETIC.apps.example.test", "client_secret": "client-secret-SYNTHETIC", "auth_uri": "https://accounts.example.test/auth", "token_uri": "%s/token"}}' "$api" > "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT"
 check "sandbox todoist list finds none at first" "$(run sandbox todoist list --json | field "['sandboxes']")" "[]"
 output=$(run sandbox todoist create --json)
@@ -2494,10 +2495,13 @@ check "sandbox icloud list reads the calendar's events" "$(run sandbox icloud li
 check "sandbox icloud clean removes only the test calendar" "$(run sandbox icloud clean --json | expression "len(d['removed'])") $(grep -c -e '^DELETE /dav/home/work/' -e '^DELETE /dav/home/old/' -e '^REPORT /dav/home/work/' "$work/dav-calls")" "1 0"
 check "sandbox icloud clean again removes nothing" "$(run sandbox icloud clean)" "icloud: calendar «teste ink-tools»: none to remove"
 check "every iCloud call sent the stored sign-in" "$(grep -c -v ' True$' "$work/dav-calls")" "0"
-printf 'sample-SYNTHETIC@example.test:wrong-SYNTHETIC-password' > "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_SIGN_IN"
+printf 'wrong-SYNTHETIC-password' > "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_PASSWORD"
 run sandbox icloud list --json >"$work/out" 2>/dev/null
-check "a refused iCloud sign-in names the Keychain item" "$? $(field "['error'],d['status']" < "$work/out") $(grep -c ACCOUNT_SYNC_ICLOUD_SIGN_IN "$work/out")" "1 ('api_refused', 401) 1"
+check "a refused iCloud sign-in names inkctl secret set icloud" "$? $(field "['error'],d['status'],d['next']" < "$work/out")" "1 ('api_refused', 401, 'inkctl secret set icloud')"
 check "no iCloud password reaches the output" "$(grep -c -e app-SYNTHETIC-password -e wrong-SYNTHETIC-password "$work/out")" "0"
+rm "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_APPLE_ID"
+run sandbox icloud list --json >"$work/out" 2>/dev/null
+check "a missing iCloud Apple ID exits 4 and names inkctl secret set icloud" "$? $(field "['error'],d['next']" < "$work/out")" "4 ('not_found', 'inkctl secret set icloud')"
 touch "$work/api-refuses"
 run sandbox google create --json >"$work/out" 2>/dev/null
 check "a token without the scope names the sign-in" "$? $(field "['error'],d['next'],d['status']" < "$work/out")" "1 ('api_refused', 'inkctl google login', 403)"
@@ -2514,7 +2518,7 @@ check "no token reaches the output" "$(run sandbox google list --json 2>&1 | gre
 kill "$api_pid"
 wait "$api_pid" 2>/dev/null
 unset INKCTL_SERVICES
-rm -f "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT" "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN"
+rm -f "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT" "$KEYCHAIN/ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN" "$KEYCHAIN/ACCOUNT_SYNC_ICLOUD_PASSWORD"
 
 # A headless LocalSend peer (#297), over a fake localgo that answers LocalSend's info call on 127.0.0.1.
 cat > "$work/localgo.py" <<'PY'

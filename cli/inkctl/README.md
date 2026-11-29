@@ -118,7 +118,7 @@ copy. `inkctl google login` keeps the Google sign-in in the login Keychain, serv
 | `~/.config/inkctl/address` | your computer | The tablet's address, on its first line. |
 | `INKCTL_SERVICES` | environment | A JSON file in place of `packages/sync-core/src/services.json`, the one owner of the Todoist and Google addresses, scopes and the test objects' name. The tests point it at a fake server. |
 | `ACCOUNT_SYNC_TODOIST_TOKEN` | login Keychain, service `ink-tools` | The Todoist token `sandbox todoist` uses. |
-| `ACCOUNT_SYNC_ICLOUD_SIGN_IN` | login Keychain, service `ink-tools` | The iCloud sign-in `sandbox icloud` uses, as `<Apple ID>:<app-specific password>`: it finds the calendar home over CalDAV, then makes, lists or deletes only the calendar named «teste ink-tools» there ([#566](https://github.com/martonpaulo/ink-tools/issues/566)). |
+| `ACCOUNT_SYNC_ICLOUD_APPLE_ID`, `ACCOUNT_SYNC_ICLOUD_PASSWORD` | login Keychain, service `ink-tools` | The iCloud sign-in `inkctl secret set icloud` sends and `sandbox icloud` reads, joined as `<Apple ID>:<app-specific password>`: it finds the calendar home over CalDAV, then makes, lists or deletes only the calendar named «teste ink-tools» there ([#566](https://github.com/martonpaulo/ink-tools/issues/566)). A missing item or a 401 names `inkctl secret set icloud`. |
 | `ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT` | login Keychain, service `ink-tools` | The JSON of the Google OAuth client of type «Desktop app», which `google login` reads. |
 | `ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN` | login Keychain, service `ink-tools` | The Google refresh token `google login` writes. The Google app is published, so it does not expire after 7 days; one issued before 2026-11-26 lasts 7 days. |
 
