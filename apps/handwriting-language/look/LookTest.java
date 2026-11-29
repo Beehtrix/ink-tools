@@ -76,7 +76,7 @@ public final class LookTest {
     Look.Mark track = new Look.Mark(100, 100, Look.px(Tokens.SWITCH_WIDTH_MM), Look.px(Tokens.SWITCH_HEIGHT_MM));
     Look.Mark knob = new Look.Mark(track.x + 2, track.y + 2, ringSize, ringSize);
     check(Look.radioRing(java.util.Arrays.asList(track, knob), track) == null, "a switch's knob reads as a radio ring");
-    Look.Mark beside = new Look.Mark(track.x + track.width + 40, track.y, ringSize, ringSize);
+    Look.Mark beside = new Look.Mark(track.x + track.width + ringSize, track.y, ringSize, ringSize);
     check(Look.radioRing(java.util.Arrays.asList(track, knob, beside), track) == beside, "a ring beside a switch is not found");
     // A value the measured screen does not have is no difference, and no agreement either (#299).
     Look.Finding missing = new Look.Finding("Switch track width", "px", Look.px(Tokens.SWITCH_WIDTH_MM), -1, "");
