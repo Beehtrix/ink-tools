@@ -60,6 +60,34 @@ import Testing
         #expect(moved.footer["KEYWORD_00020400"] == "9")
     }
 
+    /// The tablet's own page move, measured in device round 14 (#442): a note of three pages, a
+    /// Heading on page 3 and a link on page 1 to page 3; page 3 moved before page 1. The Heading key
+    /// and the outgoing link key take their page's new number, the link block keeps `OBJPAGE:3`,
+    /// and the header stays byte for byte.
+    @Test func testAMoveWritesTheKeysAsTheTabletsOwnMove() throws {
+        var builder = NoteBuilder()
+        let header = builder.metadata([("FILE_TYPE", "NOTE"), ("FINALOPERATION_PAGE", "3")])
+        let pages = (1...3).map { builder.metadata([("PAGEID", "P\($0)")]) }
+        let heading = builder.metadata([("TITLESTYLE", "1201000")])
+        let link = builder.metadata([("OBJPAGE", "3"), ("PAGEID", "P3")])
+        let footer = builder.metadata(
+            [
+                ("PAGE1", String(pages[0])), ("PAGE2", String(pages[1])), ("PAGE3", String(pages[2])),
+                ("TITLE_000303930101", String(heading)), ("LINKO_00010393029801230845", String(link)),
+                ("FILE_FEATURE", String(header)),
+            ])
+        builder.bytes += NoteWriter.tailMarker + NoteWriter.word(footer)
+        let file = try NoteFile(bytes: builder.bytes)
+        let moved = try NoteFile(bytes: try NoteWriter.movePage(file, from: 2, to: 0))
+        #expect(moved.footer["TITLE_000103930101"] == String(heading))
+        #expect(moved.footer["TITLE_000303930101"] == nil)
+        #expect(moved.footer["LINKO_00020393029801230845"] == String(link))
+        #expect(moved.footer["LINKO_00010393029801230845"] == nil)
+        let footerAddress = NoteWriter.footerAddress(file)
+        // The header, the page blocks and the link block, with its OBJPAGE, are the old bytes.
+        #expect(Array(moved.bytes[..<footerAddress]) == Array(file.bytes[..<footerAddress]))
+    }
+
     @Test func testTextIsDrawnIntoTheMainLayerOnly() throws {
         let file = try Self.content()
         let edited = try NoteFile(
