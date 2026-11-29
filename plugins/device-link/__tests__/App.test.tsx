@@ -10,6 +10,7 @@ import {fakeRelay} from '../test-support/fakeRelay';
 import {Device} from '../src/localsend/protocol';
 import {receivingInBackground, runBackgroundReceive, runReceive} from '../src/receive/session';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
+import {copy} from '../src/copy';
 
 const lan = (...parts: number[]) => parts.join('.');
 const answer = (alias: string, fingerprint: string) =>
@@ -203,7 +204,9 @@ test('Back on a running receive closes only the view; the receiver goes on (#289
 test('a send with no receiver shows «No LocalSend device found» in front of a background receive (#636)', async () => {
   // Manta, 2026-11-29: with the background receive on, Send Page with no peer showed the Receive view.
   let release!: () => void;
+  const discover = jest.fn(async () => []);
   const {api} = fakeRelay({
+    discover,
     nextReceived: jest.fn(
       () => new Promise(resolve => (release = () => resolve({kind: 'stopped'}))),
     ),
@@ -218,11 +221,15 @@ test('a send with no receiver shows «No LocalSend device found» in front of a 
   const tree = await render(api, close);
   await act(async () => {});
   expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(1);
+  const searched = discover.mock.calls.length;
   await act(async () => showNoReceiver());
   expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+  // It says nothing was sent (#638), at once, with no second search (#639).
   expect(
-    tree.root.findAllByProps({children: 'No LocalSend device found'}).length,
+    tree.root.findAllByProps({children: 'No LocalSend device found. Nothing was sent.'}).length,
   ).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({children: copy.searching})).toHaveLength(0);
+  expect(discover.mock.calls.length).toBe(searched);
   await act(async () => {
     tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
   });
@@ -230,6 +237,43 @@ test('a send with no receiver shows «No LocalSend device found» in front of a 
   expect(pickState()).toEqual({phase: 'idle'});
   release();
   await running;
+});
+
+test('Settings opened by the person searches and keeps the plain no-receiver line (#638, #639)', async () => {
+  const discover = jest.fn(async () => []);
+  const tree = await render(fakeRelay({discover}).api);
+  expect(discover).toHaveBeenCalledTimes(1);
+  expect(tree.root.findAllByProps({children: 'No LocalSend device found'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({children: 'No LocalSend device found. Nothing was sent.'})).toHaveLength(0);
+});
+
+test('a send with no receiver replaces an open Settings list with its own result (#638, #639)', async () => {
+  const discover = jest.fn(async () => [{ip: lan(10, 0, 0, 2), text: answer('Mac', 'fp')}]);
+  const close = jest.fn();
+  const tree = await render(fakeRelay({discover}).api, close);
+  const listed = () =>
+    tree.root.findAll(
+      node =>
+        typeof node.type === 'string' && node.props.accessibilityLabel === 'Show first when sending: Mac',
+    );
+  expect(listed()).toHaveLength(1);
+  await act(async () => showNoReceiver());
+  expect(listed()).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({children: 'No LocalSend device found. Nothing was sent.'}).length,
+  ).toBeGreaterThan(0);
+  expect(discover).toHaveBeenCalledTimes(1);
+  await act(async () => {
+    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+  });
+  expect(pickState()).toEqual({phase: 'idle'});
+});
+
+test('the background-receive note names the switch, never a «Stop» that Settings lacks (#640)', async () => {
+  const tree = await render(fakeRelay().api);
+  expect(tree.root.findAll(node => node.props.label === 'Stop')).toHaveLength(0);
+  expect(copy.receiveInBackgroundNote).not.toMatch(/\bStop\b/);
+  expect(copy.receiveInBackgroundNote).toMatch(/This switch turns it on and off/);
 });
 
 test('Send Text keeps the title bar\'s Close while it waits, never while it reads or sends (#256)', async () => {

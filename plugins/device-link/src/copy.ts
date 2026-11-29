@@ -28,6 +28,8 @@ export const copy = {
   searching: 'Searching for LocalSend devices…',
   searchAgain: 'Search again',
   noDevice: 'No LocalSend device found',
+  /** The same result after a send that found no receiver (#638). */
+  noDeviceNothingSent: 'No LocalSend device found. Nothing was sent.',
   chosen: (alias: string) => `${alias} shows first when you send`,
   sending: (alias: string) => `Sending to ${alias}…`,
   noImage: 'Could not make the picture',
@@ -98,7 +100,7 @@ export const copy = {
   receiveInBackground: 'Receive in the background',
   receiveInBackgroundHint: 'Takes what LocalSend sends while the tablet is awake.',
   receiveInBackgroundNote:
-    'You do not need to open Receive. Each text or image goes into the open note, or waits for the next note you write in. Stop turns it off.',
+    'You do not need to open Receive. Each text or image goes into the open note, or waits for the next note you write in. This switch turns it on and off.',
   /** A background receive that failed (#289): the switch now reads off, and this says why. */
   backgroundStopped: (why: string) => `Receiving in the background stopped: ${why}`,
   insertFailed: 'Could not add it to the note',

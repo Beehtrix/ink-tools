@@ -225,7 +225,15 @@ export default function App({
   }
   if (picking.phase === 'none') {
     // A send that found no receiver says so, also while a background receive runs (#636).
-    return <SettingsView native={native} close={() => cancelPick({closeView: close})} />;
+    // Its own key: a Settings already open is replaced, never kept with its old search (#639).
+    return (
+      <SettingsView
+        key="after-empty-send"
+        native={native}
+        close={() => cancelPick({closeView: close})}
+        afterEmptySend
+      />
+    );
   }
   if (receiving !== 'idle') {
     return (
@@ -236,12 +244,24 @@ export default function App({
       />
     );
   }
-  return <SettingsView native={native} close={close} />;
+  return <SettingsView key="settings" native={native} close={close} />;
 }
 
-function SettingsView({native, close}: {native: Relay; close: () => void}) {
+/**
+ * `afterEmptySend`: a send's own search found no receiver (#638, #639). The view says nothing was
+ * sent and shows that result at once, with no second search; «Search again» still searches.
+ */
+function SettingsView({
+  native,
+  close,
+  afterEmptySend = false,
+}: {
+  native: Relay;
+  close: () => void;
+  afterEmptySend?: boolean;
+}) {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [devices, setDevices] = useState<Device[] | null>(null);
+  const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
 
   const search = useCallback(
     async (current: Settings) => {
@@ -265,9 +285,11 @@ function SettingsView({native, close}: {native: Relay; close: () => void}) {
   useEffect(() => {
     loadSettings(native).then(loaded => {
       setSettings(loaded);
-      search(loaded);
+      if (!afterEmptySend) {
+        search(loaded);
+      }
     });
-  }, [native, search]);
+  }, [native, search, afterEmptySend]);
 
   // A background receive that ended («Stop», or a receiver that could not start) reads off here too.
   useEffect(
@@ -306,6 +328,7 @@ function SettingsView({native, close}: {native: Relay; close: () => void}) {
     <SettingsForm
       settings={settings}
       devices={devices}
+      nothingSent={afterEmptySend}
       onChoose={choose}
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
@@ -324,6 +347,7 @@ function SettingsView({native, close}: {native: Relay; close: () => void}) {
 export function SettingsForm({
   settings,
   devices,
+  nothingSent = false,
   onChoose,
   onSearch,
   onBackground,
@@ -331,6 +355,8 @@ export function SettingsForm({
 }: {
   settings: Settings | null;
   devices: Device[] | null;
+  /** A send found no receiver: the empty result says that nothing was sent (#638). */
+  nothingSent?: boolean;
   onChoose: (device: Device) => void;
   onSearch: () => void;
   onBackground: (on: boolean) => void;
@@ -359,8 +385,10 @@ export function SettingsForm({
       {devices === null ? (
         <Text style={shared.text}>{copy.searching}</Text>
       ) : devices.length === 0 ? (
-        // The one result of a send that found no receiver: read out when it replaces «Searching» (#636).
-        <Text style={shared.text} accessibilityLiveRegion="polite">{copy.noDevice}</Text>
+        // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
+        <Text style={shared.text} accessibilityLiveRegion="polite">
+          {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
+        </Text>
       ) : (
         <ChoiceList
           // Any number of receivers: the values page above the button, never run under it (#548).
