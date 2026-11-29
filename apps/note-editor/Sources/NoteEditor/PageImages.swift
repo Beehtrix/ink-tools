@@ -40,6 +40,12 @@ final class PageImages {
     @ObservationIgnored private var stalePages: Set<Int> = []
     @ObservationIgnored private var staleThumbnails: [ThumbnailSize: Set<Int>] = [:]
     @ObservationIgnored private var drawingPages: Set<Int> = []
+    /// The pages asked for while their draw ran, which draw again once it ends (#508).
+    @ObservationIgnored private var askedWhileDrawing: Set<Int> = []
+    /// The `generation` each thumbnail was drawn from, and the one of the last `update` that changed
+    /// the pages' order or count: a draw of an older copy never replaces a newer drawing (#508).
+    @ObservationIgnored private var thumbnailGenerations: [ThumbnailSize: [Int: Int]] = [:]
+    @ObservationIgnored private var layoutGeneration = 0
     private(set) var pages: [Int: State] = [:]
     private(set) var thumbnails: [ThumbnailSize: [Int: State]] = [:]
     /// The style of each drawn page whose template could not be drawn (#308).
@@ -103,20 +109,39 @@ final class PageImages {
     func page(_ index: Int) -> State { pages[index] ?? .loading }
     func thumbnail(_ index: Int, _ size: ThumbnailSize = .sidebar) -> State { thumbnails[size]?[index] ?? .loading }
 
+    /// Set by a test to hold a draw or decode of page `index` while it updates the note (#508).
+    @ObservationIgnored var beforeDraw: ((Int) async -> Void)?
+
     /// Draws one page at full size, unless it is drawn or being drawn. A page a newer copy
-    /// changed keeps its old drawing on screen until the new one is ready (#315).
+    /// changed keeps its old drawing on screen until the new one is ready (#315). A newer copy
+    /// that arrives while the page draws, or a call made meanwhile, draws it again when the draw
+    /// ends, so the page never stays on an older copy waiting for the next user action (#508).
     func loadPage(_ index: Int) async {
         guard !holdsDraws else { return }
-        guard pages[index] == nil || stalePages.contains(index), !drawingPages.contains(index) else { return }
-        stalePages.remove(index)
+        guard pages[index] == nil || stalePages.contains(index) else { return }
+        guard !drawingPages.contains(index) else {
+            askedWhileDrawing.insert(index)
+            return
+        }
         drawingPages.insert(index)
         defer { drawingPages.remove(index) }
-        if pages[index] == nil { pages[index] = .loading }
-        let (state, missing) = await Self.counted { await Self.draw(note, index, thumbnailPixels: nil, logger: logger) }
-        // A page scrolled away while it drew is not kept.
-        guard pages[index] != nil else { return }
-        pages[index] = state
-        missingTemplates[index] = missing
+        repeat {
+            askedWhileDrawing.remove(index)
+            stalePages.remove(index)
+            guard note.pages.indices.contains(index) else { return }
+            if pages[index] == nil { pages[index] = .loading }
+            let drawn = note
+            let started = generation
+            await beforeDraw?(index)
+            let (state, missing) = await Self.counted {
+                await Self.draw(drawn, index, thumbnailPixels: nil, logger: logger)
+            }
+            // A page scrolled away while it drew is not kept, nor one whose place a newer copy changed.
+            if pages[index] != nil, started >= layoutGeneration {
+                pages[index] = state
+                missingTemplates[index] = missing
+            }
+        } while askedWhileDrawing.contains(index) || (stalePages.contains(index) && pages[index] != nil)
     }
 
     /// How many earlier `show` calls keep their pages drawn: a zoom moves the visible pages through
@@ -173,8 +198,14 @@ final class PageImages {
     /// The page's elements, read from the Mac's own copy of the note, never from the tablet; a
     /// page's elements are decoded once and kept, as they are small (#324).
     func loadElements(_ index: Int) async {
-        guard elements[index] == nil else { return }
-        elements[index] = await Self.counted { await Self.decode(note, index, logger: logger) }
+        // Elements decoded from an older copy are dropped and decoded again from the newer (#508).
+        while elements[index] == nil, note.pages.indices.contains(index) {
+            let read = note
+            let started = generation
+            await beforeDraw?(index)
+            let decoded = await Self.counted { await Self.decode(read, index, logger: logger) }
+            if generation == started { elements[index] = decoded }
+        }
     }
 
     /// The selectable elements of a page, ready, or `nil` while they decode or when they failed.
@@ -238,6 +269,8 @@ final class PageImages {
             elements = [:]
             stalePages = []
             staleThumbnails = [:]
+            thumbnailGenerations = [:]
+            layoutGeneration = generation
             return nil
         }
         stalePages.formUnion(changed)
@@ -259,15 +292,25 @@ final class PageImages {
         guard note.pages.indices.contains(index), !holdsDraws else { return }
         let stale = staleThumbnails[size, default: []].contains(index)
         guard thumbnails[size]?[index] == nil || stale else { return }
-        staleThumbnails[size]?.remove(index)
         if thumbnails[size]?[index] == nil { thumbnails[size, default: [:]][index] = .loading }
         let points = PageFit.fitted(page: self.size(of: index), in: size.box)
         let pixels = PageFit.pixels(for: points, scale: scale)
-        let (state, missing) = await Self.counted {
-            await Self.draw(note, index, thumbnailPixels: pixels, logger: logger)
-        }
-        thumbnails[size, default: [:]][index] = state
-        missingTemplates[index] = missing
+        // A newer copy that changes the page while it draws draws it again, unless a newer draw
+        // already started; a draw of an older copy never replaces a newer one's drawing (#508).
+        repeat {
+            staleThumbnails[size]?.remove(index)
+            let drawn = note
+            let started = generation
+            await beforeDraw?(index)
+            let (state, missing) = await Self.counted {
+                await Self.draw(drawn, index, thumbnailPixels: pixels, logger: logger)
+            }
+            if started >= layoutGeneration, started >= thumbnailGenerations[size]?[index] ?? 0 {
+                thumbnails[size, default: [:]][index] = state
+                thumbnailGenerations[size, default: [:]][index] = started
+                missingTemplates[index] = missing
+            }
+        } while staleThumbnails[size]?.contains(index) == true && note.pages.indices.contains(index)
     }
 
     @concurrent

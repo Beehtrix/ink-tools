@@ -176,6 +176,114 @@ import Testing
         #expect(pages.pages.isEmpty)
     }
 
+    /// The note with page 3 written, so it differs from `content.note` on that page only.
+    static func written(_ note: NoteFile) throws -> NoteFile {
+        try NoteFile(
+            bytes: NoteWriter.drawText(
+                note, page: 2, text: "Ink", in: PageRect(x: 100, y: 100, width: 300, height: 120), fontSize: 80))
+    }
+
+    /// A drawing's gray pixels, to compare two drawings of a page.
+    static func pixels(_ state: PageImages.State) -> Data? {
+        guard case .ready(let image) = state else { return nil }
+        return image.dataProvider?.data as Data?
+    }
+
+    /// Page 3 of `note` and its thumbnail, as a window that only ever held `note` draws them.
+    static func drawn(_ note: NoteFile) async -> (page: Data?, thumbnail: Data?) {
+        let fresh = PageImages(note: note)
+        await fresh.loadPage(2)
+        await fresh.loadThumbnail(2, scale: 1)
+        return (pixels(fresh.page(2)), pixels(fresh.thumbnail(2)))
+    }
+
+    /// A newer copy that arrives while the page draws the older one ends as the newer copy's drawing,
+    /// with no other call: the view used to wait for the next user action (#508).
+    @Test func aPageDrawnWhenANewerCopyArrivesEndsAsTheNewerCopy() async throws {
+        let older = try Fixtures.note("content.note")
+        let newer = try Self.written(older)
+        let pages = PageImages(note: older)
+        let hold = DrawHold()
+        pages.beforeDraw = { _ in await hold.wait() }
+        let draw = Task { await pages.loadPage(2) }
+        await hold.reached()
+        pages.update(newer)
+        hold.release()
+        await draw.value
+        let expected = await Self.drawn(newer)
+        #expect(Self.pixels(pages.page(2)) == expected.page)
+        #expect(!pages.isStale(2))
+        await pages.loadThumbnail(2, scale: 1)
+        #expect(Self.pixels(pages.thumbnail(2)) == expected.thumbnail)
+    }
+
+    /// A thumbnail drawn from an older copy that ends after the newer copy's draw keeps the newer one.
+    @Test func anOlderDrawThatEndsLastNeverReplacesTheNewerDrawing() async throws {
+        let older = try Fixtures.note("content.note")
+        let newer = try Self.written(older)
+        let pages = PageImages(note: older)
+        let hold = DrawHold()
+        pages.beforeDraw = { _ in await hold.wait() }
+        let first = Task { await pages.loadThumbnail(2, scale: 1) }
+        await hold.reached()
+        pages.update(newer)
+        await pages.loadThumbnail(2, scale: 1)
+        hold.release()
+        await first.value
+        let expected = await Self.drawn(newer)
+        #expect(Self.pixels(pages.thumbnail(2)) == expected.thumbnail)
+        await pages.loadPage(2)
+        #expect(Self.pixels(pages.page(2)) == expected.page)
+    }
+
+    /// A page's elements decoded from an older copy are dropped for the newer copy's, so a
+    /// selection never picks an element the newer copy moved or removed (#508).
+    @Test func elementsDecodedFromAnOlderCopyGiveWayToTheNewerOnes() async throws {
+        let older = try Fixtures.note("content.note")
+        let newer = try Fixtures.note("elements-tablet.note")
+        let pages = PageImages(note: older)
+        let hold = DrawHold()
+        pages.beforeDraw = { _ in await hold.wait() }
+        let decode = Task { await pages.loadElements(0) }
+        await hold.reached()
+        pages.update(newer)
+        hold.release()
+        await decode.value
+        let fresh = PageImages(note: newer)
+        await fresh.loadElements(0)
+        let expected = try #require(fresh.selectable(0))
+        #expect(expected.count != (try older.readElements(page: 0).elements.count))
+        #expect(pages.selectable(0) == expected)
+    }
+
+    /// The live pull of a changed note, while the page draws the Mac's older copy: the pulled copy's
+    /// draw starts as soon as the older draw ends, with no user event, so the page waits only for
+    /// its own draws (#508). A clock bound is not asserted: a debug build's parallel suites take
+    /// seconds per page draw, which says nothing of the app.
+    @Test func aPulledCopyReachesThePageWithNoUserEvent() async throws {
+        let pulled = try Fixtures.note("content.note")
+        let pages = PageImages(note: try Self.written(pulled))
+        let hold = DrawHold()
+        var draws = 0
+        pages.beforeDraw = { _ in
+            draws += 1
+            await hold.wait()
+        }
+        let draw = Task { await pages.loadPage(2) }
+        await hold.reached()
+        let live = try live()
+        try record(bytes: 377_142, modified: "2026-11-26T09:10:01+01:00")
+        let newer = try #require(await live.look())
+        pages.update(newer)
+        hold.release()
+        await draw.value
+        #expect(draws == 2)
+        let expected = await Self.drawn(pulled)
+        #expect(Self.pixels(pages.page(2)) == expected.page)
+        await pages.loadThumbnail(2, scale: 1)
+        #expect(Self.pixels(pages.thumbnail(2)) == expected.thumbnail)
+    }
+
     @Test func theLineSaysEachStateAsASentenceWithTheCopyItShows() {
         var watch = NoteWatch()
         let time = Date(timeIntervalSince1970: 1_800_000_000)
@@ -187,5 +295,34 @@ import Testing
         #expect(problem)
         #expect(text.hasPrefix("inkctl is not installed. The app tries again in 2 s."))
         #expect(text.hasSuffix(Copy.showingCopy(from: time)))
+    }
+}
+
+/// Holds the first draw it is given until the test releases it, so a test updates the note while
+/// a draw runs (#508).
+@MainActor
+final class DrawHold {
+    private var used = false
+    private var held: CheckedContinuation<Void, Never>?
+    private var arrived: CheckedContinuation<Void, Never>?
+
+    /// Waits until released, on its first call only.
+    func wait() async {
+        guard !used else { return }
+        used = true
+        arrived?.resume()
+        arrived = nil
+        await withCheckedContinuation { held = $0 }
+    }
+
+    /// Returns once the first draw waits.
+    func reached() async {
+        guard !used else { return }
+        await withCheckedContinuation { arrived = $0 }
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
     }
 }
