@@ -656,6 +656,12 @@ final class RenderTests {
 /// reason; its number follows `Tokens.sidebarText(on:)` on screen. `AppearanceTests` checks the
 /// page list's numbers in both appearances.
 ///
+/// The scroll edge effect of the pages' `NSScrollView` (`PageScrollView`) is drawn as a flat white
+/// band across the toolbar in both appearances, past the page's sides where only the window's
+/// background lies under it, so a dark render of the continuous scroll hides the subtitle «Page 2 of
+/// 4» (white on white). The grid, a SwiftUI scroll, draws the band dark with the subtitle legible.
+/// Judge the subtitle of a dark notebook by a grid render, never by a scroll one (#652).
+///
 /// Two runs of the renders differed in a loading wait that ended, a page caught before its resample, a
 /// sync line's seconds and the toolbar's glass ([#472](https://github.com/martonpaulo/ink-tools/issues/472)),
 /// so a render holds only what repeats: 326 renders, 30 differing before, 4 after, all in the toolbar.
