@@ -79,7 +79,8 @@ export function PickView({
 
 /**
  * «Send Selection»'s choice (#307): the receiver, the «Send as image» switch, which works at any
- * time, and, while it is off, the recognized text in an editable field, then «Send» and «Cancel».
+ * time, and, while it is off, the recognized text in an editable field with its hint under it, then
+ * «Send». The title bar's Close, or Back, cancels: no second Cancel button beside it (#307).
  * `kind` null while the lasso is read: only the reading line shows.
  */
 export function SelectionView({
@@ -109,7 +110,7 @@ export function SelectionView({
         </Text>
       ) : (
         <>
-          <RowGroup note={kind === 'text' ? copy.textPreviewHint : undefined}>
+          <RowGroup>
             <SwitchRow
               title={copy.asImage}
               subtitle={copy.asImageHint}
@@ -129,13 +130,14 @@ export function SelectionView({
               style={[shared.outline, shared.text, styles.preview]}
             />
           )}
+          {/* The hint sits right under the field it explains, with no line between them (#307). */}
+          {kind === 'text' && <Text style={[shared.hint, styles.hint]}>{copy.textPreviewHint}</Text>}
           <Button
             label={copy.send}
             kind="primary"
             disabled={kind === 'text' && text.trim() === ''}
             onPress={onSend}
           />
-          <Button label={copy.cancel} onPress={onCancel} />
         </>
       )}
     </View>
@@ -148,4 +150,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: metrics.controlPadding,
     textAlignVertical: 'top',
   },
+  hint: {marginTop: metrics.controlGap},
 });

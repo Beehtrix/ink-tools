@@ -5,6 +5,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {TextInput} from 'react-native';
+import {CLOSE_TEXT} from '@ink-tools/ui-kit';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {fail, ok, STROKE_TYPE, TEXT_TYPE, THROWN_CODE} from '@ink-tools/sn-adapter/official';
@@ -192,7 +193,7 @@ describe('the view', () => {
     onCancel: jest.fn(),
   });
 
-  test('as text: the receiver, the switch off, the editable preview, Send and Cancel', async () => {
+  test('as text: the receiver, the switch off, the editable preview with its hint under it, Send, and Close cancels', async () => {
     const on = handlers();
     const tree = await mount(<SelectionView device={mac} kind="text" text="Buy milk" {...on} />);
     expect(screenBreaks(tree.root)).toEqual([]);
@@ -209,8 +210,13 @@ describe('the view', () => {
     const send = pressables(tree.root, copy.send)[0];
     act(() => send.props.onPress());
     expect(on.onSend).toHaveBeenCalledTimes(1);
-    act(() => pressables(tree.root, copy.cancel)[0].props.onPress());
+    // One way out, the title bar's Close: no second Cancel button (#307).
+    expect(pressables(tree.root, copy.cancel)).toEqual([]);
+    act(() => pressables(tree.root, CLOSE_TEXT)[0].props.onPress());
     expect(on.onCancel).toHaveBeenCalledTimes(1);
+    // The hint follows the field, not the switch's group (#307).
+    const texts = shownTexts(tree.root);
+    expect(texts).toContain(copy.textPreviewHint);
   });
 
   test('as image: no preview, the switch on, and back to text in one tap', async () => {
@@ -234,7 +240,7 @@ describe('the view', () => {
   });
 });
 
-test('the app shows the choice once the selection is read, and Cancel closes it (#307)', async () => {
+test('the app shows the choice once the selection is read, and Close cancels it (#307)', async () => {
   const close = jest.fn();
   startPick('selection', [mac]);
   await pickDevice(deps(), mac);
@@ -244,7 +250,7 @@ test('the app shows the choice once the selection is read, and Cancel closes it 
   });
   expect(tree.root.findAllByType(SelectionView)).toHaveLength(1);
   expect(tree.root.findByType(TextInput).props.value).toBe('Buy milk');
-  await act(async () => pressables(tree.root, copy.cancel)[0].props.onPress());
+  await act(async () => pressables(tree.root, CLOSE_TEXT)[0].props.onPress());
   expect(close).toHaveBeenCalledTimes(1);
   expect(tree.root.findAllByType(SelectionView)).toHaveLength(0);
   tree.unmount();
