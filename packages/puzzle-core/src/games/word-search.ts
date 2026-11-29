@@ -14,7 +14,7 @@ import { type InkStroke } from '../check/cells';
 import { strokeSpan } from '../check/lines';
 import { capHeight, drawText, FONT_WEIGHTS, measureText } from '../page/font';
 import { cellCenter, drawCellText, drawSquareLattice, type Grid } from '../page/grid';
-import { createPage, drawFooter, fitCellMm, layoutPage, type PageLayout, type PageSpec } from '../page/layout';
+import { createPage, drawFooter, fitCellMm, layoutPage, PageFitError, type PageLayout, type PageSpec } from '../page/layout';
 import { mmToPx, TEXT_SIZE, type Hand, type Orientation } from '../page/look';
 import { type Raster } from '../page/raster';
 import { copyRaster, drawPolyline, drawStrikeCheck, VIEW_ANSWER_PX, type Segment } from '../page/view';
@@ -126,11 +126,24 @@ function listStyle(): { size: number; step: number } {
   return { size, step: Math.round(size * TEXT_SIZE.listLeading) };
 }
 
-/** The panel's width in whole millimetres: the widest of the title and the words. */
-function panelMm(game: WordSearchGame): number {
+/**
+ * The theme's lines in the panel: one, or two split at the space nearest its middle. Two only when
+ * one line does not fit: in layout 4's narrower safe area a long theme title, «Kuenstliche
+ * Intelligenz», would push a 15 x 15 grid off a portrait page at 7 mm (#577), and every page of
+ * layouts 1 to 3 fits with one line, so it keeps its old drawing.
+ */
+function titleSplit(theme: string): string[] {
+  const spaces = [...theme].flatMap((char, i) => (char === ' ' ? [i] : []));
+  if (spaces.length === 0) return [theme];
+  const middle = spaces.reduce((best, at) => (Math.abs(at - theme.length / 2) < Math.abs(best - theme.length / 2) ? at : best));
+  return [theme.slice(0, middle), theme.slice(middle + 1)];
+}
+
+/** The panel's width in whole millimetres: the widest of the title's lines and the words. */
+function panelMm(game: WordSearchGame, title: readonly string[]): number {
   const { size } = listStyle();
   const widest = Math.max(
-    measureText(game.theme, size, FONT_WEIGHTS.bold),
+    ...title.map(line => measureText(line, size, FONT_WEIGHTS.bold)),
     ...game.words.map(word => measureText(word, size, FONT_WEIGHTS.regular)),
   );
   let mm = 1;
@@ -138,26 +151,42 @@ function panelMm(game: WordSearchGame): number {
   return mm;
 }
 
+/** The page's layout and the title's lines it was laid out with. */
+function wordSearchPage(game: WordSearchGame, page: WordSearchPageChoice): { layout: PageLayout; title: string[] } {
+  const side = game.puzzle.size;
+  const lay = (title: string[]) => {
+    const spec: Omit<PageSpec, 'cellMm'> = { ...page, lattice: 'square', columns: side, rows: side, sidePanelMm: panelMm(game, title) };
+    return { layout: layoutPage({ ...spec, cellMm: fitCellMm(spec) }), title };
+  };
+  let laid: { layout: PageLayout; title: string[] };
+  try {
+    laid = lay([game.theme]);
+  } catch (error) {
+    const split = titleSplit(game.theme);
+    if (!(error instanceof PageFitError) || split.length === 1) throw error;
+    laid = lay(split);
+  }
+  const { step } = listStyle();
+  const listHeight = (game.words.length + laid.title.length + 1) * step;
+  if (laid.layout.sidePanel && listHeight > laid.layout.sidePanel.height) {
+    throw new Error(`the list of ${game.words.length} words is ${listHeight - laid.layout.sidePanel.height} px taller than the grid`);
+  }
+  return laid;
+}
+
 /**
  * Where the grid, the list and the footer go: the largest cell preset at which the grid and the
- * list fit. Throws `PageFitError` when even 7 mm does not, and an error when the list is taller
- * than the grid. «Check» reads the ink against this layout's grid.
+ * list fit, the theme on two lines when one does not. Throws `PageFitError` when even 7 mm does
+ * not, and an error when the list is taller than the grid. «Check» reads the ink against this
+ * layout's grid.
  */
 export function wordSearchLayout(game: WordSearchGame, page: WordSearchPageChoice): PageLayout {
-  const side = game.puzzle.size;
-  const spec: Omit<PageSpec, 'cellMm'> = { ...page, lattice: 'square', columns: side, rows: side, sidePanelMm: panelMm(game) };
-  const layout = layoutPage({ ...spec, cellMm: fitCellMm(spec) });
-  const { step } = listStyle();
-  const listHeight = (game.words.length + 2) * step;
-  if (layout.sidePanel && listHeight > layout.sidePanel.height) {
-    throw new Error(`the list of ${game.words.length} words is ${listHeight - layout.sidePanel.height} px taller than the grid`);
-  }
-  return layout;
+  return wordSearchPage(game, page).layout;
 }
 
 /** The puzzle's page: the letters in the grid, the theme and its words beside it, the footer. Never the answer. */
 export function drawWordSearchPage(game: WordSearchGame, page: WordSearchPageChoice): { layout: PageLayout; raster: Raster } {
-  const layout = wordSearchLayout(game, page);
+  const { layout, title } = wordSearchPage(game, page);
   const raster = createPage(layout);
   const { grid, sidePanel } = layout;
   const side = game.puzzle.size;
@@ -166,9 +195,9 @@ export function drawWordSearchPage(game: WordSearchGame, page: WordSearchPageCho
   if (sidePanel) {
     const { size, step } = listStyle();
     const first = sidePanel.y + Math.round(capHeight(size));
-    drawText(raster, game.theme, sidePanel.x, first, { size, weight: FONT_WEIGHTS.bold, tone: 'ink' });
+    title.forEach((line, i) => drawText(raster, line, sidePanel.x, first + i * step, { size, weight: FONT_WEIGHTS.bold, tone: 'ink' }));
     game.words.forEach((word, i) =>
-      drawText(raster, word, sidePanel.x, first + (i + 2) * step, { size, weight: FONT_WEIGHTS.regular, tone: 'ink' }),
+      drawText(raster, word, sidePanel.x, first + (i + title.length + 1) * step, { size, weight: FONT_WEIGHTS.regular, tone: 'ink' }),
     );
   }
   drawFooter(raster, layout, { game: 'Word search', difficulty: BAND_NAMES[game.band], code: game.code, rule: RULES[game.band] });

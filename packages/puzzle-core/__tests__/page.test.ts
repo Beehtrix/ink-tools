@@ -1,4 +1,4 @@
-import { PAGE_BAR_PX } from '../../ink-core/src/pageArea';
+import { PAGE_BAR_PX, TOOLBAR_PX } from '../../ink-core/src/pageArea';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { crc32, inflateSync } from 'zlib';
@@ -317,12 +317,27 @@ describe('the note\'s page bar (#553)', () => {
     expect([name, inked]).toEqual([name, -1]);
   });
 
-  // Layout 3 keeps 2.5 mm of paper above the bar's 116 px, in both orientations, as the owner asked.
-  test.each(SAMPLE_PAGES.map(([name, draw]) => [name, draw] as const))('%s keeps its ink 2.5 mm above the page bar in layout 3', (name, draw) => {
+  // Layout 3 keeps 2.5 mm of paper above the bar's 116 px, in both orientations, as the owner asked; layout 4 keeps it.
+  test.each(SAMPLE_PAGES.map(([name, draw]) => [name, draw] as const))('%s keeps its ink 2.5 mm above the page bar from layout 3 on', (name, draw) => {
     const raster = draw();
     const clear = raster.height - mmToPx(PAGE_MM.pageBar) - mmToPx(PAGE_MM.barClearance) + 1;
     const inked = raster.pixels.subarray(clear * raster.width).findIndex(pixel => pixel !== TONES.paper);
-    expect([name, PAGE_LAYOUT, inked]).toEqual([name, 3, -1]);
+    expect([name, PAGE_LAYOUT >= 3, inked]).toEqual([name, true, -1]);
+  });
+
+  // Layout 4 lays every page out inside ink-core's safe area side margins, so no ink lies under either
+  // note toolbar band (#577); layout 3's 8 mm margins put a full-width grid's edge under it.
+  test.each(SAMPLE_PAGES.map(([name, draw]) => [name, draw] as const))('%s keeps its ink clear of both toolbar bands in layout 4', (name, draw) => {
+    const raster = draw();
+    const side = TOOLBAR_PX;
+    let inked = -1;
+    for (let y = 0; y < raster.height && inked < 0; y++) {
+      const row = y * raster.width;
+      for (let x = 0; x < side; x++) {
+        if (raster.pixels[row + x] !== TONES.paper || raster.pixels[row + raster.width - 1 - x] !== TONES.paper) { inked = y; break; }
+      }
+    }
+    expect([name, PAGE_LAYOUT, inked]).toEqual([name, 4, -1]);
   });
 
   test('the bar is 116 px and the footer of every page size ends above it', () => {
@@ -389,7 +404,7 @@ describe('a page keeps the layout it was printed with (#553)', () => {
     const spec: PageSpec = { orientation: 'portrait', hand: 'right', cellMm: 7, lattice: 'square', columns: 15, rows: 15, clues: { top: 6, left: 6 } };
     const old = withPageLayout(1, () => layoutPage(spec));
     const now = layoutPage(spec);
-    expect([old.version, now.version, PAGE_LAYOUT]).toEqual([1, 3, 3]);
+    expect([old.version, now.version, PAGE_LAYOUT]).toEqual([1, 4, 4]);
     expect(old.grid.y - now.grid.y).toBe(35);
     expect(() => withPageLayout(1, () => { throw new Error('drawn'); })).toThrow('drawn');
     expect(layoutPage(spec)).toEqual(now);
@@ -406,7 +421,7 @@ describe('a page keeps the layout it was printed with (#553)', () => {
   });
 
   test('a page\'s background name carries its layout; a name with none is a page of layout 1', () => {
-    expect(placedPageCode('SU-9-H-7K2Q9X')).toBe('SU-9-H-7K2Q9X-L3');
+    expect(placedPageCode('SU-9-H-7K2Q9X')).toBe('SU-9-H-7K2Q9X-L4');
     expect(placedPageCode('SU-9-H-7K2Q9X', 2)).toBe('SU-9-H-7K2Q9X-L2');
     expect(pageCodeParts('SU-9-H-7K2Q9X-L2')).toEqual({ code: 'SU-9-H-7K2Q9X', version: 2 });
     expect(pageCodeParts('NO-15X15-H-7Z9GEKG7')).toEqual({ code: 'NO-15X15-H-7Z9GEKG7', version: 1 });
@@ -433,7 +448,7 @@ describe('the layout', () => {
 
   test('a grid that does not fit throws, naming how much it is over', () => {
     expect(() => layoutPage({ ...spec, columns: 25, rows: 25 })).toThrow(PageFitError);
-    expect(() => layoutPage({ ...spec, columns: 25, rows: 25 })).toThrow(/2693 px too wide, 2264 px too tall/);
+    expect(() => layoutPage({ ...spec, columns: 25, rows: 25 })).toThrow(/2761 px too wide, 2264 px too tall/);
   });
 
   test('the largest preset that fits is chosen, and none is an error', () => {
@@ -445,7 +460,7 @@ describe('the layout', () => {
   });
 
   test('the grid, clues and panel stay inside the area above the footer', () => {
-    const layout = layoutPage({ ...spec, cellMm: 7, columns: 15, rows: 10, clues: { top: 4, left: 3 }, sidePanelMm: 20 });
+    const layout = layoutPage({ ...spec, cellMm: 7, columns: 15, rows: 10, clues: { top: 4, left: 3 }, sidePanelMm: 16 });
     const { grid, sidePanel, footer } = layout;
     expect(sidePanel && sidePanel.x + sidePanel.width).toBeLessThan(grid.x);
     expect(grid.y + grid.rows * grid.cell).toBeLessThanOrEqual(footer.y);

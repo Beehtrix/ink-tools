@@ -14,6 +14,7 @@ import {
   type SudokuPageOptions,
 } from '../src';
 import { CELL_PRESETS_MM, pxToMm } from '../src/page/look';
+import { withPageLayout } from '../src/page/layout';
 import { fakeRecognizer, write, writeNumber } from '../testing/ink';
 import { expectOnlyWrong } from '../testing/check';
 
@@ -68,7 +69,7 @@ describe('the sudoku page', () => {
   test('the same seed gives the same page bytes, pinned', () => {
     const bytes = sudokuPagePng(generateSudoku('G1', 9, 'easy'), OPTIONS);
     expect(Buffer.from(bytes).equals(Buffer.from(sudokuPagePng(generateSudoku('G1', 9, 'easy'), OPTIONS)))).toBe(true);
-    expect(crc32(bytes)).toBe(438227768);
+    expect(crc32(bytes)).toBe(3472269048);
   });
 
   test('the solution is never drawn: a page with the solution blanked has the same pixels', () => {
@@ -78,10 +79,12 @@ describe('the sudoku page', () => {
     expect(pixels(blanked).equals(pixels(puzzle))).toBe(true);
   });
 
-  test('a grid of two-digit values takes the largest cell that fits, at least 9 mm for 16 x 16 (#544)', () => {
+  test('a grid of two-digit values takes the largest cell that fits, at least 9 mm for 16 x 16 up to layout 3 (#544), 8.8 mm in layout 4 (#577)', () => {
     const cellMm = (size: number, orientation: 'portrait' | 'landscape') =>
       pxToMm(drawSudokuPage(generateSudoku('G1', size, 'easy'), { ...OPTIONS, orientation }).layout.grid.cell);
-    expect(cellMm(16, 'portrait')).toBeGreaterThanOrEqual(9);
+    expect(withPageLayout(3, () => cellMm(16, 'portrait'))).toBeGreaterThanOrEqual(9);
+    // Layout 4's safe area side margins cost a portrait 16 x 16 grid 0.2 mm a cell; the owner accepted it (#577).
+    expect(cellMm(16, 'portrait')).toBeGreaterThanOrEqual(8.8);
     // 12 x 12 is computed the same way: past the 10 mm preset it fell to before.
     expect(cellMm(12, 'portrait')).toBeGreaterThan(10);
     for (const size of [10, 12, 16]) {

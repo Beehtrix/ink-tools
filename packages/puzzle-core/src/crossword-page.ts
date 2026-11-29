@@ -6,7 +6,7 @@
 import { type Crossword, type CrosswordDirection, type CrosswordSlot } from './crossword';
 import { FONT_WEIGHTS, drawText, measureText, pageText } from './page/font';
 import { drawCellText, drawSquareLattice, shadeCells, type Cell } from './page/grid';
-import { createPage, drawFooter, fitCellMm, layoutPage, type FooterText, type PageLayout } from './page/layout';
+import { createPage, drawFooter, fitCellMm, layoutPage, pageSideMarginPx, type FooterText, type PageLayout } from './page/layout';
 import { PAGE_MM, PAGE_SIZE, TEXT_SIZE, mmToPx, pxToMm, type Hand, type Orientation } from './page/look';
 import { type Raster } from './page/raster';
 import { puzzleCode } from './code';
@@ -77,7 +77,7 @@ function clueColumn(slots: readonly CrosswordSlot[], heading: string, columnWidt
 }
 
 function columnWidthOf(orientation: Orientation): number {
-  const areaWidth = PAGE_SIZE[orientation].width - 2 * mmToPx(PAGE_MM.margin);
+  const areaWidth = PAGE_SIZE[orientation].width - 2 * pageSideMarginPx(orientation);
   return Math.floor((areaWidth - mmToPx(PAGE_MM.gap)) / COLUMNS);
 }
 

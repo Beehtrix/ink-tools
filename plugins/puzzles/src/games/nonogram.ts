@@ -24,7 +24,7 @@ import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '..
 export const nonogramCopy = {
   title: 'Nonogram',
   subtitle: 'Shade runs of cells; each number is one run\'s length, in order',
-  rule: 'Each number is a run of shaded cells, in order, with gaps between runs; a dot marks a blank cell.',
+  rule: 'Each number is a run of shaded cells, in order, with gaps between; a dot marks a blank cell.',
 } as const;
 
 function board(puzzle: Nonogram, shape: PageShape): Puzzle {

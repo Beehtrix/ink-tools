@@ -35,7 +35,7 @@ test('a page drawn by a layout this Puzzles does not know asks for a newer Puzzl
   const [game] = PUZZLE_GAMES.filter(candidate => candidate.open);
   const {code} = game.create(settle(game.options, {}), SEED, SHAPE);
   // layout 1 keeps the name as given: here, one a future Puzzles wrote.
-  const tree = await mount(game, fakePages({code: `${code}-L4`, layout: 1}).pages);
+  const tree = await mount(game, fakePages({code: `${code}-L5`, layout: 1}).pages);
   expect(shownTexts(tree.root)).toContain(playCopy['here.newer']);
   expect(shownTexts(tree.root)).not.toContain(playCopy['here.none'](game.title));
 });

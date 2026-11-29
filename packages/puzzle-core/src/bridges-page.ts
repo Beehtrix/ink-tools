@@ -24,7 +24,7 @@ import {
 /** The footer's game name and one-line rule. */
 export const BRIDGES_FOOTER = {
   game: 'Bridges',
-  rule: 'Join all islands by straight bridges, at most two per pair, none crossing; numbers count bridges.',
+  rule: 'Join all islands by straight bridges, up to two per pair, none crossing; numbers count bridges.',
 } as const;
 
 /** The page of a puzzle: a square grid with no lines, at the largest cell preset that fits. */

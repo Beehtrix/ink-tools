@@ -25,7 +25,7 @@ import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzl
 export const slitherlinkCopy = {
   title: 'Slitherlink',
   subtitle: "Draw one loop along the dots, never crossing; each number counts its cell's sides on the loop",
-  rule: "Draw one loop along the dots, never crossing; each number counts its cell's sides on the loop.",
+  rule: 'Draw one loop along the dots, never crossing; each number counts its sides on the loop.',
 } as const;
 
 function board(puzzle: Slitherlink, shape: PageShape): Puzzle {

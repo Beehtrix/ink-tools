@@ -7,6 +7,8 @@ import { FONT_WEIGHTS, drawText, measureText } from './font';
 import { gridSize, latticeCell, outsideSlot, type Grid, type Lattice, type Side } from './grid';
 import { CELL_FIT_STEP_MM, CELL_PRESETS_MM, PAGE_MM, PAGE_SIZE, TEXT_SIZE, mmToPx, type CellPreset, type Hand, type Orientation } from './look';
 import { createRaster, type Raster } from './raster';
+// The safe area has one owner, ink-core's `pageArea.ts` (#577); a relative import, as `look.ts` reads it.
+import { safeArea } from '../../../ink-core/src/pageArea';
 
 export interface PageSpec {
   orientation: Orientation;
@@ -60,11 +62,15 @@ export class PageFitError extends Error {
  * «Show Solution» draws on the same page. 1 is the layout before the page bar margin (#553): an
  * 8 mm bottom margin, a 12 mm footer and no gap above it; 2 keeps the footer above the page bar by
  * half a millimetre; 3 keeps it 2.5 mm above the bar (#553), which the owner's photo of a layout 1 page
- * showed crowding the bar.
+ * showed crowding the bar; 4 keeps the grid, its clues and the footer inside ink-core's safe area
+ * side margins, past either toolbar band, where 1 to 3 kept 8 mm of paper, and puts 2 mm, not 3 mm,
+ * between the grid and its side panel (#577).
  */
-export type PageLayoutVersion = 1 | 2 | typeof PAGE_LAYOUT;
+export type PageLayoutVersion = 1 | 2 | typeof BAR_CLEARANCE_LAYOUT | typeof PAGE_LAYOUT;
+/** The layout that first kept 2.5 mm of paper above the page bar (#553), new pages' layout until #577. */
+const BAR_CLEARANCE_LAYOUT = 3;
 /** The layout a new page is drawn by. A change that moves a grid on the page adds a version. */
-export const PAGE_LAYOUT = 3;
+export const PAGE_LAYOUT = 4;
 
 interface LayoutMeasures {
   bottomMm: number;
@@ -73,13 +79,27 @@ interface LayoutMeasures {
   gapAboveFooter: boolean;
   /** The footer's two baselines, as shares of its height from its top. */
   baselines: { first: number; second: number };
+  /** Whether the left and right margins are ink-core's safe area's, not `PAGE_MM.margin` (#577). */
+  safeSides: boolean;
+  /** The gap between the grid and its side panel; layout 4 narrows it so the widest word list still fits (#577). */
+  panelGapMm: number;
 }
 
 const LAYOUTS: Record<PageLayoutVersion, LayoutMeasures> = {
-  1: { bottomMm: PAGE_MM.margin, footerMm: 12, gapAboveFooter: false, baselines: { first: 0.42, second: 0.86 } },
-  2: { bottomMm: PAGE_MM.bottom, footerMm: PAGE_MM.footer, gapAboveFooter: true, baselines: { first: 0.4, second: 0.88 } },
-  3: { bottomMm: PAGE_MM.pageBar + PAGE_MM.barClearance, footerMm: PAGE_MM.footer, gapAboveFooter: true, baselines: { first: 0.4, second: 0.88 } },
+  1: { bottomMm: PAGE_MM.margin, footerMm: 12, gapAboveFooter: false, baselines: { first: 0.42, second: 0.86 }, safeSides: false, panelGapMm: PAGE_MM.gap },
+  2: { bottomMm: PAGE_MM.bottom, footerMm: PAGE_MM.footer, gapAboveFooter: true, baselines: { first: 0.4, second: 0.88 }, safeSides: false, panelGapMm: PAGE_MM.gap },
+  3: { bottomMm: PAGE_MM.pageBar + PAGE_MM.barClearance, footerMm: PAGE_MM.footer, gapAboveFooter: true, baselines: { first: 0.4, second: 0.88 }, safeSides: false, panelGapMm: PAGE_MM.gap },
+  4: { bottomMm: PAGE_MM.pageBar + PAGE_MM.barClearance, footerMm: PAGE_MM.footer, gapAboveFooter: true, baselines: { first: 0.4, second: 0.88 }, safeSides: true, panelGapMm: 2 },
 };
+
+/**
+ * The page's left and right margin in pixels, in the layout being drawn: 8 mm of paper up to layout
+ * 3, ink-core's safe area side margin (past the note toolbar's band) from layout 4 (#577). Half the
+ * outer frame, drawn centred on the grid's edge, sits in the safe area's clearance, never under the band.
+ */
+export function pageSideMarginPx(orientation: Orientation): number {
+  return LAYOUTS[activeLayout].safeSides ? safeArea(PAGE_SIZE[orientation]).left : mmToPx(PAGE_MM.margin);
+}
 
 let activeLayout: PageLayoutVersion = PAGE_LAYOUT;
 
@@ -129,6 +149,7 @@ export function layoutPage(spec: PageSpec): PageLayout {
   if (!(spec.cellMm >= least && spec.cellMm <= largest)) throw new Error(`a cell is ${least} to ${largest} mm, not ${spec.cellMm}`);
   const { width, height } = PAGE_SIZE[spec.orientation];
   const margin = mmToPx(PAGE_MM.margin);
+  const side = pageSideMarginPx(spec.orientation);
   const measures = LAYOUTS[activeLayout];
   const bottom = mmToPx(measures.bottomMm);
   const footerHeight = mmToPx(measures.footerMm);
@@ -147,24 +168,25 @@ export function layoutPage(spec: PageSpec): PageLayout {
   const panelWidth = spec.sidePanelMm ? mmToPx(spec.sidePanelMm) : 0;
   const blockWidth = depth.left + gridWidth + depth.right;
   const blockHeight = depth.top + gridHeight + depth.bottom;
-  const contentWidth = blockWidth + (panelWidth > 0 ? gap + panelWidth : 0);
+  const panelGap = mmToPx(measures.panelGapMm);
+  const contentWidth = blockWidth + (panelWidth > 0 ? panelGap + panelWidth : 0);
   const belowHeight = spec.belowPanelMm ? mmToPx(spec.belowPanelMm) : 0;
   const contentHeight = blockHeight + (belowHeight > 0 ? gap + belowHeight : 0);
 
-  const areaWidth = width - 2 * margin;
+  const areaWidth = width - 2 * side;
   // The gap keeps the grid's lowest line clear of the footer's first line, as it does the clues (#553).
   const areaHeight = height - margin - bottom - footerHeight - (measures.gapAboveFooter ? gap : 0);
   if (contentWidth > areaWidth || contentHeight > areaHeight) {
     throw new PageFitError(spec, contentWidth - areaWidth, contentHeight - areaHeight);
   }
-  const left = margin + Math.floor((areaWidth - contentWidth) / 2);
+  const left = side + Math.floor((areaWidth - contentWidth) / 2);
   const top = margin + Math.floor((areaHeight - contentHeight) / 2);
   // The panel goes on the side away from the writing hand, so the hand never covers it.
   const panelFirst = panelWidth > 0 && spec.hand === 'right';
-  const blockLeft = panelFirst ? left + panelWidth + gap : left;
+  const blockLeft = panelFirst ? left + panelWidth + panelGap : left;
   const sidePanel =
     panelWidth > 0
-      ? { x: panelFirst ? left : blockLeft + blockWidth + gap, y: top, width: panelWidth, height: blockHeight }
+      ? { x: panelFirst ? left : blockLeft + blockWidth + panelGap, y: top, width: panelWidth, height: blockHeight }
       : null;
   return {
     width,
@@ -172,8 +194,8 @@ export function layoutPage(spec: PageSpec): PageLayout {
     grid: { lattice: spec.lattice, x: blockLeft + depth.left, y: top + depth.top, cell, columns: spec.columns, rows: spec.rows },
     clueGap: gap,
     sidePanel,
-    belowPanel: belowHeight > 0 ? { x: margin, y: top + blockHeight + gap, width: areaWidth, height: belowHeight } : null,
-    footer: { x: margin, y: height - bottom - footerHeight, width: width - 2 * margin, height: footerHeight },
+    belowPanel: belowHeight > 0 ? { x: side, y: top + blockHeight + gap, width: areaWidth, height: belowHeight } : null,
+    footer: { x: side, y: height - bottom - footerHeight, width: areaWidth, height: footerHeight },
     version: activeLayout,
   };
 }

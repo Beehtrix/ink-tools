@@ -33,7 +33,7 @@ export const starBattleCopy = {
   starsNote: (side: number) => `2 stars from ${side} x ${side}.`,
   /** Under the bands when the size and stars allow fewer of them. */
   bandsNote: 'Only Hard at this size with 2 stars.',
-  rule: (stars: number) => `${stars === 1 ? 'One star' : 'Two stars'} in each row, column and region; no two touch, even at a corner; a dot marks no star.`,
+  rule: (stars: number) => `${stars === 1 ? 'One star' : 'Two stars'} in each row, column and region; none touch, even diagonally; a dot marks no star.`,
 } as const;
 
 const SIDES = Array.from({length: STAR_BATTLE_MAX_SIDE - STAR_BATTLE_MIN_SIDE + 1}, (_, i) => STAR_BATTLE_MIN_SIDE + i);
