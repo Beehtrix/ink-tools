@@ -11,7 +11,7 @@
  */
 import type {Rect} from '@ink-tools/ink-core';
 import {
-  batchUpdatePageElements,
+  deletePageElements,
   readEmrRange,
   EmrRange,
   emrToPage,
@@ -111,8 +111,9 @@ export const GUIDE_DEVICE: GuideDeps = {
   pageSize: getPageSize,
   points: strokePoints,
   range: readEmrRange,
-  // An empty insert list: batchUpdatePageElements only deletes [inference, #132].
-  remove: (nums, page) => batchUpdatePageElements(nums, [], page),
+  // deletePageElements, never batchUpdatePageElements with an empty insert list, which the host
+  // refuses with 106 whatever the numbers [measured, #556].
+  remove: (nums, page) => deletePageElements(nums, page),
   recycle: recycleElement,
   lasso: lassoElements,
   log: line => console.log(`Retouch: ${line}`),

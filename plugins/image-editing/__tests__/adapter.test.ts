@@ -18,3 +18,14 @@ test('a missing answer or an error is a failure, never a success', async () => {
   modify.mockRejectedValueOnce(new Error('gone'));
   expect(await modifyPageElements([], 0)).toMatchObject({ok: false, message: 'gone'});
 });
+
+/** The guide's delete (#556): the host refuses a batch with an empty insert list with 106. */
+test('the guide is deleted by deletePageElements, never by an empty-insert batch', async () => {
+  const {GUIDE_DEVICE} = require('../src/guide');
+  const remove = PluginCommAPI.deletePageElements as jest.Mock;
+  const batch = PluginCommAPI.batchUpdatePageElements as jest.Mock;
+  remove.mockResolvedValueOnce({success: true, result: true});
+  expect(await GUIDE_DEVICE.remove([2, 3, 4], 0)).toEqual({ok: true, value: true});
+  expect(remove).toHaveBeenCalledWith([2, 3, 4], 0, null);
+  expect(batch).not.toHaveBeenCalled();
+});

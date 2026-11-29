@@ -11,6 +11,7 @@ import {
   modifyPageElements,
   ok,
   onSavedPage,
+  BAD_ARGUMENT_CODE,
   UNSAVED_CODE,
   UNSAVED_REFUSAL,
 } from '../src/official';
@@ -67,4 +68,11 @@ describe('onSavedPage', () => {
     const failure = {ok: false, code: 302, message: 'Invalid pen type'} as const;
     expect(await onSavedPage(async () => failure, async () => ok(true))).toEqual(failure);
   });
+});
+
+/** The host refuses a batch with an empty insert list with 106, whatever the numbers (#556). */
+test('a batch with nothing to insert never reaches the host', async () => {
+  mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue(saved(true));
+  expect(await batchUpdatePageElements([2, 3], [], 0)).toMatchObject({ok: false, code: BAD_ARGUMENT_CODE});
+  expect(mocked(PluginCommAPI.batchUpdatePageElements)).not.toHaveBeenCalled();
 });

@@ -10,7 +10,7 @@ import {createElement, type Size} from './page';
 import type {PenPoint} from './pen';
 import {REGISTRY} from '../registry.generated';
 import {onSavedPage} from './openPage';
-import {attempt, fail, fromResponse, ok, Result, THROWN_CODE} from './result';
+import {attempt, BAD_ARGUMENT_CODE, fail, fromResponse, ok, Result, THROWN_CODE} from './result';
 
 /** A native accessor of an element's per-point data (sn-plugin-lib 0.2.3, ElementDataAccessor). */
 type Accessor<T> = {
@@ -127,7 +127,9 @@ export const TEXT_TYPE = 500;
 /**
  * Deletes the elements numbered `deleteNums` on `page`, then inserts `elements`, in one host call
  * (sn-plugin-lib 0.2.3; a picture replaced in place, #130). `layer` null lets the host choose.
- * It runs once the note saved (`onSavedPage`, #524).
+ * It runs once the note saved (`onSavedPage`, #524). An empty `elements` never reaches the host,
+ * which refuses it with 106 whatever the numbers [measured, Manta, #556]: a delete alone goes
+ * through `deletePageElements`.
  */
 export function batchUpdatePageElements(
   deleteNums: number[],
@@ -135,6 +137,11 @@ export function batchUpdatePageElements(
   page: number,
   layer: number | null = null,
 ): Promise<Result<boolean>> {
+  if (elements.length === 0) {
+    return Promise.resolve(
+      fail(BAD_ARGUMENT_CODE, 'batchUpdatePageElements needs at least one element to insert; delete with deletePageElements'),
+    );
+  }
   return onSavedPage(() =>
     attempt(() =>
       PluginCommAPI.batchUpdatePageElements(deleteNums, elements, page, layer),

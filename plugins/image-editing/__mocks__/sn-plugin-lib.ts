@@ -16,6 +16,8 @@ export const PluginCommAPI = {
   getCurrentPageNum: jest.fn(),
   generateLassoPreview: jest.fn(),
   modifyPageElements: jest.fn(),
+  deletePageElements: jest.fn(),
+  batchUpdatePageElements: jest.fn(),
 };
 
 export const PluginFileAPI = {

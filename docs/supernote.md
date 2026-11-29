@@ -315,11 +315,17 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   200 x 200 picture, lassoed by the picture's rect, gave `getLassoElementTypeCounts`
   `{"trailNum":1,"bitmapNum":1}`, and the «⋯» list kept Image Editing's rows next to the stroke
   rows [measured, Manta, 2026-11-17, [#132](https://github.com/martonpaulo/ink-tools/issues/132)].
-  Image Editing's Crop and Erase rely on three facts not yet measured, each logged on its press: a lassoed
-  stroke's points read in page pixels, as a page read's do (points off the page are taken as EMR);
-  each lassoed stroke has its `numInPage`; and `batchUpdatePageElements(nums, [], page)` with an
-  empty insert list deletes those strokes and leaves the picture's place for a new
-  `lassoElements(rect)` [unverified, [#132](https://github.com/martonpaulo/ink-tools/issues/132), [#134](https://github.com/martonpaulo/ink-tools/issues/134)].
+  Image Editing's Crop and Erase rely on two facts not yet measured, each logged on its press: a lassoed
+  stroke's points read in page pixels, as a page read's do (points off the page are taken as EMR),
+  and each lassoed stroke has its `numInPage` [unverified, [#132](https://github.com/martonpaulo/ink-tools/issues/132), [#134](https://github.com/martonpaulo/ink-tools/issues/134)].
+- `batchUpdatePageElements(nums, [], page, null)` with an empty insert list answers
+  `106 Invalid API parameters` within 3 to 10 ms, whatever the numbers (one stroke or six, with no
+  lasso active), and deletes nothing; the same numbers with one new stroke in the list delete and
+  insert, and `deletePageElements(nums, page, null)` deletes them alone (130 ms for five strokes
+  over a picture, the picture kept) [measured, Manta, firmware 2559, 2026-11-29,
+  [#556](https://github.com/martonpaulo/ink-tools/issues/556)]. So Crop's and Erase's pen guide is
+  deleted with `deletePageElements`, and sn-adapter's `batchUpdatePageElements` refuses an empty
+  insert list before the host sees it.
 - `lassoElements(rect)` with an inserted picture's rect also selects the handwriting strokes under
   the picture, and a delete of that selection removes them [measured, pen round, 2026-11-16,
   Lookup 0.2.0 beta 4, [#168](https://github.com/martonpaulo/ink-tools/issues/168)].
