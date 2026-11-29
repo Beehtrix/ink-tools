@@ -1,6 +1,6 @@
 /** Word search in the Puzzles view (#385): a language and a band, «Check» of the strikes and «Show Solution». */
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
-import {cellCenter, newWordSearch, wordSearchLayout, type InkPoint, type InkStroke} from '@ink-tools/puzzle-core';
+import {cellCenter, newWordSearch, WORD_LANGUAGE_NAMES, wordSearchLayout, type InkPoint, type InkStroke} from '@ink-tools/puzzle-core';
 import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {GAMES} from '../src/games';
 import {WORD_SEARCH, wordSearchCopy} from '../src/games/wordSearch';
@@ -43,7 +43,7 @@ describe('the word search game (#385)', () => {
   test('«Add Page» puts the puzzle of the language and band picked on a new page', async () => {
     const fake = fakePages();
     const tree = await mount(WORD_SEARCH, fake.pages);
-    await press(tree, `${wordSearchCopy.language}: ${wordSearchCopy.languages.pt}`);
+    await press(tree, `${playCopy.language}: ${WORD_LANGUAGE_NAMES.pt}`);
     await press(tree, `${playCopy.difficulty}: ${playCopy.bands.hard}`);
     expect(GAME.code).toBe('WS-12EN-E-7K2Q9X');
     await expectAdded(tree, fake, WORD_SEARCH, 'WS-15PT-H-7K2Q9X', {language: 'pt', band: 'hard'});

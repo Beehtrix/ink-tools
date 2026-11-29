@@ -71,12 +71,13 @@ import {HITORI} from '../../../plugins/puzzles/src/games/hitori';
 import {LIGHT_UP} from '../../../plugins/puzzles/src/games/lightUp';
 import {WORD_SEARCH} from '../../../plugins/puzzles/src/games/wordSearch';
 import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
+import {FILL_IN, fillInCopy} from '../../../plugins/puzzles/src/games/fillIn';
 import {BOARDS} from '../../../plugins/puzzles/src/games/boards';
 import {GAMES as PUZZLES_LIST, PUZZLE_GAMES} from '../../../plugins/puzzles/src/games';
 import type {PuzzleGame} from '../../../plugins/puzzles/src/play/puzzle';
 import {GameView as PuzzlesGameView, puzzleEntry} from '../../../plugins/puzzles/src/play/GameView';
 import type {PagePorts as PuzzlesPages} from '../../../plugins/puzzles/src/play/pages';
-import {calcudokuFromCode, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
+import {calcudokuFromCode, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
 
 export type ScreenRender = {
   name: string;
@@ -539,6 +540,19 @@ const wordSearchInk = () => {
   return [...struck, strike(grid.columns * 7, grid.columns * 7 + 4)];
 };
 const puzzlesWordSearch = (code: string | null, steps: string[] = []) => puzzlesGame(WORD_SEARCH, wordSearchInk, code, steps);
+/** The hardest English fill-in (#398): all but six letters written, the eighth one wrong. */
+const FILL_IN_CODE = 'FI-EN-H-1';
+const fillInInk = () => {
+  const puzzle = fillInFromCode(FILL_IN_CODE, WORD_LISTS);
+  const {grid} = layoutFillInPage(puzzle, {orientation: 'portrait', hand: 'right'}, fillInCopy.heading).page;
+  const open = [...fillInExpected(puzzle)];
+  return open.slice(0, -6).map(([cell, letter], i) => {
+    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+    const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
+    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
+  });
+};
+const puzzlesFillIn = (code: string | null, steps: string[] = []) => puzzlesGame(FILL_IN, fillInInk, code, steps);
 
 const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   const form = ACCOUNT_SYNC_SIGN_IN_FORMS.icloud;
@@ -632,6 +646,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-word-search-page', render: () => puzzlesWordSearch(WORD_SEARCH_CODE)},
   {name: 'puzzles-word-search-check', render: () => puzzlesWordSearch(WORD_SEARCH_CODE, ['Check'])},
   {name: 'puzzles-word-search-solution', render: () => puzzlesWordSearch(WORD_SEARCH_CODE, ['Show Solution'])},
+  {name: 'puzzles-fill-in', render: () => puzzlesFillIn(null)},
+  {name: 'puzzles-fill-in-page', render: () => puzzlesFillIn(FILL_IN_CODE)},
+  {name: 'puzzles-fill-in-check', render: () => puzzlesFillIn(FILL_IN_CODE, ['Check'])},
+  {name: 'puzzles-fill-in-solution', render: () => puzzlesFillIn(FILL_IN_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
   {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   // Gestures unmet: the reason, its step and the grey lists (#270).

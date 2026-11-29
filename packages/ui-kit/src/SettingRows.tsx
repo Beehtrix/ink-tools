@@ -148,7 +148,11 @@ export function ActionRow({title, subtitle, action, secondAction}: ActionRowProp
   );
 }
 
-export type Choice<V> = {value: V; label: string};
+/**
+ * One value of a `ChoiceList`. With `unavailable`, the reason it cannot be picked, such as «No word
+ * list is installed»: its row shows greyed out with the reason under it and does not act (#398).
+ */
+export type Choice<V> = {value: V; label: string; unavailable?: string};
 
 export type ChoiceListProps<V> = {
   /** The setting's name, the caption over its values. */
@@ -197,16 +201,21 @@ export function ChoiceList<V>(props: ChoiceListProps<V>): React.JSX.Element {
  * a list among the screen's other parts row by row, instead of placing it whole (#594).
  */
 export function choiceRows<V>({title, choices, value, onChange, disabled}: ChoiceListProps<V>): React.JSX.Element[] {
-  return choices.map(choice => (
-    <ListRow
-      key={choice.label}
-      title={choice.label}
-      // The whole row chooses, its label too, not only the radio at its end (#554).
-      onPress={() => onChange(choice.value)}
-      control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, disabled}}
-      trailing={<Radio checked={choice.value === value} disabled={disabled} />}
-    />
-  ));
+  return choices.map(choice => {
+    // A whole list off (#270), or one value that cannot be picked, with its reason under it (#398).
+    const off = disabled === true || choice.unavailable !== undefined;
+    return (
+      <ListRow
+        key={choice.label}
+        title={choice.label}
+        subtitle={choice.unavailable}
+        // The whole row chooses, its label too, not only the radio at its end (#554).
+        onPress={() => onChange(choice.value)}
+        control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, disabled: off}}
+        trailing={<Radio checked={choice.value === value} disabled={off} />}
+      />
+    );
+  });
 }
 
 /** The box a list of radio rows sits in, which a `PagedColumn` draws round a `ChoiceList`'s rows too (#299, #594). */

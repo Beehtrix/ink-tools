@@ -5,6 +5,8 @@ export const playCopy = {
    * read as describing the page on screen, whose row names its own size and band (#545).
    */
   difficulty: 'New page difficulty',
+  /** A word game's language choice (#398). */
+  language: 'Language',
   /** A game of several grid sizes: the choice's title and each size's label. */
   size: 'New page size',
   sizeLabel: (size: number) => playCopy.gridLabel(size, size),
