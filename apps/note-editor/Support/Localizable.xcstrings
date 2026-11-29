@@ -2939,6 +2939,16 @@
         }
       }
     },
+    "The file lacks the edits on their way. Share the page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file lacks the edits on their way. Share the page."
+          }
+        }
+      }
+    },
     "The handwriting is still being read." : {
       "localizations" : {
         "en" : {
@@ -3065,16 +3075,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The note on the tablet is replaced by this backup. A backup of the note as it is now is kept first, and Undo starts over."
-          }
-        }
-      }
-    },
-    "The note's file does not hold the edits on their way yet. Share Page shares the page as shown." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The note's file does not hold the edits on their way yet. Share Page shares the page as shown."
           }
         }
       }

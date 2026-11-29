@@ -76,13 +76,18 @@ nonisolated enum Copy {
     static let exportPageSVG = String(localized: "Export Page as SVG…")
     static let exportVectorHelp = String(localized: "The ink as sharp outlines, over the page's template.")
     static let exportFailed = String(localized: "The note could not be exported")
+
+    // MARK: Share (#467)
+
+    /// The toolbar's Share button.
     static let share = String(localized: "Share")
+    /// The two items of the toolbar's Share menu and of the File menu.
     static let shareNote = String(localized: "Share Note")
     static let sharePage = String(localized: "Share Page")
+    /// Why a Share item is off: no note file, no page in view, or edits on their way.
     static let shareNeedsFile = String(localized: "Open the note from a file to share it.")
     static let shareNeedsPage = String(localized: "Go to a page to share it.")
-    static let shareNoteWaits = String(
-        localized: "The note's file does not hold the edits on their way yet. Share Page shares the page as shown.")
+    static let shareNoteWaits = String(localized: "The file lacks the edits on their way. Share the page.")
 
     // MARK: A live note (#315)
 
