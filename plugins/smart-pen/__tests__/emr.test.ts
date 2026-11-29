@@ -10,6 +10,7 @@ import {
   lastConversion,
   setLastConversion,
   DEFAULT_WORD_OPTIONS,
+  DEBUG_ALL,
   Point,
   rectOf,
 } from '@ink-tools/ink-core/conversion';
@@ -84,7 +85,7 @@ test('a word written with EMR pen-up points converts, and undo keeps page pixels
     ok: true as const,
     value: RANGE,
   }));
-  const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+  const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS, DEBUG_ALL);
   converter.start();
   CASA.forEach((box, index) => {
     const points = zigzag(box).map(toEmr);

@@ -10,6 +10,7 @@ import {
   lastConversion,
   setLastConversion,
   DEFAULT_WORD_OPTIONS,
+  DEBUG_ALL,
 } from '@ink-tools/ink-core/conversion';
 import {PAGE_BAR_PX} from '@ink-tools/ink-core';
 import {fail, NO_TEXT_MESSAGE, THROWN_CODE} from '@ink-tools/sn-adapter/official';
@@ -363,7 +364,7 @@ describe('pen times (#296)', () => {
 
   test('a long pause before a wide gap splits two words, and the first times are logged once', async () => {
     const tablet = fakeTablet('ab');
-    const converter = new Converter(tablet.host, wide);
+    const converter = new Converter(tablet.host, wide, DEBUG_ALL);
     converter.start();
     tablet.penUp(timed(0, 0), 100);
     tablet.penUp(timed(30, 200), 300);
@@ -378,7 +379,7 @@ describe('pen times (#296)', () => {
 
   test('strokes with no times are one word by position alone, and that is logged', async () => {
     const tablet = fakeTablet('abc');
-    const converter = new Converter(tablet.host, wide);
+    const converter = new Converter(tablet.host, wide, DEBUG_ALL);
     converter.start();
     tablet.penUp(letter(0), 100);
     tablet.penUp(letter(30), 300);

@@ -40,16 +40,15 @@ export const MIN_FONT_SIZE = 24;
 export {LINE_SHARE} from '../pageText';
 
 /**
- * Logs, once per mode start, the first pen-up stroke's unit, point count, first point, raw and page
- * bounds and the page size, so the device round proves the unit (#206). On until that round.
+ * The device-round probes of the conversion (#625), each a log line once per mode start: `penUpUnit`
+ * the first pen-up stroke's unit, point count, first point, bounds and the page size (#206);
+ * `strokeTimes` its pen times and their read cost (#296); `matchShapes` both shapes of a word's
+ * first stroke, the pen-up element and the page element it matched (#206). Off at rest; a build for
+ * a device round passes DEBUG_ALL to the Converter.
  */
-export const LOG_PEN_UP_UNIT = true;
-
-/**
- * Logs, once per mode start, the first pen-up stroke's pen times and how long their read took, so
- * the device round names their unit and read cost (#296). On until that round.
- */
-export const LOG_STROKE_TIMES = true;
+export type ConvertDebug = {penUpUnit: boolean; strokeTimes: boolean; matchShapes: boolean};
+export const DEBUG_OFF: ConvertDebug = {penUpUnit: false, strokeTimes: false, matchShapes: false};
+export const DEBUG_ALL: ConvertDebug = {penUpUnit: true, strokeTimes: true, matchShapes: true};
 
 /** MotionEvent's actions (Android): the pen touches, lifts, or the gesture is cancelled. */
 export const ACTION_DOWN = 0;
@@ -222,7 +221,11 @@ export class Converter {
   /** A small group that read no text, held to join the next word (#633); its elements stay unfreed. */
   private carried: Word<object> | null = null;
 
-  constructor(private readonly host: ConvertHost, private readonly options: WordOptions) {
+  constructor(
+    private readonly host: ConvertHost,
+    private readonly options: WordOptions,
+    private readonly debug: ConvertDebug = DEBUG_OFF,
+  ) {
     this.tracker = new WordTracker<object>(options);
   }
 
@@ -355,7 +358,7 @@ export class Converter {
   private async readTimes(element: object): Promise<StrokeTimes | null> {
     const started = this.host.now();
     const times = await this.host.strokeTimes(element);
-    if (LOG_STROKE_TIMES && !this.timesLogged) {
+    if (this.debug.strokeTimes && !this.timesLogged) {
       this.timesLogged = true;
       const ms = this.host.now() - started;
       this.host.log(
@@ -455,7 +458,7 @@ export class Converter {
       this.emr = range.value;
     }
     const points = this.emr ? emrToPage(raw, size.value, this.emr) : raw;
-    if (LOG_PEN_UP_UNIT && !this.unitLogged && raw.length > 0) {
+    if (this.debug.penUpUnit && !this.unitLogged && raw.length > 0) {
       this.unitLogged = true;
       this.host.log(unitLine(raw, points, size.value, this.emr !== null));
     }
@@ -504,7 +507,7 @@ export class Converter {
     return rects;
   }
 
-  /** The one line LOG_MATCH_SHAPES asks for: both shapes of the word's first stroke. */
+  /** The one line `matchShapes` asks for: both shapes of the word's first stroke. */
   private async matchLine(word: Word<object>, matched: object | undefined): Promise<string> {
     const [first] = word.strokes;
     const raw = first?.element ? await this.host.strokePoints(first.element) : null;
@@ -622,7 +625,7 @@ export class Converter {
     try {
       const rects = await this.candidateRects(word, read.value);
       const found = pageStrokesOf(word, read.value, rects);
-      if (LOG_MATCH_SHAPES && !this.matchLogged) {
+      if (this.debug.matchShapes && !this.matchLogged) {
         this.matchLogged = true;
         log(await this.matchLine(word, found.ok ? found.value.elements[0] : undefined));
       }
@@ -718,7 +721,7 @@ function bounds(points: readonly Point[]): string {
     : 'none';
 }
 
-/** The one unit line LOG_PEN_UP_UNIT asks for. */
+/** The one unit line `penUpUnit` asks for. */
 export function unitLine(
   raw: readonly Point[],
   points: readonly Point[],
@@ -748,12 +751,6 @@ export const MATCH_WINDOW = 40;
  */
 export const MATCH_TOLERANCE_PX = 4;
 
-/**
- * Logs, once per mode start, both shapes of a word's first stroke: the pen-up element and the page
- * element it matched, their field names, point counts and first points, each in its unit (#206).
- * On until the device round proves the match.
- */
-export const LOG_MATCH_SHAPES = true;
 
 function uuidIn(page: readonly object[], uuid: string): boolean {
   return (page as HostElement[]).some(each => each.uuid === uuid && each.numInPage !== undefined);
@@ -828,7 +825,7 @@ function sideShape(element: object | undefined, points: readonly Point[], unit: 
 }
 
 /**
- * The one line LOG_MATCH_SHAPES asks for (#206): the pen-up element and the page element of the
+ * The one line `matchShapes` asks for (#206): the pen-up element and the page element of the
  * same stroke, field names, counts and the first point only, never the ink or the text.
  */
 export function matchShapes(
