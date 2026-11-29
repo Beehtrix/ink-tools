@@ -65,6 +65,52 @@ import Testing
         #expect(try await row(editor) == plain)
     }
 
+    /// Waits, bounded, until `done` holds; the assertion after it fails a hang.
+    func until(_ done: () -> Bool) async {
+        for _ in 0..<200 where !done() {
+            // timing-independent: a poll on the editor's state with a deadline; the assertion after it fails a hang.
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// The tablet goes away with three edits on their way: they stay drawn, no refusal shows, and the
+    /// notice counts three; the tablet back, they are applied (#520).
+    @Test func editsHeldForAnUnreachableTabletStayDrawnAndAreSentWhenItIsBack() async throws {
+        let tablet = WritePathTests.FakeTablet(bytes: original)
+        tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
+        // The fake keeps the note as it is, so each pull after an applied edit still reads.
+        tablet.onEdit = { $0 }
+        let editor = try editor(tablet)
+        for index in 0..<3 {
+            let box = EditRect(left: 200, top: 400 + index * 400, right: 1400, bottom: 700 + index * 400)
+            #expect(editor.insertText(page: 0, text: "Held \(index)", rect: box, fontSize: 160))
+        }
+        await until { editor.tabletAway && editor.pending.count == 3 }
+        #expect(editor.tabletAway && editor.refusal == nil)
+        #expect(editor.pending.count == 3 && editor.insertions(on: 0).count == 3)
+        #expect(Copy.editsWaiting(editor.pending.count).contains("3 edits wait"))
+        tablet.failEdit = nil
+        editor.tabletBack()
+        await until { editor.pending.isEmpty }
+        #expect(editor.pending.isEmpty && editor.refusal == nil && !editor.tabletAway)
+        #expect(tablet.calls.filter { $0.hasPrefix("edit") }.count == 4)
+    }
+
+    /// Drop Edits takes every held edit back, with one sentence (#520).
+    @Test func droppedHeldEditsAreTakenBack() async throws {
+        let tablet = WritePathTests.FakeTablet(bytes: original)
+        tablet.failEdit = .notConnected("no tablet answers on USB or Wi-Fi")
+        let editor = try editor(tablet)
+        #expect(editor.insertText(page: 0, text: "Held", rect: Self.box, fontSize: 160))
+        #expect(editor.insertText(page: 1, text: "Held", rect: Self.box, fontSize: 160))
+        await until { editor.tabletAway && editor.pending.count == 2 }
+        #expect(try NoteFile(data: editor.heldCopy).pages.count == 4)
+        editor.dropHeld()
+        await until { editor.pending.isEmpty }
+        #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty)
+        #expect(editor.refusal == Copy.heldEditsDropped(2))
+    }
+
     /// A delete of every element of page 1 on its way, drawn as the page and the thumbnails draw it
     /// at `width` points on a display of `scale`, leaves no edge of them (#478): inside each element's
     /// frame widened by 2 points, no pixel is darker than the template alone drawn the same way.

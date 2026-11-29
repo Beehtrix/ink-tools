@@ -88,14 +88,7 @@ import Testing
     }
 
     @Test func aRefusedOperationRevertsTheDrawnEditAndShowsTheMessage() async throws {
-        let tablet = WritePathTests.FakeTablet(bytes: Data("base".utf8))
-        tablet.failEdit = .failed("device-link edit: no-element: operation 1")
-        let copy = folder.appending(path: "copy.note")
-        try Data("base".utf8).write(to: copy)
-        let outcomes = Outcomes()
-        let sender = BackgroundSender<Int>(path: WritePathTests.path(tablet, folder: folder), copy: copy) {
-            outcomes.add($0)
-        }
+        let (_, outcomes, sender) = try sender(failing: .failed("device-link edit: no-element: operation 1"))
         await sender.drew(Self.nudge(1), undo: 42)
         #expect(
             outcomes.all == [
@@ -111,14 +104,70 @@ import Testing
                 == true)
     }
 
-    @Test func twoQueuedEditsBothApplyOnTheCopyTheFirstLeft() async throws {
+    /// A sender over the fake tablet, whose edits fail with `failure` until a test clears it.
+    func sender(failing failure: InkctlFailure? = nil) throws -> (
+        WritePathTests.FakeTablet, Outcomes, BackgroundSender<Int>
+    ) {
         let tablet = WritePathTests.FakeTablet(bytes: Data("base".utf8))
+        tablet.failEdit = failure
         let copy = folder.appending(path: "copy.note")
         try Data("base".utf8).write(to: copy)
         let outcomes = Outcomes()
         let sender = BackgroundSender<Int>(path: WritePathTests.path(tablet, folder: folder), copy: copy) {
             outcomes.add($0)
         }
+        return (tablet, outcomes, sender)
+    }
+
+    static let unreachable = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+
+    /// The tablet goes away with three edits on their way: none is taken back, and the editor is
+    /// told three wait (#520).
+    @Test func threeEditsAreHeldWhenTheTabletIsUnreachableAndNoneTakenBack() async throws {
+        let (_, outcomes, sender) = try sender(failing: Self.unreachable)
+        await sender.drew(Self.nudge(1), undo: 1)
+        await sender.drew(Self.nudge(2, number: 9), undo: 2)
+        await sender.drew(Self.nudge(3, number: 7), undo: 3)
+        #expect(outcomes.all == [.started(1), .held(waiting: 1), .held(waiting: 2), .held(waiting: 3)])
+    }
+
+    /// The tablet comes back: the held edits are sent in the order they were made (#520).
+    @Test func theHeldEditsAreSentInOrderWhenTheTabletIsBack() async throws {
+        let (tablet, outcomes, sender) = try sender(failing: Self.unreachable)
+        await sender.drew(Self.nudge(1), undo: 1)
+        await sender.drew(Self.nudge(2, number: 9), undo: 2)
+        tablet.failEdit = nil
+        await sender.resume()
+        let applied = outcomes.all.compactMap { outcome -> Int? in
+            if case .applied(let ticket, _, _) = outcome { ticket } else { nil }
+        }
+        #expect(applied == [1, 2])
+        #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
+    }
+
+    /// A second failure on resume holds them again, and dropping them hands back every undo,
+    /// newest first.
+    @Test func aStillUnreachableTabletHoldsAgainAndDroppedEditsComeBackNewestFirst() async throws {
+        let (_, outcomes, sender) = try sender(failing: Self.unreachable)
+        await sender.drew(Self.nudge(1), undo: 1)
+        await sender.drew(Self.nudge(2, number: 9), undo: 2)
+        await sender.resume()
+        #expect(outcomes.all.suffix(2) == [.started(1), .held(waiting: 2)])
+        #expect(await sender.dropAll() == [2, 1])
+    }
+
+    /// Any other failure is the tablet's answer to that edit: it is still taken back alone.
+    @Test func aFailureOtherThanUnreachableStillRefusesOnlyThatEdit() {
+        #expect(WriteFailure.tablet(.notConnected("gone")).isUnreachable)
+        for failure: WriteFailure in [
+            .staleBase, .openOnTablet, .tablet(.failed("no-element")), .tablet(.missing), .untouchedPagesChanged([2]),
+        ] {
+            #expect(!failure.isUnreachable, "\(failure)")
+        }
+    }
+
+    @Test func twoQueuedEditsBothApplyOnTheCopyTheFirstLeft() async throws {
+        let (tablet, outcomes, sender) = try sender()
         await sender.nudged(Self.nudge(1), undo: 1)
         await sender.nudged(Self.nudge(2, number: 9), undo: 2)
         await sender.endRun()

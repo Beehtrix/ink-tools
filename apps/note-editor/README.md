@@ -37,7 +37,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   ([#328](https://github.com/martonpaulo/ink-tools/issues/328)), File › Revert to Backup lists the
   note's backups, and a refusal shows its sentence in a bar over the pages; when an edit or a
   revert went to a conflict note instead, the bar's Open Conflict Note copies and opens that note
-  in its own window ([#475](https://github.com/martonpaulo/ink-tools/issues/475)). Page moves, by a drag
+  in its own window ([#475](https://github.com/martonpaulo/ink-tools/issues/475)). When the tablet
+  cannot be reached, no edit is taken back: the edits stay drawn and wait, one notice counts them
+  with Save a Copy… and Drop Edits…, and they are sent in order once the tablet answers again
+  ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Page moves, by a drag
   in the page list or Edit › Move Page Up and Down, are the first edit
   ([#330](https://github.com/martonpaulo/ink-tools/issues/330)).
 - Pages are added and deleted by the helper ([#329](https://github.com/martonpaulo/ink-tools/issues/329)); the Mac draws them at once from

@@ -52,11 +52,10 @@ final class NoteEditor {
     /// Conflict Note (#475); nil for any other refusal, and once the bar is dismissed.
     private(set) var conflictNote: String?
 
-    /// Shows `message` in the refusal bar, with the conflict note it names, if any (#475).
-    func refuse(_ message: String, conflict: String? = nil) {
-        refusal = message
-        conflictNote = conflict
-    }
+    /// The tablet could not be reached, so the edits on their way wait on the Mac, drawn, until it
+    /// is back (#520): the window shows one notice with `pending.count`, never a refusal per edit.
+    private(set) var tabletAway = false
+
     /// The backups of the note, newest first, for File › Revert to Backup.
     private(set) var backups: [URL] = []
     /// The backup File › Revert to Backup picked, waiting for the window's confirmation.
@@ -728,6 +727,8 @@ final class NoteEditor {
             liftUnlifted()
             refreshBackups()
             closeRefusal(applied: ticket)
+        case .held:
+            tabletAway = true
         case .refused(let ticket, let message, let conflict):
             guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
             pending.removeAll { $0.ticket == ticket }
@@ -827,6 +828,40 @@ struct LiftedChange {
     let records: Set<Int>
     let lifted: LiftedInk
     let matrix: PageMatrix
+}
+
+extension NoteEditor {
+    /// Shows `message` in the refusal bar, with the conflict note it names, if any (#475).
+    func refuse(_ message: String, conflict: String? = nil) {
+        refusal = message
+        conflictNote = conflict
+    }
+
+    /// The tablet answers again: the edits held for it are sent in order (#520).
+    func tabletBack() {
+        guard tabletAway else { return }
+        tabletAway = false
+        Task { [sender] in await sender?.resume() }
+    }
+
+    /// The person dropped the edits held for the tablet: each is taken back, newest first, as a
+    /// refused edit is (#520).
+    func dropHeld() {
+        let count = pending.count
+        tabletAway = false
+        Task { [sender] in
+            for ticket in await sender?.dropAll() ?? [] {
+                handle(.refused(undo: ticket, message: Copy.heldEditsDropped(count)))
+            }
+        }
+    }
+
+    /// The Mac's copy with every held edit drawn, the bytes the page view shows, to keep as a note
+    /// of its own while the tablet is away (#520, #317); the edits stay held.
+    var heldCopy: Data { Data(shown.bytes) }
+
+    /// The name a held copy is offered under: the note's, marked as a conflict copy (#317).
+    var heldCopyName: String { ConflictName.path(for: copy.lastPathComponent, at: .now) }
 }
 
 extension NoteEditor {

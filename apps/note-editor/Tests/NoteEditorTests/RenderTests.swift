@@ -171,6 +171,43 @@ final class RenderTests {
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { [] }
     }
 
+    /// A tablet that cannot be reached, as with the cable out: every call fails at once (#520).
+    final class AwayTablet: TabletWriting {
+        static let failure = InkctlFailure.notConnected("no tablet answers on USB or Wi-Fi")
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw Self.failure }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw Self.failure }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) { throw Self.failure }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
+    }
+
+    /// The notice while the tablet is away (#520): three edits drawn and waiting, with Save a Copy…
+    /// and Drop Edits…. Nothing reaches a tablet.
+    @Test func heldStates() async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let copy = scratch.appending(path: "Held.note")
+        try Fixtures.data("content.note").write(to: copy)
+        let live = LiveNote(
+            tabletPath: "Note/Held.note", local: copy, inkctl: Inkctl(executable: nil, environment: [:]))
+        live.watches = false
+        let editor = NoteEditor(
+            tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"), tablet: AwayTablet(),
+            backups: NoteBackups(folder: scratch.appending(path: "HeldBackups")))
+        for _ in 0..<3 { editor.movePage(from: 0, to: 2) }
+        for _ in 0..<500 where !(editor.tabletAway && editor.pending.count == 3) {
+            // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(editor.tabletAway && editor.pending.count == 3)
+        let pages = PageImages(note: editor.shown)
+        for index in pages.note.pages.indices {
+            await pages.loadThumbnail(index, scale: 1)
+        }
+        await pages.loadPage(2)
+        try await render("edit-held", Self.sizes) {
+            NotebookView(pages: pages, page: 2, live: live, editor: editor)
+        }
+    }
+
     /// The edits of a note from the tablet (#313, #314, #330): a page move drawn at once while it
     /// is on its way, the status line counting it, and a refused edit's bar. Nothing reaches a
     /// tablet: the watch never starts, and the tablet is a stand-in that never answers.

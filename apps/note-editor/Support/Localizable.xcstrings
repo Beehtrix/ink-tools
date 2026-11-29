@@ -222,6 +222,16 @@
         }
       }
     },
+    "Connect the tablet by cable or Wi-Fi and unlock it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect the tablet by cable or Wi-Fi and unlock it."
+          }
+        }
+      }
+    },
     "Connect the tablet by cable or Wi-Fi, unlock it, then try again." : {
       "localizations" : {
         "en" : {
@@ -498,6 +508,67 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Drawing the page…"
+          }
+        }
+      }
+    },
+    "Drop %lld Edits" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop %lld Edits"
+          }
+        }
+      }
+    },
+    "Drop Edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop Edit"
+          }
+        }
+      }
+    },
+    "Drop Edits…" : {
+      "comment" : "Notice button while the tablet is away (#520)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop Edits…"
+          }
+        }
+      }
+    },
+    "Drop the %lld edits that wait for the tablet?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop the %lld edits that wait for the tablet?"
+          }
+        }
+      }
+    },
+    "Drop the edit that waits for the tablet?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop the edit that waits for the tablet?"
+          }
+        }
+      }
+    },
+    "Each edit is taken back from the page. Save a copy first to keep them in a note of its own." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each edit is taken back from the page. Save a copy first to keep them in a note of its own."
           }
         }
       }
@@ -1446,6 +1517,17 @@
         }
       }
     },
+    "Save a Copy…" : {
+      "comment" : "Notice button while the tablet is away (#520)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save a Copy…"
+          }
+        }
+      }
+    },
     "Screenshot" : {
       "localizations" : {
         "en" : {
@@ -1567,6 +1649,16 @@
         }
       }
     },
+    "The %lld edits that waited for the tablet were taken back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The %lld edits that waited for the tablet were taken back."
+          }
+        }
+      }
+    },
     "The Headings cannot be read" : {
       "localizations" : {
         "en" : {
@@ -1643,6 +1735,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The copy was cancelled."
+          }
+        }
+      }
+    },
+    "The edit that waited for the tablet was taken back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The edit that waited for the tablet was taken back."
           }
         }
       }
@@ -1833,6 +1935,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The selection has no recognised words."
+          }
+        }
+      }
+    },
+    "The tablet cannot be reached. %lld edits wait on this Mac and are sent when the tablet is back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet cannot be reached. %lld edits wait on this Mac and are sent when the tablet is back."
+          }
+        }
+      }
+    },
+    "The tablet cannot be reached. 1 edit waits on this Mac and is sent when the tablet is back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet cannot be reached. 1 edit waits on this Mac and is sent when the tablet is back."
           }
         }
       }

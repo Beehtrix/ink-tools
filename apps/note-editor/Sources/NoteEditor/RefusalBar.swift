@@ -8,6 +8,8 @@ struct RefusalBar: View {
     /// The bar's symbol: a warning for a refusal, the shape for Insert › Shape's hint (#350).
     var systemImage = "exclamationmark.triangle.fill"
     var button = Copy.dismiss
+    /// The role of that button: destructive when it drops work, as Drop Edits… does (#520).
+    var buttonRole: ButtonRole?
     /// A second action beside Dismiss, such as Open Conflict Note (#475).
     var action: (title: String, run: () -> Void)?
     let dismiss: () -> Void
@@ -21,7 +23,7 @@ struct RefusalBar: View {
                 // A narrow window cuts the sentence: the whole of it shows under the pointer.
                 .help(message)
             if let action { Button(action.title, action: action.run) }
-            Button(button, action: dismiss)
+            Button(button, role: buttonRole, action: dismiss)
         }
         .controlSize(.small)
         .padding(FindBar.inset)
@@ -40,9 +42,28 @@ struct EditorRefusalBar: View {
     @Environment(\.openDocument) private var openDocument
     /// The conflict note is being copied: the button waits, so a second click starts nothing.
     @State private var opening = false
+    /// Drop Edits… asks first (#520).
+    @State private var askingDrop = false
 
     var body: some View {
-        if let refusal = editor.refusal {
+        if editor.tabletAway {
+            // One notice while the tablet is away: the edits stay drawn and wait (#520).
+            RefusalBar(
+                message: Copy.editsWaiting(editor.pending.count), button: Copy.dropHeldEdits,
+                buttonRole: .destructive,
+                action: (
+                    Copy.saveHeldCopy,
+                    {
+                        ExportCommands.save(name: editor.heldCopyName, type: .inkNote) { editor.heldCopy }
+                    }
+                )
+            ) { askingDrop = true }
+            .confirmationDialog(Copy.dropHeldTitle(editor.pending.count), isPresented: $askingDrop) {
+                Button(Copy.dropEdits(editor.pending.count), role: .destructive) { editor.dropHeld() }
+            } message: {
+                Text(Copy.dropHeldMessage)
+            }
+        } else if let refusal = editor.refusal {
             RefusalBar(
                 message: refusal,
                 action: editor.conflictNote.map { note in

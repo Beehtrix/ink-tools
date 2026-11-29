@@ -360,7 +360,14 @@ struct NotebookView: View {
         // A note from the tablet stays live while its window is open: the task ends with the
         // window, so no watch runs with no window (#315).
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let live { SyncStatusLine(live: live, sending: editor?.pending.count ?? 0) }
+            // While the tablet is away the notice counts the edits, and the line says only the sync (#520).
+            if let live {
+                SyncStatusLine(live: live, sending: editor?.tabletAway == true ? 0 : editor?.pending.count ?? 0)
+            }
+        }
+        // The watch reaches the tablet again: the edits held for it are sent (#520).
+        .onChange(of: live?.watch.state) { _, state in
+            if case .synced = state { editor?.tabletBack() }
         }
         .task(id: live?.tabletPath) {
             guard let live, live.watches else { return }

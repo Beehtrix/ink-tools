@@ -202,6 +202,47 @@ nonisolated enum Copy {
     static let dismiss = String(localized: "Dismiss")
     static let openConflictNote = String(localized: "Open Conflict Note", comment: "Refusal bar button (#475)")
 
+    /// The notice while the tablet cannot be reached (#520): how many edits wait, what happens to
+    /// them, and the step that brings the tablet back.
+    static func editsWaiting(_ count: Int) -> String {
+        let waiting =
+            count == 1
+            ? String(
+                localized:
+                    "The tablet cannot be reached. 1 edit waits on this Mac and is sent when the tablet is back.")
+            : String(
+                localized:
+                    "The tablet cannot be reached. \(count) edits wait on this Mac and are sent when the tablet is back."
+            )
+        return "\(waiting) \(reconnectStep)"
+    }
+
+    /// The step that brings the tablet back over Advanced mode's route, cable or Wi-Fi (#496).
+    static let reconnectStep = String(localized: "Connect the tablet by cable or Wi-Fi and unlock it.")
+
+    static let saveHeldCopy = String(
+        localized: "Save a Copy…", comment: "Notice button while the tablet is away (#520)")
+    static let dropHeldEdits = String(
+        localized: "Drop Edits…", comment: "Notice button while the tablet is away (#520)")
+
+    static func dropHeldTitle(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "Drop the edit that waits for the tablet?")
+            : String(localized: "Drop the \(count) edits that wait for the tablet?")
+    }
+
+    static let dropHeldMessage = String(
+        localized: "Each edit is taken back from the page. Save a copy first to keep them in a note of its own.")
+    static func dropEdits(_ count: Int) -> String {
+        count == 1 ? String(localized: "Drop Edit") : String(localized: "Drop \(count) Edits")
+    }
+
+    static func heldEditsDropped(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "The edit that waited for the tablet was taken back.")
+            : String(localized: "The \(count) edits that waited for the tablet were taken back.")
+    }
+
     static let openingConflictNote = String(localized: "Opening…", comment: "Refusal bar button while the note copies")
 
     static func cannotOpenConflict(_ name: String, _ reason: String) -> String {

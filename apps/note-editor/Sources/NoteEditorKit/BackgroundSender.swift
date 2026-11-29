@@ -27,6 +27,9 @@ public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     /// Draw `undo` to take the edit back, and show `message`; `conflict` names the conflict note
     /// the edit went to instead, by its tablet path, so the bar can open it (#475).
     case refused(undo: Undo, message: String, conflict: String? = nil)
+    /// The tablet cannot be reached: no edit is taken back, and these many wait on the Mac until
+    /// `resume` sends them in order (#520).
+    case held(waiting: Int)
 }
 
 /// The queue between the editor and the write path; pure, so the sender's rules are tested alone.
@@ -74,6 +77,21 @@ public struct EditQueue<Undo: Sendable & Equatable>: Sendable, Equatable {
         guard let index = waiting.firstIndex(where: { $0.undo == undo }) else { return false }
         waiting.remove(at: index)
         return true
+    }
+
+    /// The edits waiting, with the open run.
+    public var count: Int { waiting.count + (run == nil ? 0 : 1) }
+
+    /// Puts an edit that could not leave back at the head of the queue, to be sent first (#520).
+    public mutating func putBack(_ edit: QueuedEdit<Undo>) {
+        waiting.insert(edit, at: 0)
+    }
+
+    /// Takes every edit off the queue, the open run too, oldest first.
+    public mutating func takeAll() -> [QueuedEdit<Undo>] {
+        endRun()
+        defer { waiting = [] }
+        return waiting
     }
 
     /// The next edit to send, taken off the queue.
@@ -124,6 +142,12 @@ public func pagesToRedraw(after operation: TabletOperation) -> Set<Int>? {
 }
 
 extension WriteFailure {
+    /// The route to the tablet went away: the edit did not reach it, so it waits instead of being
+    /// taken back (#520). Every other failure is the tablet's answer to that edit.
+    public var isUnreachable: Bool {
+        if case .tablet(.notConnected) = self { true } else { false }
+    }
+
     /// The plain message the editor shows when it takes an edit back.
     public var message: String {
         switch self {
@@ -200,6 +224,8 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     let outcome: @Sendable (SendOutcome<Undo>) -> Void
     var queue = EditQueue<Undo>()
     var sending = false
+    /// The tablet could not be reached: the queue waits for `resume` (#520).
+    var held = false
     /// The Mac's copy as each queued edit saw it, by base hash (#317).
     let snapshots: BaseSnapshots
     /// Per base: the edits re-targeted at a newer note and applied, in order.
@@ -244,6 +270,20 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
         await drain()
     }
 
+    /// Sends the edits held while the tablet could not be reached, in order (#520).
+    public func resume() async {
+        guard held else { return }
+        held = false
+        await drain()
+    }
+
+    /// Takes every waiting edit off the queue, newest first, for the editor to take back: the
+    /// person dropped the edits held for the tablet (#520).
+    public func dropAll() -> [Undo] {
+        held = false
+        return queue.takeAll().map(\.undo).reversed()
+    }
+
     public func nudged(_ operation: TabletOperation, undo: Undo) {
         queue.nudged(operation, undo: undo)
     }
@@ -258,8 +298,13 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
         queue.drop(undo)
     }
 
-    /// Sends until the queue is empty; a second call while one sends returns at once.
+    /// Sends until the queue is empty; a second call while one sends returns at once. While held,
+    /// it only tells the editor how many edits wait (#520).
     func drain() async {
+        guard !held else {
+            outcome(.held(waiting: queue.count))
+            return
+        }
         guard !sending else { return }
         sending = true
         defer { sending = false }
@@ -305,6 +350,12 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
             } catch {
                 // A conflict note made before the failure stays on the tablet: later edits on that
                 // base join it, and the refusal names it (#317).
+                if error.isUnreachable {
+                    queue.putBack(edit)
+                    held = true
+                    outcome(.held(waiting: queue.count))
+                    return
+                }
                 if let conflict = error.conflictNote { conflicts[operation.baseHash] = conflict }
                 outcome(.refused(undo: edit.undo, message: error.message, conflict: error.conflictNote))
             }
