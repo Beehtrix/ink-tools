@@ -72,7 +72,7 @@ export function calendarWindow(now: number): TimeWindow {
   };
 }
 
-type Fetch = HttpFetch<{json(): Promise<unknown>; text(): Promise<string>}>;
+type Fetch = HttpFetch<{json(): Promise<unknown>; text(): Promise<string>; headers: {get(name: string): string | null}}>;
 
 export interface SyncDevice {
   loadSettings(): Promise<

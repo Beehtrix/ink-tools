@@ -9,19 +9,21 @@ export const ICLOUD_CALDAV_ROOT: string = services.icloudCalDav;
 
 /**
  * iCloud over CalDAV, write side (#30): the `CalendarWriter` the two-way push of #29 drives.
- * Each write first finds the event's resource by its UID (REPORT with a UID prop-filter, RFC 4791
- * §7.8.6), then changes only the lines it owns and writes the resource back with `If-Match`, so an
- * alarm, a location or an attendee the tablet never saw is kept, and a change made on iCloud in
- * between fails the write instead of being overwritten.
+ * Each write first finds the event's resource: a GET of `<uid>.ics`, the name `createEvent` gives it,
+ * and only when that holds nothing a REPORT with a UID prop-filter (RFC 4791 §7.8.6), which iCloud
+ * refuses with HTTP 412 (#629). It then changes only the lines it owns and writes the resource back
+ * with `If-Match`, so an alarm, a location or an attendee the tablet never saw is kept, and a change
+ * made on iCloud in between fails the write instead of being overwritten.
  * An expanded occurrence (`<uid>@<start ms>`, as `expandEvents` names it) is written as a
  * RECURRENCE-ID override, and deleted as an EXDATE: never a change to the whole series.
  * shortcut: times are written in the form of the event's own DTSTART, TZID kept and its digits read
  * as UTC, the same reading as `parseIcs`; revisit with time zones.
  * XML allows either quote on an attribute, and iCloud answers `name='VEVENT'` with single ones (#627).
- * Not yet run against iCloud: the owner's live check of #30.
+ * On iCloud, a create ran from the tablet in #30; an edit and a delete wait for its rerun after #629.
  */
 export interface CalDavWriterOptions extends Omit<CalDavOptions, 'fetch' | 'onWarnings'> {
-  fetch: HttpFetch<{text(): Promise<string>}>;
+  /** `headers` gives a GET's ETag (#629). */
+  fetch: HttpFetch<{text(): Promise<string>; headers: {get(name: string): string | null}}>;
   /** A new, unique UID for an event made on the tablet; injected so tests stay deterministic. */
   newUid: () => string;
   /** Epoch ms, for DTSTAMP. */
@@ -156,6 +158,9 @@ function rewriteBlock(lines: string[], b: Block, e: CalendarEvent, stamp: string
   return [...lines.slice(0, b.from + 1), ...body, ...lines.slice(b.to)];
 }
 
+/** The status of a resource the server does not have (RFC 9110 §15.5.5). */
+const HTTP_NOT_FOUND = 404;
+
 /** `uid@<start ms>` names an expanded occurrence; the UID itself may also hold an `@`. */
 const OCCURRENCE = /^(.*)@(-?\d+)$/;
 
@@ -172,9 +177,24 @@ export function createCalDavWriter(o: CalDavWriterOptions): CalendarWriter {
   const send = async (method: string, url: string, headers: Record<string, string>, body?: string) =>
     o.fetch(url, {method, headers: {Authorization: await auth(), ...headers}, ...(body === undefined ? {} : {body})});
 
-  /** The resource that holds `uid`, or null when the server has none. */
+  /**
+   * The resource that holds `uid`, or null when the server has none. Read at `<uid>.ics` first, as
+   * iCloud answers the UID REPORT with HTTP 412 (#629).
+   * shortcut: an iCloud event whose resource is not named by its UID still meets that 412; revisit
+   * by keeping each event's href from the pull.
+   */
   async function find(calendarId: string, uid: string): Promise<CalDavResource | null> {
     const base = collection(calendarId);
+    const named = `${base}${encodeURIComponent(uid)}.ics`;
+    const got = await send('GET', named, {Accept: 'text/calendar'});
+    if (got.ok) {
+      const ics = withinLimit(await got.text(), CALDAV_ANSWER);
+      const etag = got.headers.get('etag');
+      if (!etag) throw new Error('CalDAV answer has no ETag, so the event cannot be changed safely');
+      if (unfold(ics).some(l => propName(l) === 'UID' && l.slice(l.indexOf(':') + 1) === uid)) return {url: named, etag, ics};
+    } else if (got.status !== HTTP_NOT_FOUND) {
+      throw new Error(`CalDAV GET failed with HTTP ${got.status}`);
+    }
     const query = `<?xml version="1.0" encoding="utf-8"?><c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">${escapeXml(uid)}</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>`;
     const res = await send('REPORT', base, {Depth: '1', 'Content-Type': CALDAV_XML}, query);
     if (!res.ok) throw new Error(`CalDAV REPORT failed with HTTP ${res.status}`);

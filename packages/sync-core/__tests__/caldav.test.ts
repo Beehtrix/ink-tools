@@ -14,18 +14,27 @@ const answer = (href: string, etag: string, data: string) =>
   `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:response><d:href>${href}</d:href><d:propstat><d:prop><d:getetag>&quot;${etag}&quot;</d:getetag><c:calendar-data>${data.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</c:calendar-data></d:prop></d:propstat></d:response></d:multistatus>`;
 const EMPTY = '<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>';
 
-/** A fake server: one resource per UID; records every request. */
-function server(resources: Record<string, string>, status: Partial<Record<string, number>> = {}) {
+/**
+ * A fake server: one resource per UID, named `<uid>.ics` unless `named` is false; records every
+ * request. `status` overrides a method's answer, as iCloud's 412 to the UID REPORT (#629).
+ */
+function server(resources: Record<string, string>, status: Partial<Record<string, number>> = {}, named = true) {
   const calls: Array<{url: string; init: HttpInit}> = [];
   const fetch = async (url: string, init: HttpInit) => {
     calls.push({url, init});
-    const reply = (code: number, text = '') => ({ok: code < 300, status: code, text: async () => text});
+    const reply = (code: number, text = '', etag: string | null = null) =>
+      ({ok: code < 300, status: code, text: async () => text, headers: {get: (h: string) => (h.toLowerCase() === 'etag' ? etag : null)}});
+    if (status[init.method] !== undefined) return reply(status[init.method]!);
+    if (init.method === 'GET') {
+      const data = named ? resources[decodeURIComponent(url.slice(BASE.length).replace(/\.ics$/, ''))] : undefined;
+      return data === undefined ? reply(404) : reply(200, data, '"v1"');
+    }
     if (init.method === 'REPORT') {
       const uid = /<c:text-match[^>]*>([^<]*)</.exec(init.body ?? '')![1];
       const data = resources[uid];
       return reply(207, data === undefined ? EMPTY : answer(`/123/calendars/home/${uid}.ics`, 'v1', data));
     }
-    return reply(status[init.method] ?? 204);
+    return reply(204);
   };
   const writer = createCalDavWriter({
     fetch,
@@ -103,7 +112,26 @@ test('a hidden occurrence becomes an EXDATE; a hidden single event is deleted wi
 test('a UID that holds an @ and digits is read as itself when no series has that UID', async () => {
   const {writer, calls} = server({'meeting@2026': SINGLE.replace('UID:uid-a', 'UID:meeting@2026')});
   await writer.deleteEvent('home', 'meeting@2026');
-  expect(calls.map(c => c.init.method)).toEqual(['REPORT', 'REPORT', 'DELETE']);
+  expect(calls.map(c => c.init.method)).toEqual(['GET', 'REPORT', 'GET', 'DELETE']);
+});
+
+test('an event is found at <uid>.ics, as iCloud answers the UID REPORT with 412 (#629)', async () => {
+  const icloud = server({'uid-a': SINGLE}, {REPORT: 412});
+  await icloud.writer.updateEvent(ev({title: 'Talk moved'}));
+  await icloud.writer.deleteEvent('home', 'uid-a');
+  expect(icloud.calls.map(c => c.init.method)).toEqual(['GET', 'PUT', 'GET', 'DELETE']);
+  expect(icloud.calls[1].url).toBe(`${BASE}uid-a.ics`);
+  expect(icloud.calls[1].init.headers['If-Match']).toBe('"v1"');
+  expect(icloud.calls[3].init.headers['If-Match']).toBe('"v1"');
+  expect(parseIcs(icloud.written()[0]).events[0].title).toBe('Talk moved');
+});
+
+test('a resource not named by its UID is found by the REPORT; a failed GET is reported (#629)', async () => {
+  const other = server({'uid-a': SINGLE}, {}, false);
+  await other.writer.updateEvent(ev({title: 'Talk moved'}));
+  expect(other.calls.map(c => c.init.method)).toEqual(['GET', 'REPORT', 'PUT']);
+  const refused = server({'uid-a': SINGLE}, {GET: 403});
+  await expect(refused.writer.updateEvent(ev())).rejects.toThrow('CalDAV GET failed with HTTP 403');
 });
 
 test('a change made on iCloud in between fails the write; a gone event counts as deleted', async () => {

@@ -18,6 +18,8 @@ import {
   SyncDevice,
 } from '../src/sync';
 
+/** A fake answer's headers: none, as no fake here answers a GET with an ETag. */
+const NO_HEADERS = {get: () => null};
 const NOW = new Date(2026, 10, 16, 21, 30).getTime();
 const ON: CapabilityStatus[] = (['calendar', 'todo', 'digest'] as const).map(
   capability => ({
@@ -66,6 +68,7 @@ function network() {
     status: 200,
     json: async () => body,
     text: async () => JSON.stringify(body),
+    headers: NO_HEADERS,
   });
   const fetch: SyncDevice['fetch'] = async url => {
     calls.push(url.replace(/\?.*$/, ''));
@@ -439,6 +442,7 @@ describe('iCloud and ICS on the tablet (#30)', () => {
       status: code,
       json: async () => ({}),
       text: async () => body,
+      headers: NO_HEADERS,
     });
     const fetch: SyncDevice['fetch'] = async (url, init) => {
       calls.push({url, method: init.method, auth: init.headers.Authorization});
@@ -568,7 +572,7 @@ describe('iCloud and ICS on the tablet (#30)', () => {
     expect((await reasons({secrets: {read: async () => 'no-colon', remove: async () => {}}}))[0]).toMatch(
       /^the sign-in did not read: .*<Apple ID>:<app-specific password>/,
     );
-    const refused: SyncDevice['fetch'] = async () => ({ok: false, status: 401, json: async () => ({}), text: async () => ''});
+    const refused: SyncDevice['fetch'] = async () => ({ok: false, status: 401, json: async () => ({}), text: async () => '', headers: NO_HEADERS});
     expect(
       (await reasons({fetch: refused, secrets: {read: async () => 'a@example.com:pw', remove: async () => {}}}))[0],
     ).toMatch(/^the iCloud calendars did not read: CalDAV refused the sign-in/);
@@ -686,7 +690,7 @@ describe('the account each service is signed in to (#433)', () => {
       }
       net.calls.push(url);
       const body = url.endsWith('/user') ? {email: EMAIL, full_name: 'Test User'} : {id: EMAIL};
-      return {ok: answer, status: answer ? 200 : 503, json: async () => body, text: async () => ''};
+      return {ok: answer, status: answer ? 200 : 503, json: async () => body, text: async () => '', headers: NO_HEADERS};
     };
     return {calls: net.calls, fetch};
   }
