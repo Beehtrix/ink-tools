@@ -141,6 +141,43 @@ public final class Discovery {
     }
   }
 
+  /**
+   * {@link #run(String, int, String, int)} while `running`, a receive that holds the LocalSend port
+   * so no window server can bind it, hands us each `/register` body it takes (#642). Before, the
+   * running receiver answered LocalSend's register and dropped the body, and LocalSend sent no
+   * multicast answer, so the search missed a receiver that was up.
+   */
+  public static List<Answer> run(
+      final String group, final int port, final String announce, final int timeoutMs,
+      Receiver running) throws IOException {
+    return hearing(
+        running,
+        new Window() {
+          @Override
+          public List<Answer> collect() throws IOException {
+            return run(group, port, announce, timeoutMs);
+          }
+        });
+  }
+
+  /** One search's multicast window. */
+  interface Window {
+    List<Answer> collect() throws IOException;
+  }
+
+  /** The window's answers, then each `/register` body `running` took during it. */
+  static List<Answer> hearing(Receiver running, Window window) throws IOException {
+    Registrations registrations = new Registrations();
+    Receiver.Registry before = running.hearRegistrations(registrations);
+    try {
+      List<Answer> answers = window.collect();
+      answers.addAll(registrations.answers());
+      return answers;
+    } finally {
+      running.hearRegistrations(before);
+    }
+  }
+
   /** Joins `group`, sends `announce` to it on `port`, and collects the answers for `timeoutMs`. */
   public static List<Answer> run(String group, int port, String announce, int timeoutMs)
       throws IOException {

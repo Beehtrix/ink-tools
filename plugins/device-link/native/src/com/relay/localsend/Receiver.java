@@ -98,7 +98,7 @@ public final class Receiver {
   private final File folder;
   private final Decider decider;
   private final Sink sink;
-  private final Registry registry;
+  private volatile Registry registry;
   private final Thread thread;
   private Session session;
 
@@ -128,6 +128,16 @@ public final class Receiver {
             "relay-receiver");
     thread.setDaemon(true);
     thread.start();
+  }
+
+  /**
+   * Hands each later `/register` body to `next` (null: to none) and answers the one it replaces
+   * (#642): a search while this receiver holds the LocalSend port hears LocalSend's answers here.
+   */
+  public Registry hearRegistrations(Registry next) {
+    Registry before = registry;
+    registry = next;
+    return before;
   }
 
   /** A TLS server socket on `port` with the identity's key; port 0 picks a free one. */
@@ -215,8 +225,9 @@ public final class Receiver {
         return;
       }
       respond(out, 200, info);
-      if (registry != null) {
-        registry.registered(socket.getInetAddress().getHostAddress(), body);
+      Registry hearing = registry;
+      if (hearing != null) {
+        hearing.registered(socket.getInetAddress().getHostAddress(), body);
       }
     } else if (route.equals("prepare-upload") && request.method.equals("POST")) {
       prepareUpload(in, out, request);

@@ -62,6 +62,7 @@ public final class DiscoveryTest {
     check(!Discovery.asksForAnswer("{\"fingerprint\":\"b\",\"announce\":false}", "aa"),
         "an answer is not answered, so two receivers never loop");
     registerAnswers();
+    runningReceiveHears();
     System.out.println("DiscoveryTest ok");
   }
 
@@ -94,6 +95,50 @@ public final class DiscoveryTest {
       check(offer.status == 403, "a discovery refuses an offer, got " + offer.status);
     } finally {
       server.close();
+    }
+  }
+
+  /**
+   * With Receive in the background on, the running receiver holds the LocalSend port, so LocalSend's
+   * `POST /register` answer reaches it (#642). Before the fix it answered 200 and dropped the body,
+   * and the search found no one. Now the search hears it, and only during its window.
+   */
+  private static void runningReceiveHears() throws Exception {
+    final Identity identity = Identity.create(new Date());
+    final Receiver running =
+        Discovery.listen(
+            Receiver.tlsSocket(identity, InetAddress.getLoopbackAddress(), 0),
+            "{\"alias\":\"Supernote\"}",
+            null);
+    try {
+      final String base = "https://127.0.0.1:" + running.port() + Receiver.BASE;
+      final String mac = "{\"alias\":\"Mac\",\"fingerprint\":\"m\",\"port\":53317}";
+      List<Discovery.Answer> answers =
+          Discovery.hearing(
+              running,
+              new Discovery.Window() {
+                @Override
+                public List<Discovery.Answer> collect() throws java.io.IOException {
+                  try {
+                    PinnedClient.post(base + "register", Collections.<String, String>emptyMap(),
+                        mac.getBytes("UTF-8"), null, identity.fingerprint, null, 3000, 3000);
+                  } catch (java.security.GeneralSecurityException error) {
+                    throw new java.io.IOException(error);
+                  }
+                  return new java.util.ArrayList<>();
+                }
+              });
+      check(answers.size() == 1, "the running receiver's register answer counts, got " + answers.size());
+      check(answers.get(0).text.equals(mac), "the register body arrives unparsed");
+
+      // After the window the running receiver hears no search, and still answers a register.
+      check(running.hearRegistrations(null) == null, "the window gave the running receiver back");
+      PinnedClient.Response info =
+          PinnedClient.post(base + "register", Collections.<String, String>emptyMap(),
+              mac.getBytes("UTF-8"), null, identity.fingerprint, null, 3000, 3000);
+      check(info.status == 200, "a register after the window is still answered");
+    } finally {
+      running.close();
     }
   }
 

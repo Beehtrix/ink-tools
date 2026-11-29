@@ -64,8 +64,8 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   /**
    * Resolves with `[{ip, text}]`, every answer to one announce within `timeoutMs`. With an
    * `identityFolder`, our HTTPS server serves `/register` with `info` on `port` for that window,
-   * since LocalSend answers there first (#98); without it, or when the port is taken (a receive
-   * runs), only multicast answers count.
+   * since LocalSend answers there first (#98); while a receive runs, that receiver hands over the
+   * register bodies it takes (#642); without an identity, only multicast answers count.
    */
   @ReactMethod
   public void discover(
@@ -92,14 +92,13 @@ public final class RelayModule extends ReactContextBaseJavaModule {
                 lock.setReferenceCounted(false);
                 lock.acquire();
               }
+              ServerSocket window = registerSocket(identityFolder, (int) port);
+              // A running receive holds the port: it hands over the register answers (#642).
+              Receiver running = receiver;
               List<Discovery.Answer> answers =
-                  Discovery.run(
-                      group,
-                      (int) port,
-                      announce,
-                      (int) timeoutMs,
-                      registerSocket(identityFolder, (int) port),
-                      info);
+                  window == null && running != null
+                      ? Discovery.run(group, (int) port, announce, (int) timeoutMs, running)
+                      : Discovery.run(group, (int) port, announce, (int) timeoutMs, window, info);
               WritableArray out = Arguments.createArray();
               for (Discovery.Answer answer : answers) {
                 WritableMap item = Arguments.createMap();

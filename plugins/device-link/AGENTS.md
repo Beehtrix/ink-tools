@@ -18,7 +18,7 @@ first; `native/` the Java module `RelayLocalSend`
 (discovery, the pinned POST, the settings file); the sn-adapter official tier gives `pageImage` and
 `lassoImage`. Discovery announces by multicast and, for its window, serves `/register` with our
 identity (`Discovery.listen`, refusing every offer), since LocalSend answers an announce there
-first; each register body is one more answer for `parseAnnounce`. The Settings view has «Close»,
+first; each register body is one more answer for `parseAnnounce`. While a receive holds the port, its receiver hands the search each register body it takes (`Discovery.hearing`, [#642](https://github.com/martonpaulo/ink-tools/issues/642)). The Settings view has «Close»,
 and Back does each view's exit (close, stop, cancel). Since 0.1.0 beta 10, each POST presents
 the `Identity.java` certificate as our TLS client certificate, which LocalSend 1.18 requires (a
 send without one met «certificate required» and read «not reachable»), and each step and outcome
