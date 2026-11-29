@@ -62,7 +62,7 @@ test('the picture edited longest ago goes first, with its files', () => {
   expect(history.entries).toHaveLength(MAX_PICTURES);
 });
 
-test('Undo steps back one state, and back at the original drops everything', () => {
+test('Undo steps back one state, and back at the original keeps only the original (#134)', () => {
   let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
   history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
   const first = undoStep(history, PLACE)!;
@@ -72,19 +72,26 @@ test('Undo steps back one state, and back at the original drops everything', () 
   const second = undoStep(after.history, PLACE)!;
   expect(second.show.path).toBe('o');
   const end = second.after(RECT, 4);
-  expect(end.drop).toEqual(['o', 'e1']);
-  expect(end.history.entries).toEqual([]);
+  expect(end.drop).toEqual(['e1']);
+  expect(findEntry(end.history, PLACE)?.states.map(s => s.path)).toEqual(['o']);
   expect(undoStep(end.history, PLACE)).toBeNull();
+  expect(restoreStep(end.history, PLACE)).toBeNull();
+  // The next edit finds the picture and records no second original.
+  const next = recordEdit(end.history, PLACE, RECT, state('e3'), null, 5).history;
+  expect(findEntry(next, PLACE)?.states.map(s => s.path)).toEqual(['o', 'e3']);
 });
 
-test('Restore original shows the first state and drops every file', () => {
+test('Restore original shows the first state and drops every file but it (#134)', () => {
   let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
   history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
   const step = restoreStep(history, PLACE)!;
   expect(step.show.path).toBe('o');
   expect(step.after(RECT, 3)).toEqual({
-    history: EMPTY,
-    drop: ['o', 'e1', 'e2'],
+    history: {
+      version: 1,
+      entries: [{note: PLACE.note, page: 0, rect: RECT, states: [state('o')], used: 3}],
+    },
+    drop: ['e1', 'e2'],
   });
   expect(restoreStep(EMPTY, PLACE)).toBeNull();
 });

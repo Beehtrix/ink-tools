@@ -63,7 +63,9 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   level and gray for an opaque gray picture, not `Bitmap.compress` ([#145](https://github.com/martonpaulo/ink-tools/issues/145)); every edit logs its
   decode, edit and write times under the `Retouch` log tag.
 - Undo and Restore original: `src/history.ts` keeps each picture's states as PNG files in the
-  working folder, listed in `history.json`, found again by note, page and rect.
+  working folder, listed in `history.json`, found again by note, page and rect. Back at the
+  original, the picture keeps only its original state, so the next edit reads it with no lasso
+  preview ([#134](https://github.com/martonpaulo/ink-tools/issues/134)).
 - Working folder: `work/` in the private plugin folder (`getPluginDirPath`), which Supernote
   Cloud sync does not upload ([#198](https://github.com/martonpaulo/ink-tools/issues/198)). An install empties it, so Undo forgets
   the pictures edited before an update. Once per session, after the first press, `src/orphans.ts`

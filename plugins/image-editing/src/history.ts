@@ -161,8 +161,8 @@ export type Step = {
 };
 
 /**
- * Undo: the state before the one on the page. Back at the original, the picture's states are
- * dropped, as Restore original does. Null when the picture has nothing to undo.
+ * Undo: the state before the one on the page. Back at the original, it does what Restore original
+ * does. Null when the picture has nothing to undo.
  */
 export function undoStep(history: History, place: Place): Step | null {
   const entry = findEntry(history, place);
@@ -191,21 +191,27 @@ export function undoStep(history: History, place: Place): Step | null {
   };
 }
 
-/** Restore original: the first state, and every file of the picture dropped once it is shown. */
+/**
+ * Restore original: the first state. The picture keeps an entry that holds only the original, so
+ * the next edit reads that file and asks the host for no lasso preview (#134); every other file is
+ * dropped once the original is shown. With nothing after the original, there is nothing to undo.
+ */
 export function restoreStep(history: History, place: Place): Step | null {
   const entry = findEntry(history, place);
   if (!entry || entry.states.length < 2) {
     return null;
   }
+  const original = entry.states[0];
   return {
-    show: entry.states[0],
-    // The host copies the PNG it shows (docs/supernote.md, #130), so every file can go.
-    after: () => ({
-      history: {
-        version: 1,
-        entries: history.entries.filter(e => e !== entry),
-      },
-      drop: entry.states.map(s => s.path),
-    }),
+    show: original,
+    // The host copies the PNG it shows (docs/supernote.md, #130), so the later states can go.
+    after: (rect, now) => {
+      const entries = history.entries.filter(e => e !== entry);
+      entries.push({...entry, rect, states: [original], used: now});
+      return {
+        history: {version: 1, entries},
+        drop: entry.states.slice(1).map(s => s.path),
+      };
+    },
   };
 }

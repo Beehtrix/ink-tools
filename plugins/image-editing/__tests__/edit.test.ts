@@ -157,10 +157,30 @@ test('a second edit saves no new original, and Undo then Restore bring the origi
   expect(w.element.picture.picturePath).toBe(enhanced.path);
   expect(await runEdit('restore', w.deps)).toMatchObject({kind: 'edited'});
   expect(w.element.picture.picturePath).toBe(original.path);
-  expect(w.history().entries).toEqual([]);
-  // The host copied every PNG it showed, so none is left behind.
-  expect(w.pngs()).toEqual([]);
+  // Only the original stays, for the next edit (#134); the host copied every PNG it showed.
+  expect(w.history().entries.map(e => e.states)).toEqual([[original]]);
+  expect(w.pngs()).toEqual([original.path]);
   expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'nothing'});
+});
+
+test('an edit right after an Undo back to the original reads the original, with no lasso preview (#134)', async () => {
+  for (const back of ['undo', 'restore'] as const) {
+    const w = world();
+    await runEdit('enhance', w.deps);
+    const original = w.history().entries[0].states[0].path;
+    expect(await runEdit(back, w.deps)).toMatchObject({kind: 'edited'});
+    (w.deps.preview as jest.Mock).mockClear();
+    expect(await runEdit('lighter', w.deps)).toMatchObject({kind: 'edited'});
+    expect(w.deps.preview).not.toHaveBeenCalled();
+    const call = (w.native.edit as jest.Mock).mock.calls[1];
+    expect(call[1]).toBe(original);
+    // No second original is written: the kept one stays the first state.
+    expect(call[2]).toBe('');
+    const states = w.history().entries[0].states.map(s => s.path);
+    expect(states).toEqual([original, w.element.picture.picturePath]);
+    expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'edited'});
+    expect(w.element.picture.picturePath).toBe(original);
+  }
 });
 
 test('an edit after the first reads the state Retouch put on the page, with no lasso preview (#134)', async () => {
