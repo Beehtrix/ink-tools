@@ -818,6 +818,24 @@ reset_device
 run click desc:Save --screen "$work/local/after.png" >/dev/null
 check "click can save what it changed" "$(wc -c < "$work/local/after.png" | tr -d ' ')" "12"
 
+# A pen stroke in Image Editing's editor view, by stylus motion events (#298).
+run stroke 600,1000 700,1010 >/dev/null 2>&1
+check "with no editor canvas on the screen a stroke sends nothing" "$?$(called 'motionevent')" "40"
+cp "$files/tree.xml" "$work/tree-before"
+python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("</node></hierarchy>", "<node resource-id=\"editor-canvas\" text=\"\" content-desc=\"\" class=\"android.view.ViewGroup\" bounds=\"[500,900][1400,1600]\" /></node></hierarchy>"))' "$files/tree.xml"
+run stroke 600,1000 700,1010 800,1020 900,1030 >/dev/null
+check "a stroke is one DOWN, a MOVE per inner point and an UP, in one call" "$(called 'shell input stylus motionevent DOWN 600 1000; input stylus motionevent MOVE 700 1010; input stylus motionevent MOVE 800 1020; input stylus motionevent UP 900 1030')" "1"
+check "a stroke answers its points and the canvas" "$(run stroke 600,1000 610,1000 --json | field "['points'],d['canvas']")" "([[600, 1000], [610, 1000]], [500, 900, 1400, 1600])"
+run stroke 600,800 700,1000 >/dev/null 2>&1
+check "a stroke that starts above the canvas is refused and sends nothing" "$?$(called 'motionevent')" "20"
+run stroke 1400,1000 1300,1000 >/dev/null 2>&1
+check "the canvas's right edge is outside it" "$?$(called 'motionevent')" "20"
+run stroke 600,1000 >/dev/null 2>&1
+check "a stroke of one point is bad usage" "$?$(called 'motionevent')" "20"
+run stroke 600x1000 700,1000 >/dev/null 2>&1
+check "a point that is not X,Y is bad usage" "$?$(called 'motionevent')" "20"
+cp "$work/tree-before" "$files/tree.xml"
+
 echo once > "$files/busy"
 check "a screen that settles on a later try still answers" "$(run snapshot --json | field "['elements'].__len__()")" "5"
 echo always > "$files/busy"

@@ -582,6 +582,8 @@ FIXTURES = (
     {"name": "blank", "page": 12, "content": "label only", "rects": {}, "serves": ["Smart Pen pen tests"]},
     {"name": "below-word", "page": 13, "content": "handwriting right below a word", "rects": {"word": [490, 390, 736, 528], "line": [490, 550, 1262, 671]}, "ink": {"word": [498, 398, 728, 520], "line": [498, 558, 1254, 663]}, "serves": ["#152", "#168"]},
 )
+# Image Editing's editor view (its React Native testID): `inkctl stroke` draws only inside it (#298).
+EDITOR_CANVAS = "id:editor-canvas"
 PAGE_WIDTH = 1920  # the owner's tablet (docs/supernote.md › Screen and units)
 PAGE_HEIGHT = 2560
 INK_SIZE = 60  # px of x-height: about 5 mm, a written word's size
@@ -3268,6 +3270,38 @@ def command_swipe(device: Device, args: argparse.Namespace):
     return done, "\n".join(lines)
 
 
+def stroke_points(values: list[str]) -> list[tuple[int, int]]:
+    """`X,Y` screen points, at least two: a stroke is a DOWN, MOVEs and an UP."""
+    points = []
+    for value in values:
+        x, separator, y = value.partition(",")
+        if not separator or not x.strip().isdigit() or not y.strip().isdigit():
+            raise bad_usage(f"a point is X,Y in screen pixels, not: {value}")
+        points.append((int(x), int(y)))
+    if len(points) < 2:
+        raise bad_usage("a stroke needs at least two points")
+    return points
+
+
+def command_stroke(device: Device, args: argparse.Namespace):
+    """Draw one pen stroke in Image Editing's editor view with stylus motion events, which reach a
+    plugin's own view (docs/supernote.md › Pen replay, #298). The view takes a stroke only when it
+    starts inside it, so a path that starts outside the canvas is refused, and with no canvas on
+    the screen nothing is sent: on a note page the same events would write on the page."""
+    points = stroke_points(args.points)
+    canvas = resolve_target(device, EDITOR_CANVAS)
+    left, top, right, bottom = canvas["bounds"]
+    x, y = points[0]
+    if not (left <= x < right and top <= y < bottom):
+        raise bad_usage(f"the stroke starts at {x},{y}, outside the editor canvas {canvas['bounds']}, which takes only a stroke that starts inside it")
+    device.wake()
+    before = device.activity()
+    actions = ["DOWN", *["MOVE"] * (len(points) - 2), "UP"]
+    device.shell("; ".join(f"input stylus motionevent {action} {px} {py}" for action, (px, py) in zip(actions, points)))
+    done, lines = after_action(device, args, before, {"points": [list(point) for point in points], "canvas": canvas["bounds"]})
+    return done, "\n".join([f"stroke: {len(points)} points in {EDITOR_CANVAS} {canvas['bounds']}", *lines])
+
+
 def element_matches(device: Device, selector: str) -> bool:
     try:
         return bool(find_selector(device.elements(attempts=1), selector))
@@ -5434,6 +5468,8 @@ def build_parser() -> argparse.ArgumentParser:
     swiped = add(commands, "swipe", command_swipe, action, changes=True)
     for coordinate in ("x1", "y1", "x2", "y2"):
         swiped.add_argument(coordinate, type=int)
+    stroked = add(commands, "stroke", command_stroke, action, changes=True)
+    stroked.add_argument("points", nargs="+", metavar="X,Y", help="screen pixels, from the first inside Image Editing's editor canvas")
 
     wifi = noun("wifi")
     switched_on = add(wifi, "on", command_wifi_on, changes=True)

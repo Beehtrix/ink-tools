@@ -1522,7 +1522,8 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   few `MOVE`s and an `UP` inside the `editor-canvas` bounds (screen pixels, from `inkctl snapshot`)
   drew Crop's dots and enabled its Crop button, and erased a band to white in Erase; Crop then
   took 689 ms and Erase's Done 638 ms. A stroke that starts outside the canvas draws nothing. So
-  inkctl can draw Crop and Erase marks with no replay; the lasso still takes the real pen only
+  `inkctl stroke X,Y X,Y ...` draws Crop and Erase marks with no replay: it reads the canvas bounds
+  from the screen and refuses a stroke that starts outside them; the lasso still takes the real pen only
   [measured, Manta, tablet shift 36, 2026-11-29, [#298](https://github.com/martonpaulo/ink-tools/issues/298)].
 - USB ADB needs Sideloading on; Wi-Fi ADB is turned on over the cable (`inkctl wifi on`) and off
   with `inkctl wifi off` [measured]. With the tablet's Wi-Fi off (`adb -d shell svc wifi disable`),
