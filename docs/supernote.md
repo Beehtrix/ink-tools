@@ -960,6 +960,17 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   `…input.DateAndTimeSetting` or `…application.PluginManagerFragment`
   (`SettingsActivity.isValidActivityType`); Handwriting Language's chevron row uses it [measured,
   source, [#272](https://github.com/martonpaulo/ink-tools/issues/272)].
+- Settings runs as its own task, and the hardware Back from a note goes to the task right behind
+  it. Plugins › Manage Plugins opened `com.ratta.settings/.SettingsActivity` as a new task over the
+  note's; a plugin Settings view's × closes only the plugin page. Leaving Settings with Back returns
+  to the note, and Back from the note then goes Home. But with Settings left open, opening the same
+  note by an intent (`inkctl note open`) brought the note's task forward and left Settings right
+  behind it, so Back from the note went to Settings; after a restart with no Settings step, Back
+  from the note went Home [measured, `dumpsys activity activities` before and after each Back,
+  Manta, tablet shift 32, 2026-11-29, [#588](https://github.com/martonpaulo/ink-tools/issues/588)].
+  So every inkctl command that starts Settings (`plugin install`, `plugin permissions`,
+  `plugin uninstall` on the screen route) closes it with `am force-stop com.ratta.settings` when it
+  ends, whatever its outcome.
 - The engine is **MyScript iink** (`libiink.so`, `libMyScript*.so` in the keyboard app) [measured,
   source].
 - The active recognition language is stored as **one empty file** whose name is the language code,

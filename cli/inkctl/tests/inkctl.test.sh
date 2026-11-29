@@ -1004,6 +1004,8 @@ echo 5 > "$files/taps-left"
 result=$(run plugin install "$work/local/test.snplg" --json 2>"$work/err")
 check "plugin install proves the new version" "$(printf '%s' "$result" | field "['action'],d['version'],d['row']['versionName']")" "('updated', '2.0', '2.0')"
 check "plugin install opens Settings" "$(called "am start -W -n com.ratta.settings/.SettingsActivity")" "1"
+# Settings is its own task: one left open sits behind the next note opened by intent, so Back from that note went to Settings (#588).
+check "plugin install closes the Settings it opened" "$(called "am force-stop com.ratta.settings")" "1"
 check "plugin install presses each step" "$(called 'input tap')" "5"
 check "plugin install reports the limit before installing" "$(grep -c 'plugins enabled: 9 of 10' "$work/err")" "1"
 check "plugin install pushes the file" "$(called " push $work/local/test.snplg $root/MyStyle/test.snplg")" "1"
@@ -1275,6 +1277,7 @@ result=$(run plugin permissions SnapKey --json 2>/dev/null)
 check "plugin permissions reads each permission and its state" "$(printf '%s' "$result" | expression "[(p['permission'], p['state']) for p in d['permissions']]")" "[('Network Access', 'Ask Every Time'), ('File Read Access', 'Allow'), ('File Write Access', \"Don't Allow\")]"
 check "plugin permissions finds the plugin by its pluginKey" "$(printf '%s' "$result" | field "['plugin']")" "snap.id"
 check "plugin permissions presses only the way to the page" "$(called 'input tap')" "4"
+check "plugin permissions closes the Settings it opened (#588)" "$(called "am force-stop com.ratta.settings")" "1"
 # After a choice the tablet stays on the choice's page and Back closes Settings (#537): the walk starts again.
 settings_screens list list list plugin start dialog list list list plugin half dialog list list list plugin done
 result=$(run plugin permissions snap always --json 2>/dev/null)
@@ -1292,8 +1295,10 @@ check "a row that opens no dialog stops before the choice" "$?$(called 'input ta
 settings_screens list list list bare
 run plugin permissions Snap --step-timeout 0 >/dev/null 2>&1
 check "a plugin page with no Permissions stops with its own code" "$?$(called 'input tap')" "93"
+check "a run that fails in Settings still closes it (#588)" "$(called "am force-stop com.ratta.settings")" "1"
 run plugin permissions Missing >/dev/null 2>&1
 check "plugin permissions of an unknown plugin presses nothing" "$?$(called 'input tap')" "40"
+check "a run that never opened Settings does not close it (#588)" "$(called "am force-stop com.ratta.settings")" "0"
 printf 'Row: 0 name=Snap, pluginID=snap.id\nRow: 1 name=Snap, pluginID=snap.two\n' > "$files/rows"
 run plugin uninstall Snap >/dev/null 2>&1
 check "a name two plugins share stops before the uninstall" "$?$(called 'input tap')" "40"

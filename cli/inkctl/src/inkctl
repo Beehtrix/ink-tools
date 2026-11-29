@@ -613,7 +613,8 @@ FONT_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 ._-]*$")
 FONT_NEXT_STEP = f"The text-box font menu lists it after it is closed once, or after: inkctl shell am force-stop {NOTE_PACKAGE}"
 PLUGIN_CONFIG_FILE = "PluginConfig.json"
 PLUGIN_LIST_STEP = "inkctl plugin list"  # the next step that shows which plugins are installed
-SETTINGS_ACTIVITY = component(REGISTRY["settings.language-page"]["package"], REGISTRY["settings.language-page"]["activity"])
+SETTINGS_PACKAGE = REGISTRY["settings.language-page"]["package"]
+SETTINGS_ACTIVITY = component(SETTINGS_PACKAGE, REGISTRY["settings.language-page"]["activity"])
 PLUGIN_PATH_STEPS = REGISTRY["settings.plugin-install-screens"]["path"]
 PLUGIN_PICK_STEP = REGISTRY["settings.plugin-install-screens"]["pick"]
 PLUGIN_CONFIRM_STEP = REGISTRY["settings.plugin-install-screens"]["confirm"]
@@ -1040,6 +1041,7 @@ class Device:
         self.log = log
         self.awake = False  # this run has woken the screen once
         self.screen: list[dict] | None = None  # the last screen read, until a call that can change the screen (#286)
+        self.opened_settings = False  # this run started Settings, which `main` closes at the end (#588)
 
     def adb(self, *args: str, timeout: float = CALL_TIMEOUT, serial: bool = True, stdin: bytes | None = None):
         """`stdin` carries a value that must never reach argv, such as a secret. Without one, the call
@@ -1414,9 +1416,22 @@ def press(device: Device, args: argparse.Namespace, x: int, y: int, result: dict
 
 def start_activity(device: Device, arguments: str) -> None:
     device.wake()
+    if SETTINGS_ACTIVITY in arguments:
+        device.opened_settings = True
     output = device.shell(f"am start -W {arguments}".rstrip(), timeout=START_TIMEOUT)
     if "Error" in output or "Status: ok" not in output:
         raise Failure(EXIT_FAILED, "device_error", output.strip())
+
+
+def close_settings(device: Device) -> None:
+    """Close the Settings a run opened, whatever the run's outcome. Settings is its own task, and a
+    note opened by intent next leaves it right behind the note, so the hardware Back from that note
+    went to Settings [measured, Manta, 2026-11-29, #588]. A failed close is said, never raised: the
+    run's own outcome stands."""
+    try:
+        device.shell(f"am force-stop {shlex.quote(SETTINGS_PACKAGE)}")
+    except Failure as failure:
+        print(f"inkctl: Settings stayed open: {failure.message}", file=sys.stderr)
 
 
 def save_open_note(device: Device, args: argparse.Namespace) -> dict:
@@ -5519,6 +5534,8 @@ def main() -> int:
             print(json.dumps(data, ensure_ascii=False))
         elif text is not None:
             print(text)
+    if device and device.opened_settings and kind != "unreachable":
+        close_settings(device)
     if args.needs_device:
         if device and kind != "unreachable":
             after = front_app(device)
