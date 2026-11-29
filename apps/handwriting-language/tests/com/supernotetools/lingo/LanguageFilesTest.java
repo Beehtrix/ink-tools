@@ -16,6 +16,12 @@ public final class LanguageFilesTest {
     final TreeSet<String> folders = new TreeSet<>();
     final List<String> writes = new ArrayList<>();
     boolean failCreate;
+    boolean granted = true;
+
+    @Override
+    public boolean granted() {
+      return granted;
+    }
 
     @Override
     public List<String> list(String folder) throws IOException {
@@ -121,6 +127,25 @@ public final class LanguageFilesTest {
     FakeDisk unreadable = tablet("pt_BR");
     unreadable.folders.remove(ROOT + "/resources");
     refused(() -> new LanguageFiles(unreadable, ROOT).installed(), "an unreadable resources folder is raised, never an empty list");
+    // Without all-files access Android lists `default/` as empty: never English, never the packs (#258).
+    FakeDisk noAccess = tablet();
+    noAccess.granted = false;
+    LanguageFiles unread = new LanguageFiles(noAccess, ROOT);
+    filesOff(unread::current, "the active language without all-files access is raised, never English");
+    filesOff(unread::installed, "the installed languages without all-files access are raised, never listed");
+    filesOff(() -> unread.cycle(LanguageCycle.DEFAULT), "a switch without all-files access is raised");
+    check(noAccess.writes.isEmpty(), "a switch without all-files access writes nothing");
+    FakeDisk offAndNoAccess = tablet("pt_BR");
+    offAndNoAccess.granted = false;
+    Registry.Item item = InternalFailure.item(FileFailure.LANGUAGE_FILE_ITEM);
+    Registry.Item switchedOff = new Registry.Item(item.id, item.level, item.impact, item.owner, item.probe, item.unprobed, item.active, "since this test");
+    LanguageFiles stoppedUnread = new LanguageFiles(LanguageFiles.port(switchedOff, java.util.Collections.<String, LanguageFiles.Disk>singletonMap(item.active, offAndNoAccess)), ROOT);
+    try {
+      stoppedUnread.current();
+      throw new AssertionError("a module turned off without all-files access is raised");
+    } catch (FileFailure failure) {
+      check(failure.kind == FileFailure.Kind.TURNED_OFF, "a module turned off says so before the missing access");
+    }
     portContract();
     System.out.println("LanguageFilesTest ok");
   }
@@ -164,6 +189,18 @@ public final class LanguageFilesTest {
       action.run();
     } catch (IOException expected) {
       return;
+    }
+    throw new AssertionError(what);
+  }
+
+  static void filesOff(Action action, String what) {
+    try {
+      action.run();
+    } catch (FileFailure expected) {
+      check(expected.kind == FileFailure.Kind.FILES_OFF, what + ": as FILES_OFF");
+      return;
+    } catch (IOException other) {
+      throw new AssertionError(what + ": " + other.getMessage());
     }
     throw new AssertionError(what);
   }

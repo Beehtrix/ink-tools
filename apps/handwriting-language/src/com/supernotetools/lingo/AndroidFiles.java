@@ -14,6 +14,11 @@ final class AndroidFiles implements LanguageFiles.Disk {
   }
 
   @Override
+  public boolean granted() {
+    return Environment.isExternalStorageManager();
+  }
+
+  @Override
   public List<String> list(String folder) throws IOException {
     String[] names = new File(folder).list();
     if (names == null) {

@@ -14,6 +14,12 @@ import java.util.Map;
 final class LanguageFiles {
   /** The few file operations the switch needs, so tests run over a fake disk. */
   interface Disk {
+    /**
+     * Whether the app may read the language folder. Without it Android lists the folder as empty
+     * instead of refusing, which would read as English (#258).
+     */
+    boolean granted() throws IOException;
+
     /** The names in a folder; throws when it cannot be read. */
     List<String> list(String folder) throws IOException;
 
@@ -69,6 +75,13 @@ final class LanguageFiles {
       }
     }
 
+    /** A module turned off says so before the access does: granting access would not help (#293). */
+    @Override
+    public boolean granted() throws IOException {
+      requireOn("granted");
+      return disk.granted();
+    }
+
     @Override
     public List<String> list(String folder) throws IOException {
       requireOn("list");
@@ -106,6 +119,7 @@ final class LanguageFiles {
 
   /** The installed language packs, in cycle order. */
   List<String> installed() throws IOException {
+    requireGranted();
     List<String> codes = new ArrayList<>();
     for (String name : disk.list(resources)) {
       if (LanguageCycle.isCode(name) && disk.isFolder(resources + "/" + name)) {
@@ -157,7 +171,15 @@ final class LanguageFiles {
     return new Switch(from, to);
   }
 
+  /** A read without access lists nothing; raise it, never a default language or an empty list (#258). */
+  private void requireGranted() throws IOException {
+    if (!disk.granted()) {
+      throw new FileFailure(FileFailure.Kind.FILES_OFF, "all-files access is off");
+    }
+  }
+
   private List<String> codeFiles() throws IOException {
+    requireGranted();
     List<String> codes = new ArrayList<>();
     for (String name : disk.list(defaults)) {
       if (LanguageCycle.isCode(name)) {

@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Environment;
 import android.os.SystemClock;
 import android.util.Log;
 import java.io.IOException;
@@ -22,9 +21,6 @@ final class Switcher {
   static String next(Context context, String surface) throws IOException {
     long start = SystemClock.elapsedRealtime();
     try {
-      if (!Environment.isExternalStorageManager()) {
-        throw new FileFailure(FileFailure.Kind.FILES_OFF, "all-files access is off");
-      }
       LanguageFiles.Switch step = files().cycle(new Prefs(context).cycle());
       // The keyboard and the Settings label refresh from it; recognition reads the file on each call.
       context.sendBroadcast(new Intent(Registry.HandwritingChangedBroadcast.ACTION));
