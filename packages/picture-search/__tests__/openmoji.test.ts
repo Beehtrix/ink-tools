@@ -75,6 +75,12 @@ describe('the OpenMoji symbols (#67)', () => {
     expect(results.some(result => result.leads)).toBe(false);
   });
 
+  it('gives no symbol for a function word a lesser list holds (#35)', async () => {
+    // emojilib tags the heart exclamation «an» and «as»: a misread «apple» pasted that heart.
+    expect(hexes(await symbols('an', ['en', 'pt', 'es']))).not.toContain('2763');
+    expect(hexes(await symbols('as', ['en', 'pt', 'es']))).not.toContain('2763');
+  });
+
   it('never lets a symbol that only a lesser keyword list ties to the word lead (#13)', async () => {
     // emojilib tags the brown heart «coffee»; CLDR names «coffee» for the hot beverage.
     const results = await symbols('coffee');

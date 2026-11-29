@@ -9,6 +9,7 @@ import {
   PASTE_MOVE_REPEATS,
   PASTE_SETTLE_TRIES,
   pasteCollection,
+  pasteStickerAt,
 } from '../src/collection/run';
 import {copy} from '../src/copy';
 
@@ -439,4 +440,23 @@ test('an unreadable folder counts as null, never as an empty collection', async 
   const fake = fakeHost({folder: async () => fail(-1, 'no folder')});
   expect(await countPieces(fake.host)).toBeNull();
   expect(await clearCollection(fake.host)).toEqual({ok: false, why: 'folder'});
+});
+
+/** Lookup's «Insert Sticker» (#35): insertSticker alone left the sticker at the page centre. */
+test('a sticker is moved to the target of its pasted rect, then laid on the page', async () => {
+  const fake = fakeHost();
+  const seen: Rect[] = [];
+  const result = await pasteStickerAt('/s/apple.sticker', pasted => {
+    seen.push(pasted);
+    return {left: 100, top: 300, right: 280, bottom: 481};
+  }, fake.host);
+  expect(result).toEqual(ok(true));
+  expect(seen).toEqual([{left: -40, top: 1, right: 140, bottom: 181}]);
+  expect(fake.calls).toEqual(['insert /s/apple.sticker', ...moves('100,300,280,481'), 'save note']);
+});
+
+test('a sticker with no place by the word stays where it was pasted, and is laid on the page', async () => {
+  const fake = fakeHost();
+  expect(await pasteStickerAt('/s/apple.sticker', () => null, fake.host)).toEqual(ok(true));
+  expect(fake.calls).toEqual(['insert /s/apple.sticker', 'save note']);
 });

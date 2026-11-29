@@ -558,6 +558,27 @@ describe('«Insert Sticker» pastes a sticker made of pen strokes (#35, D62 A)',
     expect(logLines().join('\n')).toMatch(/sticker: 1 strokes, 5 points, from trace/);
   });
 
+  it('moves the sticker below the lassoed word, not to the page centre where insertSticker leaves it', async () => {
+    const place = {
+      rect: {left: 100, top: 200, right: 300, bottom: 260},
+      page: 0,
+      pageSize: {width: 1920, height: 2560},
+      occupied: [{left: 110, top: 210, right: 290, bottom: 250}],
+    };
+    const targets: (object | null)[] = [];
+    const placeSticker = jest.fn(async (_path: string, target: (pasted: {left: number; top: number; right: number; bottom: number}) => object | null) => {
+      targets.push(target({left: 0, top: 0, right: 180, bottom: 180}));
+      return {ok: true as const, value: true};
+    });
+    pictures = {...pictures, placeSticker};
+    const done = await insertPicture(result, 'apple', place, false, sticker);
+    expect(done.ok).toBe(true);
+    expect(paste).not.toHaveBeenCalled();
+    expect(placeSticker).toHaveBeenCalledWith(convert.mock.calls[0][0].stickerPath, expect.any(Function));
+    // Its own 180 x 180 size, at the word's left, PLACE_GAP under it.
+    expect(targets).toEqual([{left: 100, top: 284, right: 280, bottom: 464}]);
+  });
+
   it('inserts a picture when the sticker fails, and the picture insert never asks for a sticker', async () => {
     convert.mockResolvedValue({success: true, result: false});
     await insertPicture(result, 'ladle', null, false, sticker);

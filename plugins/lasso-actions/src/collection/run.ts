@@ -20,6 +20,7 @@ import {
   Result,
   saveCurrentNote,
   saveStickerByLasso,
+  THROWN_CODE,
 } from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../copy';
@@ -163,7 +164,7 @@ async function moveUntilReady(
 async function pasteAndMove(
   host: CollectionHost,
   path: string,
-  rect: Rect,
+  target: Rect | ((pasted: Rect) => Rect | null),
   tag: string,
 ): Promise<{call: string; result: Result<boolean>}> {
   const before = await currentLasso(host);
@@ -183,7 +184,9 @@ async function pasteAndMove(
       if (tries > 1) {
         host.log(`${tag}: the pasted piece was lassoed after ${tries} asks`);
       }
-      const moved = await moveUntilReady(host, rect);
+      // A target read from the pasted piece's own rect; null leaves it where NOTE pasted it.
+      const rect = typeof target === 'function' ? target(now.value) : target;
+      const moved = rect ? await moveUntilReady(host, rect) : null;
       if (moved) {
         return moved;
       }
@@ -335,6 +338,23 @@ export async function pasteCollection(
     host.fail({what: copy['collection.notCleared'](left)});
   }
   return {ok: true, count: left};
+}
+
+/**
+ * Pastes one `.sticker` file and moves it to `target` of its pasted rect, the way Paste Collection
+ * moves a piece, then saves the note: Lookup's «Insert Sticker» (#35), whose `insertSticker` alone
+ * left the sticker at the page centre. True once the piece is on the page.
+ */
+export async function pasteStickerAt(
+  path: string,
+  target: (pasted: Rect) => Rect | null,
+  host: CollectionHost = DEVICE_HOST,
+): Promise<Result<boolean>> {
+  const {call, result} = await pasteAndMove(host, path, target, 'sticker');
+  if (!done(result)) {
+    return result.ok ? fail(THROWN_CODE, `${call} answered false`) : {...result, message: `${call}: ${result.message}`};
+  }
+  return result;
 }
 
 /** Deletes every listed piece; the number of pieces that are still there. */

@@ -4,9 +4,9 @@
  * from a picture element (error 205, docs/supernote.md), so the drawing is first turned into pen
  * strokes (`./strokes`): the outlines of its SVG original when the search has one, else the traced
  * outline of the prepared picture's ink. `convertElement2Sticker` writes those strokes as a
- * `.sticker` file, and `insertSticker` pastes it where the host puts it, as its own Sticker plugin
- * does; that plugin leaves the pasted sticker selected (docs/supernote.md), so Lookup has no rect
- * to lasso (#139 keeps it lassoed through the host's own selection, a device check of #35).
+ * `.sticker` file. `insertSticker` alone pastes it at the page centre, selected (docs/supernote.md),
+ * so at a lassoed word the store's `placeSticker` pastes it and moves it below the word, as Paste
+ * Collection moves a piece, then saves the note (#35).
  * The `.sticker` file is kept in the plugin's `stickers` folder under the shared storage
  * (`stickersDir`), where the built-in Sticker plugin's import finds it again (#35).
  * An SVG original that embeds raster pictures is refused: its outlines are only a frame
@@ -159,10 +159,17 @@ export async function stickerStrokes(
   return traced.ok ? ok({strokes: traced.value, source: 'trace'}) : traced;
 }
 
-/** Writes `strokes` as the `.sticker` file at `path` and pastes it; the host places it. */
+/** Pastes a `.sticker` file; true once it is on the page. */
+export type PasteSticker = (path: string) => Promise<Result<boolean>>;
+
+/**
+ * Writes `strokes` as the `.sticker` file at `path` and pastes it with `paste`: by default
+ * `insertSticker`, which leaves it where the host puts it, the page centre (#35).
+ */
 export async function insertStrokeSticker(
   strokes: Polyline[],
   path: string,
+  paste: PasteSticker = insertSticker,
 ): Promise<Result<null>> {
   const machine = await logged('getDeviceType', getDeviceType);
   if (!machine.ok) {
@@ -189,12 +196,12 @@ export async function insertStrokeSticker(
   // the person asked for the sticker on the page first (#35).
   const kept = await keepCollection(path);
   log(kept.ok ? `sticker: collection ${kept.value}` : `sticker: no collection: ${kept.message}`);
-  const inserted = await logged(`insertSticker(${path})`, () => insertSticker(path));
+  const inserted = await logged(`paste sticker(${path})`, () => paste(path));
   if (!inserted.ok) {
     return inserted;
   }
   if (inserted.value !== true) {
-    return fail(THROWN_CODE, 'insertSticker answered false');
+    return fail(THROWN_CODE, 'the sticker paste answered false');
   }
   return ok(null);
 }
@@ -207,6 +214,7 @@ export async function insertAsSticker(
   result: SearchResult,
   picturePath: string,
   width: number,
+  paste?: PasteSticker,
 ): Promise<Result<null>> {
   const made = await stickerStrokes(result, picturePath, width);
   if (!made.ok) {
@@ -224,7 +232,7 @@ export async function insertAsSticker(
     return folder.ok ? fail(THROWN_CODE, `${dir} could not be made`) : folder;
   }
   const path = stickerPath(picturePath, dir);
-  const pasted = await insertStrokeSticker(strokes, path);
+  const pasted = await insertStrokeSticker(strokes, path, paste);
   if (pasted.ok) {
     log(`sticker: ${path} pasted`);
   }

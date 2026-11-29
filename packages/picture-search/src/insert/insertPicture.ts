@@ -18,7 +18,7 @@ import {
 import {pluginFolder} from '../storage/session';
 import {placeAtLasso} from './place';
 import {insertAsSticker, PICTURE_SVG_MESSAGE} from './sticker';
-import {inkUnderRect, type LassoPlace, type Placement} from '@ink-tools/ink-core';
+import {inkUnderRect, placeRect, type LassoPlace, type Placement} from '@ink-tools/ink-core';
 import {
   getLassoRect,
   lassoElements,
@@ -81,6 +81,11 @@ export type PictureStore = {
    * pictures and not lines (#35), as a short toast in the plugin's own words.
    */
   stickerRefused?: () => void;
+  /**
+   * Pastes a `.sticker` file and moves it to `target` of its pasted rect, null leaving it where
+   * the host put it (#35): without it, `insertSticker` leaves the sticker at the page centre.
+   */
+  placeSticker?: (path: string, target: (pasted: Rect) => Rect | null) => Promise<Result<boolean>>;
 };
 
 const noSymbol = async (): Promise<string | null> => null;
@@ -362,10 +367,23 @@ async function insertInNote(
   store: PictureStore,
 ): Promise<Result<Rect | null>> {
   if (options.sticker) {
+    // At the lassoed word, as a picture goes (#35): the sticker's pasted rect gives its size.
+    const placeSticker = store.placeSticker;
+    const paste =
+      place && placeSticker
+        ? (path: string) =>
+            placeSticker(path, pasted => {
+              const size = {width: pasted.right - pasted.left, height: pasted.bottom - pasted.top};
+              const rect = placeRect(place.words ?? place.rect, size, place.pageSize, options.placement, place.occupied ?? []);
+              log(rect ? `sticker: moved to ${JSON.stringify(rect)}` : 'sticker: no place by the word, left where pasted');
+              return rect;
+            })
+        : undefined;
     const pasted = await insertAsSticker(
       result,
       saved.path,
       saved.size ? placedSize(saved.size, options.width).width : options.width,
+      paste,
     );
     if (pasted.ok) {
       return pasted;

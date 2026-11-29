@@ -130,11 +130,16 @@ function nameScore(words: Words, query: string): number {
   return words.nameWords.includes(query) ? MODIFIER_WORD : 0;
 }
 
+/**
+ * English function words a lesser list keeps from a description: emojilib tags the heart
+ * exclamation «an» and «as», so a word misread as «an» pasted that heart for «apple» (#35). They
+ * never match a lesser list.
+ */
+const FUNCTION_WORDS = new Set(['a', 'an', 'and', 'as', 'at', 'by', 'for', 'in', 'is', 'it', 'its', 'of', 'on', 'or', 'the', 'this', 'to']);
+
 function keywordScore(words: Words, query: string): number {
-  return (
-    (words.strong.has(query) ? KEYWORD : 0) +
-    words.weak.filter(list => list.has(query)).length * WEAK_KEYWORD
-  );
+  const weak = FUNCTION_WORDS.has(query) ? 0 : words.weak.filter(list => list.has(query)).length;
+  return (words.strong.has(query) ? KEYWORD : 0) + weak * WEAK_KEYWORD;
 }
 
 /** A phrase whose every word is a word of the name or a keyword. */

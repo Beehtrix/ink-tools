@@ -68,7 +68,8 @@ keeps only Picture sources and Data saver for pictures, which `modeSearchSetting
 sticker (error 205, owner D62 A, [#35](https://github.com/martonpaulo/ink-tools/issues/35)): picture-search's `insert/strokes.ts` takes the
 outlines of a Commons SVG original, else traces the prepared picture's ink mask (`readInkMask`),
 within a 600-point budget, and `insert/sticker.ts` writes them through `convertElement2Sticker`
-and `insertSticker`; a failure inserts the picture. Its device round is open.
+and pastes it with Collection's `pasteStickerAt`, moved to the place a picture takes below the word;
+a failure inserts the picture. Its device round is open.
 «Insert Definition» ([#115](https://github.com/martonpaulo/supernote-tools/issues/115)), moved here from the retired picture plugin: `src/definition.ts` reads the lasso,
 defines it in pt then es through `src/dictionaries.ts` and inserts a 640 px text box below the word,
 with no view. «Insert Summary» ([#114](https://github.com/martonpaulo/ink-tools/issues/114)): `src/summary.ts` reads the lasso, asks ink-core's
