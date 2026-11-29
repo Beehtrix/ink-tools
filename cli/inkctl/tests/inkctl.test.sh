@@ -1990,14 +1990,19 @@ tape='{"version":1,"events":[{"at":0,"penUp":[{"points":[{"x":1,"y":2}],"pressur
 action_line 'smart-pen ACTION_ID 1/1 {"ok":true,"action":"record-pen","line":"SmartPen: pen recording on"}' > "$files/action-answer"
 result=$(run ink record start --plugin smart-pen)
 check "ink record start asks Smart Pen in its hidden folder to record" "$?$(cat "$files/action-path")$(action_field "d['action'], d['args']")" "0$root/.data/plugin/inktools-smart-pen/action.json('record-pen', {'on': True})"
+recording_mark="$work/home/.cache/inkctl/pen-recording/smart-pen"
+check "ink record start notes the recorder on, for device_build after an install (#647)" "$([ -f "$recording_mark" ] && echo noted)" "noted"
 action_line "smart-pen ACTION_ID 1/1 {\"ok\":true,\"action\":\"record-pen\",\"line\":\"off\",\"dropped\":0,\"tape\":$tape}" > "$files/action-answer"
 result=$(run ink record stop "$work/local/word.tape.json" --plugin smart-pen)
 check "ink record stop saves the tape the plugin answered" "$?|$result|$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["events"]))' "$work/local/word.tape.json")" "0|saved: 1 pen events to $work/local/word.tape.json, 0 dropped|1"
+check "ink record stop clears the note (#647)" "$([ -e "$recording_mark" ] && echo kept)" ""
 run ink record stop "$work/local/word.tape.json" --plugin smart-pen >/dev/null 2>&1
 check "ink record stop never replaces a tape without --overwrite" "$?" "5"
 check "ink record stop needs a FILE, before any push" "$(exit_and_pushes ink record stop --plugin smart-pen)" "20"
 action_line 'smart-pen ACTION_ID 1/1 {"ok":true,"action":"record-pen","line":"off","dropped":0,"tape":{"version":1,"events":[]}}' > "$files/action-answer"
+mkdir -p "$(dirname "$recording_mark")"; : > "$recording_mark"
 check "a recording with no pen event is a failure, never an empty tape" "$(exit_and_pushes ink record stop "$work/local/empty.tape.json" --plugin smart-pen)$([ -e "$work/local/empty.tape.json" ] && echo saved)" "11"
+check "a failed ink record stop clears the note too: the recorder is off (#647)" "$([ -e "$recording_mark" ] && echo kept)" ""
 helper_ready
 action_line 'smart-pen ACTION_ID 1/1 {"ok":true,"action":"replay-pen","line":"SmartPen: replayed 1 pen-ups (1 strokes) and 0 motions, 0 listener errors","penUps":1}' > "$files/action-answer"
 result=$(run ink replay "$work/local/word.tape.json" --plugin smart-pen)

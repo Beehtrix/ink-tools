@@ -8,7 +8,9 @@ build of a version (docs/architecture.md › Device builds). The build keeps the
 `versionName` and `versionCode`, since the owner ruled out version suffixes (#155) and PluginHost
 updates a plugin over an equal `versionCode`; only the file name carries the commit, so the tablet's
 picker never takes an older copy. `--install` hands the file to `inkctl plugin install
---same-version`, which proves the update by PluginHost's own install line.
+--same-version`, which proves the update by PluginHost's own install line. The install restarts
+the plugin host, so a pen recorder `inkctl ink record start` turned on is off after it: the script
+says so and turns it on again (#647).
 
 The Ink Tools Helper app and the Lingo app are not plugins: they keep their CI build, whose stable
 signing key lives only in the repository secrets (#223, docs/security.md).
@@ -33,6 +35,9 @@ CONFIG = "PluginConfig.json"
 SHARED = "packages"
 EXIT_FAILED, EXIT_USAGE = 1, 2
 IDENTITY = ("pluginID", "versionName", "versionCode")
+# inkctl's PEN_RECORDING_FOLDER: one file per plugin whose pen recorder `inkctl ink record start`
+# turned on. An install restarts the plugin host, which turns every recorder off (#647).
+PEN_RECORDING = pathlib.Path.home() / ".cache" / "inkctl" / "pen-recording"
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -99,7 +104,7 @@ def build(folder: pathlib.Path, out: pathlib.Path, commit: str, run: Runner) -> 
     return target, found
 
 
-def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, root: pathlib.Path = ROOT) -> int:
+def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, root: pathlib.Path = ROOT, recording_folder: pathlib.Path = PEN_RECORDING) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("plugin", help="a plugin folder, such as plugins/ink-tools-probe")
     parser.add_argument("--install", action="store_true", help="install it with inkctl plugin install --same-version")
@@ -115,7 +120,22 @@ def main(argv: Sequence[str] | None = None, run: Runner = subprocess.run, root: 
     print(f"built: {target} ({config['versionName']}, code {config['versionCode']}, {commit})")
     if not args.install:
         return 0
-    return run([str(INKCTL), "plugin", "install", str(target), "--same-version", "--overwrite"]).returncode
+    recording = sorted(path.name for path in recording_folder.glob("*")) if recording_folder.is_dir() else []
+    installed = run([str(INKCTL), "plugin", "install", str(target), "--same-version", "--overwrite"]).returncode
+    if installed == 0:
+        rearm(recording, run)
+    return installed
+
+
+def rearm(plugins: list[str], run: Runner) -> None:
+    """Say that the install turned each noted pen recorder off, and turn it on again (#647)."""
+    for plugin in plugins:
+        start = [str(INKCTL), "ink", "record", "start", "--plugin", plugin]
+        print(f"device_build: the install restarted the plugin host, which turned {plugin}'s pen recorder off; its tape so far is lost")
+        if run(start).returncode == 0:
+            print(f"device_build: {plugin}'s pen recorder is on again")
+        else:
+            print(f"device_build: {plugin}'s pen recorder stays off; turn it on with: inkctl {' '.join(start[1:])}", file=sys.stderr)
 
 
 if __name__ == "__main__":

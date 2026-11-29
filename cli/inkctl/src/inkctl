@@ -501,6 +501,10 @@ HELPER_OUTSIDE_FOLDER = 3
 SCREEN_AWAKE = "mWakefulness=Awake"  # `dumpsys power` with the screen on
 HELPER_ANSWERED_FILE = Path.home() / ".cache/inkctl/helper-answered"  # the time of Probe's last answer
 REQUEST_LOCKS = Path.home() / ".cache/inkctl"  # one lock file per plugin request file (#471)
+# One file per plugin whose pen recorder `ink record start` turned on and no `stop` turned off; a
+# plugin install restarts the plugin host, which turns the recorder off, and scripts/device_build.py
+# reads these files to say so and turn it on again (#647).
+PEN_RECORDING_FOLDER = Path.home() / ".cache/inkctl/pen-recording"
 # A plugin's own action by command, with no screen (#283): packages/sn-adapter/src/official/actions.ts owns
 # the request file and the answer lines; each plugin reads the file in its own folder on a timer.
 ACTION_FILE = "action.json"
@@ -3847,14 +3851,24 @@ def command_plugin_action(device: Device, args: argparse.Namespace):
 
 def command_ink_record(device: Device, args: argparse.Namespace):
     """Turn a plugin's pen recorder on, or off and save the tape it kept (#298)."""
+    mark = PEN_RECORDING_FOLDER / args.plugin
     if args.state == "start":
         answer = run_action(device, args.plugin, "record-pen", {"on": True}, args.timeout)
+        try:
+            PEN_RECORDING_FOLDER.mkdir(parents=True, exist_ok=True)
+            mark.write_text(f"{time.time()}\n", encoding="utf-8")
+        except OSError:
+            pass  # only device_build's reminder after an install is lost
         return answer, f"{answer.get('line', '')}; write with the pen, then: inkctl ink record stop FILE --plugin {args.plugin}"
     if not args.file:
         raise bad_usage("ink record stop needs the FILE the tape goes to")
     if os.path.exists(args.file) and not args.overwrite:
         raise exists_failure(args.file)
-    answer = run_action(device, args.plugin, "record-pen", {"on": False}, args.timeout)
+    try:
+        answer = run_action(device, args.plugin, "record-pen", {"on": False}, args.timeout)
+    finally:
+        # Off, or found off already: either way no recorder is on to bring back after an install.
+        mark.unlink(missing_ok=True)
     tape = answer.get("tape")
     if not isinstance(tape, dict) or not tape.get("events"):
         raise Failure(EXIT_FAILED, "device_error", f"{args.plugin} recorded no pen event; was the module on while you wrote?", logs_step(args.plugin))

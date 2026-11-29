@@ -21,8 +21,8 @@ CONFIG = {"pluginID": "fake0plugin0id00", "versionName": "0.1.0 beta 2", "versio
 class FakeRunner:
     """Answers git, npm and inkctl as a clean checkout on origin/main would, and records each call."""
 
-    def __init__(self, folder: pathlib.Path, dirty: str = "", on_main: bool = True, build_ok: bool = True, packaged: dict | None = None):
-        self.folder, self.dirty, self.on_main, self.build_ok = folder, dirty, on_main, build_ok
+    def __init__(self, folder: pathlib.Path, dirty: str = "", on_main: bool = True, build_ok: bool = True, packaged: dict | None = None, rearm_ok: bool = True):
+        self.folder, self.dirty, self.on_main, self.build_ok, self.rearm_ok = folder, dirty, on_main, build_ok, rearm_ok
         self.packaged = CONFIG if packaged is None else packaged
         self.calls: list[list[str]] = []
 
@@ -44,6 +44,8 @@ class FakeRunner:
             with zipfile.ZipFile(outputs / "Fake.snplg", "w") as archive:
                 archive.writestr("PluginConfig.json", json.dumps(self.packaged))
             return answer()
+        if words[1:4] == ["ink", "record", "start"]:
+            return answer(0 if self.rearm_ok else 1)
         return answer()
 
 
@@ -60,7 +62,7 @@ class DeviceBuildTest(unittest.TestCase):
     def run_script(self, runner, *words):
         err, out = io.StringIO(), io.StringIO()
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
-            code = device_build.main(list(words), run=runner, root=self.root)
+            code = device_build.main(list(words), run=runner, root=self.root, recording_folder=self.root / "pen-recording")
         return code, out.getvalue(), err.getvalue()
 
     def test_names_the_copy_by_commit_and_keeps_the_version(self):
@@ -75,6 +77,30 @@ class DeviceBuildTest(unittest.TestCase):
         self.assertEqual(self.run_script(runner, "plugins/fake", "--install")[0], 0)
         target = self.folder / "build" / "outputs" / "Fake-0.1.0-beta.2-main-abc1234.snplg"
         self.assertEqual(runner.calls[-1], [str(device_build.INKCTL), "plugin", "install", str(target), "--same-version", "--overwrite"])
+
+    def test_an_install_turns_a_noted_pen_recorder_on_again_and_says_so(self):
+        (self.root / "pen-recording").mkdir()
+        (self.root / "pen-recording" / "smart-pen").write_text("1\n", encoding="utf-8")
+        runner = FakeRunner(self.folder)
+        code, out, _ = self.run_script(runner, "plugins/fake", "--install")
+        self.assertEqual(code, 0)
+        self.assertEqual(runner.calls[-1], [str(device_build.INKCTL), "ink", "record", "start", "--plugin", "smart-pen"])
+        self.assertIn("turned smart-pen's pen recorder off", out)
+        self.assertIn("smart-pen's pen recorder is on again", out)
+
+    def test_a_failed_rearm_says_how_to_turn_the_recorder_on(self):
+        (self.root / "pen-recording").mkdir()
+        (self.root / "pen-recording" / "smart-pen").write_text("1\n", encoding="utf-8")
+        runner = FakeRunner(self.folder, rearm_ok=False)
+        code, _, err = self.run_script(runner, "plugins/fake", "--install")
+        self.assertEqual(code, 0)
+        self.assertIn("turn it on with: inkctl ink record start --plugin smart-pen", err)
+
+    def test_an_install_with_no_recorder_on_starts_none(self):
+        runner = FakeRunner(self.folder)
+        _, out, _ = self.run_script(runner, "plugins/fake", "--install")
+        self.assertNotIn("record", " ".join(" ".join(call) for call in runner.calls))
+        self.assertNotIn("recorder", out)
 
     def test_refuses_uncommitted_changes(self):
         runner = FakeRunner(self.folder, dirty=" M packages/ui-kit/src/Button.tsx")
