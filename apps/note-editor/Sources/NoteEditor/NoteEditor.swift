@@ -71,8 +71,9 @@ final class NoteEditor {
     var insertRequest: InsertRequest?
     /// Remove Image Background or Straighten Image waiting on its preview (#357).
     var imageChange: ImageChangeRequest?
-    /// Vision is looking at an image for its preview: the two items wait (#357).
-    var findingInImage = false
+    /// What Vision is looking for in an image for its preview, while it looks: the two items wait
+    /// and the sync line names the wait (#357).
+    var imageFinding: ImageFinding?
     /// A restore is running: no edit starts meanwhile.
     private(set) var restoring = false
     /// The templates Insert Page… offers, read from the tablet each time its sheet opens (#451).

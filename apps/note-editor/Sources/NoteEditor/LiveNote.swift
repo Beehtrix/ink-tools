@@ -111,14 +111,16 @@ struct SyncStatusLine: View {
     var sending = 0
     /// A Revert to Backup on its way, which the line names as such, not as an edit (#530).
     var reverting = false
+    /// What Vision looks for in an image while it looks, which the line names first (#357).
+    var looking: NoteEditor.ImageFinding?
     @Environment(\.syncNow) private var fixedNow
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let (synced, symbol, problem) = Self.words(live.watch, now: fixedNow ?? context.date)
-            let busy = sending > 0 && !problem
-            let text = busy ? (reverting ? Copy.revertingToBackup : Copy.sendingEdits(sending)) : synced
-            Label(text, systemImage: busy ? "arrow.up.circle" : symbol)
+            let (text, busySymbol) = Self.busyWords(looking: looking, sending: sending, reverting: reverting)
+            let busy = busySymbol != nil && !problem
+            Label(busy ? text : synced, systemImage: busy ? busySymbol ?? symbol : symbol)
                 .symbolRenderingMode(problem ? .multicolor : .hierarchical)
                 .font(.callout)
                 .monospacedDigit()
@@ -128,13 +130,21 @@ struct SyncStatusLine: View {
                 .background(.bar)
                 .overlay(alignment: .top) { Divider() }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(text)
+                .accessibilityLabel(busy ? text : synced)
         }
         // A sync that breaks is said aloud, as the line is not in the keyboard's path.
         .onChange(of: live.watch.state) { _, state in
             let (text, _, problem) = Self.words(live.watch, now: .now)
             if problem, state != .syncing { AccessibilityNotification.Announcement(text).post() }
         }
+    }
+
+    /// The words and symbol of the window's own wait, nil for none: Vision looking at an image
+    /// first, as the person waits on it, then Revert to Backup or the edits on their way.
+    static func busyWords(looking: NoteEditor.ImageFinding?, sending: Int, reverting: Bool) -> (String, String?) {
+        if let looking { return (Copy.looking(for: looking), "eye") }
+        guard sending > 0 else { return ("", nil) }
+        return (reverting ? Copy.revertingToBackup : Copy.sendingEdits(sending), "arrow.up.circle")
     }
 
     /// The line's words, its symbol, and whether it names a problem. A problem says which copy the

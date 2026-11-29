@@ -80,11 +80,11 @@ extension NoteEditor {
     /// says so and nothing opens.
     @discardableResult
     func previewImageChange(_ items: [Selectable], page: Int, finding: ImageFinding) async -> Bool {
-        guard canEdit, !findingInImage, items.count == 1, let item = items.first, item.isPicture,
+        guard canEdit, imageFinding == nil, items.count == 1, let item = items.first, item.isPicture,
             !pictureOnItsWay(page)
         else { return false }
-        findingInImage = true
-        defer { findingInImage = false }
+        imageFinding = finding
+        defer { imageFinding = nil }
         let original = baseElements(page, records: [item.record])
         guard let picture = original.first else { return false }
         let matrix = ElementChain(original, page: page, after: pending.map(\.edit)).matrix

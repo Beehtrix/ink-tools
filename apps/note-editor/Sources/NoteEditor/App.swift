@@ -220,7 +220,7 @@ private struct ToolCommands: View {
             let items = selected
             Task { await editor.previewImageChange(items, page: page, finding: finding) }
         }
-        .disabled(!canEditImages(one: true) || editor?.findingInImage == true)
+        .disabled(!canEditImages(one: true) || editor?.imageFinding != nil)
     }
 
     /// Trim Image Margins or Invert Image, applied at once and undoable, as Rotate is.

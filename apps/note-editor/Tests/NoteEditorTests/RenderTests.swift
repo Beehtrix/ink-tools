@@ -946,5 +946,11 @@ extension RenderTests {
             page: 1, items: [], change: .removeBackground(mask: mask), before: try image(subject), after: try image(cut)
         )
         try await render("image-background-preview", Self.sizes) { sheet(background) }
+        // While Vision looks, before the preview opens, the sync line names the wait.
+        editor.imageFinding = .page
+        try await render("image-finding", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, live: live, editor: editor)
+        }
+        editor.imageFinding = nil
     }
 }

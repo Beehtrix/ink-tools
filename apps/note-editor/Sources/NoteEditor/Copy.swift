@@ -323,6 +323,14 @@ nonisolated enum Copy {
         }
     }
 
+    /// The sync line while Vision looks at the selected image, before its preview opens.
+    static func looking(for finding: NoteEditor.ImageFinding) -> String {
+        switch finding {
+        case .subject: String(localized: "Finding the subject of the image…")
+        case .page: String(localized: "Finding the page in the image…")
+        }
+    }
+
     /// The caption under the image before or after the change.
     static func imageCaption(after: Bool) -> String {
         after ? String(localized: "After") : String(localized: "Before")

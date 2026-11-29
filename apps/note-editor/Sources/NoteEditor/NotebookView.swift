@@ -362,7 +362,9 @@ struct NotebookView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             // While the tablet is away the notice counts the edits, and the line says only the sync (#520).
             if let live {
-                SyncStatusLine(live: live, sending: editor?.sending ?? 0, reverting: editor?.restoring == true)
+                SyncStatusLine(
+                    live: live, sending: editor?.sending ?? 0, reverting: editor?.restoring == true,
+                    looking: editor?.imageFinding)
             }
         }
         // The window's own write ended: the watch reads the note back now (#530).
