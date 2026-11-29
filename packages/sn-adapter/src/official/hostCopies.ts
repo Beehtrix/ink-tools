@@ -11,13 +11,14 @@
  * now, and a press never waits on a question it cannot show.
  */
 import {FileUtils} from 'sn-plugin-lib';
+import {REGISTRY} from '../registry.generated';
 import {PICTURE_TYPE} from './page';
 import {hasPermission, PERMISSION_FILE_DELETE} from './plugin';
 import {attempt, ok, Result} from './result';
 import {SHARED_ROOT} from './storage';
 
 /** Where the host writes its copies: the root of the hidden plugin folder, never a plugin's own. */
-export const HOST_COPY_FOLDER = `${SHARED_ROOT}/.data/plugin/`;
+export const HOST_COPY_FOLDER = `${SHARED_ROOT}/${REGISTRY.pluginhostFileSandbox.hiddenFolder}/`;
 
 /** A copy's name: the ms time of the read and `.png`, nothing else (`1795941339642.png`). */
 const COPY_NAME = /^\d{10,16}\.png$/;
