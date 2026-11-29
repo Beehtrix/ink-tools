@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 import Testing
 
 @testable import NoteFormat
@@ -302,5 +304,188 @@ import Testing
                 file, page: index, strokes: [PenStroke(points: [CGPoint(x: 10, y: 10)])]
             )
         }
+    }
+}
+
+/// The element writer of #649: text boxes, pictures, Headings and keywords as real elements.
+@Suite struct AreaWriterTests {
+    static let text = NewElement.textBox(
+        rect: PageRect(x: 300, y: 1700, width: 600, height: 60), text: "Mac text", fontSize: 40)
+
+    static func added(_ name: String, page: Int = 0, _ elements: [NewElement]) throws -> (NoteFile, NoteFile) {
+        let file = try StrokeWriterTests.note(name)
+        return (file, try NoteFile(bytes: try NoteWriter.addElements(file, page: page, elements: elements)))
+    }
+
+    /// A 4 by 2 PNG in red, green, blue and three greys that are none of the 16, then two whites.
+    static func colourPNG() throws -> Data {
+        let rgba: [UInt8] = [
+            255, 0, 0, 255, 0, 255, 0, 255, 0, 0, 255, 255, 100, 100, 100, 255,
+            7, 7, 7, 255, 250, 250, 250, 255, 255, 255, 255, 255, 255, 255, 255, 255,
+        ]
+        let provider = try #require(CGDataProvider(data: Data(rgba) as CFData))
+        let image = try #require(
+            CGImage(
+                width: 4, height: 2, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 16,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.last.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        let output = NSMutableData()
+        let destination = try #require(
+            CGImageDestinationCreateWithData(output as CFMutableData, "public.png" as CFString, 1, nil))
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return output as Data
+    }
+
+    static func mainLayer(_ file: NoteFile, page index: Int = 0) throws -> [UInt8] {
+        let page = file.pages[index]
+        let layer = try #require(page.layers.first { $0.name == "MAINLAYER" })
+        return try file.layerPixels(layer, of: page, width: 1920, height: 2560)
+    }
+
+    @Test func testAddedElementsReadBack() throws {
+        let picture = NewElement.picture(
+            rect: PageRect(x: 1000, y: 1900, width: 40, height: 20), png: try Self.colourPNG())
+        let (before, after) = try Self.added("elements-tablet.note", [Self.text, picture])
+        let old = try before.elements(page: 0)
+        let new = try after.elements(page: 0)
+        #expect(Array(new.prefix(old.count)) == old)
+        #expect(new.count == old.count + 2)
+        let (box, image) = (new[old.count], new[old.count + 1])
+        #expect(box.content == .textBox(text: "Mac text", fontSize: 40))
+        #expect(abs(box.bounds.minX - 300) < 1 && abs(box.bounds.minY - 1700) < 1 && abs(box.bounds.maxX - 899) < 1)
+        #expect(image.kind == .picture)
+        #expect(abs(image.bounds.minX - 1000) < 1 && abs(image.bounds.maxY - 1920) < 1)
+        #expect(Set([box.record, image.record]).count == 2)
+        #expect(!old.map(\.record).contains(box.record))
+        // The text is drawn in the layer: some black inside its box, none outside.
+        let pixels = try Self.mainLayer(after)
+        #expect((1700..<1760).contains { row in (300..<900).contains { pixels[row * 1920 + $0] == 0 } })
+    }
+
+    @Test func testAColourPictureIsWrittenInMantaGreys() throws {
+        let rect = PageRect(x: 1000, y: 1900, width: 40, height: 20)
+        let (_, after) = try Self.added("blank.note", [.picture(rect: rect, png: try Self.colourPNG())])
+        guard case .picture(let png) = try #require(try after.elements(page: 0).first).content else {
+            Issue.record("no picture read back")
+            return
+        }
+        let stored = try PageBitmap(imageData: png)
+        #expect(stored.width == 40 && stored.height == 20)
+        #expect(stored.pixels.allSatisfy { $0 % 17 == 0 })
+        // The layer holds the same greys, but a grey whose byte is one of the layer's colour codes,
+        // which the layer stores as a neighbour (`RattaRLE.encode`).
+        let pixels = try Self.mainLayer(after)
+        let drawn = (rect.y..<(rect.y + rect.height)).flatMap { row in
+            (rect.x..<(rect.x + rect.width)).map { pixels[row * 1920 + $0] }
+        }
+        #expect(zip(drawn, stored.pixels).allSatisfy { abs(Int($0) - Int($1)) <= 1 })
+        #expect(Set(drawn).count > 2)
+    }
+
+    @Test func testATextBoxSetsPageTextBoxAndDisable() throws {
+        let (fresh, written) = try Self.added("headings-tablet.note", [Self.text])
+        #expect(fresh.pages[0].metadata["DISABLE"] == "none")
+        #expect(written.pages[0].metadata["PAGETEXTBOX"] == "1")
+        #expect(written.pages[0].metadata["DISABLE"] == "300,1700,600,60|")
+        // A page that already has text boxes keeps their rectangles and adds the new one.
+        let (_, more) = try Self.added("elements-tablet.note", [Self.text])
+        #expect(more.pages[0].metadata["DISABLE"] == "200,600,900,54|200,1300,900,54|300,1700,600,60|")
+    }
+
+    @Test func testAHeadingAndAKeywordReadBack() throws {
+        let file = try StrokeWriterTests.note("elements-tablet.note")
+        let stroke = try #require(try file.elements(page: 0).first { $0.kind == .stroke })
+        let frame = stroke.bounds.insetBy(dx: -4, dy: -4)
+        let band = PageRect(x: Int(frame.minX), y: Int(frame.minY), width: Int(frame.width), height: Int(frame.height))
+        let covered = try file.elements(page: 0).filter { $0.kind == .stroke && $0.bounds.intersects(frame) }
+        let elements: [NewElement] = [
+            .heading(rect: PageRect(x: 1500, y: 2300, width: 200, height: 80), style: "1000000"),
+            .heading(rect: band, style: "1201000"),
+            .keyword(rect: nil, text: "typed"),
+            .keyword(rect: PageRect(x: 400, y: 900, width: 100, height: 50), text: "inked"),
+        ]
+        let after = try NoteFile(bytes: try NoteWriter.addElements(file, page: 0, elements: elements))
+        let headings = try after.headings()
+        #expect(headings.map(\.box) == [band, PageRect(x: 1500, y: 2300, width: 200, height: 80)])
+        #expect(headings.map(\.level) == [4, 2])
+        // The band's picture holds the ink it covers, in the ink's own tone.
+        #expect(try after.image(of: headings[0]).pixels.contains(RattaRLE.Grey.black))
+        // Its record names the strokes it covers, so the tablet draws their ink over the band again.
+        #expect(try AreaRecordReading.lastRecord(after).covers == covered.map { $0.record + 1 })
+        // The band is drawn in its light grey where there was no ink, the ink over it in black.
+        let old = try Self.mainLayer(file)
+        let new = try Self.mainLayer(after)
+        let inside = (band.y..<(band.y + band.height)).flatMap { row in
+            (band.x..<(band.x + band.width)).map { row * 1920 + $0 }
+        }
+        #expect(inside.allSatisfy { old[$0] == RattaRLE.Grey.transparent ? new[$0] == 201 : new[$0] == 0 })
+        #expect(try after.keywords().map(\.text) == ["typed", "inked"])
+        #expect(try after.keywords().last?.box == PageRect(x: 400, y: 900, width: 100, height: 50))
+        #expect(after.footer.pairs.contains { $0.key == "KEYWORD_00010900" })
+    }
+
+    @Test func testUntouchedPagesKeepTheirBytes() throws {
+        let (before, after) = try Self.added("content.note", page: 1, [Self.text, .keyword(rect: nil, text: "k")])
+        #expect(NoteDiff.untouchedChanged(before, after, edited: [1]).isEmpty)
+        #expect(NoteDiff.changedPages(before, after) == [1])
+        let footer = NoteWriter.footerAddress(before)
+        #expect(Array(after.bytes[..<footer]) == Array(before.bytes[..<footer]))
+    }
+
+    @Test func testAnElementTheWriterCannotPlaceIsRefused() throws {
+        let file = try StrokeWriterTests.note("blank.note")
+        let refusals: [[NewElement]] = [
+            [],
+            [.textBox(rect: PageRect(x: 1800, y: 10, width: 200, height: 40), text: "past", fontSize: 30)],
+            [.textBox(rect: PageRect(x: -1, y: 10, width: 200, height: 40), text: "past", fontSize: 30)],
+            [.textBox(rect: PageRect(x: 10, y: 10, width: 200, height: 40), text: "", fontSize: 30)],
+            [.picture(rect: PageRect(x: 10, y: 2500, width: 100, height: 100), png: try Self.colourPNG())],
+            [.heading(rect: PageRect(x: 10, y: 10, width: 100, height: 50), style: "1000001")],
+            [.keyword(rect: nil, text: "")],
+        ]
+        for elements in refusals {
+            #expect(throws: NoteFormatError.self) { try NoteWriter.addElements(file, page: 0, elements: elements) }
+        }
+        let landscape = try StrokeWriterTests.note("landscape-tablet.note")
+        let index = try #require(landscape.pages.firstIndex { $0.isHorizontal })
+        #expect(throws: NoteFormatError.self) {
+            try NoteWriter.addElements(landscape, page: index, elements: [Self.text])
+        }
+    }
+
+    @Test func testTheCreationStampHasTheTabletsForm() {
+        let stamp = NoteWriter.creationStamp(Date(timeIntervalSince1970: 1_000_000_000.25))
+        #expect(stamp.count == 20 && stamp.allSatisfy(\.isNumber))
+        #expect(stamp.hasSuffix("250000"))
+    }
+}
+
+/// The last area record of page 1, read for what `ElementRecord` does not expose.
+enum AreaRecordReading {
+    struct Area {
+        let covers: [Int]
+    }
+
+    /// The strokes a Heading band record covers: the items after its trail status.
+    static func lastRecord(_ file: NoteFile) throws -> Area {
+        let block = Array(try file.block(at: try #require(file.pages[0].metadata.address("TOTALPATH"))))
+        var offset = NoteFile.wordSize
+        var last = offset
+        for _ in 0..<NoteFile.word(block, at: 0) {
+            last = offset
+            offset += NoteFile.wordSize + NoteFile.word(block, at: offset)
+        }
+        let record = Array(block[last..<offset])
+        let reader = ElementRecord.Reader(bytes: record, page: 0)
+        let points = NoteFile.word(record, at: ElementRecord.disabledAreas + NoteFile.wordSize)
+        let trail = try reader.trail(
+            after: ElementRecord.disabledAreas + 2 * NoteFile.wordSize + points * ElementRecord.pointLength)
+        let count = NoteFile.word(record, at: trail.at + ElementRecord.outlineAfterTrail)
+        return Area(
+            covers: (0..<count).map {
+                NoteFile.word(record, at: trail.at + ElementRecord.outlineAfterTrail + NoteFile.wordSize * (1 + $0))
+            })
     }
 }

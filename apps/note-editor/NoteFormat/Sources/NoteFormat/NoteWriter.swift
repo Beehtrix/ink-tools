@@ -147,7 +147,7 @@ public enum NoteWriter {
             append: { out in
                 let address = out.count
                 out += lengthPrefixed(elements)
-                return [(ElementRecord.key, address)]
+                return [(ElementRecord.key, String(address))]
             })
     }
 
@@ -200,17 +200,17 @@ public enum NoteWriter {
 
     /// The raw text of a metadata block with one `<KEY:old>` token's value replaced.
     static func replacing(_ key: String, with value: Int, inBlockAt address: Int, of file: NoteFile) throws -> [UInt8] {
-        try replacing(key, with: value, in: Array(try file.block(at: address)), block: address)
+        try replacing(key, with: String(value), in: Array(try file.block(at: address)), block: address)
     }
 
     /// `text`, the raw text of the metadata block at `block`, with one `<KEY:old>` token's value replaced.
-    static func replacing(_ key: String, with value: Int, in text: [UInt8], block: Int) throws -> [UInt8] {
+    static func replacing(_ key: String, with value: String, in text: [UInt8], block: Int) throws -> [UInt8] {
         let raw = String(decoding: text, as: UTF8.self)
         let pattern = "<\(key):"
         guard let start = raw.range(of: pattern),
             let end = raw[start.upperBound...].firstIndex(of: ">")
         else { throw NoteFormatError.badFooter("block \(block) has no \(key)") }
-        return Array((raw[..<start.upperBound] + String(value) + raw[end...]).utf8)
+        return Array((raw[..<start.upperBound] + value + raw[end...]).utf8)
     }
 
     /// Decodes page `index`'s main layer, lets `edit` change its pixels, and appends the new
@@ -222,11 +222,14 @@ public enum NoteWriter {
     }
 
     /// Decodes the layer `key` of page `index`, lets `edit` change its pixels, and appends the new
-    /// bitmap and layer block, then what `append` adds (each a page key and its new block's
-    /// address), the page block that points at all of them and a footer pointing at the new page.
+    /// bitmap and layer block, then what `append` adds (each a page key and its new value, a new
+    /// block's address or a value of its own), the page block that points at all of them, what
+    /// `addFooter` adds (the footer pairs of the blocks it appends) and a footer pointing at the
+    /// new page that holds those pairs too.
     static func replaceLayer(
         _ file: NoteFile, page index: Int, key: String, edit: (inout [UInt8], Int) -> Void,
-        append: (inout [UInt8]) throws -> [(String, Int)] = { _ in [] }
+        append: (inout [UInt8]) throws -> [(String, String)] = { _ in [] },
+        addFooter: (inout [UInt8]) throws -> [Metadata.Pair] = { _ in [] }
     ) throws -> [UInt8] {
         guard file.pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = file.pages[index]
@@ -256,7 +259,7 @@ public enum NoteWriter {
         out += lengthPrefixed(RattaRLE.encode(pixels, greyscale: file.storesGreyscale))
         let newLayerAddress = out.count
         out += lengthPrefixed(try replacing("LAYERBITMAP", with: bitmapAddress, inBlockAt: layerAddress, of: file))
-        let changes = [(layer.key, newLayerAddress)] + (try append(&out))
+        let changes = [(layer.key, String(newLayerAddress))] + (try append(&out))
         let pageAddress = try pageAddresses(file)[index]
         var pageText = Array(try file.block(at: pageAddress))
         for (pageKey, address) in changes {
@@ -264,6 +267,7 @@ public enum NoteWriter {
         }
         let newPageAddress = out.count
         out += lengthPrefixed(pageText)
+        let added = try addFooter(&out)
         // `DIRTY` counts the page saves appended since the tablet last compacted the note; the
         // tablet adds one per page it appends, and so does the Mac
         // (`docs/research/2026-11-note-format.md` › Per feature).
@@ -276,7 +280,7 @@ public enum NoteWriter {
             }
             return pair
         }
-        return try withFooter(file, prefix: out, pairs: pairs)
+        return try withFooter(file, prefix: out, pairs: added.reduce(pairs, inserting))
     }
 
     /// How much of each pixel `text` covers, 0 to 255, one line from the top left of a
