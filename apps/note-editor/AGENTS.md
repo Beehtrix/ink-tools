@@ -95,9 +95,9 @@ with this folder as its root: `Package.swift`, `Makefile`, `Support/`, `scripts/
   `DocumentGroup(viewing:)` of the imported type `com.martonpaulo.inktools.noteeditor.note`,
   declared in `Support/Info.plist` with the role Viewer, so Ratta's own app keeps the `.note` files.
   Every visible word is in `Copy.swift`; `make strings` refreshes `Support/Localizable.xcstrings`.
-- The tablet only through `inkctl`, never ADB (owner, 2026-11-16), and every read with
-  `--read-only`; `files pull` passes `--allow-notes`, since the owner picks the note. Only the
-  write path writes ([#313](https://github.com/martonpaulo/ink-tools/issues/313)).
+- Connection routes ([#496](https://github.com/martonpaulo/ink-tools/issues/496)): the tablet only through the `TabletRoute` adapters `TabletConnection` registers, listed in Settings › Tablet;
+  Advanced mode uses `inkctl`, never ADB (owner, 2026-11-16), every read with `--read-only`, `files pull` with
+  `--allow-notes`. Only the write path writes ([#313](https://github.com/martonpaulo/ink-tools/issues/313)).
 
 ## The write path
 

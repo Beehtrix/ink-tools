@@ -21,7 +21,11 @@ brew install --cask martonpaulo/tap/note-editor
   [`inkctl`](../../cli/inkctl/), copies the one you choose to
   `~/Library/Application Support/com.martonpaulo.inktools.noteeditor/From Tablet/`, and opens
   the copy. Every call passes `--read-only`, so the tablet's file never changes. It needs `inkctl` in
-  `~/.local/bin` (its README), `/opt/homebrew/bin` or `/usr/local/bin`, and the tablet on its cable.
+  `~/.local/bin` (its README), `/opt/homebrew/bin` or `/usr/local/bin`, and the tablet on its cable;
+  without a connection to the tablet it says so, with a Tablet Settings… button.
+- **Settings › Tablet** (Note Editor › Settings…, Command-comma). The five ways to reach the tablet,
+  each with its status, needs, allows, speed, disk and device-access level; «Connect with» pins one
+  (Automatic picks the best available), and «Where edits are saved» picks the save place.
 - **Page through it.** The page list beside the page, which scales to the window. The arrow keys,
   Page Up and Page Down turn pages; Home and End go to the first and last page; the Go menu names them.
 - **Export the ink as vectors.** File › Export as Vector PDF… writes the note, and Export Page as
