@@ -365,6 +365,16 @@ import Testing
         #expect(editor.movedPage == 0)
     }
 
+    /// An editor whose new picture files go to a new folder `name`, on a tablet that applies every
+    /// edit; the caller removes the folder.
+    func pictureEditor(_ name: String) throws -> (NoteEditor, URL) {
+        let editor = try editor()
+        let folder = try WritePathTests.makeFolder(name)
+        editor.pictureFolder = { folder }
+        tabletApplies { @Sendable in $0 }
+        return (editor, folder)
+    }
+
     /// The picture of page 1 of `content.note`, as a selection names it.
     func picture() throws -> MovedElement {
         let element = try #require(try NoteFile(data: original).elements(page: 0).first { $0.kind == .picture })
@@ -373,11 +383,8 @@ import Testing
     }
 
     @Test func aTurnedPictureIsSentAsANewFileAndNoChangeOfItsPageStartsMeanwhile() async throws {
-        let editor = try editor()
-        let folder = try WritePathTests.makeFolder("transformed-pictures")
+        let (editor, folder) = try pictureEditor("transformed-pictures")
         defer { try? FileManager.default.removeItem(at: folder) }
-        editor.pictureFolder = { folder }
-        tabletApplies { @Sendable in $0 }
         let picture = try picture()
         #expect(
             await editor.transform([picture.selectable], page: 0) {
@@ -395,11 +402,8 @@ import Testing
     }
 
     @Test func aDraggedPictureMovesAsANewFileDrawnFromTheDragsInk() async throws {
-        let editor = try editor()
-        let folder = try WritePathTests.makeFolder("moved-pictures")
+        let (editor, folder) = try pictureEditor("moved-pictures")
         defer { try? FileManager.default.removeItem(at: folder) }
-        editor.pictureFolder = { folder }
-        tabletApplies { @Sendable in $0 }
         let picture = try picture()
         let lifted = try #require(
             await LiftedInk.make(try NoteFile(data: original), page: 0, items: [picture.selectable]))

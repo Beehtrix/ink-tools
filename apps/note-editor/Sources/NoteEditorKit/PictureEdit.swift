@@ -68,3 +68,13 @@ public struct PictureEdit: Sendable, Equatable {
                 width: kept.width * scaleX, height: kept.height * scaleY))
     }
 }
+
+/// An image's edit in place, from Tools or crop mode (#355).
+public enum PictureChange: Sendable, Equatable {
+    /// Keep the part `rect`, in image pixels.
+    case crop(CGRect)
+    /// Keep the box that holds every pixel darker than the margin greys.
+    case trimMargins
+    /// Turn each grey to its opposite.
+    case invert
+}

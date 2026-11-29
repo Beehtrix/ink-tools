@@ -52,6 +52,11 @@ nonisolated struct PictureImport: @unchecked Sendable {
 
     /// `image` in Manta greys, written to `folder` as a new PNG.
     static func make(_ image: CGImage, folder: URL) throws(Failure) -> PictureImport {
+        try write(try greys(of: image), folder: folder)
+    }
+
+    /// `image`'s pixels rounded to the Manta's 16 greys, a see-through pixel laid on white.
+    static func greys(of image: CGImage) throws(Failure) -> PictureEdit {
         let width = image.width
         let height = image.height
         var rgba = [UInt8](repeating: 0, count: width * height * MantaGreys.Channel.count)
@@ -76,14 +81,22 @@ nonisolated struct PictureImport: @unchecked Sendable {
                 rgba[index + channel] = UInt8(min(Int(rgba[index + channel]) * Int(UInt8.max) / alpha, Int(UInt8.max)))
             }
         }
-        let greys = MantaGreys.greys(rgba: rgba)
-        guard let provider = CGDataProvider(data: Data(greys) as CFData),
-            let grey = CGImage(
-                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 8, bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(),
-                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
-                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-        else { throw .unreadable("the image") }
+        return PictureEdit(width: width, height: height, pixels: MantaGreys.greys(rgba: rgba))
+    }
+
+    /// Grey `pixels` as an image.
+    static func image(of pixels: PictureEdit) -> CGImage? {
+        guard let provider = CGDataProvider(data: Data(pixels.pixels) as CFData) else { return nil }
+        return CGImage(
+            width: pixels.width, height: pixels.height, bitsPerComponent: 8, bitsPerPixel: 8,
+            bytesPerRow: pixels.width, space: CGColorSpaceCreateDeviceGray(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.none.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+
+    /// Grey `pixels` written to `folder` as a new PNG.
+    static func write(_ pixels: PictureEdit, folder: URL) throws(Failure) -> PictureImport {
+        guard let grey = image(of: pixels) else { throw .unreadable("the image") }
         let file = folder.appending(path: "picture-\(UUID().uuidString).png")
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -108,6 +121,21 @@ nonisolated struct PictureImport: @unchecked Sendable {
     static func transformed(
         _ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix, folder: URL
     ) async throws(Failure) -> PictureImport {
+        try make(try cut(note, page: page, box: box, matrix: matrix), folder: folder)
+    }
+
+    /// The grey pixels of a picture on page `page` of `note` at `box`, mapped by `matrix`, as the
+    /// window shows it: what Crop, Trim Margins and Invert change (#355). Same shortcut as
+    /// `transformed` (#447).
+    @concurrent
+    static func pixels(
+        _ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix
+    ) async throws(Failure) -> PictureEdit {
+        try greys(of: try cut(note, page: page, box: box, matrix: matrix))
+    }
+
+    /// The pixels of `box` on page `page`, drawn without its template, through `matrix`.
+    private static func cut(_ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix) throws(Failure) -> CGImage {
         let drawn: PageBitmap
         do {
             drawn = try note.render(page: page, template: false)
@@ -117,7 +145,7 @@ nonisolated struct PictureImport: @unchecked Sendable {
         guard let pageImage = drawn.cgImage(), let cut = pageImage.cropping(to: box.rect),
             let image = mapped(cut, box: box.rect, matrix: matrix)
         else { throw .unreadable("the picture") }
-        return try make(image, folder: folder)
+        return image
     }
 
     /// `cut`, the pixels of `box` on the page, drawn through `matrix` into the bounds of its mapped

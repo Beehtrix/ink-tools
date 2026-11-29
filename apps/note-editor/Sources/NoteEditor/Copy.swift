@@ -279,7 +279,7 @@ nonisolated enum Copy {
 
     /// Why a change of a selection did not start, and what to do.
     enum ChangeRefusal {
-        case tooLarge, textBoxTurned, pictureNotPrepared, pictureOnItsWay
+        case tooLarge, textBoxTurned, pictureNotPrepared, pictureOnItsWay, noMargins
     }
 
     static func refusal(_ refusal: ChangeRefusal) -> String {
@@ -289,6 +289,47 @@ nonisolated enum Copy {
             String(localized: "A text box can be resized but not rotated or flipped: the tablet keeps it upright.")
         case .pictureNotPrepared: String(localized: "The picture could not be prepared for the tablet. Try again.")
         case .pictureOnItsWay: String(localized: "Wait until the picture's change reaches the tablet, then try again.")
+        case .noMargins: String(localized: "This image has no margins to trim.")
+        }
+    }
+
+    // MARK: Crop, trim and invert an image (#355)
+
+    /// An image edit's name in Tools, in VoiceOver's actions and in Undo.
+    static func name(of change: PictureChange) -> String {
+        switch change {
+        case .crop: cropImage
+        case .trimMargins: String(localized: "Trim Image Margins")
+        case .invert: String(localized: "Invert Image")
+        }
+    }
+
+    static let cropImage = String(localized: "Crop Image")
+    static let crop = String(localized: "Crop")
+    static let cropHint = String(
+        localized: "Drag a handle, or press Tab and the arrow keys, to choose the part of the image to keep.")
+
+    /// Where a crop handle is, in image pixels from the image's top left.
+    static func cropHandlePlace(x: Int, y: Int) -> String {
+        String(localized: "At \(x), \(y) in the image")
+    }
+
+    /// What crop mode keeps, in image pixels.
+    static func keepsPixels(width: Int, height: Int) -> String {
+        String(localized: "Keeps \(width) × \(height) pixels")
+    }
+
+    /// A crop handle's name for VoiceOver and the keyboard.
+    static func cropHandle(_ handle: ResizeHandle) -> String {
+        switch handle {
+        case .topLeft: String(localized: "Top left crop handle")
+        case .top: String(localized: "Top crop handle")
+        case .topRight: String(localized: "Top right crop handle")
+        case .right: String(localized: "Right crop handle")
+        case .bottomRight: String(localized: "Bottom right crop handle")
+        case .bottom: String(localized: "Bottom crop handle")
+        case .bottomLeft: String(localized: "Bottom left crop handle")
+        case .left: String(localized: "Left crop handle")
         }
     }
 
@@ -496,6 +537,8 @@ nonisolated enum Copy {
         case .insertShape: String(localized: "Insert Shape")
         case .editText: editTextBoxTitle
         case .revertInsert: String(localized: "Remove Insert")
+        case .transformElements(let transform) where transform.pictureChange != nil:
+            transform.pictureChange.map(name(of:)) ?? ""
         case .transformElements(let transform):
             switch transform.kind {
             case .resize: String(localized: "Resize")

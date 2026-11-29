@@ -77,6 +77,15 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   cut from the Mac's copy of the page, so ink over it goes with it, and a moved picture goes the
   same way; no element change of a page starts while a picture's change is on its way to it, as the
   tablet renumbers the page's elements.
+- Tools › Crop Image (Command-K), Trim Image Margins and Invert Image, also VoiceOver actions,
+  edit a selected image in place ([#355](https://github.com/martonpaulo/ink-tools/issues/355)): the
+  image's pixels are cut from the Mac's copy, changed by `PictureEdit` in the 16 screen greys and
+  sent as a new picture file in its box, the same route as a rotation, so the undo is its backup.
+  Crop mode keeps the image in place, dims the part cut away and shows eight handles, which the
+  pointer drags or Tab and the arrow keys move by one image pixel (ten with Shift); its bar names
+  the size kept, Return applies and Escape leaves the image unchanged. Trim Margins keeps the box
+  of every pixel darker than the two lightest greys, and an image with no margin says so. Crop and
+  Trim Margins take one image, Invert each selected image.
 - Insert › Picture…, Screenshot and Text Box…, a picture dropped on a page and Paste send a picture
   or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is rounded to the 16 screen greys
   (`MantaGreys`) before the Mac draws or sends it; an insert's undo is the backup kept before it.

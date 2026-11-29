@@ -512,8 +512,9 @@ final class NoteEditor {
             refusal = Copy.refusal(.textBoxTurned)
             return false
         }
-        var files: [Int: URL] = [:]
-        let pictures = Set(kept.elements.filter(\.isPicture).map(\.record))
+        // A picture edited in place (#355) comes with its new file already made.
+        var files = kept.pictureFiles
+        let pictures = Set(kept.elements.filter(\.isPicture).map(\.record)).subtracting(files.keys)
         if !pictures.isEmpty {
             // Each picture from its box in the Mac's copy, through every change on its way.
             let original = baseElements(kept.page, records: Set(kept.elements.map(\.record)))
@@ -532,7 +533,7 @@ final class NoteEditor {
                 refusal = Copy.refusal(.pictureNotPrepared)
                 return false
             }
-            guard files.count == pictures.count else {
+            guard pictures.allSatisfy({ files[$0] != nil }) else {
                 refusal = Copy.refusal(.pictureNotPrepared)
                 return false
             }
@@ -890,5 +891,85 @@ extension NoteEditor {
     private static func changesPicture(_ edit: NoteEdit) -> Bool {
         guard case .transformElements(let transform) = edit else { return false }
         return transform.elements.contains(where: \.isPicture)
+    }
+}
+
+/// Crop, Trim Margins and Invert of an image (#355), beside the class for its length; in this file
+/// for the editor's private send.
+extension NoteEditor {
+    /// Crop mode for the selected image `item` of `page` (#355), its box where the changes on their
+    /// way put it.
+    func cropStart(_ item: Selectable, page: Int) -> PictureCrop? {
+        guard canEdit, item.isPicture, let element = chain([item], page: page).elements.first else { return nil }
+        return PictureCrop(page: page, id: item.id, box: element.box.rect)
+    }
+
+    /// Crops, trims or inverts the selected images `items` of `page` (#355): each new image is
+    /// made from the Mac's copy in Manta greys, drawn at once in its place and sent as a picture
+    /// replaced in its box, as Rotate is (#326). Crop and Trim Margins take one image; Invert
+    /// takes each. A crop that keeps the whole image sends nothing.
+    @discardableResult
+    func edit(_ items: [Selectable], page: Int, _ change: PictureChange) async -> Bool {
+        let pictures = items.filter(\.isPicture)
+        guard canEdit, !pictures.isEmpty, pictures.count == items.count, change == .invert || items.count == 1,
+            !pictureOnItsWay(page)
+        else { return false }
+        let elements = chain(pictures, page: page).elements
+        let original = baseElements(page, records: Set(pictures.map(\.record)))
+        let before = ElementChain(original, page: page, after: pending.map(\.edit))
+        let note = shown
+        var files: [Int: URL] = [:]
+        var images: [Int: CGImage] = [:]
+        var box: CGRect?
+        do {
+            let folder = try pictureFolder()
+            for picture in original {
+                let pixels = try await PictureImport.pixels(
+                    note, page: page, box: picture.box, matrix: before.matrix)
+                let kept: CGRect
+                switch change {
+                case .invert: kept = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
+                case .crop(let rect): kept = rect
+                case .trimMargins:
+                    guard let ink = pixels.trimmedBox(),
+                        ink.size != CGSize(width: pixels.width, height: pixels.height)
+                    else {
+                        refusal = Copy.refusal(.noMargins)
+                        return false
+                    }
+                    kept = ink
+                }
+                let edited = change == .invert ? pixels.inverted() : pixels.cropped(to: kept)
+                guard let edited else {
+                    // A crop of the whole image changes nothing and says nothing; any other empty
+                    // result is a failure the bar names.
+                    if kept.integral != CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height) {
+                        refusal = Copy.refusal(.pictureNotPrepared)
+                    }
+                    return false
+                }
+                let made = try PictureImport.write(edited, folder: folder)
+                files[picture.record] = made.file
+                images[picture.record] = made.image
+                if change != .invert, let shown = elements.first {
+                    box = pixels.box(keeping: kept.integral, of: shown.box).rect
+                }
+            }
+        } catch {
+            refusal = Copy.refusal(.pictureNotPrepared)
+            return false
+        }
+        let transform =
+            box.map { ElementTransform.resize(page: page, elements: elements, to: $0) }
+            ?? ElementTransform(page: page, elements: elements, matrix: .identity)
+        // Drawn at once as the new images, each stretched over its old box, which the transform
+        // maps onto its new one; the page's template shows where the cut part was.
+        let lifted = await LiftedInk.make(note, page: page, items: elements.map(\.selectable)).flatMap {
+            $0.replacingInk(
+                with: elements.compactMap { element in
+                    images[element.record].map { (element.box.rect, $0) }
+                })
+        }
+        return await send(transform.with(pictureFiles: files).with(pictureChange: change), lifted: lifted)
     }
 }

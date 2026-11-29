@@ -242,12 +242,52 @@
         }
       }
     },
+    "At %lld, %lld in the image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At %1$lld, %2$lld in the image"
+          }
+        }
+      }
+    },
     "Before Page %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Before Page %lld"
+          }
+        }
+      }
+    },
+    "Bottom crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom crop handle"
+          }
+        }
+      }
+    },
+    "Bottom left crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom left crop handle"
+          }
+        }
+      }
+    },
+    "Bottom right crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bottom right crop handle"
           }
         }
       }
@@ -382,6 +422,26 @@
         }
       }
     },
+    "Crop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop"
+          }
+        }
+      }
+    },
+    "Crop Image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop Image"
+          }
+        }
+      }
+    },
     "Custom" : {
       "localizations" : {
         "en" : {
@@ -508,6 +568,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Drag a handle, or press Tab and the arrow keys, to choose the part of the image to keep." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag a handle, or press Tab and the arrow keys, to choose the part of the image to keep."
           }
         }
       }
@@ -975,6 +1045,26 @@
         }
       }
     },
+    "Invert Image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invert Image"
+          }
+        }
+      }
+    },
+    "Keeps %lld × %lld pixels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps %1$lld × %2$lld pixels"
+          }
+        }
+      }
+    },
     "Lasso Selection" : {
       "localizations" : {
         "en" : {
@@ -991,6 +1081,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last Page"
+          }
+        }
+      }
+    },
+    "Left crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left crop handle"
           }
         }
       }
@@ -1617,6 +1717,16 @@
         }
       }
     },
+    "Right crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right crop handle"
+          }
+        }
+      }
+    },
     "Rotate" : {
       "localizations" : {
         "en" : {
@@ -2229,6 +2339,16 @@
         }
       }
     },
+    "This image has no margins to trim." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image has no margins to trim."
+          }
+        }
+      }
+    },
     "This notebook has no pages" : {
       "localizations" : {
         "en" : {
@@ -2279,12 +2399,52 @@
         }
       }
     },
+    "Top crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top crop handle"
+          }
+        }
+      }
+    },
+    "Top left crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top left crop handle"
+          }
+        }
+      }
+    },
+    "Top right crop handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top right crop handle"
+          }
+        }
+      }
+    },
     "Triangle" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Triangle"
+          }
+        }
+      }
+    },
+    "Trim Image Margins" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trim Image Margins"
           }
         }
       }

@@ -36,8 +36,13 @@ final class PageViewer {
     var shapeTool: ShapeKind? {
         didSet { if shapeTool != nil { selection.clear() } }
     }
-    /// The elements selected on one page: read-only, the base the edits build on (#324).
-    var selection = PageSelection()
+    /// The elements selected on one page: read-only, the base the edits build on (#324). A new
+    /// selection ends crop mode and drops its unapplied box (#355).
+    var selection = PageSelection() {
+        didSet { if selection != oldValue { crop = nil } }
+    }
+    /// The image in crop mode, with the part its handles keep (#355); nil outside it.
+    var crop: PictureCrop?
     /// The space a page is fitted in, in points, without the margin around it.
     var viewport: CGSize = .zero
     /// The current page's size in pixels.

@@ -75,10 +75,10 @@ public struct PageMatrix: Sendable, Equatable {
 public enum ResizeHandle: Sendable, CaseIterable {
     case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
 
-    var movesLeft: Bool { [.topLeft, .left, .bottomLeft].contains(self) }
-    var movesRight: Bool { [.topRight, .right, .bottomRight].contains(self) }
-    var movesTop: Bool { [.topLeft, .top, .topRight].contains(self) }
-    var movesBottom: Bool { [.bottomLeft, .bottom, .bottomRight].contains(self) }
+    public var movesLeft: Bool { [.topLeft, .left, .bottomLeft].contains(self) }
+    public var movesRight: Bool { [.topRight, .right, .bottomRight].contains(self) }
+    public var movesTop: Bool { [.topLeft, .top, .topRight].contains(self) }
+    public var movesBottom: Bool { [.bottomLeft, .bottom, .bottomRight].contains(self) }
     var isCorner: Bool { [.topLeft, .topRight, .bottomRight, .bottomLeft].contains(self) }
 }
 
@@ -114,17 +114,31 @@ public struct ElementTransform: Sendable, Equatable {
     public let matrix: PageMatrix
     /// Each picture's new file, by its record, already in Manta greys: the Mac makes it.
     public let pictureFiles: [Int: URL]
+    /// The images' edit in place this transform carries (#355), for its name in the menu; nil for
+    /// a resize, a rotation or a flip.
+    public let pictureChange: PictureChange?
 
-    public init(page: Int, elements: [MovedElement], matrix: PageMatrix, pictureFiles: [Int: URL] = [:]) {
+    public init(
+        page: Int, elements: [MovedElement], matrix: PageMatrix, pictureFiles: [Int: URL] = [:],
+        pictureChange: PictureChange? = nil
+    ) {
         self.page = page
         self.elements = elements
         self.matrix = matrix
         self.pictureFiles = pictureFiles
+        self.pictureChange = pictureChange
     }
 
     /// The same transform with the pictures' new files.
     public func with(pictureFiles: [Int: URL]) -> ElementTransform {
-        ElementTransform(page: page, elements: elements, matrix: matrix, pictureFiles: pictureFiles)
+        ElementTransform(
+            page: page, elements: elements, matrix: matrix, pictureFiles: pictureFiles, pictureChange: pictureChange)
+    }
+
+    /// The same transform named as the images' edit in place `change` (#355).
+    public func with(pictureChange change: PictureChange) -> ElementTransform {
+        ElementTransform(
+            page: page, elements: elements, matrix: matrix, pictureFiles: pictureFiles, pictureChange: change)
     }
 
     /// The selection's box before the change.
@@ -167,7 +181,8 @@ public struct ElementTransform: Sendable, Equatable {
         let dx = min(max(0, -box.minX), CGFloat(width) - box.maxX)
         let dy = min(max(0, -box.minY), CGFloat(height) - box.maxY)
         return ElementTransform(
-            page: page, elements: elements, matrix: matrix.moved(Double(dx), Double(dy)), pictureFiles: pictureFiles)
+            page: page, elements: elements, matrix: matrix.moved(Double(dx), Double(dy)), pictureFiles: pictureFiles,
+            pictureChange: pictureChange)
     }
 
     /// The most element numbers one helper operation holds (`LIMITS.elements` in the helper).

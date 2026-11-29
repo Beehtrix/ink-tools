@@ -116,3 +116,26 @@ nonisolated struct LiftedInk: @unchecked Sendable {
             decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 }
+
+extension LiftedInk {
+    /// The same lift drawing `images` instead of the page's ink, each stretched over its box in page
+    /// pixels: an image edited in place (#355) shows as its new file before the tablet answers.
+    func replacingInk(with images: [(box: CGRect, image: CGImage)]) -> LiftedInk? {
+        let width = Int(frame.width)
+        let height = Int(frame.height)
+        guard width > 0, height > 0,
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return nil }
+        for (box, image) in images {
+            // Page pixels count down from the top; the context counts up from the bottom.
+            context.draw(
+                image,
+                in: CGRect(
+                    x: box.minX - frame.minX, y: frame.maxY - box.maxY, width: box.width, height: box.height))
+        }
+        guard let ink = context.makeImage() else { return nil }
+        return LiftedInk(frame: frame, ink: ink, template: template, templateFrame: templateFrame, items: items)
+    }
+}

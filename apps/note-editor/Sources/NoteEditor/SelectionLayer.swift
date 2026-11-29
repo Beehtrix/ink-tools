@@ -59,6 +59,8 @@ struct SelectionLayer: View {
         let editable = editor?.canEdit == true && !items.isEmpty
         // A text box only resizes: the tablet keeps it upright.
         let turnable = editable && SelectionChange.turns(items)
+        // Crop mode draws the image's own frame and handles (#355).
+        let cropping = viewer.crop?.page == index
         Canvas { context, _ in
             let accent = GraphicsContext.Shading.color(.accentColor)
             // The edits on their way, the selection's change under the pointer last (#325, #327,
@@ -66,6 +68,7 @@ struct SelectionLayer: View {
             PendingEdits.draw(
                 changes: changes(items), deletions: editor?.deletions(on: index) ?? [],
                 insertions: editor?.insertions(on: index) ?? [], pixels: pixels, in: &context)
+            guard !cropping else { return }
             context.translateBy(x: shift.width, y: shift.height)
             // A picture or a text box shows its own frame; a stroke shows only in the frame around
             // the selection, so no box covers the ink.
@@ -89,7 +92,7 @@ struct SelectionLayer: View {
                     context.fill(circle, with: .color(.white))
                     context.stroke(circle, with: accent, lineWidth: 1)
                 }
-                for corner in ResizeHandle.allCases.map({ Self.point(of: $0, in: box) }) {
+                for corner in ResizeHandle.allCases.map({ ResizeHandle.point(of: $0, in: box) }) {
                     let square = Path(
                         CGRect(
                             x: corner.x - Self.handle / 2, y: corner.y - Self.handle / 2, width: Self.handle,
@@ -141,13 +144,16 @@ struct SelectionLayer: View {
                     .contentShape(.rect)
                     .frame(width: max(box.width, Self.handle), height: max(box.height, Self.handle))
                     .offset(x: box.minX + shift.width, y: box.minY + shift.height)
-                if let editor, editor.canEdit {
+                if cropping {
+                    // Crop mode's handles take the pointer; the image stays in place.
+                    target
+                } else if let editor, editor.canEdit {
                     target.gesture(move(items, elements, editor: editor))
                 } else if let text {
                     target.onDrag { text.provider(of: pages.note, page: index, selected: items) }
                 }
             }
-            if let editor, editable, let box = frame(current) {
+            if let editor, editable, !cropping, let box = frame(current) {
                 handles(box, items: items, elements: elements, editor: editor, turnable: turnable)
             }
         }
@@ -166,6 +172,24 @@ struct SelectionLayer: View {
                 if let request = editor.textBoxRequest(items, page: index) {
                     Button(Copy.editTextBoxTitle) { editor.insertRequest = request }
                 }
+                if items.allSatisfy(\.isPicture), !cropping, !editor.pictureWaiting(on: index) {
+                    // Crop, Trim Margins and Invert of the selected image (#355).
+                    if items.count == 1, let crop = editor.cropStart(items[0], page: index) {
+                        Button(Copy.cropImage) { viewer.crop = crop }
+                        Button(Copy.name(of: .trimMargins)) {
+                            Task { await editor.edit(items, page: index, .trimMargins) }
+                        }
+                    }
+                    Button(Copy.name(of: .invert)) { Task { await editor.edit(items, page: index, .invert) } }
+                }
+            }
+        }
+        // Outside the selection's one element, so each crop handle is its own (#355).
+        .overlay(alignment: .topLeading) {
+            if let editor, let crop = viewer.crop, crop.page == index,
+                let item = items.first(where: { $0.id == crop.id })
+            {
+                CropLayer(viewer: viewer, editor: editor, item: item, pixels: pixels, size: size)
             }
         }
     }
@@ -194,7 +218,7 @@ struct SelectionLayer: View {
     ) -> some View {
         Group {
             ForEach(ResizeHandle.allCases, id: \.self) { handle in
-                let at = Self.point(of: handle, in: box)
+                let at = ResizeHandle.point(of: handle, in: box)
                 Color.clear
                     .contentShape(.rect)
                     .frame(width: 2 * Self.handle, height: 2 * Self.handle)
@@ -223,7 +247,7 @@ struct SelectionLayer: View {
         DragGesture(minimumDistance: 1)
             .onChanged { value in
                 let frame = ElementTransform(page: index, elements: elements, matrix: .identity).frame
-                let anchor = Self.point(of: handle, in: frame)
+                let anchor = ResizeHandle.point(of: handle, in: frame)
                 let to = CGPoint(
                     x: anchor.x + value.translation.width * pixels, y: anchor.y + value.translation.height * pixels)
                 let rect = ElementTransform.resized(
@@ -414,23 +438,6 @@ struct SelectionLayer: View {
     static func rect(_ start: CGPoint, _ end: CGPoint) -> CGRect {
         CGRect(
             x: min(start.x, end.x), y: min(start.y, end.y), width: abs(end.x - start.x), height: abs(end.y - start.y))
-    }
-
-    /// Where `handle` sits on `box`: a corner or the middle of a side.
-    static func point(of handle: ResizeHandle, in box: CGRect) -> CGPoint {
-        let x: CGFloat =
-            switch handle {
-            case .topLeft, .left, .bottomLeft: box.minX
-            case .top, .bottom: box.midX
-            case .topRight, .right, .bottomRight: box.maxX
-            }
-        let y: CGFloat =
-            switch handle {
-            case .topLeft, .top, .topRight: box.minY
-            case .left, .right: box.midY
-            case .bottomLeft, .bottom, .bottomRight: box.maxY
-            }
-        return CGPoint(x: x, y: y)
     }
 
     /// Where the rotation knob sits: above `box`, or below it when the page has no room above.

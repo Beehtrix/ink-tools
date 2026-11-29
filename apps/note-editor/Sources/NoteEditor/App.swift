@@ -197,6 +197,34 @@ private struct ToolCommands: View {
             .disabled(!can(change))
             .help(editor == nil ? Copy.editOnlyFromTablet : "")
         }
+        Divider()
+        // Crop, Trim Margins and Invert of the selected image, Crop with Preview's shortcut (#355).
+        Button(Copy.cropImage) {
+            guard let page = viewer?.selection.page, let image = selected.first else { return }
+            viewer?.crop = editor?.cropStart(image, page: page)
+        }
+        .keyboardShortcut("k")
+        .disabled(!canEditImages(one: true))
+        imageButton(.trimMargins)
+        imageButton(.invert)
+    }
+
+    /// Trim Image Margins or Invert Image, applied at once and undoable, as Rotate is.
+    private func imageButton(_ change: PictureChange) -> some View {
+        Button(Copy.name(of: change)) {
+            guard let editor, let page = viewer?.selection.page else { return }
+            let items = selected
+            Task { await editor.edit(items, page: page, change) }
+        }
+        .disabled(!canEditImages(one: change != .invert))
+    }
+
+    /// Whether an image edit can start: only images selected, `one` of them for Crop and Trim
+    /// Margins, not in crop mode, and no picture's change on its way to the page.
+    private func canEditImages(one: Bool) -> Bool {
+        guard let editor, editor.canEdit, viewer?.crop == nil, let page = viewer?.selection.page, !selected.isEmpty
+        else { return false }
+        return selected.allSatisfy(\.isPicture) && (!one || selected.count == 1) && !editor.pictureWaiting(on: page)
     }
 
     /// Whether `change` can start: a selection on a note from the tablet, no text box for a turn,

@@ -408,10 +408,16 @@ final class RenderTests {
         try await render("move-sending", Self.sizes) {
             NotebookView(pages: drawn, viewer: viewer, live: live, editor: editor)
         }
+        // An editor of the same note on a tablet that never answers, its pictures in the scratch.
+        let slowEditor = { (backups: String) -> NoteEditor in
+            let made = NoteEditor(
+                tabletPath: live.tabletPath, copy: copy, base: note, tablet: SlowTablet(pullWaits: true),
+                backups: NoteBackups(folder: self.scratch.appending(path: backups)))
+            made.pictureFolder = { self.scratch }
+            return made
+        }
         // A deleted selection on its way (#327): the template where it was, nothing selected.
-        let deleting = NoteEditor(
-            tabletPath: live.tabletPath, copy: copy, base: note, tablet: SlowTablet(pullWaits: true),
-            backups: NoteBackups(folder: scratch.appending(path: "DeleteBackups")))
+        let deleting = slowEditor("DeleteBackups")
         deleting.deleteElements(page: 0, elements: items.map(MovedElement.init))
         for _ in 0..<500 where deleting.deletions(on: 0).isEmpty {
             // timing-independent: a poll on the lift with a deadline; the render is checked by eye.
@@ -422,10 +428,7 @@ final class RenderTests {
         }
         // A picture turned right on its way (#326): drawn turned at once, framed with its resize
         // handles and the rotation knob.
-        let turning = NoteEditor(
-            tabletPath: live.tabletPath, copy: copy, base: note, tablet: SlowTablet(pullWaits: true),
-            backups: NoteBackups(folder: scratch.appending(path: "TurnBackups")))
-        turning.pictureFolder = { self.scratch }
+        let turning = slowEditor("TurnBackups")
         let pictures = items.filter(\.isPicture)
         let picked = PageViewer()
         picked.selection.selectAll(Set(pictures.map(\.id)), page: 0)
@@ -436,6 +439,31 @@ final class RenderTests {
         }
         try await render("rotate-sending", Self.sizes) {
             NotebookView(pages: drawn, viewer: picked, live: live, editor: turning)
+        }
+        // Crop mode on the picture (#355): the cut part dimmed, the kept box with its eight
+        // handles, and the bar naming the size kept with Cancel and Crop.
+        let cropping = PageViewer()
+        cropping.selection.selectAll(Set(pictures.map(\.id)), page: 0)
+        let cropEditor = slowEditor("CropBackups")
+        let firstPicture = try #require(pictures.first)
+        var crop = try #require(cropEditor.cropStart(firstPicture, page: 0))
+        crop.drag(.topLeft, to: CGPoint(x: crop.box.minX + crop.box.width / 4, y: crop.box.minY + crop.box.height / 5))
+        crop.drag(.right, to: CGPoint(x: crop.box.maxX - crop.box.width / 6, y: crop.box.midY))
+        cropping.crop = crop
+        try await render("crop-mode", Self.sizes) {
+            NotebookView(pages: drawn, viewer: cropping, live: live, editor: cropEditor)
+        }
+        // The picture inverted on its way: drawn at once as its new file, in Manta greys.
+        let inverting = slowEditor("InvertBackups")
+        await inverting.edit(pictures, page: 0, .invert)
+        try await render("invert-sending", Self.sizes) {
+            NotebookView(pages: drawn, viewer: picked, live: live, editor: inverting)
+        }
+        // The picture cropped on its way: its kept part at its place, the template where the rest was.
+        let cropped = slowEditor("CroppedBackups")
+        await cropped.edit(pictures, page: 0, .crop(crop.kept))
+        try await render("crop-sending", Self.sizes) {
+            NotebookView(pages: drawn, live: live, editor: cropped)
         }
     }
 
