@@ -115,6 +115,7 @@ Settings live in the private folder's `settings.json`.
 | Receive › Largest file | 30 MB | fixed: the native receiver's limit | - |
 | Receive › Most pages of a PDF | 50 | fixed: more pages than a scan of study cards needs, few enough to render in seconds | - |
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |
+| Receive › Delete the text copy | tried while Delete Files is allowed; after one refusal, never tried again | fixed: set by the tablet's answer to «Unable to Delete Files» ([#593](https://github.com/martonpaulo/ink-tools/issues/593)) | `deleteRefused` |
 | Editor helper | applies edits only when the Mac's Note Editor sends them | fixed: the Mac decides each edit | - |
 
 ## Account Sync
