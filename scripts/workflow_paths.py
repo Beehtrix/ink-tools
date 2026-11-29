@@ -17,6 +17,8 @@ GitHub's filter globs (`dir/**` a folder, `*` within one folder). A rule `dir/` 
 under, or, for a file, by any workflow glob that matches it. A gate with no `validate-*.yml` (such as
 `dry` or `case`) is skipped and listed on one `skip` line; a workflow with no gate fails. Each
 shared package a plugin's `tsconfig.json` names must select that plugin's gate (`unmapped`, #500).
+A workflow with a concurrency group groups a push to `main` by its SHA, so a newer push never cancels
+it, in progress or queued, and every commit gets a run of its own (`cancels-main`, #577).
 
 Prints one `kind<TAB>workflow<TAB>path` line per problem. Exit 0 with none, 1 with problems, 2 on a
 bad root. Python's standard library only.
@@ -41,6 +43,16 @@ def push_paths(text: str) -> list[str] | None:
     if not match:
         return None
     return [item.strip().strip("'\"") for item in match.group(1).split(",") if item.strip()]
+
+
+MAIN_GROUP = "github.ref == 'refs/heads/main' && github.sha"
+
+
+def cancels_main(text: str) -> bool:
+    """Whether the workflow's own concurrency group lets a newer push to `main` cancel a run: with
+    `cancel-in-progress: false` too, GitHub cancels a run still queued when a newer one joins."""
+    match = re.search(r"^concurrency:\n(?:  #.*\n)*  group: (.*)$", text, re.MULTILINE)
+    return bool(match) and MAIN_GROUP not in match.group(1)
 
 
 def literal(pattern: str) -> str:
@@ -133,7 +145,10 @@ def check(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
             problems.append(("no-gate", name, gate))
             continue
         seen.add(gate)
-        globs = push_paths(file.read_text(encoding="utf-8"))
+        text = file.read_text(encoding="utf-8")
+        if cancels_main(text):
+            problems.append(("cancels-main", name, "concurrency.group"))
+        globs = push_paths(text)
         if globs is None:
             problems.append(("no-paths", name, "on.push.paths"))
             continue

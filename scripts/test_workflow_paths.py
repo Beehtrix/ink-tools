@@ -108,6 +108,20 @@ class WorkflowPathsTest(unittest.TestCase):
             self.assertEqual(workflow_paths.check(root)[0],
                              [("unmapped", "plugins/a/tsconfig.json", "packages/core/")])
 
+    def test_a_group_that_lets_a_newer_push_to_main_cancel_a_run_fails(self):
+        rules = [("plugins/a/", ["a"])]
+        folder, root = repository(rules, {"a": ["plugins/a/**"]})
+        with folder:
+            file = root / ".github" / "workflows" / "validate-a.yml"
+            text = file.read_text()
+            for group, cancel, expected in [
+                ("ci-${{ github.workflow }}-${{ github.ref }}", "true", [("cancels-main", "validate-a.yml", "concurrency.group")]),
+                ("ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}", "true", []),
+                ("ci-${{ github.workflow }}-${{ github.ref }}", "false", [("cancels-main", "validate-a.yml", "concurrency.group")]),
+            ]:
+                file.write_text(text + f"concurrency:\n  group: {group}\n  cancel-in-progress: {cancel}\n")
+                self.assertEqual(workflow_paths.check(root)[0], expected, group)
+
     def test_a_bad_root_exits_two(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(workflow_paths.main(["--root", folder]), 2)
