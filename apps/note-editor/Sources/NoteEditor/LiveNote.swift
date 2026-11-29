@@ -113,36 +113,62 @@ struct SyncStatusLine: View {
     var reverting = false
     /// What Vision looks for in an image while it looks, which the line names first (#357).
     var looking: NoteEditor.ImageFinding?
+    /// `looking` once it lasted `lookingDelay`: a shorter wait shows nothing, so the line never
+    /// flickers (interface standard, waits under about 300 ms).
+    @State private var shownLooking: NoteEditor.ImageFinding?
     @Environment(\.syncNow) private var fixedNow
+
+    static let lookingDelay = Duration.milliseconds(300)
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let (synced, symbol, problem) = Self.words(live.watch, now: fixedNow ?? context.date)
-            let (text, busySymbol) = Self.busyWords(looking: looking, sending: sending, reverting: reverting)
-            let busy = busySymbol != nil && !problem
-            Label(busy ? text : synced, systemImage: busy ? busySymbol ?? symbol : symbol)
-                .symbolRenderingMode(problem ? .multicolor : .hierarchical)
-                .font(.callout)
-                .monospacedDigit()
-                .foregroundStyle(problem ? .primary : .secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Self.inset)
-                .background(.bar)
-                .overlay(alignment: .top) { Divider() }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(busy ? text : synced)
+            let (text, busySymbol) = Self.busyWords(looking: shownLooking, sending: sending, reverting: reverting)
+            let busy = (busySymbol != nil || shownLooking != nil) && !problem
+            Label {
+                Text(busy ? text : synced)
+            } icon: {
+                // Vision's wait has no end to count, so it spins as the system's indeterminate wait.
+                if busy, busySymbol == nil {
+                    ProgressView().controlSize(.mini)
+                } else {
+                    Image(systemName: busy ? busySymbol ?? symbol : symbol)
+                }
+            }
+            .symbolRenderingMode(problem ? .multicolor : .hierarchical)
+            .font(.callout)
+            .monospacedDigit()
+            .foregroundStyle(problem ? .primary : .secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(Self.inset)
+            .background(.bar)
+            .overlay(alignment: .top) { Divider() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(busy ? text : synced)
         }
         // A sync that breaks is said aloud, as the line is not in the keyboard's path.
         .onChange(of: live.watch.state) { _, state in
             let (text, _, problem) = Self.words(live.watch, now: .now)
             if problem, state != .syncing { AccessibilityNotification.Announcement(text).post() }
         }
+        // Vision's wait, once it lasts, is named on the line and said aloud for the same reason.
+        .task(id: looking) {
+            guard let looking else {
+                shownLooking = nil
+                return
+            }
+            try? await Task.sleep(for: Self.lookingDelay)
+            guard !Task.isCancelled else { return }
+            shownLooking = looking
+            AccessibilityNotification.Announcement(Copy.looking(for: looking)).post()
+        }
     }
 
-    /// The words and symbol of the window's own wait, nil for none: Vision looking at an image
-    /// first, as the person waits on it, then Revert to Backup or the edits on their way.
+    /// The words and symbol of the window's own wait: Vision looking at an image first, as the
+    /// person waits on it, with no symbol, as it spins; then Revert to Backup or the edits on
+    /// their way; empty words for none.
     static func busyWords(looking: NoteEditor.ImageFinding?, sending: Int, reverting: Bool) -> (String, String?) {
-        if let looking { return (Copy.looking(for: looking), "eye") }
+        if let looking { return (Copy.looking(for: looking), nil) }
         guard sending > 0 else { return ("", nil) }
         return (reverting ? Copy.revertingToBackup : Copy.sendingEdits(sending), "arrow.up.circle")
     }

@@ -36,6 +36,8 @@ struct ImageChangePreview: View {
                 side(request.after, caption: Copy.imageCaption(after: true))
             }
             Text(Copy.imageChangeNote(request.change)).font(.callout).foregroundStyle(.secondary)
+                // A narrow window wraps the note, never cuts it.
+                .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 SheetCancelButton()
