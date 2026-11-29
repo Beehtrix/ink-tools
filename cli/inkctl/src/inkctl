@@ -3087,7 +3087,6 @@ PEN_TOOL = (58, 212)
 # How far the host's lasso box reaches past the asked rect: the box is the lassoed ink's bounds
 # with NOTE's own padding, about 5 px a side (docs/supernote.md), never the asked rect itself.
 LASSO_HOLD_SLACK = 32
-NO_LASSO_CODE = 904  # «No lasso action has been performed» (sn-adapter lasso.ts NO_LASSO_CODE)
 
 
 def held_lasso(device: Device, args: argparse.Namespace) -> dict | None:
@@ -3095,7 +3094,8 @@ def held_lasso(device: Device, args: argparse.Namespace) -> dict | None:
     try:
         return helper_call(device, args, {"op": "readLassoRect"}).get("rect")
     except Failure as failure:
-        if f": {NO_LASSO_CODE} " in failure.message:
+        # The host's answer with no lasso, code 904 (sn-adapter lasso.ts owns the code).
+        if "No lasso action has been performed" in failure.message:
             return None
         raise
 
