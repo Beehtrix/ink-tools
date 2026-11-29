@@ -9,7 +9,7 @@ import {working} from './working';
 
 /** The registry items this plugin uses, each with the feature a person knows it as. */
 export const WATCH: readonly WatchedFeature[] = [
-  {item: 'plugin-api.floating-insert', feature: 'Receiving a picture into a note'},
+  {item: 'plugin-api.floating-insert', feature: 'Receiving an image into a note'},
 ];
 export const STILL_WORKS = 'Sending a page or a selection, and receiving text, are not affected.';
 

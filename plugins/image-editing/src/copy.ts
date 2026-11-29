@@ -11,22 +11,22 @@ export const copy = {
   title: 'Image Editing',
   'settings.edits': 'Editor buttons',
   /** The editor view (#226). */
-  'editor.opening': 'Reading the picture…',
+  'editor.opening': 'Reading the image…',
   'editor.working': 'Loading…',
-  'editor.noPreview': 'Image Editing could not read the lassoed picture.',
+  'editor.noPreview': 'Image Editing could not read the lassoed image.',
   /** Why an edit in the editor found no picture to change (#522); nothing was applied. */
   'editor.gone':
-    `The picture was deleted or moved. ${closeThen('lasso it again and press Image Editing.')}`,
+    `The image was deleted or moved. ${closeThen('lasso it again and press Image Editing.')}`,
   'editor.changed':
-    `The note or the page changed. ${closeThen('lasso the picture again and press Image Editing.')}`,
+    `The note or the page changed. ${closeThen('lasso the image again and press Image Editing.')}`,
   'editor.inkOnPicture':
-    'Ink or shapes lie on this picture, so it cannot be edited alone. Move them off the picture, then press again.',
-  'editor.picture': 'The lassoed picture',
+    'Ink or shapes lie on this image, so it cannot be edited alone. Move them off the image, then press again.',
+  'editor.picture': 'The lassoed image',
   /** A press with no lasso, from the toolbar button (#248): the Needs state. */
-  'needs.lasso': 'Lasso a picture first',
-  'needs.lassoReason': 'Image Editing edits one picture on the page.',
+  'needs.lasso': 'Lasso an image first',
+  'needs.lassoReason': 'Image Editing edits one image on the page.',
   'needs.lassoSteps': [
-    'Lasso one picture with the lasso tool.',
+    'Lasso one image with the lasso tool.',
     'Press Image Editing again.',
   ],
   'editor.edits': 'Edit',
@@ -42,13 +42,13 @@ export const copy = {
   'editor.cancel': 'Cancel',
   /** Why the edit and Clear marks wait, next to them (interface rule 16, #233). */
   'editor.noMarks': (edit: string) =>
-    `${edit} and Clear marks wait for a mark on the picture.`,
+    `${edit} and Clear marks wait for a mark on the image.`,
   'editor.done': 'Done',
   'editor.undoStroke': 'Undo stroke',
   /** Why Undo stroke waits in Erase, next to it (interface rule 16, #233). */
   'editor.noStrokes': 'Undo stroke waits for an erased stroke.',
   'editor.strokeOutside':
-    'That stroke was not on the picture, so nothing was erased.',
+    'That stroke was not on the image, so nothing was erased.',
   'editor.strokeFailed':
     'Image Editing could not erase that stroke. Draw it again.',
   'edit.enhance': 'Enhance',
@@ -79,35 +79,35 @@ export const copy = {
   'styles.thick': 'Thicker lines',
   'styles.making': 'Making the styles…',
   'styles.failed': 'Could not make the styles',
-  'styles.failed.lasso': 'Could not read one picture from the lasso. Lasso one picture, then try again.',
-  'styles.failed.render': 'No style could be made from this picture.',
+  'styles.failed.lasso': 'Could not read one image from the lasso. Lasso one image, then try again.',
+  'styles.failed.render': 'No style could be made from this image.',
   'permission.files':
-    'Image Editing keeps each picture as it was, for Undo and Restore original, in its own folder, which Supernote Cloud does not sync.',
+    'Image Editing keeps each image as it was, for Undo and Restore original, in its own folder, which Supernote Cloud does not sync.',
   /** Toasts of a press that changed nothing (#170). */
   'press.permission': `${PERMISSION_TITLE} ${PERMISSION_STEP}`,
   'press.permissionBoth': `${PERMISSION_TITLE} ${PERMISSION_STEP_BOTH}`,
   'press.permissionTitle': PERMISSION_TITLE,
   'press.permissionStep': PERMISSION_STEP,
   'press.permissionStepBoth': PERMISSION_STEP_BOTH,
-  'press.notPicture': 'Lasso one picture only, then press again.',
+  'press.notPicture': 'Lasso one image only, then press again.',
   /** An edit that reached the image step without its input (#295). */
   'edit.cropNoBox': 'Crop has no box',
   'edit.eraseNoMarks': 'Erase has no marks',
-  'press.notEdited': 'Image Editing has not changed this picture yet.',
+  'press.notEdited': 'Image Editing has not changed this image yet.',
   /** Crop's toasts (#132): what to draw and lasso. */
   'press.cropNoGuide':
-    'Draw a rectangle on the picture with the pen, lasso the picture and the rectangle, then press Crop.',
+    'Draw a rectangle on the image with the pen, lasso the image and the rectangle, then press Crop.',
   'press.cropNotPicture':
-    'Lasso one picture and the rectangle drawn on it, then press Crop.',
+    'Lasso one image and the rectangle drawn on it, then press Crop.',
   'press.cropOutside':
-    'Draw a larger rectangle on the picture itself, then press Crop again.',
+    'Draw a larger rectangle on the image itself, then press Crop again.',
   /** Erase's toasts (#134): what to draw and lasso. */
   'press.eraseNoMarks':
-    'Draw over the part to erase with the pen, lasso the picture and your marks, then press Erase.',
+    'Draw over the part to erase with the pen, lasso the image and your marks, then press Erase.',
   'press.eraseNotPicture':
-    'Lasso one picture and the marks drawn on it, then press Erase.',
+    'Lasso one image and the marks drawn on it, then press Erase.',
   'press.eraseOutside':
-    'Draw the marks on the picture itself, then press Erase again.',
+    'Draw the marks on the image itself, then press Erase again.',
   'press.failed': (edit: string, why: string) => `${edit} did not work: ${why}`,
   /** The Error state of a press that failed on the tablet (#256); the details go to the log. */
   'press.failedTitle': (edit: string) => `${edit} did not work`,
@@ -116,12 +116,12 @@ export const copy = {
   /** The Error state when the pen marks of Crop or Erase could not be deleted (#556). */
   'press.guideKeptTitle': (edit: string) => `${edit} changed nothing`,
   'press.guideKept':
-    'The tablet did not let Image Editing delete the pen marks drawn on the picture, so the picture and the marks stay as they were.',
+    'The tablet did not let Image Editing delete the pen marks drawn on the image, so the image and the marks stay as they were.',
   /** The toast of a page-wide press (#140). */
   'page.done': (edited: number, pictures: number) =>
     pictures === 0
-      ? 'There is no picture on this page.'
-      : `${edited} of ${pictures} pictures changed.`,
+      ? 'There is no image on this page.'
+      : `${edited} of ${pictures} images changed.`,
   'page.failed': (why: string) => `The page could not be read: ${why}`,
   /** Toasts that replace the «Loading…» strip (#103). */
   'working.failed': 'Image Editing stopped with an error.',

@@ -361,7 +361,7 @@ describe('the editor view (#226)', () => {
     );
     expect(h.onClose).toHaveBeenCalledTimes(1);
     expect(
-      tree.root.findAllByProps({accessibilityLabel: 'The lassoed picture'})
+      tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'})
         .length,
     ).toBeGreaterThan(0);
   });

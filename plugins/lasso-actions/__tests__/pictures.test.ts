@@ -208,7 +208,7 @@ describe('the measured split decides what a mode inserts (#111)', () => {
   });
 });
 
-test('each mode searches with its own style; Lookup keeps its pictures in MyStyle/Lookup', async () => {
+test('each mode searches with its own style; Lookup keeps its images in MyStyle/Lookup', async () => {
   expect(modeSearchSettings(illustration, defaultSettings).photos).toBe(false);
   expect(modeSearchSettings(photoMode, defaultSettings).photos).toBe(true);
   // English too, after the definition's languages: «apple» is the fruit there, not the brand (#13).
@@ -228,7 +228,7 @@ test('each mode searches with its own style; Lookup keeps its pictures in MyStyl
   });
 });
 
-test("the owner's presets (#105): one small size, and the search reads Picture sources and Data saver", () => {
+test("the owner's presets (#105): one small size, and the search reads Image sources and Data saver", () => {
   expect(PICTURE_WIDTH).toBe(200);
   const saver = modeSearchSettings(illustration, {
     ...defaultSettings,
@@ -265,7 +265,7 @@ describe('a press (#111)', () => {
     } as PictureDeps & {[K in keyof PictureDeps]: jest.Mock};
   }
 
-  test('inserts at the lasso, read again before the picture is lassoed', async () => {
+  test('inserts at the lasso, read again before the image is lassoed', async () => {
     const d = press();
     expect(await pictureLasso(photoMode, d)).toEqual(ok('/pictures/a.png'));
     expect(d.insert).toHaveBeenCalledWith(
@@ -402,31 +402,31 @@ describe('a press (#111)', () => {
   });
 });
 
-test('a sticker refused for a drawing of raster pictures says so in one short toast (#35)', () => {
+test('a sticker refused for a drawing of raster images says so in one short toast (#35)', () => {
   const {ToastAndroid} =
     jest.requireActual<typeof import('react-native')>('react-native');
   const show = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
   LOOKUP_PICTURES.stickerRefused?.();
   expect(show).toHaveBeenCalledWith(
-    'This drawing is made of pictures, not lines, so it went in as an image.',
+    'This drawing is made of images, not lines, so it went in as an image.',
     ToastAndroid.SHORT,
   );
   show.mockRestore();
 });
 
-test('a picture left unselected over the ink says so in a short toast (#168)', () => {
+test('an image left unselected over the ink says so in a short toast (#168)', () => {
   const {ToastAndroid} =
     jest.requireActual<typeof import('react-native')>('react-native');
   const show = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
   LOOKUP_PICTURES.lassoSkipped?.();
   expect(show).toHaveBeenCalledWith(
-    'The picture touches your writing, so it is not selected.',
+    'The image touches your writing, so it is not selected.',
     ToastAndroid.SHORT,
   );
   show.mockRestore();
 });
 
-test('«Insert Sticker» asks for a sticker, «Insert Image» for a picture (#35)', async () => {
+test('«Insert Sticker» asks for a sticker, «Insert Image» for an image (#35)', async () => {
   expect(illustration.sticker).toBe(true);
   expect(photoMode.sticker).toBe(false);
   expect(await modeDeps(illustration).options()).toMatchObject({sticker: true});

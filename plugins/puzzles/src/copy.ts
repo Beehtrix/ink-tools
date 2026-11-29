@@ -17,7 +17,7 @@ export const copy = {
   /** The Needs state while a declared permission is not granted (#245, #453). */
   needsPermission: (names: string) => `Puzzles needs ${names}`,
   'needs.files':
-    'Puzzles reads and writes files to put each game on a new page of your note, and deletes each page picture once the page is in the note.',
+    'Puzzles reads and writes files to put each game on a new page of your note, and deletes each page image once the page is in the note.',
   'needs.allow': 'Allow',
   /** The Needs state after the host refused: only the person can allow it now. */
   refusedSteps: (names: string) => [

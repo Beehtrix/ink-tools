@@ -54,7 +54,7 @@ test('the tiles of the illustration list, then a tap inserts that tile', async (
   chooseResults.mockResolvedValue({tiles: [tile('a'), tile('b')], text: null});
   insertChosen.mockResolvedValue({ok: true, value: '/p.png'});
   const tree = await open();
-  expect(texts(tree)).toContain('Pictures for «apple»');
+  expect(texts(tree)).toContain('Images for «apple»');
   expect(chooseResults.mock.calls[0][0].kind).toBe('illustration');
   // A tile never fades in: each fade step is a refresh on e-ink (brief 8.4).
   const pictures = tree.root.findAll(
@@ -94,7 +94,7 @@ test('a failed insert shows its sentence and keeps the tiles', async () => {
   chooseResults.mockResolvedValue({tiles: [tile('a')], text: null});
   insertChosen.mockResolvedValue({
     ok: false,
-    text: 'the picture could not be saved.',
+    text: 'the image could not be saved.',
   });
   const tree = await open();
   const [first] = tree.root.findAll(
@@ -104,7 +104,7 @@ test('a failed insert shows its sentence and keeps the tiles', async () => {
   await act(async () => {
     first.props.onPress();
   });
-  expect(texts(tree)).toContain('the picture could not be saved.');
+  expect(texts(tree)).toContain('the image could not be saved.');
 });
 
 test('the title bar\'s Close leaves, and is gone while an insert runs (#256)', async () => {
@@ -130,7 +130,7 @@ test('the title bar\'s Close leaves, and is gone while an insert runs (#256)', a
   });
   expect(closeOf()).toEqual([]);
   await act(async () => {
-    inserted({ok: false, text: 'the picture could not be saved.'});
+    inserted({ok: false, text: 'the image could not be saved.'});
   });
   await act(async () => closeOf()[0].props.onPress());
   expect(closeChoose).toHaveBeenCalledTimes(1);
@@ -156,7 +156,7 @@ test('Back leaves as «Close» does, and does nothing while an insert runs (#204
   expect(back.press()).toBe(true);
   expect(closeChoose).not.toHaveBeenCalled();
   await act(async () => {
-    inserted({ok: false, text: 'the picture could not be saved.'});
+    inserted({ok: false, text: 'the image could not be saved.'});
   });
   expect(back.press()).toBe(true);
   expect(closeChoose).toHaveBeenCalledTimes(1);

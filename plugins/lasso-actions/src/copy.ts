@@ -107,18 +107,18 @@ export const copy = {
     `Translate ${directionName(direction)}`,
   'settings.translate': 'Translation buttons',
   /** The picture options left in Settings (owner's presets, #105). */
-  'settings.sources': 'Picture sources',
+  'settings.sources': 'Image sources',
   /** Headings' size choice (owner D90). */
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',
   'settings.headingFull': 'Full Width',
   'settings.headingSizeHint': 'Full Width stretches the handwriting to the width of the page.',
   'settings.dataSaver': 'Data saver',
-  'settings.dataSaverHint': 'Fewer and smaller pictures per search.',
+  'settings.dataSaverHint': 'Fewer and smaller images per search.',
   /** Where the inserted pictures are kept, and why (#23, owner D13 B). */
-  'settings.pictures': 'Saved pictures',
+  'settings.pictures': 'Saved images',
   'settings.picturesHint':
-    'Lasso Actions keeps each picture it inserted in its own plugin folder, so it can insert it again without a download. Supernote file sync does not read that folder: each file in a synced folder adds about 0.14 s to every file sync.',
+    'Lasso Actions keeps each image it inserted in its own plugin folder, so it can insert it again without a download. Supernote file sync does not read that folder: each file in a synced folder adds about 0.14 s to every file sync.',
   /** Files earlier versions left in synced folders, with the way out (#23). */
   'settings.oldFiles': (
     folders: readonly {folder: string; files: number | null}[],
@@ -141,7 +141,7 @@ export const copy = {
   'permission.translate':
     'Lasso Actions translates words with online dictionaries, Wiktionary and Apertium.',
   'permission.files': 'Lasso Actions reads the word you lasso on the page.',
-  'permission.write': 'Lasso Actions puts each picture in your note.',
+  'permission.write': 'Lasso Actions puts each image in your note.',
   'permission.pictures':
     'Lasso Actions searches Wikimedia Commons, Openclipart and OpenMoji for the word you lasso.',
   /** Written on the note below the word: a word with no definition is never guessed (#115). */
@@ -168,21 +168,21 @@ export const copy = {
   'working.timeout': 'Lasso Actions is still working.',
   /** A toast after an insert that touches other ink, which a lasso would take with it (#168). */
   'picture.unselected':
-    'The picture touches your writing, so it is not selected.',
+    'The image touches your writing, so it is not selected.',
   /** A toast after «Insert Sticker» put a picture in: its drawing has no lines to draw (#35). */
   'sticker.pictureDrawing':
-    'This drawing is made of pictures, not lines, so it went in as an image.',
+    'This drawing is made of images, not lines, so it went in as an image.',
   /** Written on the note below the word: a word with no translation is never guessed (#158). */
   'translation.none': (word: string) => `${word}: no translation found`,
   'translation.failed': (word: string) =>
     `${word}: the dictionaries could not be reached`,
   'translation.insert': 'The translation could not be inserted on the page.',
   /** «Choose Image»'s screen (#156). */
-  'choose.title': (word: string) => `Pictures for «${word}»`,
+  'choose.title': (word: string) => `Images for «${word}»`,
   'choose.illustration': 'Illustrations',
   'choose.photo': 'Photos',
   'choose.more': 'More',
-  'choose.inserting': 'Putting the picture in your note.',
+  'choose.inserting': 'Putting the image in your note.',
   'choose.tile': (title: string, source: string) => `${title}, from ${source}`,
   'choose.noWord': 'Lasso a handwritten word first, then press Choose Image.',
   /** The Needs state of a press whose permission the host does not grant now (#256). */
@@ -198,26 +198,26 @@ const pictureFailures = {
   'search.running': 'Searching.',
   'search.corrected': 'Showing results for {query}.',
   'search.stale': 'The sources did not answer. An earlier search was used.',
-  'error.sourceDown': 'A picture source did not answer.',
+  'error.sourceDown': 'An image source did not answer.',
   'error.offline': 'no internet connection.',
   'error.sourcesDown':
-    'the picture sources did not answer. Try again in a minute.',
+    'the image sources did not answer. Try again in a minute.',
   'error.permission.internet':
-    'Lasso Actions needs Network Access to search pictures.',
+    'Lasso Actions needs Network Access to search images.',
   'error.permission.files':
-    'Lasso Actions needs Read Files and Modify Files to save pictures.',
+    'Lasso Actions needs Read Files and Modify Files to save images.',
   'error.permission.settings':
     'To allow it, open Settings > Apps > Plugins > Lasso Actions > Permissions.',
   'error.save':
-    'the picture could not be saved. Free some space and try again.',
+    'the image could not be saved. Free some space and try again.',
   'error.downloadOffline':
-    'the internet stopped while getting the picture. Try again when you are online.',
-  'error.download': 'the picture could not be downloaded. Try again.',
+    'the internet stopped while getting the image. Try again when you are online.',
+  'error.download': 'the image could not be downloaded. Try again.',
   'error.emptyLasso': 'there is no handwriting in the lasso.',
   'error.recognition': 'the word could not be read.',
   'error.placeSlow':
-    'the picture may still appear. Check the page before you try again.',
-  'error.place': 'the picture could not be put in the note.',
+    'the image may still appear. Check the page before you try again.',
+  'error.place': 'the image could not be put in the note.',
   'error.unexpected': 'something went wrong. Try again.',
 } as const;
 

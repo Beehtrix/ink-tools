@@ -57,7 +57,7 @@ test('the Settings view keeps the size rules and has a header', async () => {
   ).toBe('Lasso Actions');
 });
 
-test('Settings keeps only Picture sources and Data saver for pictures, and saves each tap (#105)', async () => {
+test('Settings keeps only Image sources and Data saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
   expect(labels.map(label => isChecked(toggle(tree, label)))).toEqual([
@@ -88,7 +88,7 @@ test('Settings keeps only Picture sources and Data saver for pictures, and saves
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
-test('one switch per lasso button: both picture modes on, the definition off, by default', async () => {
+test('one switch per lasso button: both image modes on, the definition off, by default', async () => {
   const tree = await open();
   expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
     true,
@@ -120,7 +120,7 @@ test('the «Insert Definition» switch registers its lasso button and saves the 
   });
 });
 
-test('both picture switches off: no picture button, and Settings still opens (#111)', async () => {
+test('both image switches off: no image button, and Settings still opens (#111)', async () => {
   files.readText.mockResolvedValue(
     JSON.stringify({
       illustration: false,
@@ -206,13 +206,13 @@ test('Close and Back close the Settings view (#204, #266)', async () => {
   back.restore();
 });
 
-describe('Saved pictures (#23)', () => {
+describe('Saved images (#23)', () => {
   const texts = (tree: ReactTestRenderer) =>
     tree.root
       .findAll(node => typeof node.props.children === 'string')
       .map(node => node.props.children as string);
 
-  test('says where the pictures are kept and why, and names the old folders left', async () => {
+  test('says where the images are kept and why, and names the old folders left', async () => {
     NativeModules.LookupFiles = {
       ...files,
       listSizes: jest.fn(async (path: string) =>
@@ -225,7 +225,7 @@ describe('Saved pictures (#23)', () => {
       ),
     };
     const shown = texts(await open());
-    expect(shown).toContain('Saved pictures');
+    expect(shown).toContain('Saved images');
     expect(shown.join('\n')).toMatch(/does not read that folder.*0\.14 s/);
     expect(shown.join('\n')).toContain(
       'MyStyle/Ink2Pic/symbols (2 files). Each file adds about 0.14 s to every Supernote file sync. Delete these folders with the File Manager.',
@@ -237,7 +237,7 @@ describe('Saved pictures (#23)', () => {
       JSON.stringify({version: 2, modules: {lookup: false}}),
     );
     const shown = texts(await open());
-    expect(shown).toContain('Saved pictures');
+    expect(shown).toContain('Saved images');
     expect(shown).not.toContain('Insert Definition');
   });
 
