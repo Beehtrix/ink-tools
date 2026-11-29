@@ -69,6 +69,18 @@ test('both file questions refused name both questions in the file-access state (
   expect(copy['press.permissionStepBoth']).toMatch(/both questions/);
 });
 
+test('one of two file questions refused names only one question (#538)', async () => {
+  const {d} = deps([], {kind: 'edited', edit: 'enhance', ms: 1});
+  let asked = false;
+  d.missing = async () =>
+    asked ? ['plugin.permission.FILE:WRITE'] : ['plugin.permission.FILE:READ', 'plugin.permission.FILE:WRITE'];
+  d.ask = jest.fn(async () => {
+    asked = true;
+  });
+  expect(await pressEdit(ENHANCE, d)).toBeNull();
+  expect(d.fail).toHaveBeenCalledWith({what: copy['press.permissionTitle'], reason: copy['press.permissionStep']});
+});
+
 test('a call refused for its file permission (1503) shows the permission toast', async () => {
   const {d, toasts} = deps([], {
     kind: 'failed',

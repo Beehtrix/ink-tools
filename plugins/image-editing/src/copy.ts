@@ -85,6 +85,7 @@ export const copy = {
     'Image Editing keeps each picture as it was, for Undo and Restore original, in its own folder, which Supernote Cloud does not sync.',
   /** Toasts of a press that changed nothing (#170). */
   'press.permission': `${PERMISSION_TITLE} ${PERMISSION_STEP}`,
+  'press.permissionBoth': `${PERMISSION_TITLE} ${PERMISSION_STEP_BOTH}`,
   'press.permissionTitle': PERMISSION_TITLE,
   'press.permissionStep': PERMISSION_STEP,
   'press.permissionStepBoth': PERMISSION_STEP_BOTH,

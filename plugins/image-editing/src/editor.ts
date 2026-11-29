@@ -348,7 +348,8 @@ export async function openEditor(
   const missing = await deps.missing();
   if (missing.length > 0) {
     deps.log(`editor: missing ${missing.join(', ')}; asking`);
-    setState({phase: 'failed', message: copy['press.permission']});
+    // Both file questions come when both are missing, and the step says so (#538).
+    setState({phase: 'failed', message: copy[missing.length > 1 ? 'press.permissionBoth' : 'press.permission']});
     await deps.ask();
     return;
   }
