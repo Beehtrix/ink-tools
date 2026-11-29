@@ -211,7 +211,7 @@ export function choiceRows<V>({title, choices, value, onChange, disabled}: Choic
         subtitle={choice.unavailable}
         // The whole row chooses, its label too, not only the radio at its end (#554).
         onPress={() => onChange(choice.value)}
-        control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, disabled: off}}
+        control={{role: 'radio', label: `${title}: ${choice.label}`, checked: choice.value === value, ...(off ? {disabled: true} : {})}}
         trailing={<Radio checked={choice.value === value} disabled={off} />}
       />
     );
