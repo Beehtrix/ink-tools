@@ -87,6 +87,38 @@ struct VectorExportTests {
         #expect(svg.contains(#"<text x="\#(VectorExport.number(left))""#))
     }
 
+    /// The preview of a text box on its way is drawn where the tablet draws it (#264, #649): its
+    /// first dark column and row are within 2 pixels of the tablet's own drawing of each box of
+    /// `elements-tablet.note`. In the system font at the box's corner, they were 20 pixels off.
+    @Test func aTextBoxPreviewIsDrawnWhereTheTabletDrawsIt() throws {
+        let note = try Fixtures.note("elements-tablet.note")
+        let drawn = try note.render(page: 0, template: false)
+        let boxes = try note.elements(page: 0).filter { $0.kind == .textBox }
+        #expect(boxes.count == 2)
+        for element in boxes {
+            guard case .textBox(let text, let fontSize) = element.content else { continue }
+            let box = element.bounds.integral
+            let (width, height) = (Int(box.width), Int(box.height))
+            let image = try #require(
+                TextPreview.image(text, width: width, height: height, fontSize: Int(fontSize.rounded())))
+            let context = try #require(
+                CGContext(
+                    data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width,
+                    space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.setFillColor(gray: 1, alpha: 1)
+            context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            // The context's rows run from the top in memory, as the page's do.
+            let preview = Array(
+                UnsafeBufferPointer(start: context.data?.assumingMemoryBound(to: UInt8.self), count: width * height))
+            let tablet = try #require(Self.inkStart(drawn.pixels, width: drawn.width, in: box))
+            let mac = try #require(
+                Self.inkStart(preview, width: width, in: CGRect(x: 0, y: 0, width: width, height: height)))
+            let (x, y) = (mac.x + Int(box.minX), mac.y + Int(box.minY))
+            #expect(abs(tablet.x - x) <= 2 && abs(tablet.y - y) <= 2, "\(box): (\(x), \(y)) for \(tablet)")
+        }
+    }
+
     /// The first column and the first row with a dark pixel inside `box`.
     static func inkStart(_ pixels: [UInt8], width: Int, in box: CGRect) -> (x: Int, y: Int)? {
         let rect = box.integral

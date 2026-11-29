@@ -347,9 +347,8 @@ final class NoteEditor {
         insert(.insertPicture(page: page, file: file, rect: rect), image: image)
     }
 
-    /// Inserts a typed text box at `rect` on `page`, drawn at once in the system font (#264).
-    /// shortcut: the tablet's text box font is not on the Mac, so the drawing differs a little
-    /// until the tablet's copy returns.
+    /// Inserts a typed text box at `rect` on `page`, drawn at once as the tablet draws it, in
+    /// Helvetica at its inset (#264, #649).
     @discardableResult
     func insertText(page: Int, text: String, rect: EditRect, fontSize: Int) -> Bool {
         let image = TextPreview.image(
@@ -381,9 +380,8 @@ final class NoteEditor {
     }
 
     /// Sets the text box `element` of `page` to `text` at `fontSize` (#264): drawn at once as the
-    /// template where it was and the new text over it, in the system font, sent in the background;
-    /// Undo puts it back from the backup kept before the send.
-    /// shortcut: the tablet's text box font is not on the Mac, as for an insert.
+    /// template where it was and the new text over it, as the tablet draws it, sent in the
+    /// background; Undo puts it back from the backup kept before the send.
     @discardableResult
     func editText(page: Int, element: MovedElement, text: String, fontSize: Int) -> Bool {
         let size = pageSize(page)

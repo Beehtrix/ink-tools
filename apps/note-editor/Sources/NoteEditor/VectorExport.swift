@@ -83,7 +83,7 @@ nonisolated enum VectorExport {
                 case .picture(let png):
                     if let image = image(png) { draw(image, in: element.bounds, on: context) }
                 case .textBox(let text, let fontSize):
-                    drawText(text, fontSize: fontSize, in: element.bounds, on: context)
+                    TextPreview.draw(text, fontSize: fontSize, in: element.bounds, on: context)
                 }
             }
             context.endPDFPage()
@@ -137,38 +137,6 @@ nonisolated enum VectorExport {
         context.translateBy(x: rect.minX, y: rect.maxY)
         context.scaleBy(x: 1, y: -1)
         context.draw(image, in: CGRect(origin: .zero, size: rect.size))
-        context.restoreGState()
-    }
-
-    /// Draws `text` in black, wrapped in `rect`, of a context whose y axis runs down, as the tablet
-    /// draws a text box: in Helvetica, its capitals `NoteWriter.textInset` in from the box's top
-    /// left (#649).
-    private static func drawText(_ text: String, fontSize: Double, in box: CGRect, on context: CGContext) {
-        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, fontSize, nil)
-        let attributes: [NSAttributedString.Key: Any] = [
-            NSAttributedString.Key(kCTFontAttributeName as String): font as Any,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
-        ]
-        let width = max(box.width - NoteWriter.textInset.left, 1)
-        let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
-        // The frame may need more height than the box holds; the text stays readable below it.
-        let height = max(
-            box.height,
-            CTFramesetterSuggestFrameSizeWithConstraints(
-                setter, CFRange(), nil, CGSize(width: width, height: .greatestFiniteMagnitude), nil
-            ).height)
-        let frame = CTFramesetterCreateFrame(
-            setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: width, height: height), transform: nil), nil)
-        // The frame is placed so that its first baseline lies one cap height below the inset, where
-        // the tablet's capitals start.
-        var origin = CGPoint.zero
-        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 1), &origin)
-        let baseline = box.minY + NoteWriter.textInset.top + CTFontGetCapHeight(font)
-        context.saveGState()
-        context.translateBy(x: box.minX + NoteWriter.textInset.left, y: baseline + origin.y)
-        context.scaleBy(x: 1, y: -1)
-        context.textMatrix = .identity
-        CTFrameDraw(frame, context)
         context.restoreGState()
     }
 

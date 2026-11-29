@@ -183,8 +183,9 @@ nonisolated struct PictureImport: @unchecked Sendable {
     }
 }
 
-/// A text box drawn on the Mac while it is on its way (#264): black text in the system font,
-/// see-through elsewhere, at the box's size in page pixels.
+/// A text box drawn on the Mac while it is on its way (#264): black text as the tablet draws it,
+/// in Helvetica at `NoteWriter.textInset` (#649), see-through elsewhere, at the box's size in page
+/// pixels. The PDF export draws its text boxes with the same `draw`.
 nonisolated enum TextPreview {
     static func image(_ text: String, width: Int, height: Int, fontSize: Int) -> CGImage? {
         guard width > 0, height > 0,
@@ -192,32 +193,61 @@ nonisolated enum TextPreview {
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                 space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
-        let graphics = NSGraphicsContext(cgContext: context, flipped: false)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = graphics
-        let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: CGFloat(fontSize)), .foregroundColor: NSColor.black,
-        ]
-        NSAttributedString(string: text, attributes: attributes)
-            .draw(with: CGRect(x: 0, y: 0, width: width, height: height), options: [.usesLineFragmentOrigin])
-        NSGraphicsContext.restoreGraphicsState()
+        // `draw` counts y from the top, as the page does.
+        context.translateBy(x: 0, y: CGFloat(height))
+        context.scaleBy(x: 1, y: -1)
+        draw(text, fontSize: Double(fontSize), in: CGRect(x: 0, y: 0, width: width, height: height), on: context)
         return context.makeImage()
     }
+
+    /// Draws `text` in black, wrapped in `rect`, of a context whose y axis runs down, as the tablet
+    /// draws a text box: in Helvetica, its capitals `NoteWriter.textInset` in from the box's top
+    /// left (#649).
+    static func draw(_ text: String, fontSize: Double, in box: CGRect, on context: CGContext) {
+        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, fontSize, nil)
+        let attributes: [NSAttributedString.Key: Any] = [
+            NSAttributedString.Key(kCTFontAttributeName as String): font as Any,
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+        ]
+        let width = max(box.width - NoteWriter.textInset.left, 1)
+        let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+        // The frame may need more height than the box holds; the text stays readable below it.
+        let height = max(
+            box.height,
+            CTFramesetterSuggestFrameSizeWithConstraints(
+                setter, CFRange(), nil, CGSize(width: width, height: .greatestFiniteMagnitude), nil
+            ).height)
+        let frame = CTFramesetterCreateFrame(
+            setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: width, height: height), transform: nil), nil)
+        // The frame is placed so that its first baseline lies one cap height below the inset, where
+        // the tablet's capitals start.
+        var origin = CGPoint.zero
+        CTFrameGetLineOrigins(frame, CFRange(location: 0, length: 1), &origin)
+        let baseline = box.minY + NoteWriter.textInset.top + CTFontGetCapHeight(font)
+        context.saveGState()
+        context.translateBy(x: box.minX + NoteWriter.textInset.left, y: baseline + origin.y)
+        context.scaleBy(x: 1, y: -1)
+        context.textMatrix = .identity
+        CTFrameDraw(frame, context)
+        context.restoreGState()
+    }
+
 }
 
 extension TextPreview {
     /// How many lines `text` takes at `fontSize` in a box `width` pixels wide, its own line breaks
-    /// and the lines it wraps to, as `image` draws it; at least one (#264).
+    /// and the lines it wraps to, as `image` draws it: in Helvetica, inside the left inset; at
+    /// least one (#264, #649).
     static func lines(_ text: String, width: Int, fontSize: Int) -> Int {
-        let font = NSFont.systemFont(ofSize: CGFloat(fontSize))
-        let height = NSAttributedString(string: text, attributes: [.font: font])
-            .boundingRect(
-                with: CGSize(width: CGFloat(max(width, 1)), height: .greatestFiniteMagnitude),
-                options: [.usesLineFragmentOrigin]
-            ).height
-        let line = NSLayoutManager().defaultLineHeight(for: font)
+        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, CGFloat(fontSize), nil)
+        let attributes = [NSAttributedString.Key(kCTFontAttributeName as String): font as Any]
+        let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
+        let wrap = max(CGFloat(width) - NoteWriter.textInset.left, 1)
+        let frame = CTFramesetterCreateFrame(
+            setter, CFRange(), CGPath(rect: CGRect(x: 0, y: 0, width: wrap, height: 1_000_000), transform: nil), nil)
+        let wrapped = CFArrayGetCount(CTFrameGetLines(frame))
         let breaks = text.split(separator: "\n", omittingEmptySubsequences: false).count
-        return max(breaks, Int((height / line).rounded(.up)), 1)
+        return max(breaks, wrapped, 1)
     }
 
     /// Rich text from another app keeps only its plain text and line breaks (owner, 2026-11-26).
