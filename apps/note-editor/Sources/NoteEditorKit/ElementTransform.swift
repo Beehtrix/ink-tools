@@ -142,7 +142,9 @@ public struct ElementTransform: Sendable, Equatable {
         }
     }
 
-    public var isEmpty: Bool { matrix.isIdentity || elements.isEmpty }
+    /// Nothing to send: no element, or no change. A picture given a new file in place (Invert,
+    /// #355) is a change though its matrix is the identity.
+    public var isEmpty: Bool { elements.isEmpty || (matrix.isIdentity && pictureFiles.isEmpty) }
 
     /// A scale alone is a resize; a map that mirrors is a flip; any other a rotation.
     public var kind: TransformKind {

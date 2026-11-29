@@ -14,6 +14,28 @@ import Testing
         record: 3, box: EditRect(left: 300, top: 210, right: 500, bottom: 410), isArea: true, isPicture: true)
     static let textBox = MovedElement(record: 5, box: EditRect(left: 100, top: 300, right: 200, bottom: 340))
 
+    @Test func aPictureReplacedInPlaceIsSent() {
+        let file = URL(filePath: "/tmp/inverted.png")
+        let same = ElementTransform(page: 0, elements: [Self.picture], matrix: .identity)
+        #expect(same.isEmpty)
+        let inverted = same.with(pictureFiles: [3: file])
+        #expect(!inverted.isEmpty)
+        #expect(inverted.targets == [.picture(number: 4, rect: Self.picture.box, file: file)])
+    }
+
+    @Test func aCropIsAResizeOntoTheKeptBox() {
+        // Crop (#355): the picture's box maps onto the part it keeps, with the cropped file.
+        let file = URL(filePath: "/tmp/cropped.png")
+        let crop = ElementTransform.resize(
+            page: 0, elements: [Self.picture], to: CGRect(x: 350, y: 260, width: 100, height: 50)
+        ).with(pictureFiles: [3: file])
+        #expect(crop.kind == .resize && crop.refusal == nil)
+        #expect(
+            crop.targets == [
+                .picture(number: 4, rect: EditRect(left: 350, top: 260, right: 450, bottom: 310), file: file)
+            ])
+    }
+
     @Test func aResizeMapsTheFrameOntoTheNewRectAndScalesEachPoint() {
         let resize = ElementTransform.resize(
             page: 0, elements: [Self.stroke], to: CGRect(x: 100, y: 190, width: 400, height: 40))
