@@ -29,7 +29,7 @@ import {
   recycleElement,
   Result,
 } from '@ink-tools/sn-adapter/official';
-import {noting} from './hostCopies';
+import {dropHostCopies, noting} from './hostCopies';
 import {copy} from './copy';
 import {cropBox, GUIDE_OUTSIDE} from './crop';
 import {
@@ -166,6 +166,8 @@ export type EditorDeps = {
     marks: Marks,
   ) => Promise<Result<unknown>>;
   toast: (text: string) => void;
+  /** Removes the host's picture copies the reads since the last drop made (#641). */
+  dropCopies: () => Promise<void>;
   now: () => number;
   log: (line: string) => void;
 };
@@ -237,6 +239,7 @@ export const EDITOR_DEVICE: EditorDeps = {
   },
   styles: () => openStyles(enabledStyles(currentSettings())),
   toast: showToast,
+  dropCopies: () => dropHostCopies(line => console.log(`Retouch: ${line}`)),
   now: Date.now,
   log: line => console.log(`Retouch: ${line}`),
 };
@@ -575,6 +578,8 @@ async function showAfter(
   // An edit deletes the marks lassoed with the picture, so the next pen edit draws in the view.
   const guided = at.guided && !edited;
   setState({...at, rect, preview, previewKept, guided, busy: null, strokes: [], message});
+  // The read that found the edited picture is the tap's last: its copy goes now, not at the next tap.
+  await deps.dropCopies();
 }
 
 /** A style picked in the grid (#133) ran on the picture: show it again. */
@@ -744,6 +749,8 @@ export async function closeEditor(
     await dropStrokes(at, deps);
   }
   closeView();
+  // The open's read made a copy even when no edit ran.
+  await deps.dropCopies();
 }
 
 /** The editor's state back to idle, for tests. */

@@ -627,12 +627,16 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   root with `FileUtils.listFiles` (117 ms for 850 files) and deletes a copy with
   `FileUtils.deleteFile` (5 ms) with `FILE:DELETE` on Allow; with «Ask Every Time» the delete showed
   no question and gave no answer in 20 s [measured, Probe, Manta, tablet shift 32, 2026-11-29,
-  [#641](https://github.com/martonpaulo/ink-tools/issues/641)]. So Image Editing removes, when a
-  press ends, the copies its own reads named in `picture.picturePath`, and only while `hasPermission`
-  answers `FILE:DELETE` held (sn-adapter `official/hostCopies.ts`); every other file there stays.
-  That the file the host writes is the one `picturePath` names is [unverified] (a read once found no
-  file at that name at once), until a round reads Image Editing's `host copies: removed N of M`
-  line and the root's count before and after a press.
+  [#641](https://github.com/martonpaulo/ink-tools/issues/641)]. The copy is not the file the
+  element's `picture.picturePath` names: Image Editing deleted the three paths its reads named,
+  each delete answered true, and the three copies those reads made stayed, under other ms names
+  [measured, Image Editing from `main` `3e4bd9a1`, Manta, tablet shift 33, 2026-11-29,
+  [#641](https://github.com/martonpaulo/ink-tools/issues/641)]. So Image Editing keeps the start
+  time of its first read that held a picture and, after its last read, lists the root once and
+  removes the ms-named PNGs whose name's time is at or after it (less 1 s), only while
+  `hasPermission` answers `FILE:DELETE` held (sn-adapter `official/hostCopies.ts`); every older
+  file there stays. In the editor the last read of a tap is the one that shows the edited picture
+  again, 0.4 s after the edit's own end in that round, so the drop runs after it and at close.
 - A plugin can put ink and pictures on the open page and lasso them with no pen [measured,
   2026-11-16, a throwaway probe on sn-plugin-lib 0.2.3, [#148](https://github.com/martonpaulo/ink-tools/issues/148)]:
   - A stroke: `createElement(0)`, then for each point `stroke.points.add(i, {x, y})`,

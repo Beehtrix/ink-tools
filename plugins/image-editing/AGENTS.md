@@ -67,9 +67,11 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   removes the preview and state PNGs of Retouch's own naming that earlier builds left in
   `MyStyle/Retouch/`, and those in `work/` older than the session that the history does not name;
   it logs one `sweep:` line per folder ([#182](https://github.com/martonpaulo/ink-tools/issues/182)).
-  After each press it also removes the host's picture copies its own lasso reads named at the root
-  of `.data/plugin/`, only while `FILE:DELETE` is on Allow, and logs one `host copies:` line
-  (`src/hostCopies.ts`, [#641](https://github.com/martonpaulo/ink-tools/issues/641)).
+  After each press, after the editor's last read of a tap and at the editor's close, it also
+  removes the host's picture copies at the root of `.data/plugin/` written since its first read
+  that held a picture (found by their ms names, not by `picturePath`), only while `FILE:DELETE` is
+  on Allow, and logs one `host copies:` line (`src/hostCopies.ts`,
+  [#641](https://github.com/martonpaulo/ink-tools/issues/641)).
 - Remove background and Make sticker: `Retouch.backgroundMask` floods a plain ground from the
   frame's edge by tone; a textured ground (the edge hull covers 80 % of the frame, dark leaves on
   the beta 16 round) goes to `GraphCut.java`, a GrabCut-style minimum cut by texture and place,

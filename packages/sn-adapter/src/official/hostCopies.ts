@@ -1,10 +1,14 @@
 /**
  * The host's picture copies (#641): each plugin read of a picture element (`getLassoElements`,
  * `getElement`) makes the host write a copy of the picture at the root of `.data/plugin/`, named
- * by a time in ms, and names it in the element's `picture.picturePath`. No note refers to such a
- * copy: a saved note holds its pictures' data itself, and a note still showed its picture after the
- * copy was deleted [measured, Manta, 2026-11-29, #641]. So the plugin that read an element removes
- * the copies that read named, and only those: never a file it did not get from its own read.
+ * by the time in ms it is written. No note refers to such a copy: a saved note holds its pictures'
+ * data itself, and a note still showed its picture after the copy was deleted [measured, Manta,
+ * 2026-11-29, #641].
+ *
+ * The element's `picture.picturePath` does not name that file: it names a new ms path where no file
+ * exists, and a delete of it answered true while every copy stayed [measured, Image Editing,
+ * tablet shift 33, #641]. So a plugin finds the copies its reads made by their names' time: it
+ * lists the root once and removes the ms-named PNGs written since its first read, and nothing older.
  *
  * The delete needs FILE:DELETE on Allow: with «Ask Every Time» the host showed no question and the
  * call gave no answer in 20 s [measured, #641]. So nothing is deleted unless the permission is held
@@ -15,43 +19,50 @@ import {REGISTRY} from '../registry.generated';
 import {PICTURE_TYPE} from './page';
 import {hasPermission, PERMISSION_FILE_DELETE} from './plugin';
 import {attempt, ok, Result} from './result';
-import {SHARED_ROOT} from './storage';
+import {FolderEntry, listFolder, SHARED_ROOT} from './storage';
 
 /** Where the host writes its copies: the root of the hidden plugin folder, never a plugin's own. */
 export const HOST_COPY_FOLDER = `${SHARED_ROOT}/${REGISTRY.pluginhostFileSandbox.hiddenFolder}/`;
 
-/** A copy's name: the ms time of the read and `.png`, nothing else (`1795941339642.png`). */
-const COPY_NAME = /^\d{10,16}\.png$/;
+/** A copy's name: the ms time it was written and `.png`, nothing else (`1795941339642.png`). */
+const COPY_NAME = /^(\d{10,16})\.png$/;
+
+/** The ms time a host copy's name holds, or null when `path` is not a host copy. */
+export function hostCopyTime(path: unknown): number | null {
+  // A listing may answer the folder with a doubled slash (`plugin//1795….png`): one slash counts.
+  const clean = typeof path === 'string' ? path.replace(/\/{2,}/g, '/') : null;
+  if (clean === null || !clean.startsWith(HOST_COPY_FOLDER)) {
+    return null;
+  }
+  const name = COPY_NAME.exec(clean.slice(HOST_COPY_FOLDER.length));
+  return name ? Number(name[1]) : null;
+}
 
 /** Whether `path` is a host copy: a ms-named PNG straight in {@link HOST_COPY_FOLDER}. */
 export function isHostCopy(path: unknown): path is string {
-  return (
-    typeof path === 'string' &&
-    path.startsWith(HOST_COPY_FOLDER) &&
-    COPY_NAME.test(path.slice(HOST_COPY_FOLDER.length))
-  );
+  return hostCopyTime(path) !== null;
 }
 
-/** The host copies the picture elements of one read name, each once. */
-export function hostCopiesOf(elements: readonly unknown[]): string[] {
-  const paths = new Set<string>();
-  for (const element of elements) {
-    const each = element as {type?: unknown; picture?: {picturePath?: unknown}} | null;
-    const path = each?.type === PICTURE_TYPE ? each.picture?.picturePath : undefined;
-    if (isHostCopy(path)) {
-      paths.add(path);
-    }
-  }
-  return [...paths];
+/** Whether a read's answer holds a picture element, the only kind that makes a copy. */
+export function holdsPicture(elements: readonly unknown[]): boolean {
+  return elements.some(element => (element as {type?: unknown} | null)?.type === PICTURE_TYPE);
 }
+
+/**
+ * How far before a read's start a copy's name may fall and still be that read's: the host names
+ * the copy by its own clock, the same device clock, so this only absorbs the call's way in.
+ */
+export const HOST_COPY_SLACK_MS = 1000;
 
 export type HostCopyDeps = {
   has: (permission: string) => Promise<Result<boolean>>;
+  list: (folder: string) => Promise<Result<FolderEntry[]>>;
   remove: (path: string) => Promise<Result<boolean>>;
 };
 
 const DEVICE: HostCopyDeps = {
   has: hasPermission,
+  list: listFolder,
   remove: path => attempt(() => FileUtils.deleteFile(path), raw => ok(raw === true)),
 };
 
@@ -59,21 +70,26 @@ const DEVICE: HostCopyDeps = {
 export type HostCopyRemoval = {removed: number; of: number; kept?: string};
 
 /**
- * Removes `paths` that are host copies, when FILE:DELETE is held now; any other path is never
- * touched. A failed delete is counted as kept, never thrown, so the press that read goes on.
+ * Removes the host copies written since `since` (ms, the start of the first read that held a
+ * picture), when FILE:DELETE is held now; an older copy and any other file are never touched. A
+ * failed list or delete is counted as kept, never thrown, so the press that read goes on.
  */
-export async function removeHostCopies(
-  paths: readonly string[],
+export async function removeHostCopiesSince(
+  since: number,
   deps: HostCopyDeps = DEVICE,
 ): Promise<HostCopyRemoval> {
-  const copies = [...new Set(paths.filter(isHostCopy))];
-  if (copies.length === 0) {
-    return {removed: 0, of: 0};
-  }
   const held = await deps.has(PERMISSION_FILE_DELETE);
   if (!held.ok || !held.value) {
-    return {removed: 0, of: copies.length, kept: 'FILE:DELETE is not on Allow'};
+    return {removed: 0, of: 0, kept: 'FILE:DELETE is not on Allow'};
   }
+  const listed = await deps.list(HOST_COPY_FOLDER);
+  if (!listed.ok) {
+    return {removed: 0, of: 0, kept: `list failed: ${listed.message}`};
+  }
+  const from = since - HOST_COPY_SLACK_MS;
+  const copies = listed.value
+    .filter(entry => !entry.folder && (hostCopyTime(entry.path) ?? -1) >= from)
+    .map(entry => entry.path);
   let removed = 0;
   for (const path of copies) {
     const gone = await deps.remove(path);

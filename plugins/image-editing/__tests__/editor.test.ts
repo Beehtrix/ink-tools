@@ -87,6 +87,7 @@ function fakeDeps(
     }),
     styles: jest.fn(async () => undefined),
     toast: text => toasts.push(text),
+    dropCopies: jest.fn(async () => undefined),
     now: () => previews,
     log: () => undefined,
   };
@@ -266,6 +267,27 @@ test('each edit lassoes the picture again, runs, and shows the picture at its ne
     });
     expect(close).not.toHaveBeenCalled();
   }
+});
+
+test('the host copies go after the read that shows the edited picture, and at close (#641)', async () => {
+  // Shift 33: the copy of the edited picture was made 0.4 s after the press's own drop.
+  const f = fakeDeps();
+  const calls: string[] = [];
+  f.deps.lassoed = jest.fn(async () => {
+    calls.push('read');
+    return ok([picture()]);
+  });
+  f.deps.dropCopies = jest.fn(async () => {
+    calls.push('drop');
+  });
+  await openEditor(f.deps);
+  calls.length = 0;
+  await runEditorEdit(editOf('darker'), close, f.deps);
+  expect(calls[calls.length - 1]).toBe('drop');
+  expect(calls.filter(call => call === 'read').length).toBeGreaterThanOrEqual(2);
+  calls.length = 0;
+  await closeEditor(close, f.deps);
+  expect(calls).toEqual(['drop']);
 });
 
 test('an edit that changes nothing keeps the picture and shows its reason in the view', async () => {
