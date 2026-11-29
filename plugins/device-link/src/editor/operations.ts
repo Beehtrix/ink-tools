@@ -255,6 +255,9 @@ function parseGeometry(raw: Record<string, unknown>): NewElement {
  * inkctl wrote in EDITOR_FOLDER, as a picture is.
  */
 function parseStyle(raw: Record<string, unknown>): TextStyle | undefined {
+  // A nested style object was dropped unread, so a probe's bold, italic and align never reached the
+  // tablet (#404): it is refused, with where the fields go.
+  check(raw.style === undefined, 'style goes on the text itself as bold, italic, align and font, not in a style object');
   const {bold, italic, align, font} = raw;
   if (bold === undefined && italic === undefined && align === undefined && font === undefined) {
     return undefined;

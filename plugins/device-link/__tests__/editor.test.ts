@@ -412,6 +412,8 @@ describe('each refusal is named, with the open note', () => {
     ['a keyword index below 0', {path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: -1}]}, 'bad-request'],
     ['a keyword index that is not whole', {path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: 0.5}]}, 'bad-request'],
     ['a bold that is not true or false (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, bold: 1}]}]}, 'bad-request'],
+    ['a style object in place of the text fields (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, style: {bold: true}}]}]}, 'bad-request'],
+    ['a style object on a text modify (#404)', {path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 1, rect: RECT, text: 'x', fontSize: 40, style: {italic: true}}]}, 'bad-request'],
     ['an align the text box lacks (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, align: 'justify'}]}]}, 'bad-request'],
     ['a font outside the helper folder (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, font: '/system/fonts/Roboto.ttf'}]}]}, 'bad-request'],
     ['a font that is no .ttf or .otf (#404)', {path: NOTE, ops: [{op: 'insertElements', page: 0, elements: [{...text, font: `${EDITOR_FOLDER}f.png`}]}]}, 'bad-request'],
