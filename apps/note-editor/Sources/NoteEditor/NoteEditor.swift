@@ -69,6 +69,10 @@ final class NoteEditor {
     var removalAsked: [Int]?
     /// The picture or text an insert waits on, while its sheet shows (#264).
     var insertRequest: InsertRequest?
+    /// Remove Image Background or Straighten Image waiting on its preview (#357).
+    var imageChange: ImageChangeRequest?
+    /// Vision is looking at an image for its preview: the two items wait (#357).
+    var findingInImage = false
     /// A restore is running: no edit starts meanwhile.
     private(set) var restoring = false
     /// The templates Insert Page… offers, read from the tablet each time its sheet opens (#451).
@@ -477,18 +481,10 @@ final class NoteEditor {
     /// Whether a picture's change is on its way to `page`: the tablet puts a new picture in its
     /// place and deletes the old one, which renumbers the page's elements, so no element change of
     /// the page starts until it is applied. The refusal bar says so.
-    private func pictureOnItsWay(_ page: Int) -> Bool {
+    func pictureOnItsWay(_ page: Int) -> Bool {
         let waiting = pictureWaiting(on: page)
         if waiting { refusal = Copy.refusal(.pictureOnItsWay) }
         return waiting
-    }
-
-    /// Whether a picture's change is on its way to `page`, for the menu items it holds back.
-    func pictureWaiting(on page: Int) -> Bool {
-        pending.contains { waiting in
-            guard case .transformElements(let transform) = waiting.edit else { return false }
-            return transform.page == page && transform.elements.contains(where: \.isPicture)
-        }
     }
 
     /// A move as the transform that shifts its elements by its offset.
@@ -544,7 +540,7 @@ final class NoteEditor {
     }
 
     /// The elements `records` of `page` in the Mac's copy, as a selection names them.
-    private func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
+    func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
         ((try? base.elements(page: page)) ?? []).filter { records.contains($0.record) }.map { element in
             MovedElement(
                 record: element.record, box: EditRect(element.bounds), points: element.points,
@@ -897,6 +893,14 @@ extension NoteEditor {
 /// Crop, Trim Margins and Invert of an image (#355), beside the class for its length; in this file
 /// for the editor's private send.
 extension NoteEditor {
+    /// Whether a picture's change is on its way to `page`, for the menu items it holds back.
+    func pictureWaiting(on page: Int) -> Bool {
+        pending.contains { waiting in
+            guard case .transformElements(let transform) = waiting.edit else { return false }
+            return transform.page == page && transform.elements.contains(where: \.isPicture)
+        }
+    }
+
     /// Crop mode for the selected image `item` of `page` (#355), its box where the changes on their
     /// way put it.
     func cropStart(_ item: Selectable, page: Int) -> PictureCrop? {

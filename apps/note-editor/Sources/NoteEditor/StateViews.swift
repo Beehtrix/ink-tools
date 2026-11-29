@@ -111,3 +111,13 @@ extension EnvironmentValues {
     /// The time the sync line counts from, instead of the clock; the renders fix it so «3 s ago» never reads «4 s» (#472).
     @Entry var syncNow: Date?
 }
+
+/// A sheet's Cancel button: Escape presses it, and it closes the sheet with nothing changed.
+struct SheetCancelButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button(Copy.cancel, role: .cancel) { dismiss() }
+            .keyboardShortcut(.cancelAction)
+    }
+}

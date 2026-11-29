@@ -905,3 +905,46 @@ extension RenderTests {
         }
     }
 }
+
+/// The image edits' previews (#357), beside the class for its length.
+extension RenderTests {
+    /// Remove Image Background and Straighten Image's preview over the window (#357): a tilted page
+    /// on a dark ground, straightened, and a round subject on a ground of stripes, its ground removed.
+    @Test func imageChangeStates() async throws {
+        let (live, editor, drawn) = try await tabletNote("ImageChange")
+        await drawn.loadPage(1)
+        let (photo, corners) = try ImageVisionTests.tiltedPage(width: 800, height: 600)
+        let page = try PictureImport.greys(of: photo)
+        let straight = try #require(page.straightened(corners: corners))
+        let size = 240
+        let ground = PictureEdit(
+            width: size, height: size,
+            pixels: (0..<(size * size)).map { MantaGreys.levels[($0 % size / 12) % 2 == 0 ? 6 : 10] })
+        let centre = Double(size) / 2
+        let mask = (0..<(size * size)).map { index in
+            hypot(Double(index % size) - centre, Double(index / size) - centre) < centre * 0.6
+        }
+        let subject = PictureEdit(
+            width: size, height: size,
+            pixels: zip(ground.pixels, mask).map { $1 ? MantaGreys.levels[2] : $0 })
+        let cut = try #require(subject.masked(by: mask))
+        let sheet = { (request: ImageChangeRequest) in
+            ZStack(alignment: .top) {
+                NotebookView(pages: drawn, page: 1, live: live, editor: editor)
+                ImageChangePreview(editor: editor, request: request)
+                    .background(.background, in: .rect(cornerRadius: 12))
+                    .shadow(radius: 12)
+                    .padding(.top, 52)
+            }
+        }
+        let image = { (pixels: PictureEdit) in try #require(PictureImport.image(of: pixels)) }
+        let straighten = ImageChangeRequest(
+            page: 1, items: [], change: .straighten(corners: corners), before: try image(page),
+            after: try image(straight))
+        try await render("image-straighten-preview", Self.sizes) { sheet(straighten) }
+        let background = ImageChangeRequest(
+            page: 1, items: [], change: .removeBackground(mask: mask), before: try image(subject), after: try image(cut)
+        )
+        try await render("image-background-preview", Self.sizes) { sheet(background) }
+    }
+}

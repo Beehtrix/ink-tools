@@ -127,8 +127,7 @@ struct InsertPageSheet: View {
             }
             HStack {
                 Spacer()
-                Button(Copy.cancel, role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                SheetCancelButton()
                 Button {
                     switch Self.press(list, chosen: chosen) {
                     case .insert(let value): insert(value)
@@ -188,6 +187,9 @@ struct EditDialogs: ViewModifier {
             .sheet(item: insertRequest) { request in
                 if let editor { InsertSheet(editor: editor, request: request) }
             }
+            .sheet(item: imageChange) { request in
+                if let editor { ImageChangePreview(editor: editor, request: request) }
+            }
             .sheet(item: insertNextTo) { page in
                 if let editor { InsertPageSheet(editor: editor, page: page.value, inserted: show) }
             }
@@ -224,6 +226,10 @@ struct EditDialogs: ViewModifier {
 
     private var insertRequest: Binding<InsertRequest?> {
         Binding(get: { editor?.insertRequest }, set: { editor?.insertRequest = $0 })
+    }
+
+    private var imageChange: Binding<ImageChangeRequest?> {
+        Binding(get: { editor?.imageChange }, set: { editor?.imageChange = $0 })
     }
 
     private var insertNextTo: Binding<Page?> {

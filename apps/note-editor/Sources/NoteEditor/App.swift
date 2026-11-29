@@ -207,6 +207,20 @@ private struct ToolCommands: View {
         .disabled(!canEditImages(one: true))
         imageButton(.trimMargins)
         imageButton(.invert)
+        // Remove Background and Straighten of the selected image, each through its preview (#357).
+        previewButton(.subject)
+        previewButton(.page)
+    }
+
+    /// Remove Image Background… or Straighten Image…: Vision looks at the one selected image, then
+    /// the preview opens.
+    private func previewButton(_ finding: NoteEditor.ImageFinding) -> some View {
+        Button(Copy.previewItem(finding)) {
+            guard let editor, let page = viewer?.selection.page else { return }
+            let items = selected
+            Task { await editor.previewImageChange(items, page: page, finding: finding) }
+        }
+        .disabled(!canEditImages(one: true) || editor?.findingInImage == true)
     }
 
     /// Trim Image Margins or Invert Image, applied at once and undoable, as Rotate is.

@@ -181,6 +181,15 @@ struct SelectionLayer: View {
                         }
                     }
                     Button(Copy.name(of: .invert)) { Task { await editor.edit(items, page: index, .invert) } }
+                    // Remove Background and Straighten, each through its preview (#357).
+                    if items.count == 1 {
+                        Button(Copy.previewItem(.subject)) {
+                            Task { await editor.previewImageChange(items, page: index, finding: .subject) }
+                        }
+                        Button(Copy.previewItem(.page)) {
+                            Task { await editor.previewImageChange(items, page: index, finding: .page) }
+                        }
+                    }
                 }
             }
         }

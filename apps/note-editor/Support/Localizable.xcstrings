@@ -222,12 +222,42 @@
         }
       }
     },
+    "After" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After"
+          }
+        }
+      }
+    },
     "After Page %lld" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "After Page %lld"
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply"
+          }
+        }
+      }
+    },
+    "Apply replaces the image with this version in 16 greys. Edit › Undo restores the original." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apply replaces the image with this version in 16 greys. Edit › Undo restores the original."
           }
         }
       }
@@ -248,6 +278,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "At %1$lld, %2$lld in the image"
+          }
+        }
+      }
+    },
+    "Before" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before"
           }
         }
       }
@@ -1265,12 +1305,32 @@
         }
       }
     },
+    "No page was found in this image. Nothing changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No page was found in this image. Nothing changed."
+          }
+        }
+      }
+    },
     "No results" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "No results"
+          }
+        }
+      }
+    },
+    "No subject was found in this image. Nothing changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No subject was found in this image. Nothing changed."
           }
         }
       }
@@ -1617,6 +1677,16 @@
         }
       }
     },
+    "Remove Image Background…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Image Background…"
+          }
+        }
+      }
+    },
     "Remove Insert" : {
       "localizations" : {
         "en" : {
@@ -1859,6 +1929,16 @@
         }
       }
     },
+    "Straighten Image…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straighten Image…"
+          }
+        }
+      }
+    },
     "Synced %lld s ago" : {
       "localizations" : {
         "en" : {
@@ -1979,6 +2059,16 @@
         }
       }
     },
+    "The background becomes white. Apply replaces the image with this version in 16 greys. Edit › Undo restores the original." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The background becomes white. Apply replaces the image with this version in 16 greys. Edit › Undo restores the original."
+          }
+        }
+      }
+    },
     "The conflict note “%@” could not be opened: %@" : {
       "localizations" : {
         "en" : {
@@ -2025,6 +2115,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The handwriting is still being read."
+          }
+        }
+      }
+    },
+    "The image could not be prepared for the tablet. Try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image could not be prepared for the tablet. Try again."
           }
         }
       }
@@ -2179,16 +2279,6 @@
         }
       }
     },
-    "The picture could not be prepared for the tablet. Try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The picture could not be prepared for the tablet. Try again."
-          }
-        }
-      }
-    },
     "The selection does not fit on the page after this change. Nothing changed." : {
       "localizations" : {
         "en" : {
@@ -2215,6 +2305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The send stopped"
+          }
+        }
+      }
+    },
+    "The subject fills this image, so there is no background to remove." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The subject fills this image, so there is no background to remove."
           }
         }
       }
@@ -2355,6 +2455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This folder is not on the tablet"
+          }
+        }
+      }
+    },
+    "This image could not be read. Nothing changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This image could not be read. Nothing changed."
           }
         }
       }
@@ -2509,12 +2619,12 @@
         }
       }
     },
-    "Wait until the picture's change reaches the tablet, then try again." : {
+    "Wait until the image's change reaches the tablet, then try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wait until the picture's change reaches the tablet, then try again."
+            "value" : "Wait until the image's change reaches the tablet, then try again."
           }
         }
       }

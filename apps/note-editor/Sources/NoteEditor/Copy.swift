@@ -279,7 +279,8 @@ nonisolated enum Copy {
 
     /// Why a change of a selection did not start, and what to do.
     enum ChangeRefusal {
-        case tooLarge, textBoxTurned, pictureNotPrepared, pictureOnItsWay, noMargins
+        case tooLarge, textBoxTurned, pictureNotPrepared, pictureOnItsWay, noMargins, noSubject, noPage, noBackground,
+            imageNotRead
     }
 
     static func refusal(_ refusal: ChangeRefusal) -> String {
@@ -287,9 +288,13 @@ nonisolated enum Copy {
         case .tooLarge: String(localized: "The selection does not fit on the page after this change. Nothing changed.")
         case .textBoxTurned:
             String(localized: "A text box can be resized but not rotated or flipped: the tablet keeps it upright.")
-        case .pictureNotPrepared: String(localized: "The picture could not be prepared for the tablet. Try again.")
-        case .pictureOnItsWay: String(localized: "Wait until the picture's change reaches the tablet, then try again.")
+        case .pictureNotPrepared: String(localized: "The image could not be prepared for the tablet. Try again.")
+        case .pictureOnItsWay: String(localized: "Wait until the image's change reaches the tablet, then try again.")
         case .noMargins: String(localized: "This image has no margins to trim.")
+        case .noSubject: String(localized: "No subject was found in this image. Nothing changed.")
+        case .noPage: String(localized: "No page was found in this image. Nothing changed.")
+        case .noBackground: String(localized: "The subject fills this image, so there is no background to remove.")
+        case .imageNotRead: String(localized: "This image could not be read. Nothing changed.")
         }
     }
 
@@ -307,6 +312,34 @@ nonisolated enum Copy {
     }
 
     static let cropImage = String(localized: "Crop Image")
+
+    // MARK: Remove an image's background and straighten an image (#357)
+
+    /// The menu item that opens the preview of what Vision finds.
+    static func previewItem(_ finding: NoteEditor.ImageFinding) -> String {
+        switch finding {
+        case .subject: String(localized: "Remove Image Background…")
+        case .page: String(localized: "Straighten Image…")
+        }
+    }
+
+    /// The caption under the image before or after the change.
+    static func imageCaption(after: Bool) -> String {
+        after ? String(localized: "After") : String(localized: "Before")
+    }
+
+    /// What Apply does, by the change the preview shows.
+    static func imageChangeNote(_ change: PictureChange) -> String {
+        if case .removeBackground = change {
+            return String(
+                localized:
+                    "The background becomes white. Apply replaces the image with this version in 16 greys. Edit › Undo restores the original."
+            )
+        }
+        return String(
+            localized: "Apply replaces the image with this version in 16 greys. Edit › Undo restores the original.")
+    }
+    static let apply = String(localized: "Apply")
     static let crop = String(localized: "Crop")
     static let cropHint = String(
         localized: "Drag a handle, or press Tab and the arrow keys, to choose the part of the image to keep.")

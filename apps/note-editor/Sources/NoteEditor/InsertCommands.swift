@@ -258,8 +258,7 @@ struct InsertSheet: View {
             }
             HStack {
                 Spacer()
-                Button(Copy.cancel, role: .cancel) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
+                SheetCancelButton()
                 Button(isEdit ? Copy.done : Copy.insert) {
                     insert()
                     dismiss()

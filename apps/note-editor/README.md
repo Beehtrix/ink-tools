@@ -86,6 +86,12 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   the size kept, Return applies and Escape leaves the image unchanged. Trim Margins keeps the box
   of every pixel darker than the two lightest greys, and an image with no margin says so. Crop and
   Trim Margins take one image, Invert each selected image.
+- Tools › Remove Image Background… and Straighten Image…, also VoiceOver actions, take one selected
+  image ([#357](https://github.com/martonpaulo/ink-tools/issues/357)): Vision finds the subject or
+  the page in the Mac's copy (`ImageVision`), and a sheet shows the image before and after, side by
+  side in the 16 greys. Apply sends the new image on the same route as Crop; Escape changes
+  nothing. An image with no subject or no page, or a subject that fills it, says so and opens no
+  sheet.
 - Insert › Picture…, Screenshot and Text Box…, a picture dropped on a page and Paste send a picture
   or a typed text box as tablet elements ([#264](https://github.com/martonpaulo/ink-tools/issues/264)). A picture is converted to the 16 screen greys
   by Image Editing's Photo style (`MantaGreys`, through `ImageStyles`, the Swift twin of the
