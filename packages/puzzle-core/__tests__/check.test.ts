@@ -20,6 +20,7 @@ import { checkKakuro, kakuroPageSpec } from '../src/kakuro-page';
 import { cellCenter, type Grid } from '../src/page/grid';
 import { layoutPage } from '../src/page/layout';
 import { fakeRecognizer, write, writeNumber, type Tag } from '../testing/ink';
+import penA47 from './fixtures/pen-a47-nonogram.json';
 
 const line = (from: InkPoint, to: InkPoint, steps = 20): InkPoint[] =>
   Array.from({ length: steps + 1 }, (_, i) => ({ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }));
@@ -301,6 +302,35 @@ describe('marksByCell (#384)', () => {
     expect(classifyMark(small, 0, [stroke(line(on(0.2, 0.2), on(0.8, 0.8)))])).toBe('other');
     const circle = Array.from({ length: 33 }, (_, i) => on(0.5 + 0.3 * Math.cos((i / 32) * 2 * Math.PI), 0.5 + 0.3 * Math.sin((i / 32) * 2 * Math.PI)));
     expect(classifyMark(small, 0, [stroke(circle)])).toBe('other');
+  });
+
+  test("the owner's pen samples: a zigzag run shades every cell, its end cell too, and a slash and a V stay other (#583)", () => {
+    // Inbox A47 on the Manta: one loose zigzag over cells 6 to 9 of row 2, a lone slash in row 8,
+    // cell 5, and a V in row 6, cell 10, of a 10 x 10 nonogram page, in page pixels.
+    const { grid: measured, samples } = penA47;
+    const pen: Grid = { lattice: 'square', x: measured.left, y: measured.top, cell: measured.cell, columns: measured.columns, rows: measured.rows };
+    const cellOf = (row: number, column: number) => (row - 1) * pen.columns + (column - 1);
+    const read = (name: string) => {
+      const sample = samples.find(each => each.name === name)!;
+      const byCell = marksByCell(pen, [stroke(sample.stroke.map(([x, y]) => ({ x, y })))]);
+      return Object.fromEntries([...byCell].map(([cell, strokes]) => [cell, classifyMark(pen, cell, strokes)]));
+    };
+    const zigzag = samples.find(each => each.name === 'zigzag-run')!;
+    expect(read('zigzag-run')).toEqual(Object.fromEntries(zigzag.columns.map(column => [cellOf(zigzag.row, column), 'shade'])));
+    expect(zigzag.endCell).toEqual({ row: 2, column: 9 });
+    expect(read('slash')).toEqual({ [cellOf(8, 5)]: 'other' });
+    expect(read('v')).toEqual({ [cellOf(6, 10)]: 'other' });
+    // The slash with its mirror drawn as a second stroke is the cross it looks like.
+    const slash = samples.find(each => each.name === 'slash')!.stroke;
+    const [left, right] = [Math.min(...slash.map(([x]) => x)), Math.max(...slash.map(([x]) => x))];
+    const mirrored = slash.map(([x, y]) => ({ x: left + right - x, y }));
+    const cross = marksByCell(pen, [stroke(slash.map(([x, y]) => ({ x, y }))), stroke(mirrored)]);
+    expect(classifyMark(pen, cellOf(8, 5), cross.get(cellOf(8, 5)) ?? [])).toBe('cross');
+    // And a circle on that cell, of the slash's size, stays other.
+    const [top, bottom] = [Math.min(...slash.map(([, y]) => y)), Math.max(...slash.map(([, y]) => y))];
+    const [cx, cy, r] = [(left + right) / 2, (top + bottom) / 2, (right - left) / 2];
+    const circle = Array.from({ length: 33 }, (_, i) => ({ x: cx + r * Math.cos((i / 32) * 2 * Math.PI), y: cy + r * Math.sin((i / 32) * 2 * Math.PI) }));
+    expect(classifyMark(pen, cellOf(8, 5), [stroke(circle)])).toBe('other');
   });
 
   test('a cross spilling a little over its cell marks only its own cell', () => {

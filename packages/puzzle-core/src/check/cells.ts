@@ -275,7 +275,9 @@ function crossed(strokes: readonly InkStroke[], span: number): boolean {
  * corner count once. With one turn fewer, the stroke still zigzags when its first and last legs
  * run the same way and are each `ZIGZAG_SHORT_LEG` of the cell long: the end cell of a run, where the
  * cut leaves a Z or an N, and not a 4, a U or a C.
- * shortcut: a zigzag of two legs or fewer in one cell, a slash, has no turn to count and stays unread.
+ * shortcut: a zigzag of two legs or fewer in one cell, a slash, has no turn to count and stays unread;
+ * the owner's run of Inbox A47 left its end cell three turns, so it reads shaded (#583). Revisit with
+ * a sample whose end cell holds two legs.
  */
 function zigzags(strokes: readonly InkStroke[], size: number): boolean {
   const leg = ZIGZAG_LEG * size;
