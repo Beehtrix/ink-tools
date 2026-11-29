@@ -166,6 +166,7 @@ below are what a game never used opens on ([#569](https://github.com/martonpaulo
 | Hitori | 5 x 5, Easy | Puzzles › Hitori › Size, Difficulty | `hitori` |
 | Light Up | 5 x 5, Easy | Puzzles › Light Up › Size, Difficulty | `light-up` |
 | Word Search | English, Easy | Puzzles › Word Search › Language, Difficulty | `word-search` |
+| Fill-in | English, Easy | Puzzles › Fill-in › Language, Difficulty | `fill-in` |
 | Dots and Boxes | no choices | fixed: a pass-and-play board has one layout | `dots-and-boxes` |
 | Gomoku | no choices | fixed: a pass-and-play board has one layout | `gomoku` |
 | Ultimate Tic-Tac-Toe | no choices | fixed: a pass-and-play board has one layout | `ultimate-tic-tac-toe` |
