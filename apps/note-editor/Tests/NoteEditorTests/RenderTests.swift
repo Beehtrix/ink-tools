@@ -347,7 +347,9 @@ final class RenderTests {
         }
         guard case .editText(let element, _, _) = request.content else { return }
         editor.editText(page: 0, element: element, text: "Edited on the Mac\nSecond line", fontSize: 48)
-        for _ in 0..<500 where editor.deletions(on: 0).isEmpty {
+        // The lift draws the whole page twice off the main actor: over 5 s on a loaded Mac, so the
+        // deadline is a minute, as the move's (#649).
+        for _ in 0..<6000 where editor.deletions(on: 0).isEmpty {
             // timing-independent: a poll on the lift with a deadline; the expectation fails a hang.
             try? await Task.sleep(for: .milliseconds(10))
         }
