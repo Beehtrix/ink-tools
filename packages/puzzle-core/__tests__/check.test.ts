@@ -205,9 +205,21 @@ describe('normalizeRead', () => {
     ['0', 'letter', 'O'],
     ['a', 'letter', 'A'],
     ['ç', 'letter', 'Ç'],
-    ['✗', 'letter', null],
+    // The tablet's answers on a Fill-in page (#398): a lone «l» as «/», a written «x» as «✗».
+    ['/', 'letter', 'I'],
+    ['✗', 'letter', 'X'],
+    ['✓', 'letter', null],
   ] as const)('reads «%s» as a %s: %s', (text, alphabet, expected) => {
     expect(normalizeRead(text, alphabet)).toBe(expected);
+  });
+
+  test('a lone «l» read as I, 1 or / is right in an L cell, and a fold never makes a wrong letter right (#398)', () => {
+    const cells = ['I', '1', '/', 'l', 'L', 'T', 'x', '✗', 'L'];
+    const want = ['L', 'L', 'L', 'L', 'I', 'L', 'L', 'X', 'X'];
+    const reads = cells.map((text, index) => ({ index, status: 'read' as const, text: normalizeRead(text, 'letter') as string }));
+    const result = checkCells(new Map(want.map((value, index) => [index, value])), reads, 'letter');
+    expect(result.right).toEqual([0, 1, 2, 3, 4, 7]);
+    expect(result.wrong).toEqual([5, 6, 8]);
   });
 
   test('checkCells refuses an expected value outside the alphabet', () => {

@@ -47,7 +47,24 @@ const AS_DIGIT: Readonly<Record<string, string>> = { O: '0', I: '1', L: '1', '|'
  * uncertain read never marks a right cell wrong.
  */
 const AS_NUMBER: Readonly<Record<string, string>> = { M: '11', H: '14' };
-const AS_LETTER: Readonly<Record<string, string>> = { '0': 'O', '1': 'I', '2': 'Z', '5': 'S', '8': 'B', '9': 'G' };
+/**
+ * [measured] the tablet's misreads in a letter cell, folded towards a letter. On a Fill-in page
+ * (Manta, es_ES, #398) a lone lowercase «l» came back «I», «1» or «/», and a written «x» came back «✗».
+ */
+const AS_LETTER: Readonly<Record<string, string>> = { '0': 'O', '1': 'I', '|': 'I', '/': 'I', '2': 'Z', '5': 'S', '8': 'B', '9': 'G', '✗': 'X' };
+/**
+ * Letters whose handwritten strokes the recogniser cannot tell apart: a lone lowercase «l» and a
+ * capital «I» are one upright line, so a letter cell that expects either takes the other (#398).
+ * shortcut: a player who writes I in an L cell is marked right; drop the twin if the host ever
+ * returns the letter's case from a lone line.
+ */
+const LETTER_TWIN: Readonly<Record<string, string>> = { L: 'I' };
+
+/** Whether a read value is the expected one; in a letter cell, a twin counts as the letter. */
+function sameValue(read: string, want: string, alphabet: Alphabet): boolean {
+  if (alphabet !== 'letter') return read === want;
+  return (LETTER_TWIN[read] ?? read) === (LETTER_TWIN[want] ?? want);
+}
 const VALID: Readonly<Record<Alphabet, RegExp>> = { digit: /^[0-9]$/, number: /^[0-9]+$/, letter: /^\p{L}$/u };
 const SINGLE: Readonly<Record<Alphabet, boolean>> = { digit: true, number: false, letter: true };
 
@@ -194,7 +211,7 @@ export function checkCells(expected: ReadonlyMap<number, string>, reads: readonl
     if (!read) result.unread.push({ index, reason: 'not read' });
     else if (read.status === 'empty') result.empty.push(index);
     else if (read.status === 'unread') result.unread.push({ index, reason: read.reason });
-    else (read.text === want ? result.right : result.wrong).push(index);
+    else (sameValue(read.text, want, alphabet) ? result.right : result.wrong).push(index);
   }
   return result;
 }
