@@ -168,6 +168,13 @@ describe('CalDAV discovery (#30)', () => {
     expect(calls[0].init.body).toContain('current-user-principal');
   });
 
+  test('keeps a calendar whose component set iCloud writes with single quotes (#627)', async () => {
+    const single = resp('/123/calendars/icloud/', "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>iCloud test</d:displayname><c:supported-calendar-component-set><c:comp name='VEVENT'/></c:supported-calendar-component-set>");
+    const todo = resp('/123/calendars/todo/', "<d:resourcetype><d:collection/><c:calendar/></d:resourcetype><d:displayname>Reminders</d:displayname><c:supported-calendar-component-set><c:comp name='VTODO'/></c:supported-calendar-component-set>");
+    const {found} = davServer({...ANSWERS, [HOME]: ms(single, todo)});
+    expect((await found()).map(c => c.name)).toEqual(['iCloud test']);
+  });
+
   test('a refused sign-in names the Apple ID and password; a missing principal fails, never an empty list', async () => {
     await expect(davServer(ANSWERS, {[ROOT]: 401}).found()).rejects.toThrow('HTTP 401');
     await expect(davServer({...ANSWERS, [ROOT]: ms(resp('/', '<d:current-user-principal/>', 'HTTP/1.1 404 Not Found'))}).found())

@@ -17,6 +17,7 @@ export const ICLOUD_CALDAV_ROOT: string = services.icloudCalDav;
  * RECURRENCE-ID override, and deleted as an EXDATE: never a change to the whole series.
  * shortcut: times are written in the form of the event's own DTSTART, TZID kept and its digits read
  * as UTC, the same reading as `parseIcs`; revisit with time zones.
+ * XML allows either quote on an attribute, and iCloud answers `name='VEVENT'` with single ones (#627).
  * Not yet run against iCloud: the owner's live check of #30.
  */
 export interface CalDavWriterOptions extends Omit<CalDavOptions, 'fetch' | 'onWarnings'> {
@@ -307,6 +308,7 @@ const hrefIn = (props: string, name: string): string | null => {
  * set, when it names one, holds VEVENT; so iCloud's Reminders lists (VTODO only), the scheduling
  * inbox and outbox, and a subscribed calendar (resourcetype `subscribed`, read as an ICS feed
  * instead, #82) are left out. Each calendar's id is its collection URL, unique across sources.
+ * XML allows either quote on an attribute, and iCloud answers `name='VEVENT'` with single ones (#627).
  * Not yet run against iCloud: the owner's live check of #30.
  */
 export async function discoverCalDavCalendars(o: CalDavDiscoveryOptions): Promise<IcsFeed[]> {
@@ -337,7 +339,7 @@ export async function discoverCalDavCalendars(o: CalDavDiscoveryOptions): Promis
     const type = tagged('resourcetype').exec(r.props)?.[1] ?? '';
     if (!/<(?:\w+:)?calendar[\s/>]/.test(type)) continue;
     const comps = tagged('supported-calendar-component-set').exec(r.props)?.[1];
-    if (comps !== undefined && !/name="VEVENT"/i.test(comps)) continue;
+    if (comps !== undefined && !/name=(["'])VEVENT\1/i.test(comps)) continue;
     const url = absolute(r.href, home);
     const name = xmlText((tagged('displayname').exec(r.props)?.[1] ?? '').trim()) || url;
     out.push({id: url, name, url});
