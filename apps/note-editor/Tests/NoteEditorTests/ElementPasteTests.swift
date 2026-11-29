@@ -56,7 +56,7 @@ extension NoteEditorTests {
             ElementClipping(
                 [.textBox(text: "Wide", frame: EditRect(left: 0, top: 0, right: 5000, bottom: 100), fontSize: 40)],
                 from: clipping.sources[0]))
-        #expect(try !editor.paste(wide, page: 1, at: nil))
+        #expect(throws: PasteRefusal.largerThanThePage) { try editor.paste(wide, page: 1, at: nil) }
         #expect(editor.pending.isEmpty)
     }
 
@@ -82,9 +82,28 @@ extension NoteEditorTests {
         pasteboard.clearContents()
         pasteboard.setData(data, forType: ElementPasteboard.type)
         #expect(ElementPasteboard.clipping(on: pasteboard) == clipping)
-        ElementPasteboard.gather(clipping, on: pasteboard)
+        ElementPasteboard.gather(clipping, on: pasteboard, picturesIn: folder)
         let gathered = try #require(ElementPasteboard.clipping(on: pasteboard))
         #expect(gathered.elements.count == 2 * clipping.elements.count && gathered.sources.count == 2)
+        // Other apps still get a picture of the gathered elements.
+        #expect(pasteboard.data(forType: .png)?.isEmpty == false)
+    }
+
+    /// A paste in place on the page it was copied from lands `pasteOffset` down and right, so it
+    /// never hides the elements it came from, as Keynote offsets a pasted object.
+    @Test func aPasteInPlaceOnItsOwnPageMovesAside() throws {
+        let editor = try editor()
+        editor.pictureFolder = { self.folder }
+        let clipping = try #require(editor.clipping(records: Set(try selection().map(\.record)), page: 0))
+        #expect(try editor.paste(clipping, page: 0, at: nil))
+        guard case .pasteElements(0, let elements) = editor.pending.last?.edit else {
+            Issue.record("no paste on its way")
+            return
+        }
+        let box = elements.dropFirst().reduce(elements[0].box) { $0.union($1.box) }
+        let offset = NoteEditor.pasteOffset
+        // Within a pixel: the centre is rounded to whole pixels.
+        #expect(abs(box.left - clipping.frame.left - offset) <= 1 && abs(box.top - clipping.frame.top - offset) <= 1)
     }
 
     static func kind(_ element: ClipElement) -> String {

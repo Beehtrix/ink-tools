@@ -569,7 +569,19 @@ nonisolated enum Copy {
 
     static let addToClipboard = String(localized: "Add to Clipboard")
     static let addToClipboardHelp = String(
-        localized: "Select ink, text boxes or images on a note opened from the tablet to add them to the copied ones.")
+        localized: """
+            Select ink, text boxes or images on a note opened from the tablet. Ink in a colour the \
+            tablet's pens do not use can be copied only as a picture.
+            """)
+    static let cannotCut = String(
+        localized: "This selection holds ink in a colour the tablet's pens do not use: copy it as a picture instead.")
+
+    static func refusal(_ refusal: PasteRefusal) -> String {
+        switch refusal {
+        case .imageOnItsWay: Self.refusal(ChangeRefusal.pictureOnItsWay)
+        case .largerThanThePage: String(localized: "The copied elements are larger than this page.")
+        }
+    }
 
     /// An edit's name in the menu.
     static func name(of edit: NoteEdit) -> String {

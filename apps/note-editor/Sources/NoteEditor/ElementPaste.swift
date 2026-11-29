@@ -33,19 +33,42 @@ extension NoteEditor {
         return ElementClipping(copied, from: ElementClipping.Source(note: tabletPath, page: page))
     }
 
+    /// How far down and right a paste in place moves from the elements it was copied from on the
+    /// same page, in page pixels, so it never hides them, as Keynote offsets a pasted object.
+    static let pasteOffset = 40
+
     /// Pastes `clipping` on `page`: its centre at `pointer` (page pixels), or where it was when
-    /// there is none, kept on the page; each picture written in `pictureFolder` for inkctl to
-    /// copy. Drawn at once, sent in the background; Undo is the backup kept before the send.
+    /// there is none, `pasteOffset` further when that is on its own copied page, kept on the page;
+    /// each picture written in `pictureFolder` for inkctl to copy. Drawn at once, sent in the
+    /// background; Undo is the backup kept before the send. Throws `PasteRefusal` with its reason.
     @discardableResult
     func paste(_ clipping: ElementClipping, page: Int, at pointer: CGPoint?) throws -> Bool {
+        guard canEdit else { return false }
+        guard !pictureOnItsWay(page) else { throw PasteRefusal.imageOnItsWay }
         let size = pageSize(page)
-        guard canEdit, !pictureOnItsWay(page),
-            let placed = clipping.placed(at: pointer, width: size.width, height: size.height),
+        let frame = clipping.frame.rect
+        let onItsOwnPage = clipping.sources.last == ElementClipping.Source(note: tabletPath, page: page)
+        let centre =
+            pointer
+            ?? (onItsOwnPage
+                ? CGPoint(x: frame.midX + CGFloat(Self.pasteOffset), y: frame.midY + CGFloat(Self.pasteOffset)) : nil)
+        guard let placed = clipping.placed(at: centre, width: size.width, height: size.height) else {
+            throw PasteRefusal.largerThanThePage
+        }
+        guard
             case .insertElements(let elements) = try ElementClipping.change(
                 inserting: placed, picturesIn: try pictureFolder())
         else { return false }
         return insert(.pasteElements(page: page, elements: elements), image: ClipDrawing.image(of: elements))
     }
+}
+
+/// Why a paste of elements was not made (#327).
+enum PasteRefusal: Error, Equatable {
+    /// An image's change is on its way to the page: the tablet renumbers its elements.
+    case imageOnItsWay
+    /// The copied elements are wider or taller than the page.
+    case largerThanThePage
 }
 
 /// The picture of pasted elements while they are on their way (#327): as the tablet draws them,
@@ -70,8 +93,9 @@ nonisolated enum ClipDrawing {
         }
     }
 
-    /// A stroke's thickness and a shape's width count hundredths of a pixel.
-    private static let hundredths = 100.0
+    /// A stroke's thickness and a shape's width count hundredths of a pixel, as the record stores
+    /// a width.
+    private static let hundredths = Double(Registry.NotefileWriterByteEdit.widthUnitsPerPixel)
 
     static func image(of elements: [HelperElement]) -> CGImage? {
         guard let frame = frame(of: elements), frame.right > frame.left, frame.bottom > frame.top,
@@ -90,12 +114,12 @@ nonisolated enum ClipDrawing {
             switch element {
             case .stroke(let points, let penColor, _):
                 context.addLines(between: points)
-                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / 255, alpha: 1))
+                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / CGFloat(UInt8.max), alpha: 1))
                 context.setLineWidth(width(element))
                 context.strokePath()
             case .geometry(let shape, let penColor, _):
                 context.addPath(ShapeDrawing.path(shape))
-                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / 255, alpha: 1))
+                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / CGFloat(UInt8.max), alpha: 1))
                 context.setLineWidth(width(element))
                 context.strokePath()
             case .text(let text, let rect, let fontSize):
@@ -137,27 +161,42 @@ enum ElementPasteboard {
     }
 
     /// Edit › Add to Clipboard: `clipping` gathered after the one `pasteboard` holds, as the
-    /// tablet's Collection gathers lassoed pieces (#249), so one paste lands them together.
-    static func gather(_ clipping: ElementClipping, on pasteboard: NSPasteboard) {
+    /// tablet's Collection gathers lassoed pieces (#249), so one paste lands them together. Other
+    /// apps get the gathered elements as one PNG, drawn as `ClipDrawing` draws a paste, its
+    /// pictures written in `folder`, and the text already there.
+    static func gather(_ clipping: ElementClipping, on pasteboard: NSPasteboard, picturesIn folder: URL) {
         let gathered = Self.clipping(on: pasteboard)?.gathering(clipping) ?? clipping
         guard let data = try? gathered.data() else { return }
+        let text = pasteboard.string(forType: .string)
+        let png = (try? ElementClipping.change(inserting: gathered.elements, picturesIn: folder)).flatMap {
+            change -> Data? in
+            guard case .insertElements(let elements) = change, let image = ClipDrawing.image(of: elements) else {
+                return nil
+            }
+            return try? PageExport.png(image)
+        }
         pasteboard.clearContents()
         pasteboard.setData(data, forType: type)
+        if let png { pasteboard.setData(png, forType: .png) }
+        if let text { pasteboard.setString(text, forType: .string) }
     }
 }
 
 /// Edit › Add to Clipboard: the selection's elements gathered after those already copied, so one
 /// paste lands them together, as the tablet's Collection gathers lassoed pieces (#327, #249).
 struct GatherCommand: View {
-    @FocusedValue(\.pageViewer) private var viewer: PageViewer?
     @FocusedValue(\.noteEditor) private var editor
     @FocusedValue(\.pageImages) private var pages
+    @FocusedValue(\.pageViewer) private var viewer: PageViewer?
 
     var body: some View {
-        let selected = pages.flatMap { pages in viewer.flatMap { $0.selected(in: pages, on: $0.selection.page) } }
+        // The selection's own page, as Edit Text Box… takes it.
+        let selected = pages.flatMap { viewer?.selected(in: $0, on: viewer?.selection.page) }
         let clipping = selected.flatMap { editor?.clipping(records: Set($0.items.map(\.record)), page: $0.page) }
         Button(Copy.addToClipboard) {
-            if let clipping { ElementPasteboard.gather(clipping, on: .general) }
+            if let clipping, let folder = try? editor?.pictureFolder() {
+                ElementPasteboard.gather(clipping, on: .general, picturesIn: folder)
+            }
         }
         .keyboardShortcut("c", modifiers: [.command, .shift])
         .disabled(clipping == nil)

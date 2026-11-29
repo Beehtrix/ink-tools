@@ -149,6 +149,9 @@ enum InsertActions {
         if let clipping = ElementPasteboard.clipping(on: pasteboard) {
             do {
                 return try editor.paste(clipping, page: page, at: pointer)
+            } catch let refusal as PasteRefusal {
+                editor.refusal = Copy.refusal(refusal)
+                return false
             } catch {
                 editor.refusal = Copy.cannotInsert(error.localizedDescription)
                 return false

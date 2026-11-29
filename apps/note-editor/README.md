@@ -118,9 +118,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   elements beside the PNG, PDF and recognised text other apps read; Cut copies, then deletes; Edit ›
   Add to Clipboard (Shift-Command-C) gathers a selection after the elements already copied, from any
   page or note, as the tablet's Collection does. Paste puts them under the pointer when it is over a
-  page, else in place on the current page, kept on the page; the Mac draws them at once
-  (`ClipDrawing`), and the undo is the backup kept before the send. A selection with a stroke whose
-  pen colour is not a pen tone is copied as a picture only, and Cut does nothing.
+  page, else in place on the current page, 40 pixels down and right of the elements it was copied
+  from, kept on the page; the Mac draws them at once (`ClipDrawing`), and the undo is the backup
+  kept before the send. A selection with a stroke whose pen colour is not a pen tone is copied as a
+  picture only, and Cut then copies it and says why it deleted nothing.
 
 ## Memory
 

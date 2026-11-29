@@ -279,19 +279,23 @@ struct NotebookView: View {
         return ElementPasteboard.adding(clipping, to: provider)
     }
 
-    /// Edit › Cut, on a note that can be edited only.
+    /// Edit › Cut, with a selection on a note that can be edited only.
     private var cutAction: (() -> [NSItemProvider])? {
-        guard editor?.canEdit == true else { return nil }
+        guard editor?.canEdit == true, viewer.selected(in: pages, on: navigator.index) != nil else { return nil }
         return { cutSelection() }
     }
 
-    /// Edit › Cut: the selection's copy, then its delete; nothing when the selection cannot be
-    /// copied as elements, so a cut never loses ink it could not paste back.
+    /// Edit › Cut: the selection's copy, then its delete; only the copy, with the reason, when the
+    /// selection cannot be copied as elements, so a cut never loses ink it could not paste back.
     private func cutSelection() -> [NSItemProvider] {
         guard let (page, items) = viewer.selected(in: pages, on: navigator.index),
-            editor?.clipping(records: Set(items.map(\.record)), page: page) != nil,
             let provider = selectionProvider()
         else { return [] }
+        guard editor?.clipping(records: Set(items.map(\.record)), page: page) != nil else {
+            // Cut never deletes ink it could not paste back; it says why instead.
+            editor?.refusal = Copy.cannotCut
+            return [provider]
+        }
         deleteSelection()
         return [provider]
     }
