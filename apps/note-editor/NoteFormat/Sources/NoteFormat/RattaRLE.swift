@@ -1,6 +1,8 @@
 // Ported from supernote-tool (supernotelib/decoder.py and color.py, commit c1019f1),
 // Copyright (c) 2020 jya, Apache License 2.0; see ../../../NOTICE.md (#261).
 
+import CoreGraphics
+
 /// The run-length encoding of a layer bitmap (`LAYERPROTOCOL` `RATTA_RLE`), decoded to one
 /// grey byte per pixel, with `Grey.transparent` where the layer shows what is under it.
 public enum RattaRLE {
@@ -29,6 +31,20 @@ public enum RattaRLE {
         0x63: Grey.darkGrayCompat, 0x64: Grey.grayCompat,
     ]
 
+    /// The colour codes inside a picture or a text box of a greyscale file (#512): a grey whose value is one of
+    /// the ink codes is stored as the grey that code means, and that grey as the code, so each pair
+    /// swaps and every other code is its own grey. Measured on the Manta with `picture-tablet.note`
+    /// (each of the greys 97 to 104) and `content.note` (black and white). The same codes in ink
+    /// mean black, transparent and the compat greys (`greyscaleCodes`), so a layer's pixels take
+    /// this table only inside a picture's or a text box's box, which the element records give.
+    static let pictureCodes: [UInt8: UInt8] = {
+        let pairs: [(UInt8, UInt8)] = [
+            (0x61, 0x00), (0x66, 0x01), (0x63, 0x30), (0x64, 0x50), (0x65, 0xfe), (0x62, 0xff),
+            (0x67, 0x31), (0x68, 0x51),
+        ]
+        return Dictionary(uniqueKeysWithValues: pairs.flatMap { [($0.0, $0.1), ($0.1, $0.0)] })
+    }()
+
     static let longRunMarker: UInt8 = 0xff
     static let longRun = 0x4000
     static let longRunOfBlankPage = 0x400
@@ -45,10 +61,11 @@ public enum RattaRLE {
     ///   - greyscale: the file stores the X2 colour codes (`NoteFile.storesGreyscale`).
     public static func decode(
         _ data: ArraySlice<UInt8>, width: Int, height: Int, blankPage: Bool = false,
-        greyscale: Bool
+        greyscale: Bool, pictures: [CGRect] = []
     ) throws -> [UInt8] {
         let expected = width * height
-        let table = greyscale ? greyscaleCodes : codes
+        // With pictures (and text boxes), the codes stay as they are and each pixel takes its table below.
+        let table = pictures.isEmpty ? (greyscale ? greyscaleCodes : codes) : [:]
         var pixels: [UInt8] = []
         pixels.reserveCapacity(expected)
 
@@ -95,6 +112,20 @@ public enum RattaRLE {
         }
         guard pixels.count == expected else {
             throw NoteFormatError.badBitmapLength(expected: expected, got: pixels.count)
+        }
+        guard !pictures.isEmpty else { return pixels }
+        let ink = greyscale ? greyscaleCodes : codes
+        var inPicture = [Bool](repeating: false, count: expected)
+        for box in pictures {
+            let clipped = box.integral.intersection(CGRect(x: 0, y: 0, width: width, height: height))
+            guard !clipped.isNull, !clipped.isEmpty else { continue }
+            for row in Int(clipped.minY)..<Int(clipped.maxY) {
+                for column in Int(clipped.minX)..<Int(clipped.maxX) { inPicture[row * width + column] = true }
+            }
+        }
+        for offset in 0..<expected {
+            let code = pixels[offset]
+            pixels[offset] = (inPicture[offset] && greyscale ? pictureCodes[code] : ink[code]) ?? code
         }
         return pixels
     }

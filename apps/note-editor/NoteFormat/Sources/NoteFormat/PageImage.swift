@@ -112,6 +112,11 @@ extension NoteFile {
         var canvas = [UInt8](repeating: RattaRLE.Grey.transparent, count: width * height)
         let visibility = page.visibility
         var templateFailure: TemplateFailure?
+        // A picture's and a text box's pixels in an ink layer take the picture codes (#512); the
+        // element records say where they are. A page whose elements cannot be read keeps the ink table.
+        let pictures =
+            storesGreyscale
+            ? ((try? readElements(page: index).elements) ?? []).filter { $0.kind != .stroke }.map(\.bounds) : []
 
         for name in page.layerOrder.reversed() {
             // supernotelib `_get_layer_visibility`: with LAYERINFO, a layer it does not name is
@@ -123,7 +128,9 @@ extension NoteFile {
             else { continue }
             let pixels: [UInt8]
             do {
-                pixels = try layerPixels(layer, of: page, width: width, height: height)
+                pixels = try layerPixels(
+                    layer, of: page, width: width, height: height,
+                    pictures: name == Self.backgroundLayer ? [] : pictures)
             } catch let error as NoteFormatError where name == Self.backgroundLayer {
                 templateFailure = TemplateFailure(style: page.style ?? "none", reason: error)
                 continue
@@ -136,7 +143,9 @@ extension NoteFile {
         return PageBitmap(width: width, height: height, pixels: canvas, templateFailure: templateFailure)
     }
 
-    func layerPixels(_ layer: Layer, of page: Page, width: Int, height: Int) throws -> [UInt8] {
+    func layerPixels(
+        _ layer: Layer, of page: Page, width: Int, height: Int, pictures: [CGRect] = []
+    ) throws -> [UInt8] {
         let data = try block(at: layer.bitmapAddress)
         let isBackground = layer.name == Self.backgroundLayer
         if isBackground, page.style?.hasPrefix(Self.customStylePrefix) == true {
@@ -153,6 +162,7 @@ extension NoteFile {
             isBackground && page.style == Self.whiteStyle
             && data.count == Self.blankWhiteBlockSize
         return try RattaRLE.decode(
-            data, width: width, height: height, blankPage: blankPage, greyscale: storesGreyscale)
+            data, width: width, height: height, blankPage: blankPage, greyscale: storesGreyscale,
+            pictures: pictures)
     }
 }
