@@ -152,13 +152,23 @@ function layerArg(operation: {layer?: number}): [] | [number] {
   return operation.layer === undefined ? [] : [operation.layer];
 }
 
-function parseNums(value: unknown): number[] {
+function parseNums(value: unknown, beyond = ''): number[] {
   check(
     Array.isArray(value) && value.length > 0 && value.length <= LIMITS.elements && value.every(num => wholeIn(num, 1, Number.MAX_SAFE_INTEGER)),
-    `nums must hold 1 to ${LIMITS.elements} element numbers from 1`,
+    `nums must hold 1 to ${LIMITS.elements} element numbers from 1${beyond}`,
   );
   return value as number[];
 }
+
+/**
+ * The way to a Heading of more than LIMITS.elements strokes (#607): the tablet titles the lasso of
+ * the named elements' union rect, which takes every element wholly inside it, so naming only the
+ * strokes at the selection's edges makes one Heading of all of them. Two operations would make two
+ * Headings, and the first shifts the later numbers by one (#606).
+ */
+export const HEADING_BEYOND_LIMIT =
+  '; for a longer selection, name only the strokes at its edges (its first and last strokes, or the topmost, leftmost, rightmost and bottommost): ' +
+  'the Heading is made of the lasso of their union rect, which takes every stroke inside it';
 
 /** A matrix's six numbers, in their order. */
 const MATRIX_PARTS = ['a', 'b', 'c', 'd', 'tx', 'ty'];
@@ -354,7 +364,7 @@ function parseOperation(value: unknown): Operation {
       return {op: 'deleteKeyword', page: parsePage(raw.page), index: raw.index as number};
     case 'setHeading':
       check(raw.level === NO_HEADING || HEADING_LEVELS.includes(raw.level as HeadingLevel), `level must be a Heading level, ${HEADING_LEVELS.join(', ')}, or ${NO_HEADING} to remove it`);
-      return {op: 'setHeading', page: parsePage(raw.page), nums: parseNums(raw.nums), level: raw.level as HeadingLevel | typeof NO_HEADING};
+      return {op: 'setHeading', page: parsePage(raw.page), nums: parseNums(raw.nums, HEADING_BEYOND_LIMIT), level: raw.level as HeadingLevel | typeof NO_HEADING};
     case 'readElement':
       check(wholeIn(raw.num, 1, Number.MAX_SAFE_INTEGER), 'num must be an element number from 1');
       return {op: 'readElement', page: parsePage(raw.page), num: raw.num as number};

@@ -803,6 +803,14 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   the picture joined its selection, as a stroke drawn over a picture does (above); that a lasso
   of a stroke's points alone holds no whole element is [inference]. `setHeading` refuses a named
   picture and lassoes 24 px past the points; strokes with nothing under them are [unverified].
+- One `setHeading` names at most 64 elements (Device Link's `LIMITS.elements`); 64 strokes took
+  2477 ms on a 506-stroke page, 6 strokes 1032 ms [measured, Manta, tablet row 166, 2026-11-28].
+  A longer selection is one operation naming only the strokes at its edges, since the title is set
+  on the lasso of their union rect, which selects every element wholly inside it; the refusal of 65
+  numbers says so ([#607](https://github.com/martonpaulo/ink-tools/issues/607)). That one Heading
+  of 100 strokes comes out so is [unverified]. Two operations make two Headings, and the first
+  moves every later element number by one
+  ([#606](https://github.com/martonpaulo/ink-tools/issues/606)).
 - `resizeLassoRect` scales the whole lasso rect, with the space NOTE's lasso holds around its ink:
   a title sent to x 96 to 352 saved its `TITLERECT` at 101 to 347, and one stretched to 96 to 1824
   saved 121 to 1803, about 5 px a side at the old scale [measured, Lasso Actions 0.2.0 beta 33,
