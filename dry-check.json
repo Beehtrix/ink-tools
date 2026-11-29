@@ -287,6 +287,14 @@
     "other": "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift",
     "pattern": "ENHANCE_GAMMA|enhanceGamma",
     "golden": "plugins/image-editing/native/tests/fixtures/twin-styles.txt"
+   },
+   {
+    "rule": "A keyword's longest text, 100 UTF-16 units: Device Link's helper checks it, and Note Editor checks it again before a send (#346)",
+    "owner": "plugins/device-link/src/editor/operations.ts",
+    "other": "apps/note-editor/Sources/NoteEditorKit/KeywordText.swift",
+    "pattern": "(?:keyword: 100|maxLength = 100)\\b",
+    "golden": "",
+    "open": 295
    }
   ]
  },

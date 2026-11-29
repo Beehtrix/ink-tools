@@ -4,15 +4,16 @@ import NoteEditorKit
 import NoteFormat
 import SwiftUI
 
-/// What the sidebar lists: the pages, or the note's Headings as Preview lists a PDF's Table of
-/// Contents (#331).
+/// What the sidebar lists: the pages, the note's Headings as Preview lists a PDF's Table of
+/// Contents (#331), or its keywords (#346).
 enum SidebarMode: Hashable, CaseIterable {
-    case pages, headings
+    case pages, headings, keywords
 
     var title: String {
         switch self {
         case .pages: Copy.pages
         case .headings: Copy.headings
+        case .keywords: Copy.keywords
         }
     }
 }
@@ -22,13 +23,14 @@ extension FocusedValues {
     @Entry var sidebarMode: Binding<SidebarMode>?
 }
 
-/// View › Pages and View › Headings, with Preview's keys for Thumbnails and Table of Contents.
+/// View › Pages, Headings and Keywords, with Preview's keys for Thumbnails and Table of Contents.
 struct SidebarCommands: View {
     @FocusedValue(\.sidebarMode) private var mode
 
     var body: some View {
         item(.pages, "2")
         item(.headings, "3")
+        item(.keywords, "4")
     }
 
     private func item(_ shown: SidebarMode, _ key: KeyEquivalent) -> some View {

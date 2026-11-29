@@ -111,6 +111,26 @@
         }
       }
     },
+    "%@, page %lld of %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, page %2$lld of %3$lld"
+          }
+        }
+      }
+    },
+    "%@, page %lld of %lld, on its way to the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, page %2$lld of %3$lld, on its way to the tablet"
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "localizations" : {
         "en" : {
@@ -147,6 +167,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "A keyword can be added once the backup is put back." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keyword can be added once the backup is put back."
+          }
+        }
+      }
+    },
+    "A keyword holds at most %lld characters." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keyword holds at most %lld characters."
+          }
+        }
+      }
+    },
+    "A keyword holds one line." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A keyword holds one line."
           }
         }
       }
@@ -192,6 +242,36 @@
         }
       }
     },
+    "Add Keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Keyword"
+          }
+        }
+      }
+    },
+    "Add Keyword to Page %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Keyword to Page %lld"
+          }
+        }
+      }
+    },
+    "Add a keyword with the lasso on the tablet, then copy the note again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a keyword with the lasso on the tablet, then copy the note again."
+          }
+        }
+      }
+    },
     "Add to Clipboard" : {
       "localizations" : {
         "en" : {
@@ -212,6 +292,16 @@
         }
       }
     },
+    "Adding the keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adding the keyword"
+          }
+        }
+      }
+    },
     "Adding the picture" : {
       "localizations" : {
         "en" : {
@@ -228,6 +318,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adding the text box"
+          }
+        }
+      }
+    },
+    "Adds a keyword to page %lld, the page in view. Press Return to add it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a keyword to page %lld, the page in view. Press Return to add it."
           }
         }
       }
@@ -1155,6 +1255,16 @@
         }
       }
     },
+    "Keywords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keywords"
+          }
+        }
+      }
+    },
     "Lasso Selection" : {
       "localizations" : {
         "en" : {
@@ -1335,6 +1445,16 @@
         }
       }
     },
+    "No Keywords" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Keywords"
+          }
+        }
+      }
+    },
     "No backup could be kept, so this edit was taken back: %@" : {
       "localizations" : {
         "en" : {
@@ -1421,6 +1541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "On its way to the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On its way to the tablet"
           }
         }
       }
@@ -1533,6 +1663,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Other pages may still open. Copy the note from the tablet again."
+          }
+        }
+      }
+    },
+    "Page %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page %lld"
           }
         }
       }
@@ -1757,6 +1897,26 @@
         }
       }
     },
+    "Remove Keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Keyword"
+          }
+        }
+      }
+    },
+    "Removing the keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removing the keyword"
+          }
+        }
+      }
+    },
     "Report an Issue…" : {
       "localizations" : {
         "en" : {
@@ -1793,6 +1953,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore"
+          }
+        }
+      }
+    },
+    "Restore Keyword" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Keyword"
           }
         }
       }
@@ -2099,6 +2269,16 @@
         }
       }
     },
+    "The Keywords cannot be read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Keywords cannot be read"
+          }
+        }
+      }
+    },
     "The Mac cannot reach the tablet." : {
       "localizations" : {
         "en" : {
@@ -2355,6 +2535,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The pages still show. Copy the note again to see its Headings."
+          }
+        }
+      }
+    },
+    "The pages still show. Copy the note again to see its Keywords." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The pages still show. Copy the note again to see its Keywords."
           }
         }
       }
@@ -2685,6 +2875,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try Again"
+          }
+        }
+      }
+    },
+    "Type a keyword in the field below to add it to the page in view, or add one with the lasso on the tablet." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type a keyword in the field below to add it to the page in view, or add one with the lasso on the tablet."
+          }
+        }
+      }
+    },
+    "Type the keyword first." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the keyword first."
           }
         }
       }

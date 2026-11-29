@@ -232,6 +232,8 @@ extension TabletOperation.Change {
         case .insertPage: String(localized: "Adding a page")
         case .removePages: String(localized: "Deleting the pages")
         case .changeTemplate: String(localized: "Changing the template")
+        case .insertKeyword: String(localized: "Adding the keyword")
+        case .deleteKeyword: String(localized: "Removing the keyword")
         case .restoreBackup: String(localized: "Putting back the backup")
         }
     }

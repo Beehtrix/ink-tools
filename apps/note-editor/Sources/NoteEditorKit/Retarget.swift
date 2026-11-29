@@ -61,7 +61,11 @@ extension TabletOperation {
         case .movePage(let from, let to):
             guard let newFrom = place(from), let newTo = place(to) else { return nil }
             change = .movePage(from: newFrom, to: newTo)
-        case .insertText, .insertPicture, .insertElements, .insertPage:
+        case .deleteKeyword:
+            // shortcut: the outline holds no keywords, so a removal on a newer note is kept in the
+            // conflict note; follow it by its text once the outline reads keywords.
+            return nil
+        case .insertText, .insertPicture, .insertElements, .insertPage, .insertKeyword:
             change = self.change
         case .removePages(let pages):
             let places = pages.compactMap(place)

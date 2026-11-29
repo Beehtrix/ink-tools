@@ -62,6 +62,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   templates, system and custom, read each time its sheet opens (`inkctl note templates`,
   `TabletTemplates`, [#451](https://github.com/martonpaulo/ink-tools/issues/451)), else the note's
   own with why; a page on a template no page uses is drawn blank until the tablet's copy returns.
+- View › Keywords lists the note's keywords by page ([#346](https://github.com/martonpaulo/ink-tools/issues/346)): a click goes to its page,
+  Delete or the row's menu removes it with the helper's `deleteKeyword`, and the field below adds a
+  typed keyword to the page in view with `insertKeyword`; the list shows each one at once, and its
+  undo is the backup kept before its send, so a lassoed keyword keeps its place.
 - A selection moves by a drag on it or the arrow keys, a run of nudges one request
   ([#325](https://github.com/martonpaulo/ink-tools/issues/325)); no Mac code writes strokes, so `LiftedInk` draws the move at once from the
   page's own pixels until the tablet's copy comes back. On a note from a file the drag still takes

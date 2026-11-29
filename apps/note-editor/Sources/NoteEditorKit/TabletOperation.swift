@@ -77,6 +77,12 @@ public struct TabletOperation: Sendable, Equatable {
         case insertPage(template: String)
         /// Removes the pages at these places, each from 0; `page` is the lowest.
         case removePages([Int])
+        /// Adds a typed keyword to the page with the tablet's keyword call (#346).
+        case insertKeyword(String)
+        /// Removes the page's keyword `index`, from 0. shortcut: the index counts the page's keywords
+        /// in footer order, as `NoteFile.keywords()` lists them; the device round of #346 measures
+        /// the tablet's order, and the Kit maps from it then.
+        case deleteKeyword(index: Int)
         /// Puts the pages at these places, each from 0, on `template`, a value as `insertPage`
         /// takes it (#337, route B): the Mac points each page at the template's stored background.
         /// `scratchAdded` when the write path added a last page on the template for the note to
@@ -115,6 +121,14 @@ public struct TabletOperation: Sendable, Equatable {
         case .removePages(let at):
             guard let lowest = at.min() else { return nil }
             self.init(note: note, baseHash: baseHash, page: lowest, change: .removePages(at.sorted()))
+        case .insertKeyword(let page, let text):
+            self.init(note: note, baseHash: baseHash, page: page, change: .insertKeyword(text))
+        case .removeKeyword(let page, let index, _):
+            self.init(note: note, baseHash: baseHash, page: page, change: .deleteKeyword(index: index))
+        case .restoreKeywords(let page):
+            guard let backup else { return nil }
+            self.init(
+                note: note, baseHash: baseHash, page: page, change: .restoreBackup(backup, restoresPages: [page]))
         case .changeTemplate(let pages, let template):
             guard let lowest = pages.min() else { return nil }
             self.init(
@@ -225,6 +239,8 @@ public struct TabletOperation: Sendable, Equatable {
             [.modifyElements(page: page, num: number, rect: rect, text: TextChange(text: text, fontSize: fontSize))]
         case .insertElements(let elements): [.insertElements(page: page, elements: elements)]
         case .insertPage(let template): [.insertPage(page: page, template: template)]
+        case .insertKeyword(let text): [.insertKeyword(page: page, text: text)]
+        case .deleteKeyword(let index): [.deleteKeyword(page: page, index: index)]
         // Highest first, so each number still names the page the owner picked.
         case .removePages(let pages): pages.sorted(by: >).map { .removePage(page: $0) }
         }
@@ -252,10 +268,12 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     case deleteElements(page: Int, nums: [Int])
     case insertPage(page: Int, template: String)
     case removePage(page: Int)
+    case insertKeyword(page: Int, text: String)
+    case deleteKeyword(page: Int, index: Int)
     case openNote
 
     private enum Key: String, CodingKey {
-        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template
+        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template, index
     }
 
     /// The helper's name of the operation.
@@ -267,6 +285,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
         case .deleteElements: "deleteElements"
         case .insertPage: "insertPage"
         case .removePage: "removePage"
+        case .insertKeyword: "insertKeyword"
+        case .deleteKeyword: "deleteKeyword"
         case .openNote: "openNote"
         }
     }
@@ -275,7 +295,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     private var page: Int? {
         switch self {
         case .insertElements(let page, _), .modifyElements(let page, _, _, _, _), .transformElements(let page, _, _),
-            .deleteElements(let page, _), .insertPage(let page, _), .removePage(let page):
+            .deleteElements(let page, _), .insertPage(let page, _), .removePage(let page),
+            .insertKeyword(let page, _), .deleteKeyword(let page, _):
             page
         case .openNote: nil
         }
@@ -301,6 +322,10 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
             try container.encode(nums, forKey: .nums)
         case .insertPage(_, let template):
             try container.encode(template, forKey: .template)
+        case .insertKeyword(_, let text):
+            try container.encode(text, forKey: .text)
+        case .deleteKeyword(_, let index):
+            try container.encode(index, forKey: .index)
         case .removePage, .openNote:
             break
         }

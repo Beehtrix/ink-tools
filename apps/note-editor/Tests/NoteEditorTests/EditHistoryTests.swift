@@ -47,6 +47,55 @@ import Testing
         }
     }
 
+    @Test func keywordEditsAreUndoneByTheirBackupAndCheckedBeforeTheySend() {
+        let add = NoteEdit.insertKeyword(page: 1, text: "plan")
+        #expect(add.apply(to: Self.pages) == Self.pages)
+        #expect(add.inverse == .revertInsert(page: 1) && add.undoneByBackup)
+        let remove = NoteEdit.removeKeyword(page: 0, index: 2, text: "todo")
+        #expect(remove.apply(to: Self.pages) == Self.pages)
+        #expect(remove.inverse == .restoreKeywords(page: 0) && remove.undoneByBackup && remove.inverse.restoresBackup)
+        #expect(NoteEdit.insertKeyword(page: 4, text: "plan").apply(to: Self.pages) == nil)
+        #expect(NoteEdit.insertKeyword(page: 0, text: "  ").apply(to: Self.pages) == nil)
+        #expect(NoteEdit.removeKeyword(page: 0, index: -1, text: "x").apply(to: Self.pages) == nil)
+    }
+
+    /// The Mac checks a keyword as the helper does: 1 to 100 UTF-16 units on one line, once the
+    /// spaces at either end are gone.
+    @Test func aKeywordIsOneLineOfAtMostAHundredCharacters() {
+        #expect(KeywordText.refusal(" plan ") == nil && KeywordText.cleaned(" plan ") == "plan")
+        #expect(KeywordText.refusal("   ") == .empty)
+        #expect(KeywordText.refusal("a\nb") == .lineBreak)
+        #expect(KeywordText.refusal(String(repeating: "k", count: 100)) == nil)
+        #expect(KeywordText.refusal(String(repeating: "k", count: 101)) == .tooLong)
+        #expect(KeywordText.refusal(String(repeating: "😀", count: 51)) == .tooLong)
+    }
+
+    /// The Keywords list shows each edit on its way at once: an added keyword last on its page, a
+    /// removed one gone by its index on the page.
+    @Test func theKeywordsListShowsTheEditsOnTheirWay() throws {
+        let read = [
+            Keyword(page: 0, text: "plan", box: nil), Keyword(page: 0, text: "todo", box: nil),
+            Keyword(page: 2, text: "idea", box: nil),
+        ]
+        let shown = NoteEditor.keywords(
+            read,
+            pending: [
+                .insertKeyword(page: 1, text: "garden"), .removeKeyword(page: 0, index: 1, text: "todo"),
+                .insertKeyword(page: 0, text: "next"),
+            ])
+        #expect(shown.map(\.keyword.text) == ["plan", "next", "garden", "idea"])
+        #expect(shown.map(\.keyword.page) == [0, 0, 1, 2])
+        #expect(shown.map(\.onItsWay) == [false, true, true, false])
+        let places = KeywordPlace.places(of: shown)
+        #expect(places.map(\.index) == [0, 1, 0, 0])
+        // The keywords of the tablet-made fixture, by page, as the list numbers them.
+        let tablet = try Fixtures.note("keywords-tablet.note").keywords()
+        #expect(
+            KeywordPlace.places(of: tablet.map { ShownKeyword(keyword: $0, onItsWay: false) }).map(\.index) == [
+                0, 1, 2, 0,
+            ])
+    }
+
     @Test func aMoveThatDoesNotFitIsRefused() {
         #expect(NoteEdit.movePage(from: 1, to: 1).apply(to: Self.pages) == nil)
         #expect(NoteEdit.movePage(from: 4, to: 0).apply(to: Self.pages) == nil)

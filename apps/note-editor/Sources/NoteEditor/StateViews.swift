@@ -40,6 +40,18 @@ struct StateMessage: Equatable {
             systemImage: "exclamationmark.triangle")
     }
 
+    static func noKeywords(editable: Bool) -> StateMessage {
+        StateMessage(
+            kind: .empty, title: Copy.noKeywordsTitle,
+            detail: editable ? Copy.noKeywordsNext : Copy.noKeywordsReadOnly, systemImage: "tag")
+    }
+
+    static func keywordsFailed(_ reason: String) -> StateMessage {
+        StateMessage(
+            kind: .problem, title: Copy.keywordsFailedTitle, detail: "\(reason)\n\n\(Copy.keywordsFailedNext)",
+            systemImage: "exclamationmark.triangle")
+    }
+
     static func pageFailed(_ reason: String) -> StateMessage {
         StateMessage(
             kind: .problem, title: Copy.pageFailedTitle, detail: "\(reason)\n\n\(Copy.pageFailedNext)",

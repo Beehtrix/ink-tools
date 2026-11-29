@@ -18,6 +18,13 @@ public enum NoteEdit: Sendable, Equatable {
     /// Puts the pages at `pages` (each from 0) on `template`, a value as `insertPage` takes it,
     /// as one edit (#337); a page already on it is left out before the edit is made.
     case changeTemplate(pages: [Int], template: String)
+    /// Adds a keyword to `page` with the tablet's keyword call (#346): a typed keyword, with no box.
+    case insertKeyword(page: Int, text: String)
+    /// Removes `page`'s keyword `index`, from 0 in the page's footer order, whose text is `text` (#346).
+    case removeKeyword(page: Int, index: Int, text: String)
+    /// Puts `page`'s removed keyword back, from the backup kept before the removal's send: the
+    /// tablet's call takes no box, so a new keyword would lose the lassoed place (#346).
+    case restoreKeywords(page: Int)
     /// Puts `pages` back on the templates they had, from the backup kept before the change's send:
     /// the undo of a template change, whose old background a page may no longer store (#337).
     case restoreTemplates(pages: [Int])
@@ -61,6 +68,10 @@ public enum NoteEdit: Sendable, Equatable {
         case .deleteElements(let page, _), .editText(let page, _, _, _, _): .restoreElements(page: page)
         case .restoreElements(let page): .restoreElements(page: page)
         case .changeTemplate(let pages, _): .restoreTemplates(pages: pages)
+        // An added keyword's index is known only on the tablet: the backup is exact.
+        case .insertKeyword(let page, _): .revertInsert(page: page)
+        case .removeKeyword(let page, _, _): .restoreKeywords(page: page)
+        case .restoreKeywords(let page): .restoreKeywords(page: page)
         // A change undone is done again by Redo, never by this inverse.
         case .restoreTemplates(let pages): .restoreTemplates(pages: pages)
         }
@@ -69,7 +80,7 @@ public enum NoteEdit: Sendable, Equatable {
     /// Whether this edit puts back a backup, so the editor names the backup its undo restores.
     public var restoresBackup: Bool {
         switch self {
-        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates: true
+        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates, .restoreKeywords: true
         default: false
         }
     }
@@ -78,7 +89,7 @@ public enum NoteEdit: Sendable, Equatable {
     public var undoneByBackup: Bool {
         switch self {
         case .removePages, .insertPicture, .insertText, .insertShape, .pasteElements, .deleteElements,
-            .transformElements, .editText, .changeTemplate:
+            .transformElements, .editText, .changeTemplate, .insertKeyword, .removeKeyword:
             true
         default: false
         }
@@ -112,6 +123,12 @@ public enum NoteEdit: Sendable, Equatable {
             else { return nil }
             // Highest first, so each number still names the page it named.
             for index in at.sorted(by: >) { changed.remove(at: index) }
+        case .insertKeyword(let page, let text):
+            guard pages.indices.contains(page), KeywordText.refusal(text) == nil else { return nil }
+        case .removeKeyword(let page, let index, _):
+            guard pages.indices.contains(page), index >= 0 else { return nil }
+        case .restoreKeywords(let page):
+            guard pages.indices.contains(page) else { return nil }
         case .changeTemplate(let at, _), .restoreTemplates(let at):
             guard !at.isEmpty, Set(at).count == at.count, at.allSatisfy(pages.indices.contains) else { return nil }
         case .moveElements(let move):

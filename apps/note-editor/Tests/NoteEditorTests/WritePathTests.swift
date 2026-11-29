@@ -699,3 +699,27 @@ import Testing
         }
     }
 }
+
+/// Keywords on the write path (#346).
+extension WritePathTests {
+    @Test func keywordsAreAddedAndRemovedByTheTabletAndRemovalsUndoneByTheBackup() throws {
+        let add = try #require(TabletOperation(.insertKeyword(page: 1, text: "plan"), note: Self.note, baseHash: "h"))
+        #expect(add.route == .tablet && add.editedPages == [1])
+        #expect(add.helperOperations == [.insertKeyword(page: 1, text: "plan")])
+        let remove = try #require(
+            TabletOperation(.removeKeyword(page: 0, index: 2, text: "n"), note: Self.note, baseHash: "h"))
+        #expect(remove.helperOperations == [.deleteKeyword(page: 0, index: 2)])
+        let json =
+            try JSONSerialization.jsonObject(with: JSONEncoder().encode(add.helperOperations + remove.helperOperations))
+            as? [[String: Any]]
+        #expect(json?[0]["op"] as? String == "insertKeyword" && json?[0]["text"] as? String == "plan")
+        #expect(json?[0]["page"] as? Int == 1)
+        #expect(json?[1]["op"] as? String == "deleteKeyword" && json?[1]["index"] as? Int == 2)
+        let backup = URL(filePath: "/tmp/backup.note")
+        let back = try #require(
+            TabletOperation(.restoreKeywords(page: 0), note: Self.note, baseHash: "h", backup: backup))
+        #expect(back.change == .restoreBackup(backup, restoresPages: [0]))
+        // A removal by index is never re-targeted at a newer note: it goes to the conflict note.
+        #expect(remove.retargeted(base: Self.outline([:]), current: Self.outline([:])) == nil)
+    }
+}

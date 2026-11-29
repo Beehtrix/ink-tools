@@ -277,7 +277,8 @@ final class NoteEditor {
             .filter { seen.insert($0).inserted }.map(PageTemplateChoice.system)
     }
 
-    private func record(_ edit: NoteEdit) -> Bool {
+    /// Records `edit` when it fits the shown note, draws it and sends it; false when it does not fit.
+    func record(_ edit: NoteEdit) -> Bool {
         guard canEdit, edit.apply(to: shown.pages.indices.map(String.init)) != nil else { return false }
         endNudges()
         send(edit, history: history.record(edit))
@@ -819,13 +820,13 @@ extension NoteEditor {
             // picture of it and draws the pages as they are until the tablet's copy comes back.
             guard let source = templateSource(in: note, pages: pages, template: template) else { return note }
             return try NoteFile(bytes: NoteWriter.changeStyle(note, pages: pages, like: source))
-        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates:
+        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates, .restoreKeywords:
             guard let backup = waiting.backup else { return note }
             return try NoteFile(data: try Data(contentsOf: backup))
         case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .pasteElements,
-            .deleteElements, .editText:
+            .deleteElements, .editText, .insertKeyword, .removeKeyword:
             // Drawn over the page: a move or a transform from its lifted ink, an insert from its
-            // picture or its text (`insertions(on:)`).
+            // picture or its text (`insertions(on:)`); a keyword in the Keywords list (`keywords(_:)`).
             return note
         }
     }

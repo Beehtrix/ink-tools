@@ -139,6 +139,8 @@ struct NotebookView: View {
                 switch sidebar {
                 case .pages: pageList
                 case .headings: HeadingsList(note: pages.note, navigator: $navigator) { pageFocused = true }
+                case .keywords:
+                    KeywordsList(note: pages.note, editor: editor, navigator: $navigator) { pageFocused = true }
                 }
             }
             // Pages or Headings, as Preview's sidebar shows thumbnails or a Table of Contents (#331).

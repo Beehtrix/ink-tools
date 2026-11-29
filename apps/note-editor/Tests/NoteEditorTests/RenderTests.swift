@@ -309,12 +309,13 @@ final class RenderTests {
 
     /// A copy of `content.note` opened as if from the tablet, named `name`: its edits never reach a
     /// tablet, as the watch never starts and the tablet never answers; every thumbnail drawn.
-    private func tabletNote(_ name: String, pullWaits: Bool = false) async throws -> (LiveNote, NoteEditor, PageImages)
+    private func tabletNote(_ name: String, pullWaits: Bool = false, fixture: String = "content.note") async throws
+        -> (LiveNote, NoteEditor, PageImages)
     {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "\(name).note")
-        try Fixtures.data("content.note").write(to: copy)
-        let note = try Fixtures.note("content.note")
+        try Fixtures.data(fixture).write(to: copy)
+        let note = try Fixtures.note(fixture)
         let live = LiveNote(
             tabletPath: "Note/\(name).note", local: copy, inkctl: Inkctl(executable: nil, environment: [:]))
         live.watches = false
@@ -952,6 +953,20 @@ extension RenderTests {
             NotebookView(pages: drawn, page: 1, live: live, editor: editor)
         }
         editor.imageFinding = nil
+    }
+
+    /// The Keywords sidebar (#346): a tablet-made note's keywords by page with an added keyword on
+    /// its way, and a note from a file with none.
+    @Test func keywordStates() async throws {
+        let (live, editor, drawn) = try await tabletNote("Tagged", pullWaits: true, fixture: "keywords-tablet.note")
+        await drawn.loadPage(1)
+        #expect(editor.insertKeyword(page: 1, text: "garden"))
+        try await render("keywords-adding", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, sidebar: .keywords, live: live, editor: editor)
+        }
+        let plain = PageImages(note: try Fixtures.note("content.note"))
+        await plain.loadPage(0)
+        try await render("keywords-empty", Self.sizes) { NotebookView(pages: plain, sidebar: .keywords) }
     }
 
     /// A selection copied and pasted under the pointer, on its way (#327): drawn at once where it
