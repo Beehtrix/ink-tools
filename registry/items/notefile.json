@@ -77,7 +77,7 @@
       ],
       "reason": "no API writes a note; the byte layout was learned from supernotelib and test files",
       "evidence": {
-        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26)",
+        "source": "NoteWriter.swift; supernotelib; the stroke record of a study note written on the Mac, opened and lassoed on a Manta in device round 13 (2026-11-26); the text box, picture and Heading records of the fixtures elements-tablet.note, picture-tablet.note and headings-tablet.note (#649)",
         "date": "2026-11-29"
       },
       "upgradePath": "a documented format or a write API",
@@ -89,7 +89,8 @@
       "active": "note-editor NoteWriter.swift",
       "issues": [
         262,
-        648
+        648,
+        649
       ],
       "values": {
         "tailMarker": "tail",
@@ -119,7 +120,30 @@
           21632
         ],
         "widthUnitsPerPixel": 100,
-        "needlePenThickness": 400
+        "needlePenThickness": 400,
+        "areaRecordClass": 0,
+        "areaOperations": [
+          30,
+          20,
+          400
+        ],
+        "areaThickness": [
+          100,
+          0,
+          1500
+        ],
+        "areaElementTypes": [
+          5000000,
+          2000000
+        ],
+        "areaBoxGrowth": 228,
+        "areaPageSize": [
+          1404,
+          1872
+        ],
+        "areaDocument": "name is not set",
+        "textBoxStyle": "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,",
+        "textBoxEndField": 47
       }
     }
   ]

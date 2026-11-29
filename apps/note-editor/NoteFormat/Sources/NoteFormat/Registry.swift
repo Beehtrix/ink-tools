@@ -53,6 +53,15 @@ public enum Registry {
         public static let screenUnits: [Int] = [16224, 21632]
         public static let widthUnitsPerPixel: Int = 100
         public static let needlePenThickness: Int = 400
+        public static let areaRecordClass: Int = 0
+        public static let areaOperations: [Int] = [30, 20, 400]
+        public static let areaThickness: [Int] = [100, 0, 1500]
+        public static let areaElementTypes: [Int] = [5000000, 2000000]
+        public static let areaBoxGrowth: Int = 228
+        public static let areaPageSize: [Int] = [1404, 1872]
+        public static let areaDocument: String = "name is not set"
+        public static let textBoxStyle: String = "0,0,0,0.000000,0.000000,1.000000,0,1,0,0,0,0,0,3,0,0,255,0,"
+        public static let textBoxEndField: Int = 47
     }
 
     /// Ink Tools Probe's helper channel: command.json in its folder of the hidden .data/plugin/, the «Run Command» button that runs it, SNPROBE log lines and the page.png render (storage.helper-channel).
