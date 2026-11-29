@@ -17,6 +17,36 @@ import Testing
         #expect(edit.inverse.apply(to: moved) == Self.pages)
     }
 
+    @Test func aTemplateChangeIsUndoneByItsBackupAndFitsOnlyPagesOfTheNote() {
+        let change = NoteEdit.changeTemplate(pages: [0, 2], template: "style_10mm_grid")
+        #expect(change.apply(to: Self.pages) == Self.pages)
+        #expect(change.inverse == .restoreTemplates(pages: [0, 2]))
+        #expect(change.undoneByBackup && !change.restoresBackup && change.inverse.restoresBackup)
+        #expect(NoteEdit.changeTemplate(pages: [], template: "style_white").apply(to: Self.pages) == nil)
+        #expect(NoteEdit.changeTemplate(pages: [1, 1], template: "style_white").apply(to: Self.pages) == nil)
+        #expect(NoteEdit.changeTemplate(pages: [4], template: "style_white").apply(to: Self.pages) == nil)
+    }
+
+    /// The Mac's bytes of a template change over `templates.note` (white, dots, ruled lines): the
+    /// page takes a stored background, or the scratch page's, and never another page's (#337).
+    @Test func aTemplateChangeTakesTheStoredBackgroundOrTheLastScratchPage() throws {
+        let note = try Fixtures.note("templates.note")
+        #expect(NoteEditor.templateSource(in: note, pages: [0], template: "style_5mm_dots") == 1)
+        #expect(NoteEditor.templateSource(in: note, pages: [1], template: "style_5mm_dots") == nil)
+        let stored = try NoteFile(
+            data: try NoteEditor.templateBytes(note, pages: [0], template: "style_5mm_dots", scratchAdded: false))
+        #expect(
+            stored.pages.map(\.style) == ["style_5mm_dots_a5x2", "style_5mm_dots_a5x2", "style_8mm_ruled_line_a5x2"])
+        let scratch = try NoteFile(
+            data: try NoteEditor.templateBytes(
+                note, pages: [0], template: "style_8mm_ruled_line", scratchAdded: true))
+        #expect(scratch.pages.map(\.style) == ["style_8mm_ruled_line_a5x2", "style_5mm_dots_a5x2"])
+        // A last page on another template is not the scratch page: nothing is written.
+        #expect(throws: NoteFormatError.badPage(2)) {
+            try NoteEditor.templateBytes(note, pages: [0], template: "style_5mm_dots", scratchAdded: true)
+        }
+    }
+
     @Test func aMoveThatDoesNotFitIsRefused() {
         #expect(NoteEdit.movePage(from: 1, to: 1).apply(to: Self.pages) == nil)
         #expect(NoteEdit.movePage(from: 4, to: 0).apply(to: Self.pages) == nil)

@@ -211,7 +211,123 @@ import Testing
         // An undo that puts one page's content back edits that page (#264).
         let back = try #require(
             TabletOperation(.restoreElements(page: 2), note: Self.note, baseHash: "h", backup: backup))
-        #expect(back.change == .restoreBackup(backup, restoresPage: true) && back.editedPages == [2])
+        #expect(back.change == .restoreBackup(backup, restoresPages: [2]) && back.editedPages == [2])
+    }
+
+    @Test func aTemplateChangeIsWrittenByTheMacAndUndoneByItsBackup() throws {
+        let change = try #require(
+            TabletOperation(
+                .changeTemplate(pages: [3, 1], template: "style_10mm_grid"), note: Self.note, baseHash: "h"))
+        #expect(change.route == .mac && change.page == 1 && change.helperOperations.isEmpty)
+        #expect(change.change == .changeTemplate(pages: [1, 3], template: "style_10mm_grid"))
+        #expect(change.editedPages == [1, 3])
+        #expect(TabletOperation(.restoreTemplates(pages: [1, 3]), note: Self.note, baseHash: "h") == nil)
+        let backup = URL(filePath: "/tmp/backup.note")
+        let back = try #require(
+            TabletOperation(.restoreTemplates(pages: [3, 1]), note: Self.note, baseHash: "h", backup: backup))
+        #expect(back.change == .restoreBackup(backup, restoresPages: [1, 3]) && back.editedPages == [1, 3])
+    }
+
+    /// The write path over the fake tablet with each Mac write recorded: a note's outline gives its
+    /// pages these styles, whatever its bytes.
+    func templatePath(_ tablet: FakeTablet, styles: [String], written: Recorder, failWrite: Bool = false)
+        -> WritePath
+    {
+        WritePath(
+            tablet: tablet,
+            backups: NoteBackups(folder: folder.appending(path: "Backups")),
+            hash: { url in String(bytes: try Data(contentsOf: url), encoding: .utf8) ?? "" },
+            macWrite: { operation, url in
+                written.add(operation.change)
+                if failWrite { throw CocoaError(.fileWriteUnknown) }
+                return try Data(contentsOf: url) + Data("styled".utf8)
+            },
+            untouchedChanged: { _, _, edited in
+                written.add(edited)
+                return []
+            },
+            outline: { _ in
+                NoteOutline(
+                    pages: styles.enumerated().map { .init(id: "P\($0.offset)", boxes: [:], style: $0.element) })
+            })
+    }
+
+    final class Recorder: @unchecked Sendable {
+        var changes: [TabletOperation.Change] = []
+        var edited: [Set<Int>] = []
+        func add(_ change: TabletOperation.Change) { changes.append(change) }
+        func add(_ pages: Set<Int>) { edited.append(pages) }
+    }
+
+    static func templateChange(_ pages: [Int]) -> TabletOperation {
+        TabletOperation(
+            note: Self.note, baseHash: "base", page: pages.min() ?? 0,
+            change: .changeTemplate(pages: pages, template: "style_10mm_grid"))
+    }
+
+    @Test func aTemplateAnotherPageStoresIsPushedWithNoScratchPage() async throws {
+        let tablet = FakeTablet(bytes: Data("base".utf8))
+        let written = Recorder()
+        let copy = try copy()
+        try await templatePath(tablet, styles: ["style_white_a5x2", "style_10mm_grid_a5x2"], written: written)
+            .send(Self.templateChange([0]), copy: copy)
+        #expect(tablet.calls == ["edit openNote", "push", "pull"])
+        #expect(written.changes == [.changeTemplate(pages: [0], template: "style_10mm_grid")])
+        #expect(written.edited == [[0]])
+        #expect(try String(contentsOf: copy, encoding: .utf8) == "basestyled")
+    }
+
+    /// Route B as the Manta round of 2026-11-27 measured it: the helper adds a scratch page on the
+    /// template at the end, the Mac pulls it, points the page at it and pushes without it.
+    @Test func aTemplateTheNoteDoesNotStoreComesFromAScratchPageAtTheEnd() async throws {
+        let tablet = FakeTablet(bytes: Data("base".utf8))
+        let written = Recorder()
+        let copy = try copy()
+        // Page 2 is on the template, but it is one of the pages changed: it stores nothing to point at.
+        let styles = ["style_white_a5x2", "style_10mm_grid_a5x2", "style_white_a5x2"]
+        try await templatePath(tablet, styles: styles, written: written).send(Self.templateChange([0, 1]), copy: copy)
+        #expect(tablet.calls == ["edit openNote", "edit insertPage", "pull", "push", "pull"])
+        #expect(
+            tablet.sent.first?["page"] as? Int == 3 && tablet.sent.first?["template"] as? String == "style_10mm_grid")
+        #expect(written.changes == [.changeTemplate(pages: [0, 1], template: "style_10mm_grid", scratchAdded: true)])
+        // The old last page sits beside the scratch page, so the tablet may have saved it too.
+        #expect(written.edited == [[0, 1, 2]])
+        #expect(try String(contentsOf: copy, encoding: .utf8) == "baseeditedstyled")
+    }
+
+    @Test func aTemplateChangeOnTheNoteOpenOnTheTabletAddsNoScratchPage() async throws {
+        let tablet = FakeTablet(bytes: Data("base".utf8))
+        tablet.openNote = Self.note
+        let copy = try copy()
+        await #expect(throws: WriteFailure.openOnTablet) {
+            try await self.templatePath(tablet, styles: ["style_white_a5x2"], written: Recorder())
+                .send(Self.templateChange([0]), copy: copy)
+        }
+        #expect(tablet.calls == ["edit openNote"])
+    }
+
+    @Test func aScratchPageIsTakenOutAgainWhenTheMacCannotWriteTheChange() async throws {
+        let tablet = FakeTablet(bytes: Data("base".utf8))
+        let copy = try copy()
+        await #expect(throws: WriteFailure.self) {
+            try await self.templatePath(tablet, styles: ["style_white_a5x2"], written: Recorder(), failWrite: true)
+                .send(Self.templateChange([0]), copy: copy)
+        }
+        #expect(tablet.calls == ["edit openNote", "edit insertPage", "pull", "edit removePage"])
+        #expect(tablet.sent.last?["op"] as? String == "removePage" && tablet.sent.last?["page"] as? Int == 1)
+        #expect(!tablet.calls.contains("push"))
+        #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
+    }
+
+    @Test func aTemplateChangeFollowsItsPagesToANewerNote() throws {
+        let base = NoteOutline(pages: [.init(id: "A", boxes: [:]), .init(id: "B", boxes: [:])])
+        let current = NoteOutline(pages: [
+            .init(id: "N", boxes: [:]), .init(id: "B", boxes: [:]), .init(id: "A", boxes: [:]),
+        ])
+        let moved = Self.templateChange([0, 1]).retargeted(base: base, current: current)
+        #expect(moved?.change == .changeTemplate(pages: [1, 2], template: "style_10mm_grid"))
+        let gone = NoteOutline(pages: [.init(id: "B", boxes: [:])])
+        #expect(Self.templateChange([0]).retargeted(base: base, current: gone) == nil)
     }
 
     @Test func theHelperOperationsAreTheJSONTheHelperReads() throws {

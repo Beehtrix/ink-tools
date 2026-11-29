@@ -1,6 +1,6 @@
 // The one write path's operation (#313): what the Mac sends for one edit, in our own words. The
-// tablet helper inside Device Link applies it (#312, route T); a page move alone is written by the
-// Mac (route B), the recorded exception of AGENTS.md. A stroke's colour is a `PenTone`, and no
+// tablet helper inside Device Link applies it (#312, route T); a page move, a template change and a
+// restore are written by the Mac (route B), the recorded exceptions of AGENTS.md. A stroke's colour is a `PenTone`, and no
 // other field carries one, so no colour can enter a note through an operation (only Manta tones,
 // owner 2026-11-26).
 import CoreGraphics
@@ -50,7 +50,7 @@ public struct EditRect: Sendable, Equatable, Codable {
 public enum WriteRoute: Sendable, Equatable {
     /// The tablet helper, with the tablet's own file API.
     case tablet
-    /// The Mac writes the note and copies it back: a page move only (#263).
+    /// The Mac writes the note and copies it back: a page move, a template change (#263, #337).
     case mac
 }
 
@@ -77,11 +77,16 @@ public struct TabletOperation: Sendable, Equatable {
         case insertPage(template: String)
         /// Removes the pages at these places, each from 0; `page` is the lowest.
         case removePages([Int])
+        /// Puts the pages at these places, each from 0, on `template`, a value as `insertPage`
+        /// takes it (#337, route B): the Mac points each page at the template's stored background.
+        /// `scratchAdded` when the write path added a last page on the template for the note to
+        /// store it, which the Mac's bytes leave out; an edit never sets it.
+        case changeTemplate(pages: [Int], template: String, scratchAdded: Bool = false)
         /// Puts the note back as the backup kept before an edit: Revert to Backup's route, for
-        /// the undo of a removal (#329). `restoresPage` when it puts back the content of page
-        /// `page`, still in the note: the undo of an insert, a delete, a transform or a text box
-        /// edit, whose page changes back (#264).
-        case restoreBackup(URL, restoresPage: Bool = false)
+        /// the undo of a removal (#329). `restoresPages` names the pages, from 0 and still in the
+        /// note, whose content it puts back: the undo of an insert, a delete, a transform or a
+        /// text box edit (#264), or of a template change (#337), whose pages change back.
+        case restoreBackup(URL, restoresPages: [Int] = [])
     }
 
     /// The note on the tablet, by its full path.
@@ -110,6 +115,16 @@ public struct TabletOperation: Sendable, Equatable {
         case .removePages(let at):
             guard let lowest = at.min() else { return nil }
             self.init(note: note, baseHash: baseHash, page: lowest, change: .removePages(at.sorted()))
+        case .changeTemplate(let pages, let template):
+            guard let lowest = pages.min() else { return nil }
+            self.init(
+                note: note, baseHash: baseHash, page: lowest,
+                change: .changeTemplate(pages: pages.sorted(), template: template))
+        case .restoreTemplates(let pages):
+            guard let backup, let lowest = pages.min() else { return nil }
+            self.init(
+                note: note, baseHash: baseHash, page: lowest,
+                change: .restoreBackup(backup, restoresPages: pages.sorted()))
         case .moveElements(let move):
             self.init(note: note, baseHash: baseHash, page: move.page, change: .placeElements(move.placements))
         case .insertPicture(let page, let file, let rect):
@@ -141,13 +156,13 @@ public struct TabletOperation: Sendable, Equatable {
         case .revertInsert(let page), .restoreElements(let page):
             guard let backup else { return nil }
             self.init(
-                note: note, baseHash: baseHash, page: page, change: .restoreBackup(backup, restoresPage: true))
+                note: note, baseHash: baseHash, page: page, change: .restoreBackup(backup, restoresPages: [page]))
         }
     }
 
     public var route: WriteRoute {
         switch change {
-        case .movePage, .restoreBackup: .mac
+        case .movePage, .changeTemplate, .restoreBackup: .mac
         default: .tablet
         }
     }
@@ -160,7 +175,8 @@ public struct TabletOperation: Sendable, Equatable {
         switch change {
         case .insertPage: Set([page - 1, page].filter { $0 >= 0 })
         // A page put back in place is edited; pages put back after a removal are new to the copy.
-        case .restoreBackup(_, let restoresPage): restoresPage ? [page] : []
+        case .restoreBackup(_, let restoresPages): Set(restoresPages)
+        case .changeTemplate(let pages, _, _): Set(pages)
         case .movePage: []
         case .removePages(let pages): Set(pages)
         default: [page]
@@ -187,7 +203,7 @@ public struct TabletOperation: Sendable, Equatable {
     /// for an operation the Mac writes. A picture names its local file; inkctl copies it.
     public var helperOperations: [HelperOperation] {
         switch change {
-        case .movePage, .restoreBackup: []
+        case .movePage, .changeTemplate, .restoreBackup: []
         case .insertText(let text, let rect, let fontSize):
             [.insertElements(page: page, elements: [.text(text, rect: rect, fontSize: fontSize)])]
         case .insertPicture(let file, let rect):

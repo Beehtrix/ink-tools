@@ -95,7 +95,7 @@ public struct WritePath: Sendable {
     let backups: NoteBackups
     /// The hash the operation's base is checked against.
     let hash: @Sendable (URL) throws -> String
-    /// The Mac's bytes of a page move (`NoteWriter.movePage`), from the copy.
+    /// The Mac's bytes of a route B operation (`NoteWriter.movePage`, `changeStyle`), from the copy.
     let macWrite: @Sendable (TabletOperation, URL) throws -> Data
     /// The pages of `before` (by number from 1) that changed in `after` although not in `edited`
     /// (from 0): `NoteDiff.untouchedChanged`, matching pages by their ids.
@@ -264,16 +264,16 @@ public struct WritePath: Sendable {
         } catch {
             throw .backup(error.localizedDescription)
         }
+        var edited = operation.editedPages
         switch operation.route {
         case .tablet:
             try await edit(operation, on: operation.note, work: work)
         case .mac:
             try await refuseWhenOpen(operation.note)
-            try await pushMacBytes(operation, from: current, to: operation.note, work: work)
+            edited.formUnion(try await writeOnMac(operation, from: current, to: operation.note, work: work))
         }
         try await pullAndCheck(
-            operation.note, into: copy, before: current, edited: operation.editedPages, change: operation.change,
-            work: work)
+            operation.note, into: copy, before: current, edited: edited, change: operation.change, work: work)
         return backup
     }
 
@@ -300,9 +300,61 @@ public struct WritePath: Sendable {
                 } catch {
                     throw .tablet(error)
                 }
-                try await pushMacBytes(operation, from: local, to: note, work: work)
+                _ = try await writeOnMac(operation, from: local, to: note, work: work)
             }
         }
+    }
+
+    /// Writes a route B operation over `source`, the tablet's note as it is now, and pushes it. A
+    /// template change to a template no other page of the note stores first has the helper add a
+    /// scratch page on it at the end, so the note stores its background; the Mac's bytes point the
+    /// pages at it and leave the scratch page out (#337, measured on the Manta on 2026-11-27).
+    /// Answers the pages besides the operation's own that the tablet may have saved: the last page,
+    /// beside the scratch page.
+    private func writeOnMac(_ operation: TabletOperation, from source: URL, to note: String, work: URL)
+        async throws(WriteFailure) -> Set<Int>
+    {
+        guard case .changeTemplate(let pages, let template, _) = operation.change else {
+            try await pushMacBytes(operation, from: source, to: note, work: work)
+            return []
+        }
+        let pagesNow: [NoteOutline.Page]
+        do {
+            pagesNow = try outline(source).pages
+        } catch {
+            throw .macWrite(error.localizedDescription)
+        }
+        let choice = PageTemplateChoice.of(value: template)
+        let stored = pagesNow.indices.contains { place in
+            !pages.contains(place) && pagesNow[place].style.map(choice.matches(style:)) == true
+        }
+        if stored {
+            try await pushMacBytes(operation, from: source, to: note, work: work)
+            return []
+        }
+        let end = pagesNow.count
+        let scratch = TabletOperation(
+            note: note, baseHash: operation.baseHash, page: end, change: .insertPage(template: template))
+        try await edit(scratch, on: note, work: work)
+        let withScratch = work.appending(path: "scratch.note")
+        let marked = TabletOperation(
+            note: operation.note, baseHash: operation.baseHash, page: operation.page,
+            change: .changeTemplate(pages: pages, template: template, scratchAdded: true))
+        do throws(WriteFailure) {
+            do {
+                _ = try await tablet.pull(note, to: withScratch)
+            } catch {
+                throw WriteFailure.tablet(error)
+            }
+            try await pushMacBytes(marked, from: withScratch, to: note, work: work)
+        } catch {
+            // The scratch page never stays in the owner's note: the helper takes it out again.
+            try? await edit(
+                TabletOperation(note: note, baseHash: operation.baseHash, page: end, change: .removePages([end])),
+                on: note, work: work)
+            throw error
+        }
+        return end > 0 ? [end - 1] : []
     }
 
     private func edit(_ operation: TabletOperation, on note: String, work: URL) async throws(WriteFailure) {

@@ -15,6 +15,12 @@ public enum NoteEdit: Sendable, Equatable {
     case pasteElements(page: Int, elements: [HelperElement])
     /// Puts back the pages a removal took out at `at`, with their content: the undo of a removal.
     case restorePages(at: [Int])
+    /// Puts the pages at `pages` (each from 0) on `template`, a value as `insertPage` takes it,
+    /// as one edit (#337); a page already on it is left out before the edit is made.
+    case changeTemplate(pages: [Int], template: String)
+    /// Puts `pages` back on the templates they had, from the backup kept before the change's send:
+    /// the undo of a template change, whose old background a page may no longer store (#337).
+    case restoreTemplates(pages: [Int])
     /// Moves a selection on its page (#325).
     case moveElements(ElementMove)
     /// Inserts a picture, already in Manta greys, at `rect` on `page` (#264).
@@ -54,13 +60,16 @@ public enum NoteEdit: Sendable, Equatable {
         case .transformElements(let transform): .restoreElements(page: transform.page)
         case .deleteElements(let page, _), .editText(let page, _, _, _, _): .restoreElements(page: page)
         case .restoreElements(let page): .restoreElements(page: page)
+        case .changeTemplate(let pages, _): .restoreTemplates(pages: pages)
+        // A change undone is done again by Redo, never by this inverse.
+        case .restoreTemplates(let pages): .restoreTemplates(pages: pages)
         }
     }
 
     /// Whether this edit puts back a backup, so the editor names the backup its undo restores.
     public var restoresBackup: Bool {
         switch self {
-        case .restorePages, .revertInsert, .restoreElements: true
+        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates: true
         default: false
         }
     }
@@ -69,7 +78,7 @@ public enum NoteEdit: Sendable, Equatable {
     public var undoneByBackup: Bool {
         switch self {
         case .removePages, .insertPicture, .insertText, .insertShape, .pasteElements, .deleteElements,
-            .transformElements, .editText:
+            .transformElements, .editText, .changeTemplate:
             true
         default: false
         }
@@ -103,6 +112,8 @@ public enum NoteEdit: Sendable, Equatable {
             else { return nil }
             // Highest first, so each number still names the page it named.
             for index in at.sorted(by: >) { changed.remove(at: index) }
+        case .changeTemplate(let at, _), .restoreTemplates(let at):
+            guard !at.isEmpty, Set(at).count == at.count, at.allSatisfy(pages.indices.contains) else { return nil }
         case .moveElements(let move):
             // A move keeps the pages; it fits a page of the note and moves something.
             guard pages.indices.contains(move.page), !move.isEmpty else { return nil }

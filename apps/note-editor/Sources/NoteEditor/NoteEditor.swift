@@ -152,8 +152,8 @@ final class NoteEditor {
         SHA256.hash(data: try Data(contentsOf: url)).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// The app's write path: SHA-256 bases, `NoteWriter.movePage` for the Mac's page move and
-    /// `NoteDiff.untouchedChanged` for the check after each pull.
+    /// The app's write path: SHA-256 bases, `NoteWriter.movePage` and `changeStyle` for the Mac's
+    /// page move and template change, and `NoteDiff.untouchedChanged` for the check after each pull.
     nonisolated static func writePath(tablet: any TabletWriting, backups: NoteBackups) -> WritePath {
         WritePath(
             tablet: tablet, backups: backups,
@@ -163,6 +163,10 @@ final class NoteEditor {
                 case .movePage(let from, let to):
                     return Data(
                         try NoteWriter.movePage(try NoteFile(data: try Data(contentsOf: url)), from: from, to: to))
+                case .changeTemplate(let pages, let template, let scratchAdded):
+                    return try templateBytes(
+                        try NoteFile(data: try Data(contentsOf: url)), pages: pages, template: template,
+                        scratchAdded: scratchAdded)
                 case .restoreBackup(let backup, _):
                     // A backup the reader cannot read is never pushed.
                     let bytes = try Data(contentsOf: backup)
@@ -784,6 +788,17 @@ final class NoteEditor {
         revision += 1
     }
 
+    private func refreshBackups() {
+        do {
+            backups = try backupStore.list(for: tabletPath)
+        } catch {
+            backups = []
+            logger.error("the backups are unreadable: \(String(describing: error), privacy: .public)")
+        }
+    }
+}
+
+extension NoteEditor {
     /// `note` with one pending edit, for drawing only.
     nonisolated static func drawn(_ waiting: Pending, on note: NoteFile) throws -> NoteFile {
         switch waiting.edit {
@@ -799,7 +814,12 @@ final class NoteEditor {
         case .removePages(let at):
             // Highest first, so each number still names its page.
             return try at.sorted(by: >).reduce(note) { try NotePreview.removingPage($0, at: $1) }
-        case .restorePages, .revertInsert, .restoreElements:
+        case .changeTemplate(let pages, let template):
+            // The pages take the background of a page on the template; with none, the Mac has no
+            // picture of it and draws the pages as they are until the tablet's copy comes back.
+            guard let source = templateSource(in: note, pages: pages, template: template) else { return note }
+            return try NoteFile(bytes: NoteWriter.changeStyle(note, pages: pages, like: source))
+        case .restorePages, .revertInsert, .restoreElements, .restoreTemplates:
             guard let backup = waiting.backup else { return note }
             return try NoteFile(data: try Data(contentsOf: backup))
         case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .pasteElements,
@@ -807,15 +827,6 @@ final class NoteEditor {
             // Drawn over the page: a move or a transform from its lifted ink, an insert from its
             // picture or its text (`insertions(on:)`).
             return note
-        }
-    }
-
-    private func refreshBackups() {
-        do {
-            backups = try backupStore.list(for: tabletPath)
-        } catch {
-            backups = []
-            logger.error("the backups are unreadable: \(String(describing: error), privacy: .public)")
         }
     }
 }

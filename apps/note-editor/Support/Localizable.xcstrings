@@ -192,6 +192,16 @@
         }
       }
     },
+    "Add to Clipboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Clipboard"
+          }
+        }
+      }
+    },
     "Adding a page" : {
       "localizations" : {
         "en" : {
@@ -342,12 +352,32 @@
         }
       }
     },
+    "Change Template" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Template"
+          }
+        }
+      }
+    },
     "Changing the selection" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Changing the selection"
+          }
+        }
+      }
+    },
+    "Changing the template" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changing the template"
           }
         }
       }
@@ -891,6 +921,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find in Note"
+          }
+        }
+      }
+    },
+    "Finding the page in the image…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding the page in the image…"
+          }
+        }
+      }
+    },
+    "Finding the subject of the image…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finding the subject of the image…"
           }
         }
       }
@@ -1517,6 +1567,16 @@
         }
       }
     },
+    "Paste" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste"
+          }
+        }
+      }
+    },
     "Pasting" : {
       "localizations" : {
         "en" : {
@@ -1757,6 +1817,16 @@
         }
       }
     },
+    "Restore Template" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Template"
+          }
+        }
+      }
+    },
     "Revert" : {
       "localizations" : {
         "en" : {
@@ -1864,6 +1934,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Screenshot"
+          }
+        }
+      }
+    },
+    "Select ink, text boxes or images on a note opened from the tablet. Ink in a colour the tablet's pens do not use can be copied only as a picture." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select ink, text boxes or images on a note opened from the tablet. Ink in a colour the tablet's pens do not use can be copied only as a picture."
           }
         }
       }
@@ -2075,6 +2155,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The conflict note “%1$@” could not be opened: %2$@"
+          }
+        }
+      }
+    },
+    "The copied elements are larger than this page." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copied elements are larger than this page."
           }
         }
       }
@@ -2505,6 +2595,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This page has no recognised words."
+          }
+        }
+      }
+    },
+    "This selection holds ink in a colour the tablet's pens do not use: copy it as a picture instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This selection holds ink in a colour the tablet's pens do not use: copy it as a picture instead."
           }
         }
       }

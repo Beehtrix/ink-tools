@@ -609,6 +609,8 @@ nonisolated enum Copy {
             }
         case .deleteElements: String(localized: "Delete")
         case .restoreElements: String(localized: "Restore")
+        case .changeTemplate: String(localized: "Change Template")
+        case .restoreTemplates: String(localized: "Restore Template")
         }
     }
 }

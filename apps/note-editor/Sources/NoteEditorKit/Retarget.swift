@@ -11,10 +11,13 @@ public struct NoteOutline: Sendable, Equatable {
         /// nil for a page with no `PAGEID`, which is never found in another note.
         public let id: String?
         public let boxes: [Int: EditRect]
+        /// The page's `PAGESTYLE`, which a template change reads (#337); nil with none.
+        public let style: String?
 
-        public init(id: String?, boxes: [Int: EditRect]) {
+        public init(id: String?, boxes: [Int: EditRect], style: String? = nil) {
             self.id = id
             self.boxes = boxes
+            self.style = style
         }
     }
 
@@ -64,6 +67,10 @@ extension TabletOperation {
             let places = pages.compactMap(place)
             guard places.count == pages.count else { return nil }
             change = .removePages(places.sorted())
+        case .changeTemplate(let pages, let template, _):
+            let places = pages.compactMap(place)
+            guard places.count == pages.count else { return nil }
+            change = .changeTemplate(pages: places.sorted(), template: template)
         case .deleteElements(let numbers):
             let found = numbers.compactMap { number(newPage, $0) }
             guard found.count == numbers.count else { return nil }
