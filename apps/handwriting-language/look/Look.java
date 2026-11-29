@@ -403,6 +403,23 @@ final class Look {
     return ink;
   }
 
+  /**
+   * The solid line that closes the group of `ring`: the first one below it. A list of radio rows ends
+   * there, `RADIO_LIST_TRAILING_MARGIN_MM` from the edge, as the native Handwriting Recognition
+   * Language does, while the other groups end at the side margin (#299). Null with no ring.
+   */
+  static Rule radioListEnd(List<Rule> rules, Mark ring) {
+    if (ring == null) {
+      return null;
+    }
+    for (Rule rule : rules) {
+      if (rule.solid && rule.y > ring.y + ring.height) {
+        return rule;
+      }
+    }
+    return null;
+  }
+
   static List<Finding> measure(BufferedImage whole) {
     BufferedImage picture = contentPane(whole);
     List<Finding> findings = new ArrayList<>();
@@ -441,14 +458,17 @@ final class Look {
     }
     findings.add(new Finding("Dotted rule thickness", "px", px(Tokens.LIGHT_LINE_MM), dotted == null ? -1 : dotted.thickness, ""));
     int side = px(Tokens.SIDE_MARGIN_MM);
-    findings.add(new Finding("Leading margin", "px", side, solid == null ? -1 : solid.left, ""));
-    findings.add(new Finding("Trailing margin", "px", side, solid == null ? -1 : picture.getWidth() - 1 - solid.right, ""));
     List<Mark> marks = marks(picture, bar);
     Mark pill = switchPill(marks);
+    Mark ring = radioRing(marks, pill);
+    findings.add(new Finding("Leading margin", "px", side, solid == null ? -1 : solid.left, ""));
+    findings.add(new Finding("Trailing margin", "px", side, solid == null ? -1 : picture.getWidth() - 1 - solid.right, ""));
     findings.add(new Finding("Switch track width", "px", px(Tokens.SWITCH_WIDTH_MM), pill == null ? -1 : pill.width, ""));
     findings.add(new Finding("Switch track height", "px", px(Tokens.SWITCH_HEIGHT_MM), pill == null ? -1 : pill.height, ""));
-    Mark ring = radioRing(marks, pill);
     findings.add(new Finding("Radio ring", "px", px(Tokens.RADIO_SIZE_MM), ring == null ? -1 : ring.width, ""));
+    Rule closing = radioListEnd(rules, ring);
+    findings.add(new Finding("Radio list trailing margin", "px", px(Tokens.RADIO_LIST_TRAILING_MARGIN_MM),
+        closing == null ? -1 : picture.getWidth() - 1 - closing.right, "the solid line that closes the group of the first radio ring"));
     return findings;
   }
 }

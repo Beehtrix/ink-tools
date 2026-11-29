@@ -203,7 +203,7 @@ public final class SettingsActivity extends Activity {
       OverlayService.moveHome();
     });
     modes.add(reset);
-    addGroup(Ink.group(this, Copy.BUTTON_SECTION, modes, Copy.BUTTON_HELP));
+    addGroup(Ink.radioList(this, Ink.group(this, Copy.BUTTON_SECTION, modes, Copy.BUTTON_HELP)));
     if (!overlay) {
       missing(Place.OVERLAY, Copy.NEEDS_OVERLAY_WHAT, Copy.NEEDS_OVERLAY_WHY, Copy.OPEN_OVERLAY_PERMISSION, Copy.OVERLAY_SETTING, Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
     }

@@ -398,6 +398,17 @@ final class Ink {
   }
 
   /**
+   * A group of radio rows ends `RADIO_LIST_TRAILING_MARGIN_MM` from the screen's edge, its lines and
+   * its rings too, as the native Handwriting Recognition Language list and ui-kit's `ChoiceList` do
+   * (#299). The page already keeps the side margin, so the group adds only the difference.
+   */
+  static LinearLayout radioList(Context context, LinearLayout group) {
+    int end = px(context, Tokens.RADIO_LIST_TRAILING_MARGIN_MM) - px(context, Tokens.SIDE_MARGIN_MM);
+    group.setPaddingRelative(group.getPaddingStart(), group.getPaddingTop(), end, group.getPaddingBottom());
+    return group;
+  }
+
+  /**
    * The light dotted line between two rows of one group: 1 px, 3 on, 4 off, as the native one
    * (#272). Drawn as dashes, since a dashed GradientDrawable line did not show on the tablet.
    */

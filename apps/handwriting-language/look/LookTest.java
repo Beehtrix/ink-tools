@@ -78,6 +78,15 @@ public final class LookTest {
     check(Look.radioRing(java.util.Arrays.asList(track, knob), track) == null, "a switch's knob reads as a radio ring");
     Look.Mark beside = new Look.Mark(track.x + track.width + ringSize, track.y, ringSize, ringSize);
     check(Look.radioRing(java.util.Arrays.asList(track, knob, beside), track) == beside, "a ring beside a switch is not found");
+    // A radio list ends at the solid line under its ring, not at the first solid line of the screen (#299).
+    int line = Look.px(Tokens.SEPARATOR_MM);
+    int side = Look.px(Tokens.SIDE_MARGIN_MM);
+    int right = picture.getWidth() - 1;
+    Look.Rule top = new Look.Rule(beside.y - ringSize, line, true, side, right - side);
+    Look.Rule under = new Look.Rule(beside.y + beside.height + ringSize, line, true, side,
+        right - Look.px(Tokens.RADIO_LIST_TRAILING_MARGIN_MM));
+    check(Look.radioListEnd(java.util.Arrays.asList(top, under), beside) == under, "the radio list does not end at the line under its ring");
+    check(Look.radioListEnd(java.util.Arrays.asList(top, under), null) == null, "a screen with no ring has a radio list");
     // A value the measured screen does not have is no difference, and no agreement either (#299).
     Look.Finding missing = new Look.Finding("Switch track width", "px", Look.px(Tokens.SWITCH_WIDTH_MM), -1, "");
     check(!missing.agrees() && missing.verdict().equals("not here"), "a switch missing from our screen reads " + missing.verdict());
