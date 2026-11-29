@@ -602,6 +602,14 @@ LASSO_SWIPE_TO = 0.25
 LASSO_SWIPE_MILLISECONDS = 800
 DUMP_ATTEMPTS = 3  # the device often answers "could not get idle state" after about 11 s
 IDLE_ERROR = "could not get idle state"
+# The tablet ends a view-tree read with «Killed» when it runs low on memory, as after Settings stayed
+# open for about an hour; force-stopping Settings, Digest and Calendar brought the read back, while
+# screencap kept working [measured, Manta, 2026-11-28, docs/supernote.md › the dump is killed, #598].
+DUMP_KILLED = "Killed"
+DUMP_KILLED_HINT = (
+    "the tablet killed the screen read, as it does low on memory after Settings stayed open for about an hour; "
+    "force-stop Settings, Digest and Calendar (docs/supernote.md, «The dump is killed»), then try again"
+)
 ERROR_EXCERPT = 200
 
 NOTE_PACKAGE = REGISTRY["note.activity"]["package"]
@@ -797,6 +805,7 @@ FAILURE_ADVICE = {
     "timeout": ("the condition did not happen within the time limit", "inkctl history --failures"),
     "stale": ("the screen changed since the last snapshot", "inkctl snapshot"),
     "busy": ("the screen did not settle", "inkctl snapshot"),
+    "dump_killed": ("the tablet killed the screen read, low on memory", f"inkctl shell am force-stop {SETTINGS_PACKAGE}"),
     "network_error": ("Ratta's site could not be reached", "inkctl firmware"),
     "firmware_refused": ("the update is not safe to copy", "inkctl firmware"),
     "read_only": ("read-only mode forbids a command that changes the device", "inkctl status"),
@@ -1189,7 +1198,11 @@ class Device:
 
     def elements(self, attempts: int = DUMP_ATTEMPTS) -> list[dict]:
         for _ in range(attempts):
-            dump = self.adb("exec-out", "uiautomator", "dump", "/dev/tty").stdout.decode(errors="replace")
+            done = self.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+            dump = done.stdout.decode(errors="replace")
+            said = dump + done.stderr.decode(errors="replace")
+            if DUMP_KILLED in said and "<hierarchy" not in dump:
+                raise Failure(EXIT_FAILED, "dump_killed", DUMP_KILLED_HINT)
             if IDLE_ERROR not in dump:
                 self.screen = parse_elements(dump)
                 return self.screen

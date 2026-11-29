@@ -66,6 +66,9 @@ case "$1" in
     exec-out)
         if [ "$2" = screencap ]; then
             cat "$ADB_FILES/screen"
+        elif [ -f "$ADB_FILES/dump-killed" ]; then
+            # The tablet ends the view-tree read low on memory (#598).
+            echo Killed; exit 137
         elif [ -f "$ADB_FILES/busy" ]; then
             [ "$(cat "$ADB_FILES/busy")" = once ] && rm "$ADB_FILES/busy"
             echo 'ERROR: could not get idle state.'
@@ -845,6 +848,11 @@ check "a screen that never settles is tried a bounded number of times" "$(called
 run wait element id:files --timeout 0 >/dev/null 2>&1
 check "a busy screen counts as not seen yet" "$?" "6"
 rm -f "$files/busy"
+touch "$files/dump-killed"
+run snapshot --json >"$work/out" 2>/dev/null
+check "a screen read the tablet killed names the force-stops and fails (#598)" "$? $(field "['error'],'Settings, Digest and Calendar' in d['message']" < "$work/out")" "1 ('dump_killed', True)"
+check "a killed screen read is not tried again" "$(called 'uiautomator dump')" "1"
+rm -f "$files/dump-killed"
 
 # Lists that continue off the screen.
 list_page() {

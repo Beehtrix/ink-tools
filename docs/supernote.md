@@ -1139,7 +1139,9 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
     Settings has been open for about an hour with 200 to 300 MB of free RAM: Settings stays in memory
     after its ×. `am force-stop com.ratta.settings`, `com.ratta.supernote.knowledge` and
     `com.ratta.supernote.calendar` brought the read back; `screencap` kept working
-    [measured, Manta, 2026-11-28, [#577](https://github.com/martonpaulo/ink-tools/issues/577)].
+    [measured, Manta, 2026-11-28, [#577](https://github.com/martonpaulo/ink-tools/issues/577)]. A read
+    that ends so fails with inkctl's `dump_killed` error, which names these force-stops
+    ([#598](https://github.com/martonpaulo/ink-tools/issues/598)).
   - NOTE's toolbar buttons are nodes with stable content descriptions (`pen_1`, `eraser_1`,
     `lasso`, …), not clickable: `ACTION_CLICK` fails, a `dispatchGesture` tap at the centre selects
     the tool in about 100 ms. No node shows which tool is selected. With the tablet asleep the
