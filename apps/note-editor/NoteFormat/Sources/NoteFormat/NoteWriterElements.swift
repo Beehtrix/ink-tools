@@ -111,7 +111,7 @@ extension NoteWriter {
             return AreaElement(content: .textBox(text: text, fontSize: fontSize, created: stamp), rect: rect)
         case .picture(let rect, let png):
             try inside(rect)
-            let picture = try mantaGreys(try PageBitmap(imageData: png).scaled(to: rect))
+            let picture = try mantaGreys(PageBitmap(imageData: png).scaled(to: rect))
             guard let stored = picture.pngData() else { throw NoteFormatError.badPicture("the inserted picture") }
             return AreaElement(content: .picture(png: stored), rect: rect)
         case .heading(let rect, let style):

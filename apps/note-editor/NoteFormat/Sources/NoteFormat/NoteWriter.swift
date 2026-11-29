@@ -283,6 +283,12 @@ public enum NoteWriter {
         return try withFooter(file, prefix: out, pairs: added.reduce(pairs, inserting))
     }
 
+    /// Where the tablet draws a text box's text in its box, in page pixels: Helvetica's widths
+    /// (Arial's metrics) and these insets match the tablet's own drawing of `elements-tablet.note`'s
+    /// two boxes to 2 pixels; a box drawn otherwise moves once the tablet draws it again (#649).
+    /// shortcut: measured at font size 40 only; measure another size on the tablet before trusting it.
+    static let textInset = (left: 20.0, top: 13.0)
+
     /// How much of each pixel `text` covers, 0 to 255, one line from the top left of a
     /// `width * height` box.
     static func textCoverage(_ text: String, width: Int, height: Int, fontSize: Double) -> [UInt8] {
@@ -295,14 +301,13 @@ public enum NoteWriter {
                     bitmapInfo: CGImageAlphaInfo.none.rawValue)
             else { return }
             context.setFillColor(gray: 1, alpha: 1)
-            let font =
-                CTFontCreateUIFontForLanguage(.system, fontSize, nil)
-                ?? CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
+            let font = CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
             let attributes = [kCTFontAttributeName: font as Any, kCTForegroundColorFromContextAttributeName: true]
             let line = CTLineCreateWithAttributedString(
                 NSAttributedString(string: text, attributes: attributes as [NSAttributedString.Key: Any]))
-            // CoreGraphics counts y from the bottom: the baseline sits one ascent below the top.
-            context.textPosition = CGPoint(x: 0, y: Double(height) - CTFontGetAscent(font))
+            // CoreGraphics counts y from the bottom: the capitals' top sits `textInset.top` below the box's top.
+            context.textPosition = CGPoint(
+                x: textInset.left, y: Double(height) - textInset.top - CTFontGetCapHeight(font))
             CTLineDraw(line, context)
         }
         return coverage

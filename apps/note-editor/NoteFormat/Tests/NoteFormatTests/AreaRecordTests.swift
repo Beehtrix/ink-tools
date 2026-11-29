@@ -76,4 +76,32 @@ import Testing
         #expect(abs(only.bounds.minX - 300) < 1 && abs(only.bounds.minY - 400) < 1)
         #expect(abs(only.bounds.width - 499) < 1 && abs(only.bounds.height - 59) < 1)
     }
+
+    /// The darkest pixels' box inside `rect` of a `width`-wide picture, as (x, y, width, height).
+    static func ink(_ pixels: [UInt8], width: Int, in rect: PageRect) -> [Int] {
+        var (left, top, right, bottom) = (Int.max, Int.max, -1, -1)
+        for y in rect.y..<(rect.y + rect.height) {
+            for x in rect.x..<(rect.x + rect.width) where pixels[y * width + x] < NoteWriter.halfCoverage {
+                (left, top, right, bottom) = (min(left, x), min(top, y), max(right, x), max(bottom, y))
+            }
+        }
+        return [left, top, right - left + 1, bottom - top + 1]
+    }
+
+    /// A text box the Mac draws sits where the tablet draws it again, its insets and its letters'
+    /// widths within 2 pixels; the Mac's drawing once moved by 20 pixels and grew by 5 % at the
+    /// tablet's first redraw (#649).
+    @Test(arguments: [("First text box", 600), ("Second text box", 1300)])
+    func testATextBoxIsDrawnWhereTheTabletDrawsIt(text: String, top: Int) throws {
+        let file = try NoteFile(data: try FixtureTests.fixture("elements-tablet.note"))
+        let page = try file.render(page: 0, template: false)
+        let rect = PageRect(x: 200, y: top, width: 900, height: 54)
+        let margin = PageRect(x: rect.x - 40, y: rect.y - 40, width: rect.width + 80, height: rect.height + 80)
+        let tablet = Self.ink(page.pixels, width: page.width, in: margin)
+        let coverage = NoteWriter.textCoverage(text, width: rect.width, height: rect.height, fontSize: 40)
+        let whole = PageRect(x: 0, y: 0, width: rect.width, height: rect.height)
+        let mac = Self.ink(coverage.map { 255 - $0 }, width: rect.width, in: whole)
+        let placed = [mac[0] + rect.x, mac[1] + rect.y, mac[2], mac[3]]
+        #expect(zip(placed, tablet).allSatisfy { abs($0 - $1) <= 2 }, "Mac \(placed), tablet \(tablet)")
+    }
 }
