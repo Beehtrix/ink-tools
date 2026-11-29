@@ -158,6 +158,29 @@ import Testing
         #expect(pullCount() == pulled)
     }
 
+    // timing-independent: the pause is an hour, so only `lookSoon` can start the second look; the
+    // limit only turns a missing wake into a failure (#530).
+    @Test(.timeLimit(.minutes(LoadedMac.minutes)))
+    func aWriteOfTheWindowWakesTheWatchBeforeItsPauseEnds() async throws {
+        let live = try live()
+        live.interval = .seconds(3600)
+        try record(bytes: 1, modified: "a")
+        let watch = Task { await live.run { _ in } }
+        while pullCount() == 0 {
+            // timing-independent: waits on the pull, bounded by the test's time limit.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        try record(bytes: 2, modified: "b")
+        live.lookSoon()
+        while pullCount() < 2 {
+            // timing-independent: waits on the second pull, bounded by the test's time limit.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        watch.cancel()
+        await watch.value
+        #expect(pullCount() == 2)
+    }
+
     @Test func aNewerCopyRedrawsOnlyItsChangedPages() async throws {
         let note = try Fixtures.note("content.note")
         let pages = PageImages(note: note)

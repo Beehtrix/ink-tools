@@ -834,6 +834,11 @@ struct LiftedChange {
 }
 
 extension NoteEditor {
+    /// The writes still on their way to the tablet, as the sync line counts them: each edit, and a
+    /// Revert to Backup while it runs (#530). None while the tablet is away, as the notice counts
+    /// the held edits then (#520).
+    var sending: Int { tabletAway ? 0 : pending.count + (restoring ? 1 : 0) }
+
     /// Shows `message` in the refusal bar, with the conflict note it names, if any (#475).
     func refuse(_ message: String, conflict: String? = nil) {
         refusal = message

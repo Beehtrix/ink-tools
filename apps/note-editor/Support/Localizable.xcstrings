@@ -1607,6 +1607,16 @@
         }
       }
     },
+    "Reverting the note on the tablet to the backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reverting the note on the tablet to the backup"
+          }
+        }
+      }
+    },
     "Rotate" : {
       "localizations" : {
         "en" : {

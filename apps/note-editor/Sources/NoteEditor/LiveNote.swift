@@ -19,6 +19,8 @@ final class LiveNote {
     /// Whether the window starts the watch; false for a render of a state, which must not reach
     /// the tablet.
     @ObservationIgnored var watches = true
+    /// The pause between two looks; a test sets a long one, to see `lookSoon` cut it short.
+    @ObservationIgnored var interval = NoteWatch.interval
     private let logger = Logger(subsystem: "com.martonpaulo.inktools.noteeditor", category: "live")
 
     init(tabletPath: String, local: URL, inkctl: Inkctl, watch: NoteWatch = NoteWatch()) {
@@ -69,9 +71,33 @@ final class LiveNote {
     func run(_ changed: (NoteFile) -> Void) async {
         while !Task.isCancelled {
             if let note = await look() { changed(note) }
-            try? await Task.sleep(for: NoteWatch.interval)
+            guard !soon else {
+                soon = false
+                continue
+            }
+            let pause = Task<Void, Never> { [interval] in _ = try? await Task.sleep(for: interval) }
+            self.pause = pause
+            await withTaskCancellationHandler {
+                await pause.value
+            } onCancel: {
+                pause.cancel()
+            }
+            self.pause = nil
+            soon = false
         }
     }
+
+    /// The window's own write to the tablet ended (#530): the watch looks now, not after the rest
+    /// of its pause, so the line says «Synced» as soon as the tablet's note is read back.
+    func lookSoon() {
+        soon = true
+        pause?.cancel()
+    }
+
+    /// The pause between two looks, which `lookSoon` cuts short.
+    @ObservationIgnored private var pause: Task<Void, Never>?
+    /// A look was asked for while the watch was looking, so it looks again without a pause.
+    @ObservationIgnored private var soon = false
 }
 
 /// The line at the bottom of a live note's window: how fresh the copy is, or why it is not, with
@@ -83,13 +109,16 @@ struct SyncStatusLine: View {
     let live: LiveNote
     /// The edits still on their way to the tablet (#314).
     var sending = 0
+    /// A Revert to Backup on its way, which the line names as such, not as an edit (#530).
+    var reverting = false
     @Environment(\.syncNow) private var fixedNow
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             let (synced, symbol, problem) = Self.words(live.watch, now: fixedNow ?? context.date)
-            let text = sending > 0 && !problem ? Copy.sendingEdits(sending) : synced
-            Label(text, systemImage: sending > 0 && !problem ? "arrow.up.circle" : symbol)
+            let busy = sending > 0 && !problem
+            let text = busy ? (reverting ? Copy.revertingToBackup : Copy.sendingEdits(sending)) : synced
+            Label(text, systemImage: busy ? "arrow.up.circle" : symbol)
                 .symbolRenderingMode(problem ? .multicolor : .hierarchical)
                 .font(.callout)
                 .monospacedDigit()

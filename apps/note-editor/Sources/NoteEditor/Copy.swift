@@ -260,6 +260,9 @@ nonisolated enum Copy {
         String(localized: "Edits on their way to the tablet: \(count)")
     }
 
+    /// The sync line while Revert to Backup sends the backup (#530).
+    static let revertingToBackup = String(localized: "Reverting the note on the tablet to the backup")
+
     // MARK: Resize, rotate and flip (#326)
 
     /// A change's name in Tools and in VoiceOver's actions, as Preview's Tools menu names them.

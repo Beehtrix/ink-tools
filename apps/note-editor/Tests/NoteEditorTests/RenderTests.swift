@@ -198,11 +198,7 @@ final class RenderTests {
             try await Task.sleep(for: .milliseconds(10))
         }
         #expect(editor.tabletAway && editor.pending.count == 3)
-        let pages = PageImages(note: editor.shown)
-        for index in pages.note.pages.indices {
-            await pages.loadThumbnail(index, scale: 1)
-        }
-        await pages.loadPage(2)
+        let pages = await Self.drawn(editor.shown, page: 2)
         try await render("edit-held", Self.sizes) {
             NotebookView(pages: pages, page: 2, live: live, editor: editor)
         }
@@ -219,14 +215,10 @@ final class RenderTests {
             tabletPath: "Note/Garden.note", local: copy, inkctl: Inkctl(executable: nil, environment: [:]))
         live.watches = false
         let editor = NoteEditor(
-            tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"), tablet: SlowTablet(),
-            backups: NoteBackups(folder: scratch.appending(path: "Backups")))
+            tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"),
+            tablet: SlowTablet(pullWaits: true), backups: NoteBackups(folder: scratch.appending(path: "Backups")))
         editor.movePage(from: 0, to: 2)
-        let moved = PageImages(note: editor.shown)
-        for index in moved.note.pages.indices {
-            await moved.loadThumbnail(index, scale: 1)
-        }
-        await moved.loadPage(2)
+        let moved = await Self.drawn(editor.shown, page: 2)
         try await render("edit-sending", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
@@ -834,5 +826,44 @@ final class OffscreenWindow: NSWindow {
             last = next
         }
         return (last.png, false)
+    }
+}
+
+extension RenderTests {
+    /// The note's thumbnails and page `page` drawn, as a window that shows that page draws them.
+    static func drawn(_ note: NoteFile, page: Int) async -> PageImages {
+        let pages = PageImages(note: note)
+        for index in pages.note.pages.indices {
+            await pages.loadThumbnail(index, scale: 1)
+        }
+        await pages.loadPage(page)
+        return pages
+    }
+
+    /// A Revert to Backup on its way (#530): the status line counts it as a send, where it read the
+    /// last sync until the watch's next look. Nothing reaches a tablet: the stand-in never answers.
+    @Test func revertStates() async throws {
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+        let copy = scratch.appending(path: "Revert.note")
+        try Fixtures.data("content.note").write(to: copy)
+        let backups = NoteBackups(folder: scratch.appending(path: "RevertBackups"))
+        let backup = try backups.keep(copy, for: "Note/Revert.note")
+        let live = LiveNote(
+            tabletPath: "Note/Revert.note", local: copy, inkctl: Inkctl(executable: nil, environment: [:]))
+        live.watches = false
+        let editor = NoteEditor(
+            tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"),
+            tablet: SlowTablet(pullWaits: true), backups: backups)
+        let reverting = Task { await editor.revert(to: backup) }
+        defer { reverting.cancel() }
+        for _ in 0..<6000 where !editor.restoring {
+            // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(editor.restoring && editor.sending == 1)
+        let pages = await Self.drawn(editor.shown, page: 0)
+        try await render("revert-sending", Self.sizes) {
+            NotebookView(pages: pages, page: 0, live: live, editor: editor)
+        }
     }
 }
