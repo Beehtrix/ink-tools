@@ -152,6 +152,26 @@ describe('a received item never covers the writing, and is lassoed alone (#540)'
     expect(host.log).toHaveBeenCalledWith(`receive: lassoed the placed text at ${JSON.stringify(lassoed)}`);
   });
 
+  test('the first text of a session is lassoed once inserted, which draws it (#560)', async () => {
+    // #560: a first text landed in the page file but was not drawn until a tap. The lasso after
+    // the insert draws the page: six sends on the Manta, the first after a host restart too, all drew.
+    const frame = {left: 10, top: 5, right: 200, bottom: 50};
+    const host = note({occupied: pageReads([], frame)});
+    const order: string[] = [];
+    (host.insertText as jest.Mock).mockImplementation(async () => {
+      order.push('insert');
+      return ok(true);
+    });
+    (host.lasso as jest.Mock).mockImplementation(async () => {
+      order.push('lasso');
+      return ok(true);
+    });
+    await expect(
+      receiveOne(fakeRelay({}, [offer({t: {fileType: 'text/plain', preview: 'first'}})]).api, host, 'Supernote'),
+    ).resolves.toBe(copy.receivedText);
+    expect(order).toEqual(['insert', 'lasso']);
+  });
+
   test('ink just beside a placed item keeps its lasso to the item\'s own rect', () => {
     const rect = {left: 100, top: 100, right: 300, bottom: 200};
     const near = {left: 310, top: 120, right: 400, bottom: 180};

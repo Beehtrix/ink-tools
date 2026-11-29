@@ -539,7 +539,7 @@ async function setHeading(
   }
   const shown = await must('getCurrentPageNum', host.currentPage());
   if (shown !== page) {
-    throw new Stopped(REFUSAL.pageNotShown, `page ${page} is not on screen, page ${shown} is: the lasso reaches only the page shown`);
+    throw new Stopped(REFUSAL.pageNotShown, `page ${page} is not on screen, page ${shown} is (pages count from 0, nums from 1): the lasso reaches only the page shown`);
   }
   let rect: EditRect | null = null;
   for (const num of nums) {

@@ -2209,6 +2209,9 @@ def command_lang_cycle(device: Device, args: argparse.Namespace):
 
 
 def command_screen(device: Device, args: argparse.Namespace):
+    # The cover sensor can put the tablet to sleep with no command, and a capture then is all black
+    # (tablet shift 33): wake it first, as every action does.
+    device.wake()
     if not note_screen_allowed(device, args.allow_notes):
         raise protected("a note on the screen")
     size = device.capture(args.file)

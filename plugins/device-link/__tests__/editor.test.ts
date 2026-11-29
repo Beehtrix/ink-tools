@@ -359,6 +359,13 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
     }
   });
 
+  it('a page not on screen names that pages count from 0 and element numbers from 1', async () => {
+    // Tablet shift 33: `setHeading` takes page from 0 and nums from 1, `inkctl note element` both from 1.
+    const {fake} = host(NOTE, {currentPage: async () => ok(0)});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'setHeading', page: 1, nums: [2], level: 1}]}));
+    expect(refused.message).toContain('pages count from 0, nums from 1');
+  });
+
   it('a picture among the elements is refused before any lasso, named', async () => {
     // Tablet row 156: the tablet refused a lasso that held the picture, «not a stroke, geometry, or plain text».
     const {fake, calls} = host(NOTE, {getElement: async () => ok({type: 200})});

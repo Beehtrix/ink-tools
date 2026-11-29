@@ -780,6 +780,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   lasso row press, `resizeLassoRect` then `setLassoTitle` 15 to 46 ms later answered success and
   left the title at its old place, unmoved, on 6 of 7 presses [measured, Lasso Actions 0.2.0
   beta 33, Manta, 2026-11-26, [#252](https://github.com/martonpaulo/ink-tools/issues/252)]. Headings titles first, then lassoes and moves.
+- Device Link's edit operations, `setHeading` among them, take `page` from 0 and `nums` from 1,
+  while `inkctl note element` takes both from 1 [measured, tablet shift 33, 2026-11-29,
+  [#404](https://github.com/martonpaulo/ink-tools/issues/404)]. A `setHeading` on a page that is
+  not the one shown names both bases in its refusal.
 - `setLassoTitle` from Device Link's `setHeading` (`lassoElements` of the elements' union rect,
   then the title) set a text box's title (873 ms) and removed it (221 ms). On the strokes of a
   word written by `inkctl ink write`, with a received picture placed over the word, it answered
@@ -1539,6 +1543,12 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
 - The tablet sleeps between long steps (`dumpsys power` shows `mWakefulness=Asleep`), and a press
   then does nothing; `input keyevent 224` (WAKEUP) before a step wakes it [measured, 2026-11-17,
   [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
+- The cover sensor puts the tablet to sleep with no command: twice in one tablet lane shift the log
+  read `hall … suspend` and `GO_TO_SLEEP_REASON_SLEEP_BUTTON`, and a screen capture while asleep is
+  all black [measured, Manta, tablet shift 33, 2026-11-29]. No setting turns the sensor off:
+  `/system/usr/keylayout/hall-key.kl` maps key 142 to `SLEEP` and 143 to `WAKEUP` [measured, tablet
+  shift 34, 2026-11-29]. So it is no lane setup step: `KEYCODE_WAKEUP` before each action works
+  around it, which inkctl's actions and `inkctl screen` send when the power state is not Awake.
 - `adb shell logcat -c` did not always clear the buffer before the next read, and `logcat -d -T
   '<MM-dd HH:mm:ss.000>'` with the device's own time printed no line in a script; reading the whole
   buffer and filtering by text worked [measured, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].

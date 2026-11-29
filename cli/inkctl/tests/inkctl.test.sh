@@ -774,6 +774,7 @@ check "sync file is gone, because Android refuses its broadcast" "$?" "2"
 # Screen.
 run screen "$work/local/a.png" >/dev/null
 check "screen saves the capture" "$(wc -c < "$work/local/a.png" | tr -d ' ')" "12"
+check "screen wakes a tablet its cover sensor put to sleep before it captures" "$(grep -n -E 'keyevent WAKEUP|screencap' "$log" | head -1 | grep -c WAKEUP)" "1"
 printf 'not an image' > "$files/screen"
 run screen "$work/local/a.png" >/dev/null 2>&1
 check "a bad capture is reported" "$?" "1"
