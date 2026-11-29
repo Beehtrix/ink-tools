@@ -904,7 +904,8 @@ extension NoteEditor {
         return PictureCrop(page: page, id: item.id, box: element.box.rect)
     }
 
-    /// Crops, trims or inverts the selected images `items` of `page` (#355): each new image is
+    /// Crops, trims, inverts, removes the background of or straightens (#357) the selected images
+    /// `items` of `page` (#355): each new image is
     /// made from the Mac's copy in Manta greys, drawn at once in its place and sent as a picture
     /// replaced in its box, as Rotate is (#326). Crop and Trim Margins take one image; Invert
     /// takes each. A crop that keeps the whole image sends nothing.
@@ -926,33 +927,39 @@ extension NoteEditor {
             for picture in original {
                 let pixels = try await PictureImport.pixels(
                     note, page: page, box: picture.box, matrix: before.matrix)
+                let whole = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
                 let kept: CGRect
+                let edited: PictureEdit?
                 switch change {
-                case .invert: kept = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
-                case .crop(let rect): kept = rect
+                case .invert: (kept, edited) = (whole, pixels.inverted())
+                case .removeBackground(let mask): (kept, edited) = (whole, pixels.masked(by: mask))
+                case .straighten(let corners): (kept, edited) = (whole, pixels.straightened(corners: corners))
+                case .crop(let rect): (kept, edited) = (rect, pixels.cropped(to: rect))
                 case .trimMargins:
-                    guard let ink = pixels.trimmedBox(),
-                        ink.size != CGSize(width: pixels.width, height: pixels.height)
-                    else {
+                    guard let ink = pixels.trimmedBox(), ink.size != whole.size else {
                         refusal = Copy.refusal(.noMargins)
                         return false
                     }
-                    kept = ink
+                    (kept, edited) = (ink, pixels.cropped(to: ink))
                 }
-                let edited = change == .invert ? pixels.inverted() : pixels.cropped(to: kept)
                 guard let edited else {
                     // A crop of the whole image changes nothing and says nothing; any other empty
                     // result is a failure the bar names.
-                    if kept.integral != CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height) {
-                        refusal = Copy.refusal(.pictureNotPrepared)
-                    }
+                    if case .crop = change, kept.integral == whole { return false }
+                    refusal = Copy.refusal(.pictureNotPrepared)
                     return false
                 }
+                // A background removal that keeps every pixel sends nothing (#357).
+                if case .removeBackground = change, edited == pixels { return false }
                 let made = try PictureImport.write(edited, folder: folder)
                 files[picture.record] = made.file
                 images[picture.record] = made.image
-                if change != .invert, let shown = elements.first {
-                    box = pixels.box(keeping: kept.integral, of: shown.box).rect
+                if let shown = elements.first {
+                    switch change {
+                    case .invert, .removeBackground: break
+                    case .straighten: box = edited.box(fittedIn: shown.box.rect)
+                    case .crop, .trimMargins: box = pixels.box(keeping: kept.integral, of: shown.box).rect
+                    }
                 }
             }
         } catch {

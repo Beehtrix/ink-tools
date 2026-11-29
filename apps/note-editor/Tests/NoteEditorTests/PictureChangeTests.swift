@@ -51,6 +51,20 @@ extension NoteEditorTests {
         #expect(image.width == Int(kept.width) && image.height == Int(kept.height))
     }
 
+    /// Remove Background (#357): a mask of another size is refused with the bar's message, and one
+    /// that keeps every pixel sends nothing.
+    @Test func aBackgroundRemovalKeepingEveryPixelSendsNothingAndAWrongMaskIsRefused() async throws {
+        let (editor, folder) = try pictureEditor("masked-pictures")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let picture = try picture()
+        #expect(!(await editor.edit([picture.selectable], page: 0, .removeBackground(mask: [true]))))
+        #expect(editor.refusal == Copy.refusal(.pictureNotPrepared))
+        let size = picture.box.rect.integral.size
+        let all = [Bool](repeating: true, count: Int(size.width) * Int(size.height))
+        #expect(!(await editor.edit([picture.selectable], page: 0, .removeBackground(mask: all))))
+        #expect(editor.pending.isEmpty)
+    }
+
     @Test func aTrimOfAnImageWithNoMarginIsRefusedWithItsMessage() async throws {
         let (editor, folder) = try pictureEditor("trimmed-pictures")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -60,5 +74,83 @@ extension NoteEditorTests {
         let trimmed = await editor.edit([picture.selectable], page: 0, .trimMargins)
         // The fixture's picture either has a margin, trimmed, or has none, refused with its message.
         #expect(trimmed || editor.refusal == Copy.refusal(.noMargins))
+    }
+}
+
+/// Remove Background and Straighten of an image (#357): the pure pixel operations.
+@Suite struct PictureEditPixelTests {
+    static let white = MantaGreys.levels[15]
+    static let grey = MantaGreys.levels[4]
+
+    @Test func maskedKeepsTheSubjectAndWhitensTheRest() {
+        let image = PictureEdit(width: 3, height: 2, pixels: [0, 34, 68, 102, 136, 170])
+        let mask = [true, false, true, false, false, true]
+        let masked = image.masked(by: mask)
+        #expect(masked?.pixels == [0, Self.white, 68, Self.white, Self.white, 170])
+        #expect(masked?.width == 3 && masked?.height == 2)
+    }
+
+    @Test func aMaskOfTheWrongSizeIsRefused() {
+        let image = PictureEdit(width: 2, height: 2, pixels: [0, 0, 0, 0])
+        #expect(image.masked(by: [true, false, true]) == nil)
+    }
+
+    /// The corners of a skewed grey quadrilateral drawn on white.
+    static let corners = [
+        CGPoint(x: 20, y: 10), CGPoint(x: 80, y: 16), CGPoint(x: 74, y: 70), CGPoint(x: 14, y: 60),
+    ]
+
+    /// A 100 x 80 white image with `corners`' quadrilateral filled in `grey`.
+    static func drawn() -> PictureEdit {
+        var pixels = [UInt8](repeating: white, count: 100 * 80)
+        for row in 0..<80 {
+            for column in 0..<100 where inside(CGPoint(x: Double(column) + 0.5, y: Double(row) + 0.5)) {
+                pixels[row * 100 + column] = grey
+            }
+        }
+        return PictureEdit(width: 100, height: 80, pixels: pixels)
+    }
+
+    static func inside(_ point: CGPoint) -> Bool {
+        corners.indices.allSatisfy { index in
+            let (a, b) = (corners[index], corners[(index + 1) % 4])
+            return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x) >= 0
+        }
+    }
+
+    @Test func straightenedMapsTheCornersToTheRectangle() throws {
+        let upright = try #require(Self.drawn().straightened(corners: Self.corners))
+        // As wide as the longer of the top and bottom sides, as tall as the longer of the others.
+        #expect(upright.width == 61 && upright.height == 54)
+        // Every pixel but a one-pixel rim, where the sampling meets the white around, is the grey.
+        for row in 1..<(upright.height - 1) {
+            for column in 1..<(upright.width - 1) {
+                #expect(upright.pixels[row * upright.width + column] == Self.grey, "(\(column), \(row))")
+            }
+        }
+    }
+
+    @Test func crossingCornersAreRefused() {
+        let crossed = [Self.corners[0], Self.corners[2], Self.corners[1], Self.corners[3]]
+        #expect(Self.drawn().straightened(corners: crossed) == nil)
+        let outside = [CGPoint(x: -5, y: 0)] + Self.corners.dropFirst()
+        #expect(Self.drawn().straightened(corners: outside) == nil)
+        let tiny = [CGPoint(x: 0, y: 0), CGPoint(x: 5, y: 0), CGPoint(x: 5, y: 5), CGPoint(x: 0, y: 5)]
+        #expect(Self.drawn().straightened(corners: tiny) == nil)
+    }
+
+    @Test func everyOutputIsAMantaGrey() throws {
+        // A ramp of every grey, so the sampling falls between greys.
+        let ramp = PictureEdit(
+            width: 64, height: 64, pixels: (0..<(64 * 64)).map { UInt8(($0 % 64) * 4) })
+        let tilted = [CGPoint(x: 3, y: 2), CGPoint(x: 60, y: 6), CGPoint(x: 58, y: 61), CGPoint(x: 1, y: 57)]
+        let upright = try #require(ramp.straightened(corners: tilted))
+        #expect(upright.pixels.allSatisfy(MantaGreys.levels.contains))
+    }
+
+    @Test func aStraightenedPageIsPlacedInThePhotosBoxWithItsOwnAspect() {
+        let upright = PictureEdit(width: 50, height: 100, pixels: [UInt8](repeating: 0, count: 5000))
+        let placed = upright.box(fittedIn: CGRect(x: 100, y: 200, width: 400, height: 300))
+        #expect(placed == CGRect(x: 225, y: 200, width: 150, height: 300))
     }
 }

@@ -1607,6 +1607,16 @@
         }
       }
     },
+    "Remove Image Background" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Image Background"
+          }
+        }
+      }
+    },
     "Remove Insert" : {
       "localizations" : {
         "en" : {
@@ -1835,6 +1845,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sidebar"
+          }
+        }
+      }
+    },
+    "Straighten Image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straighten Image"
           }
         }
       }

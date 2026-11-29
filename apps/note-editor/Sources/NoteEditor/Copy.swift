@@ -301,6 +301,8 @@ nonisolated enum Copy {
         case .crop: cropImage
         case .trimMargins: String(localized: "Trim Image Margins")
         case .invert: String(localized: "Invert Image")
+        case .removeBackground: String(localized: "Remove Image Background")
+        case .straighten: String(localized: "Straighten Image")
         }
     }
 
