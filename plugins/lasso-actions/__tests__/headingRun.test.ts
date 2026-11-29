@@ -1,7 +1,7 @@
 /** One Headings press over a fake page (#252): the order of the calls and each failure. */
 import {fail, ok, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
 import {HEADING_MARGIN} from '../src/headings/levels';
-import {applyHeading, DEVICE_HOST, HeadingHost} from '../src/headings/run';
+import {applyHeading, DEVICE_HOST, HEADING_STRIP_AFTER_MS, headingLasso, HeadingHost} from '../src/headings/run';
 import {working} from '../src/working';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../src/copy';
@@ -223,4 +223,15 @@ test('the done line gives each step its time, for the device round (#252)', asyn
   const {host} = fakeHost({log: line => lines.push(line)});
   await applyHeading(2, host);
   expect(lines.at(-1)).toMatch(/^heading 2: done at .* in \d+ ms \(reads \d+, title \d+, lasso again \d+, move \d+\)$/);
+});
+
+test('a press opens the strip only past its 1 s limit, so a fast press opens no plugin view (#252)', async () => {
+  const options: unknown[] = [];
+  const run = (async (_task: () => Promise<unknown>, given?: unknown) => {
+    options.push(given);
+    return {ok: true, rect: WORD};
+  }) as typeof working.run;
+  await headingLasso(2, run);
+  expect(options).toEqual([{showAfterMs: HEADING_STRIP_AFTER_MS}]);
+  expect(HEADING_STRIP_AFTER_MS).toBe(1000);
 });

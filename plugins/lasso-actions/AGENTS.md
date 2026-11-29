@@ -116,6 +116,7 @@ the retired picture plugin and the planned definition mode. Scope and pains: `..
   lasso also takes the ink under it ([#168](https://github.com/martonpaulo/supernote-tools/issues/168), owner, `../../docs/decisions.md`).
 - Every no-view button runs under the shared «Loading…» strip (`src/working.ts`, index.js,
   [#103](https://github.com/martonpaulo/ink-tools/issues/103)); a press that opens Lookup's own view calls `showOwnView`, which hands the view over.
+  A Heading press shows it only past its 1 s limit (`HEADING_STRIP_AFTER_MS`, [#252](https://github.com/martonpaulo/ink-tools/issues/252)).
 - Every button uses a lasso read only through ink-core's `checkLookup`: the recognized words, and
   a rect on the page. A pasted selection's local rect places nothing and shows a toast ([#165](https://github.com/martonpaulo/ink-tools/issues/165));
   a recognition with no letter searches nothing and writes that the handwriting could not be read

@@ -129,7 +129,20 @@ export const DEVICE_HOST: HeadingHost = {
   log: lookupLog,
 };
 
-/** The press of one «Heading N» button, on the tablet. */
-export function headingLasso(level: HeadingLevel): Promise<HeadingOutcome> {
-  return applyHeading(level, DEVICE_HOST);
+/**
+ * How long a press runs before the «Loading…» strip opens the plugin view: the press's own limit,
+ * under 1 s (#252). The strip at once opened a full-screen plugin view over the note while the host
+ * made the title and lassoed again; those two host steps took 0.85 to 1.0 s of a warm press
+ * (tablet shift 31), against 184 to 299 ms for a lasso with no view opening (docs/supernote.md).
+ * A press that ends before the delay opens no view, as Image Editing's edits (`STRIP_AFTER_MS`).
+ * That the view's opening slowed the host is [inference] until the next device round's done lines.
+ */
+export const HEADING_STRIP_AFTER_MS = 1000;
+
+/** The press of one «Heading N» button, on the tablet, under the strip of `run` (index.js). */
+export function headingLasso(
+  level: HeadingLevel,
+  run: typeof working.run = working.run,
+): Promise<HeadingOutcome> {
+  return run(() => applyHeading(level, DEVICE_HOST), {showAfterMs: HEADING_STRIP_AFTER_MS});
 }

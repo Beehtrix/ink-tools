@@ -79,8 +79,8 @@ const listening = startButtonQueue(id => {
   const level = headingLevel(id);
   if (level !== null) {
     // Headings (#252): the lasso becomes a native title, moved to the margin.
-    working
-      .run(() => headingLasso(level))
+    // Its strip waits for the press's 1 s limit, so a fast press opens no view (#252).
+    headingLasso(level)
       .catch(error => {
         console.error(`Lookup: heading: ${error.message}`);
       });

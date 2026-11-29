@@ -176,7 +176,8 @@ with the 2 px ink border, the ⓘ and «Loading…», nothing dimmed around it (
   Error state, with the error's message as its reason, until Close calls `working.dismiss()`
   ([#255](https://github.com/martonpaulo/ink-tools/issues/255)). A run past `WORKING_TIMEOUT_MS` clears the strip with the timeout toast, and a
   failure after it has only the failure toast, since the view is closed.
-- `showAfterMs` delays the strip for a fast action, such as an Image Editing edit (2 s).
+- `showAfterMs` delays the strip for a fast action, such as an Image Editing edit (2 s) or a
+  Lasso Actions Heading press (1 s, [#252](https://github.com/martonpaulo/ink-tools/issues/252)).
 - `handOver` keeps the view open when the action opens the plugin's own screen, such as Settings
   for a missing permission.
 - The root component renders `<WorkingStrip working={working} />` while `useWorking` is true; it
