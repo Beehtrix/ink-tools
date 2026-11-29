@@ -44,8 +44,12 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
 - A page has the same 1920 x 2560 size; `getPageSize` answers it [measured, build 0.1.0 (3)].
 - The note's toolbar is a band 116 px wide at the left of the page, in portrait (y 0 to 1843) and in
   landscape (y 0 to 1557 of 1920). Writing Posture (Settings › Display & Input › Gestures) does not
-  move it: set to the left-hand picture, the toolbar stayed at x 0 to 116. The band on the right is
-  not measured [measured, Manta, 2026-11-28, [#577](https://github.com/martonpaulo/ink-tools/issues/577)].
+  move it: set to the left-hand picture, the toolbar stayed at x 0 to 116. The note's own
+  Toolbar Position (the gear in the note's sidebar) moves it to one of four places, each band
+  116 px: left x 0 to 116 and right x 1804 to 1920, both y 0 to 1843; top y 0 to 116 and bottom
+  y 2444 to 2560, both x 0 to 1557, with the page bar moved to the top (y 0 to 116) when the
+  toolbar is at the bottom. There is no option to hide it [measured, Manta, portrait, 2026-11-28,
+  [#577](https://github.com/martonpaulo/ink-tools/issues/577)].
 - The note's page bar covers a portrait page's bottom 116 px, from y 2444 of 2560 (about 9.8 mm): a
   Puzzles footer line drawn lower lost the bottom of its «g», «9» and «,» under it [measured,
   Manta, Puzzles 0.1.0 beta 1, 2026-11-27, [#553](https://github.com/martonpaulo/ink-tools/issues/553)].
