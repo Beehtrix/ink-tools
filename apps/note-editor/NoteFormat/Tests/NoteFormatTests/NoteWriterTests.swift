@@ -489,3 +489,46 @@ enum AreaRecordReading {
             })
     }
 }
+
+/// A page's template changed by the Mac on route B (#337): the page points at another page's
+/// stored background and keeps everything else.
+@Suite struct NoteWriterStyleTests {
+    static func templates() throws -> NoteFile {
+        try NoteFile(data: try FixtureTests.fixture("templates.note"))
+    }
+
+    @Test func aPageTakesTheTemplateOfTheScratchPageThatLeaves() throws {
+        let file = try Self.templates()
+        #expect(file.pages.count == 3 && file.pages[0].style != file.pages[2].style)
+        let changed = try NoteFile(bytes: try NoteWriter.changeStyle(file, pages: [0], like: 2, droppingSource: true))
+        #expect(changed.pages.count == 2)
+        for key in NoteWriter.styleKeys {
+            #expect(changed.pages[0].metadata[key] == file.pages[2].metadata[key])
+        }
+        // Every other key of the page, its PAGEID and its layers among them, is kept.
+        let others = { (page: Page) in page.metadata.pairs.filter { !NoteWriter.styleKeys.contains($0.key) } }
+        #expect(others(changed.pages[0]) == others(file.pages[0]))
+        #expect(changed.pages[1].metadata == file.pages[1].metadata)
+        // The page's background draws as the scratch page's template.
+        #expect(try changed.render(page: 0, ink: false).pixels == (try file.render(page: 2, ink: false)).pixels)
+        // Every block before the footer is the old file's.
+        let footer = NoteWriter.footerAddress(file)
+        #expect(Array(changed.bytes[..<footer]) == Array(file.bytes[..<footer]))
+    }
+
+    @Test func aTemplateTheNoteStoresNeedsNoScratchPage() throws {
+        let file = try Self.templates()
+        let changed = try NoteFile(bytes: try NoteWriter.changeStyle(file, pages: [0, 1], like: 2))
+        #expect(changed.pages.count == 3)
+        #expect(changed.pages.map(\.style) == [file.pages[2].style, file.pages[2].style, file.pages[2].style])
+    }
+
+    @Test func aPageOutsideTheNoteOrAScratchPageNotLastIsRefused() throws {
+        let file = try Self.templates()
+        #expect(throws: NoteFormatError.badPage(5)) { try NoteWriter.changeStyle(file, pages: [5], like: 2) }
+        #expect(throws: NoteFormatError.badPage(2)) { try NoteWriter.changeStyle(file, pages: [2], like: 2) }
+        #expect(throws: NoteFormatError.badPage(1)) {
+            try NoteWriter.changeStyle(file, pages: [0], like: 1, droppingSource: true)
+        }
+    }
+}
