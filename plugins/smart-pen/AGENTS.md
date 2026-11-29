@@ -69,7 +69,8 @@ settings in memory, and each switch that changed starts or stops its module.
   synthetic strokes.
 - Nothing runs while the pen is down: the work starts at pen-up. Real-Time Text's motion listener
   only notes down and up, so a conversion's `reloadFile` never runs mid-stroke
-  ([#296](https://github.com/martonpaulo/ink-tools/issues/296)). A failure keeps the handwriting and
+  ([#296](https://github.com/martonpaulo/ink-tools/issues/296)), and it waits while the next word is
+  being written, as a reload then split that word ([#631](https://github.com/martonpaulo/ink-tools/issues/631)). A failure keeps the handwriting and
   is logged; never a success-shaped default.
 - Turning Real-Time Text off removes its pen-up listener at once and drops the open words untouched.
 - Permissions: `FILE:READ` (page size, the stroke) and `FILE:WRITE` (the page change, code 1501

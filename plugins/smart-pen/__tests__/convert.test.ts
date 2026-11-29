@@ -366,6 +366,54 @@ describe('reloadFile after a conversion (#296)', () => {
     expect(tablet.logs).toContain('reload failed: 7 no note in 0 ms');
   });
 
+  test('a word written during a conversion holds its reload until the writer is idle (#631)', async () => {
+    const tablet = fakeTablet('casa');
+    const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+    const recognize = tablet.host.recognizeElements as jest.Mock;
+    const answer = recognize.getMockImplementation() as (...args: unknown[]) => unknown;
+    const reloadsAtBatch: number[] = [];
+    const batch = tablet.host.batchUpdatePageElements as jest.Mock;
+    const write = batch.getMockImplementation() as (...args: unknown[]) => unknown;
+    batch.mockImplementation((...args: unknown[]) => {
+      reloadsAtBatch.push((tablet.host.reloadFile as jest.Mock).mock.calls.length);
+      return write(...args);
+    });
+    // The next word's first stroke comes while the first word is being recognized.
+    recognize.mockImplementationOnce((...args: unknown[]) => {
+      tablet.penUp(letter(300), tablet.host.now());
+      return answer(...args);
+    });
+    await writeWord(tablet, converter);
+    expect(batch).toHaveBeenCalledTimes(1);
+    expect(tablet.host.reloadFile).not.toHaveBeenCalled();
+    expect(tablet.logs).toContain('reload: waits: the next word is being written');
+    // The next word ends; its conversion draws both, with one reload.
+    const at = tablet.host.now();
+    tablet.penUp(letter(330), at + 200);
+    await tablet.advance(at + 200 + DEFAULT_WORD_OPTIONS.idleMs + DEFAULT_WORD_OPTIONS.graceMs);
+    await converter.idle();
+    expect(batch).toHaveBeenCalledTimes(2);
+    expect(batch.mock.calls[1][0]).toHaveLength(2);
+    expect(reloadsAtBatch).toEqual([0, 0]);
+    expect(tablet.host.reloadFile).toHaveBeenCalledTimes(1);
+  });
+
+  test('turning the mode off runs a reload still waiting (#631)', async () => {
+    const tablet = fakeTablet('casa');
+    const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);
+    const recognize = tablet.host.recognizeElements as jest.Mock;
+    const answer = recognize.getMockImplementation() as (...args: unknown[]) => unknown;
+    recognize.mockImplementationOnce((...args: unknown[]) => {
+      tablet.penUp(letter(300), tablet.host.now());
+      return answer(...args);
+    });
+    await writeWord(tablet, converter);
+    expect(tablet.host.reloadFile).not.toHaveBeenCalled();
+    converter.turnOff();
+    await converter.idle();
+    expect(tablet.host.reloadFile).toHaveBeenCalledTimes(1);
+  });
+
   test('turning the mode off removes the motion listener too', async () => {
     const tablet = fakeTablet();
     const converter = new Converter(tablet.host, DEFAULT_WORD_OPTIONS);

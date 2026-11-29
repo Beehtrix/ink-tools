@@ -6,7 +6,7 @@
  * page changes once per word. Nothing runs during a stroke: the work starts at pen-up, and words
  * convert one at a time. Any failure keeps the handwriting and is logged. The host does not draw a
  * plugin's batch (docs/supernote.md), so a conversion ends with `reloadFile`, only with the pen up
- * (#296).
+ * (#296), and only once the writer is idle: no word open, no pen-up unread, no word queued (#631).
  */
 import type {Rect, Size} from '../lasso';
 import {writableSize} from '../pageArea';
@@ -147,6 +147,16 @@ export class Converter {
   private timesLogged = false;
   /** When the last stroke whose points could not be read came, or a stroke kept after it (#229). */
   private unreadAt: number | null = null;
+  /** Pen-ups received and not yet handed to the word rule (#631). */
+  private unread = 0;
+  /** Words handed on whose conversion has not started (#631). */
+  private queued = 0;
+  /**
+   * A batch asked for a reload while the next word was being written (#631): a reload then took
+   * 513 to 776 ms on the tablet, a stroke drawn during it was missing from the next page read, and
+   * the stroke after it came past the idle time, so the next word split. It runs once idle.
+   */
+  private reloadWaits = false;
 
   constructor(private readonly host: ConvertHost, private readonly options: WordOptions) {
     this.tracker = new WordTracker<object>(options);
@@ -185,6 +195,7 @@ export class Converter {
     this.size = null;
     this.emr = null;
     this.unreadAt = null;
+    this.reloadWaits = false;
     this.unitLogged = false;
     this.matchLogged = false;
     this.timesLogged = false;
@@ -206,6 +217,11 @@ export class Converter {
       this.timer = null;
     }
     this.free(this.tracker.reset().map(stroke => stroke.element));
+    // The open words are dropped, so nothing is being written: a reload still waiting runs now.
+    if (this.reloadWaits) {
+      this.reloadWaits = false;
+      this.queue = this.queue.then(() => this.reload());
+    }
   }
 
   /** Resolves once every word handed on so far is converted or kept. */
@@ -224,11 +240,15 @@ export class Converter {
 
   private onPenUp(elements: object[]): void {
     const at = this.host.now();
+    this.unread += 1;
     this.reading = this.reading
       .then(() => this.read(elements, at))
       .catch(error =>
         this.host.log(`pen-up: ${error instanceof Error ? error.message : String(error)}`),
-      );
+      )
+      .finally(() => {
+        this.unread -= 1;
+      });
   }
 
   private async read(elements: object[], at: number): Promise<void> {
@@ -292,6 +312,35 @@ export class Converter {
       this.host.log(`reload: not run: ${next}`);
       return;
     }
+    if (this.writing()) {
+      this.reloadWaits = true;
+      this.host.log('reload: waits: the next word is being written');
+      return;
+    }
+    await this.reload();
+  }
+
+  /**
+   * Whether the writer is still writing (#631): a word open or waiting its grace, a pen-up not yet
+   * read, or a word queued. The tracker holds a stroke for its idle time, so with none of these the
+   * pen has been idle that long.
+   */
+  private writing(): boolean {
+    return this.tracker.nextDeadline() !== null || this.unread > 0 || this.queued > 0;
+  }
+
+  /** Runs the reload a batch left waiting, once the writer is idle and the pen up (#631). */
+  private async reloadIfIdle(): Promise<void> {
+    if (!this.reloadWaits || this.writing() || this.pen !== 'up') {
+      return;
+    }
+    this.reloadWaits = false;
+    await this.reload();
+  }
+
+  private async reload(): Promise<void> {
+    // One reload draws every batch before it, so one waiting is not run again after it.
+    this.reloadWaits = false;
     const started = this.host.now();
     const reloaded = await this.host.reloadFile();
     const ms = this.host.now() - started;
@@ -422,11 +471,15 @@ export class Converter {
 
   private handOn(words: Word<object>[]): void {
     for (const word of words) {
-      this.queue = this.queue.then(() =>
-        this.convert(word).catch(error =>
-          this.host.log(`convert: ${error instanceof Error ? error.message : String(error)}`),
-        ),
-      );
+      this.queued += 1;
+      this.queue = this.queue.then(() => {
+        this.queued -= 1;
+        return this.convert(word)
+          .catch(error =>
+            this.host.log(`convert: ${error instanceof Error ? error.message : String(error)}`),
+          )
+          .then(() => this.reloadIfIdle());
+      });
     }
   }
 
