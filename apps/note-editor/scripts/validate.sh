@@ -53,9 +53,9 @@ python3 -B -m unittest scripts/test_catalog_keys.py || fail "scripts/test_catalo
 
 # `make renders` runs each render test in its own `swift test`, so no run of one group outlasts a
 # loaded Mac's bound (1369 s in full, 2026-11-29, #134); none may be left out.
-tests=$(sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/NoteEditorTests/RenderTests.swift | sort)
+tests=$(sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/NoteEditorTests/RenderTests*.swift | sort)
 groups=$(make -s -n renders RENDER_EVIDENCE=/dev/null | sed -n 's/.*for test in \([A-Za-z ]*\); do.*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort)
-[[ -n $tests && $tests == "$groups" ]] || fail "make renders does not run each test of RenderTests.swift in its own group"
+[[ -n $tests && $tests == "$groups" ]] || fail "make renders does not run each test of RenderTests*.swift in its own group"
 
 if (( failures > 0 )); then
   echo "validate: $failures failure(s)" >&2
