@@ -26,6 +26,7 @@ class StorageInventory(unittest.TestCase):
             "plugins/a/src/view.ts": "export const view = 1;\n",
             "plugins/a/__tests__/pages.test.ts": "writeText('/tmp/x', 'y');\n",
             "plugins/a/src/note.ts": "// writeText( in a comment stores nothing\n",
+            "apps/b/.build.noindex/out/Derived/entry.swift": "try data.write(to: url)\n",
         }), [])
 
     def test_a_new_store_fails_until_listed(self):

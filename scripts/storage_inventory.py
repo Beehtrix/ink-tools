@@ -54,7 +54,8 @@ def code_files(root):
             folder = stack.pop()
             for entry in sorted(folder.iterdir()):
                 if entry.is_dir():
-                    if entry.name not in SKIP:
+                    # A build folder may carry a suffix, as Note Editor's `.build.noindex` does.
+                    if entry.name not in SKIP and not entry.name.startswith(".build"):
                         stack.append(entry)
                 elif entry.suffix in CODE or (not entry.suffix and is_python(entry)):
                     yield entry.relative_to(root).as_posix()
