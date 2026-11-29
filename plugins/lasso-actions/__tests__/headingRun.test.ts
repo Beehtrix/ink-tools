@@ -16,6 +16,10 @@ function fakeHost(over: Partial<HeadingHost> = {}) {
   const host: HeadingHost = {
     lassoRect: async () => ok(WORD),
     size: async () => 'own',
+    moveFirst: async () => null,
+    wait: async ms => {
+      calls.push(`wait ${ms}`);
+    },
     pageSize: async () => ok(PAGE),
     setTitle: async style => {
       calls.push(`title ${style}`);
@@ -60,6 +64,31 @@ test('a lassoed word becomes a level 2 heading at the leading margin, at its own
     `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
   ]);
   expect(failures).toEqual([]);
+});
+
+describe('the move-first flag of the settings file (#252)', () => {
+  test('moves the lasso, waits, then titles it, with no second lasso', async () => {
+    const lines: string[] = [];
+    const {host, calls, failures} = fakeHost({moveFirst: async () => 250, log: line => lines.push(line)});
+    expect(await applyHeading(2, host)).toMatchObject({ok: true});
+    expect(calls).toEqual([
+      `resize ${HEADING_MARGIN},400,${HEADING_MARGIN + 200},460`,
+      'wait 250',
+      `title ${TITLE_STYLE.shadow}`,
+    ]);
+    expect(failures).toEqual([]);
+    expect(lines[0]).toMatch(/move first \(reads \d+, move \d+, wait \d+, title \d+\)$/);
+  });
+
+  test('a failed move titles nothing; a failed title after it says the heading failed', async () => {
+    const unmoved = fakeHost({moveFirst: async () => 0, resize: async () => fail(904, 'no lasso')});
+    expect(await applyHeading(2, unmoved.host)).toEqual({ok: false, why: 'resize'});
+    expect(unmoved.calls).toEqual([]);
+    expect(unmoved.failures).toEqual([{what: copy['heading.notMoved']}]);
+    const untitled = fakeHost({moveFirst: async () => 0, setTitle: async () => ok(false)});
+    expect(await applyHeading(2, untitled.host)).toEqual({ok: false, why: 'title'});
+    expect(untitled.failures).toEqual([{what: copy['heading.failed'], reason: copy['heading.failedReason']}]);
+  });
 });
 
 test('a lasso the title cleared and that cannot be made again keeps the title, unmoved, and says so', async () => {
@@ -206,6 +235,7 @@ test("on the tablet a pasted selection holds ui-kit's Error state with its reaso
     ...DEVICE_HOST,
     lassoRect: async () => ok({left: -90, top: -90, right: 90, bottom: 90}),
     size: async () => 'own',
+    moveFirst: async () => null,
     pageSize: async () => ok(PAGE),
     log: () => {},
   };
@@ -234,4 +264,15 @@ test('a press opens the strip only past its 1 s limit, so a fast press opens no 
   await headingLasso(2, run);
   expect(options).toEqual([{showAfterMs: HEADING_STRIP_AFTER_MS}]);
   expect(HEADING_STRIP_AFTER_MS).toBe(1000);
+});
+
+test("the tablet's move-first wait spends its time on lasso reads, not a timer (#252)", async () => {
+  const {PluginCommAPI} = require('sn-plugin-lib');
+  const reads = jest.spyOn(PluginCommAPI, 'getLassoRect');
+  reads.mockClear();
+  await DEVICE_HOST.wait(0);
+  expect(reads).not.toHaveBeenCalled();
+  await DEVICE_HOST.wait(5);
+  expect(reads).toHaveBeenCalled();
+  reads.mockRestore();
 });

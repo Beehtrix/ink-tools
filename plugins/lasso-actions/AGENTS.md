@@ -24,7 +24,10 @@ space (`LASSO_SPACE`, device round 12). `resizeLassoRect` scales the strokes to 
 and a title's box is its strokes' box (device round 7), so «Full Width» stretches the handwriting. `src/headings/run.ts` reads the lasso and the page size together, sets the title through
 sn-adapter's `setLassoTitle`, lassoes its strokes again, then moves them with `resizeLassoRect`: a
 move sent before the title in the same press was lost (device round 9). A failed title changes
-nothing; a failed move keeps the title and says so.
+nothing; a failed move keeps the title and says so. A measuring flag with no Settings row, `headings.moveFirstWaitMs` (0 to
+1000) set by hand in the settings file, runs the other order: move, wait that long on lasso reads
+(no timer, which does not fire with the view closed), then title, with no second lasso; its done
+line ends `move first (reads, move, wait, title)`, so a device round times both orders.
 
 ## Collection
 

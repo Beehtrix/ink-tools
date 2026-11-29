@@ -27,6 +27,10 @@ export type HeadingHost = {
   lassoRect: () => Promise<Result<Rect>>;
   /** Settings › «Heading Size», read at each press (owner D90). */
   size: () => Promise<HeadingSize>;
+  /** The settings file's `headings.moveFirstWaitMs`, or null for the default order (#252). */
+  moveFirst: () => Promise<number | null>;
+  /** Lets `ms` pass between the move and the title of the move-first order. */
+  wait: (ms: number) => Promise<void>;
   pageSize: () => Promise<Result<Size>>;
   setTitle: (style: TitleStyle) => Promise<Result<boolean>>;
   /** Lassoes the strokes inside a page rect again. */
@@ -62,7 +66,12 @@ export async function applyHeading(
   const started = Date.now();
   // The two reads are independent bridge calls: asked together, the press waits for one round trip
   // instead of two (device round 7 measured 1.07 s for a warm press, #252).
-  const [rect, page, size] = await Promise.all([host.lassoRect(), host.pageSize(), host.size()]);
+  const [rect, page, size, moveFirst] = await Promise.all([
+    host.lassoRect(),
+    host.pageSize(),
+    host.size(),
+    host.moveFirst(),
+  ]);
   // Each step's time in the done line, so a device round reads where a slow press waits (#252).
   let mark = started;
   const lap = () => {
@@ -88,6 +97,9 @@ export async function applyHeading(
     host.log(`${tag}: ${problem ?? 'no place on the page'}`);
     host.fail(UNPLACED);
     return {ok: false, why: 'unplaced'};
+  }
+  if (moveFirst !== null) {
+    return moveThenTitle(level, host, target, moveFirst, {tag, started, reads, lap});
   }
   const titled = await host.setTitle(levelStyle(level));
   const title = lap();
@@ -118,9 +130,55 @@ export async function applyHeading(
   return {ok: true, rect: target};
 }
 
+/**
+ * The other order, behind the settings file's `headings.moveFirstWaitMs` (#252): move the lassoed
+ * strokes, which keeps them lassoed, wait, then title them, so no second lasso is needed. With the
+ * title 15 to 46 ms after the move, 6 of 7 titles stayed at the old place (device round 9); a wait
+ * long enough for NOTE to commit the move is what a device round measures. A failed move changes
+ * nothing; a failed title leaves the strokes moved, untitled, and says so.
+ */
+async function moveThenTitle(
+  level: HeadingLevel,
+  host: HeadingHost,
+  target: Rect,
+  waitMs: number,
+  at: {tag: string; started: number; reads: number; lap: () => number},
+): Promise<HeadingOutcome> {
+  const resized = await host.resize(target);
+  const move = at.lap();
+  if (!resized.ok || !resized.value) {
+    host.log(`${at.tag}: resizeLassoRect ${whyNot(resized)}`);
+    host.fail(NOT_MOVED);
+    return {ok: false, why: 'resize'};
+  }
+  await host.wait(waitMs);
+  const waited = at.lap();
+  const titled = await host.setTitle(levelStyle(level));
+  const title = at.lap();
+  if (!titled.ok || !titled.value) {
+    host.log(`${at.tag}: setLassoTitle ${whyNot(titled)}`);
+    host.fail(FAILED);
+    return {ok: false, why: 'title'};
+  }
+  host.log(
+    `${at.tag}: done at ${JSON.stringify(target)} in ${Date.now() - at.started} ms, move first ` +
+      `(reads ${at.reads}, move ${move}, wait ${waited}, title ${title})`,
+  );
+  return {ok: true, rect: target};
+}
+
 export const DEVICE_HOST: HeadingHost = {
   lassoRect: getLassoRect,
   size: async () => (await getSettings()).headings.size,
+  moveFirst: async () => (await getSettings()).headings.moveFirstWaitMs ?? null,
+  // No timer: one never fired with the plugin view closed (Collection, device round 9), and a
+  // Heading press opens none before 1 s. So the wait spends its time on lasso reads, which answer.
+  wait: async ms => {
+    const end = Date.now() + ms;
+    while (Date.now() < end) {
+      await getLassoRect();
+    }
+  },
   pageSize: currentPageSize,
   setTitle: setLassoTitle,
   select: lassoElements,

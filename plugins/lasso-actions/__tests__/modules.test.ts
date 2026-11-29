@@ -207,3 +207,13 @@ test('Heading Size is saved, own size by default, and a wrong value falls back t
   expect(wrong.settings.headings).toEqual({size: 'own'});
   expect(wrong.problems).toEqual(['settings: headings.size is not own or full; own size is used']);
 });
+
+test('the move-first flag is read from the file, kept on a write, and a wrong value is named (#252)', () => {
+  const flagged = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 250}}));
+  expect(flagged.problems).toEqual([]);
+  expect(flagged.settings.headings).toEqual({size: 'own', moveFirstWaitMs: 250});
+  expect(parseLassoSettings(serializeLassoSettings(flagged.settings)).settings.headings.moveFirstWaitMs).toBe(250);
+  const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 99999}}));
+  expect(wrong.settings.headings).toEqual({size: 'own'});
+  expect(wrong.problems).toHaveLength(1);
+});

@@ -257,8 +257,17 @@ export type CollectionSettings = {keepAfterPaste: boolean};
 
 export const DEFAULT_COLLECTION: CollectionSettings = {keepAfterPaste: false};
 
-/** Headings' own setting (owner D90): the size each press gives the heading. */
-export type HeadingsSettings = {size: HeadingSize};
+/**
+ * Headings' own setting (owner D90): the size each press gives the heading. `moveFirstWaitMs` is a
+ * measuring flag with no Settings row (#252): set by hand in the settings file, a press moves the
+ * strokes first, waits that many ms, then titles them, so a device round can time that order
+ * against the default title, lasso again, move.
+ * shortcut: a change of «Heading Size» in Settings drops the flag; give it a row if the order wins.
+ */
+export type HeadingsSettings = {size: HeadingSize; moveFirstWaitMs?: number};
+
+/** The longest wait the move-first flag takes: the press's own 1 s limit, so a typo never stalls it. */
+const MOVE_FIRST_WAIT_MAX_MS = 1000;
 
 export type LassoSettings = {
   /** One switch per module; a module off registers no lasso button. */
@@ -345,13 +354,19 @@ export function parseLassoSettings(text: string | null): {
       'settings: collection.keepAfterPaste is not true or false; it is off',
     );
   }
-  const headings = {size: DEFAULT_HEADING_SIZE};
+  const headings: HeadingsSettings = {size: DEFAULT_HEADING_SIZE};
   // A missing `headings` is a file from before the size choice; anything else wrong is named.
   const size = isObject(raw.headings) ? raw.headings.size : raw.headings === undefined ? undefined : null;
   if (HEADING_SIZES.includes(size as HeadingSize)) {
     headings.size = size as HeadingSize;
   } else if (size !== undefined) {
     problems.push('settings: headings.size is not own or full; own size is used');
+  }
+  const wait = isObject(raw.headings) ? raw.headings.moveFirstWaitMs : undefined;
+  if (typeof wait === 'number' && Number.isInteger(wait) && wait >= 0 && wait <= MOVE_FIRST_WAIT_MAX_MS) {
+    headings.moveFirstWaitMs = wait;
+  } else if (wait !== undefined) {
+    problems.push(`settings: headings.moveFirstWaitMs is not a whole ms from 0 to ${MOVE_FIRST_WAIT_MAX_MS}; the title goes first`);
   }
   return {
     settings: {
@@ -399,5 +414,8 @@ export const LASSO_SETTINGS: SettingsCodec<LassoSettings> = {
       LOOKUP_DESCRIBE(settings.lookup),
       `keep after paste ${settings.collection.keepAfterPaste ? 'on' : 'off'}`,
       `heading size ${settings.headings.size}`,
+      ...(settings.headings.moveFirstWaitMs === undefined
+        ? []
+        : [`heading move first, wait ${settings.headings.moveFirstWaitMs} ms`]),
     ].join(', '),
 };
