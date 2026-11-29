@@ -64,16 +64,16 @@ Settings live in the private folder's `settings.json`, version 2.
 | Word Lookup › Choose Image | on | Lasso Actions › Lasso buttons › Choose Image | `lookup.choose` |
 | Word Lookup › Insert Definition | off | Lasso Actions › Lasso buttons › Insert Definition | `lookup.definition` |
 | Word Lookup › Insert Summary | on | Lasso Actions › Lasso buttons › Insert Summary | `lookup.summary` |
-| Word Lookup › Translate ES→PT | on | Lasso Actions › Translation buttons › Translate ES→PT | `lookup.directions.es-pt` |
-| Word Lookup › Translate PT→ES | off | Lasso Actions › Translation buttons › Translate PT→ES | `lookup.directions.pt-es` |
-| Word Lookup › Translate ZH→PT | on | Lasso Actions › Translation buttons › Translate ZH→PT | `lookup.directions.zh-pt` |
-| Word Lookup › Translate PT→ZH | on | Lasso Actions › Translation buttons › Translate PT→ZH | `lookup.directions.pt-zh` |
+| Word Lookup › Translate ES→PT | on | Lasso Actions › Translation buttons › Translate ES→PT | `lookup.directions.es-ES>pt-BR` |
+| Word Lookup › Translate PT→ES | off | Lasso Actions › Translation buttons › Translate PT→ES | `lookup.directions.pt-BR>es-ES` |
+| Word Lookup › Translate ZH→PT | on | Lasso Actions › Translation buttons › Translate ZH→PT | `lookup.directions.zh-CN>pt-BR` |
+| Word Lookup › Translate PT→ZH | on | Lasso Actions › Translation buttons › Translate PT→ZH | `lookup.directions.pt-BR>zh-CN` |
 | Word Lookup › Language pairs | PT↔ES and PT↔ZH | fixed: no English pair for now | - |
 | Word Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Picture sources › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
 | Word Lookup › Data saver | off | Lasso Actions › Data saver | `lookup.dataSaver` |
 | Word Lookup › Picture size | 200 px, below the word | fixed: the owner's one small size | - |
 | Word Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
-| Convert to Text | not built yet | fixed: it joins once Smart Pen's conversion engine is on `main` | - |
+| Convert to Text | on | Lasso Actions › Modules › Convert to Text ([#306](https://github.com/martonpaulo/ink-tools/issues/306)) | `modules.convert` |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Collection | on | Lasso Actions › Modules › Collection | `modules.collection` |
