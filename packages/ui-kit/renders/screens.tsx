@@ -671,6 +671,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}})},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS)},
+  {name: 'account-sync-loading', render: () => mount(<AccountSyncSettings state={{kind: 'loading'}} renderForm={() => <AccountSyncForm settings={accountSyncDefaults()} onChange={noop} loading />} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},

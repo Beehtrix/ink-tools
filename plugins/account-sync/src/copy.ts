@@ -3,7 +3,6 @@ import {CANCEL_TEXT, REMOVE_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
-  'settings.loading': 'Loading the settings…',
   /** The Error state's title (#256); the reason is the read's own message. */
   'settings.error': 'The settings did not load',
   'settings.saveError': 'The change was not saved, so it is lost when Account Sync restarts: {reason}',

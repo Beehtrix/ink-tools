@@ -85,8 +85,10 @@ describe('SettingsShell (#93)', () => {
     expect(title.props.children).toBe(copy.title);
   });
 
-  it('shows loading and a save that failed, as an alert, with the screen still usable (#40)', () => {
-    expect(texts(render(STATES.loading))).toContain(copy['settings.loading']);
+  it('draws the form while loading, never a loading line (#528), and a save that failed as an alert (#40)', () => {
+    const loading = render(STATES.loading, () => {}, MODULES);
+    expect(loading.root.findAllByType(SettingsForm)).toHaveLength(1);
+    expect(loading.root.findAllByProps({accessibilityRole: 'alert'})).toHaveLength(0);
     const notice = render(STATES.notice).root.findByProps({accessibilityRole: 'alert'});
     expect(notice.props.children).toBe('The change was not saved: disk full');
   });

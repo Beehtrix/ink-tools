@@ -9,6 +9,7 @@ import {
   ACCOUNT_PROVIDERS,
   AccountProvider,
   BridgeSettings,
+  defaultSettings,
   MODULE_PROVIDERS,
   MODULES,
   setAccount,
@@ -242,17 +243,17 @@ export default function App({
     <SettingsShell
       state={state}
       onClose={exit}
-      renderForm={
-        settings
-          ? onConnect => (
-              <SettingsForm
-                settings={settings}
-                onChange={change}
-                modules={moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect)}
-                onConnect={onConnect}
-              />
-            )
-          : undefined
+      renderForm={onConnect =>
+        settings ? (
+          <SettingsForm
+            settings={settings}
+            onChange={change}
+            modules={moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect)}
+            onConnect={onConnect}
+          />
+        ) : (
+          <SettingsForm settings={defaultSettings()} onChange={() => {}} loading />
+        )
       }
     />
   );

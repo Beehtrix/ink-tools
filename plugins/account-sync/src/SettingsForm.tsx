@@ -67,6 +67,11 @@ export type SettingsFormProps = {
   now?: number;
   /** The confirm dialog of a destructive action: the host's, unless a test passes its own. */
   ask?: Ask;
+  /**
+   * The settings file is not read yet: each module shows only its switch, with the default value,
+   * grey and not acting, so a press never writes over a file not yet read (owner D101 A, #528).
+   */
+  loading?: boolean;
 };
 
 export function SettingsForm({
@@ -76,6 +81,7 @@ export function SettingsForm({
   onConnect = () => {},
   now,
   ask = confirm,
+  loading = false,
 }: SettingsFormProps): React.JSX.Element {
   return (
     // Its groups page with the native pager, never scroll (#548).
@@ -85,6 +91,18 @@ export function SettingsForm({
         const name = copy[`module.${module}`];
         const row = modules.find(m => m.id === module);
         const signIns = row?.signIns ?? [];
+        if (loading) {
+          return (
+            <RowGroup key={module} caption={name}>
+              <SwitchRow
+                title={format('module.switch', {module: name})}
+                value={on}
+                disabled
+                onChange={() => {}}
+              />
+            </RowGroup>
+          );
+        }
         return (
           <React.Fragment key={module}>
             <RowGroup caption={name}>

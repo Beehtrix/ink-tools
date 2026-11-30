@@ -59,9 +59,11 @@ export function ErrorView({
  * A full view that loads, as the native Plugins list loads (#287): the title bar with the view's
  * title, then the static loading mark and «Loading…» under it, centred on the paper below. `text`
  * names a wait that is longer than a load, such as Puzzles' «Preparing the puzzle…» (#595).
+ * Without `onClose` the wait cannot be left: no ×, and Back does nothing, as Image Editing's
+ * editor opening a lasso (#528).
  */
-export function LoadingView({title, text = WORKING_TEXT, onClose}: {title?: string; text?: string; onClose: () => void}): React.JSX.Element {
-  useBackKey(onClose);
+export function LoadingView({title, text = WORKING_TEXT, onClose}: {title?: string; text?: string; onClose?: () => void}): React.JSX.Element {
+  useBackKey(onClose ?? IGNORE_BACK);
   return (
     <View style={shared.screen} testID="loading-view">
       <TitleBar title={title ?? ''} onClose={onClose} />
@@ -77,6 +79,9 @@ export function LoadingView({title, text = WORKING_TEXT, onClose}: {title?: stri
     </View>
   );
 }
+
+/** Back on a wait that cannot be left: consumed, so it never closes the plugin under the wait. */
+const IGNORE_BACK = () => {};
 
 function ProblemView({
   problem,

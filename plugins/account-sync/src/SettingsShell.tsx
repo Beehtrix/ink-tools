@@ -1,6 +1,6 @@
 /**
  * Bridge's Settings view: the title bar and the states a Settings screen needs, with every size and
- * colour from the shared ui-kit (#93): loading, an error with a retry, and the modules, which `SettingsForm` draws as one group each (#411). The title bar carries ui-kit's ×,
+ * colour from the shared ui-kit (#93): loading, with the module switches at their defaults (#528), an error with a retry, and the modules, which `SettingsForm` draws as one group each (#411). The title bar carries ui-kit's ×,
  * since Back never reaches the view on the Manta (#204, #266, #274), and the screen's one action,
  * «Sync now», at its trailing edge, as the native title bar puts a screen's action (#411). A
  * settings read that failed is ui-kit's Error state with its reason and Retry, and «Connect» opens
@@ -71,7 +71,10 @@ export function SettingsShell({
   onClose,
 }: {
   state: ShellState;
-  /** The modules (#40, #411), drawn once the settings are ready; it gets the «Connect» handler. */
+  /**
+   * The modules (#40, #411); it gets the «Connect» handler. While the settings load it draws the
+   * module switches with their defaults (owner D101 A, #528).
+   */
   renderForm?: (onConnect: Connect) => React.ReactNode;
   /** What the title bar's × does: the same as Back (#266). */
   onClose: () => void;
@@ -115,7 +118,6 @@ export function SettingsShell({
       />
       {/* One group per module outgrows the Manta's height (#274): the form pages its groups (#548). */}
       <View style={[styles.rows, styles.gap]}>
-        {state.kind === 'loading' && <Text style={shared.text}>{copy['settings.loading']}</Text>}
         {state.kind === 'ready' && state.notice && (
           <Text accessibilityRole="alert" style={shared.text}>
             {state.notice}
@@ -126,7 +128,7 @@ export function SettingsShell({
             {format('sync.problem', {reason: sync.problem})}
           </Text>
         )}
-        {state.kind === 'ready' && renderForm?.(setConnecting)}
+        {renderForm?.(setConnecting)}
       </View>
     </View>
   );

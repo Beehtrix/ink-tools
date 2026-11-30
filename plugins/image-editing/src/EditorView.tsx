@@ -15,7 +15,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {Button, ErrorView, metrics, Needs, shared, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ErrorView, LoadingView, metrics, Needs, shared, TitleBar} from '@ink-tools/ui-kit';
 import type {PenPoint} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 import {EDITOR_GROUPS, EditorState} from './editor';
@@ -93,11 +93,13 @@ export function Editor({
     );
   }
   if (state.phase !== 'ready') {
+    // The lasso is read before the picture can show: ui-kit's LoadingView (#528), with no × while
+    // the read runs, since Close waits for it (#311).
     return (
-      <EditorScreen
-        status={copy['editor.opening']}
-        closeDisabled={state.phase === 'opening'}
-        onClose={onClose}
+      <LoadingView
+        title={copy.title}
+        text={copy['editor.opening']}
+        onClose={state.phase === 'opening' ? undefined : onClose}
       />
     );
   }

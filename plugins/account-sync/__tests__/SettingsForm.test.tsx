@@ -54,6 +54,24 @@ describe('SettingsForm (#40)', () => {
     }
   });
 
+  // Owner D101 A: a settings screen shows its rows at once with their defaults, not a loading line.
+  it('while loading shows each module switch at its default, grey, and nothing else (#528)', () => {
+    const onChange = jest.fn();
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <SettingsForm settings={defaultSettings()} onChange={onChange} loading />,
+      );
+    });
+    for (const label of ['Sync To-Do', 'Sync Calendar', 'Sync Digest']) {
+      expect(state(tree, label)).toMatchObject({checked: false, disabled: true});
+      act(() => toggle(tree, label).props.onPress());
+    }
+    expect(onChange).not.toHaveBeenCalled();
+    expect(toggle(tree, 'Google')).toBeUndefined();
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
   it('keeps a provider disabled until its module is on', () => {
     const off = render(defaultSettings()).tree;
     expect(state(off, 'Google').disabled).toBe(true);

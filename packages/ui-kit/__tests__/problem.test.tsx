@@ -142,6 +142,15 @@ describe('LoadingView (#255)', () => {
     expect(tree.root.findAll(n => n.props.testID === 'loading-mark' && typeof n.type === 'string')).toHaveLength(1);
     expect(tree.root.findByProps({accessibilityRole: 'progressbar'}).props.accessibilityLabel).toBe(WORKING_TEXT);
   });
+
+  it('without onClose shows no ×, and Back is consumed without closing (#528)', () => {
+    const back = catchBackKey();
+    const tree = render(<LoadingView title="Sample" />);
+    expect(tree.root.findByType(TitleBar).props.onClose).toBeUndefined();
+    expect(button(tree, CLOSE_TEXT)).toBeUndefined();
+    expect(back.press()).toBe(true);
+    back.restore();
+  });
 });
 
 describe('reasonOf (#255)', () => {

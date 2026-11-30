@@ -3,7 +3,7 @@ import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {Image, RootTagContext, ScrollView, StyleSheet} from 'react-native';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {ErrorView, TitleBar} from '@ink-tools/ui-kit';
+import {ErrorView, LoadingView, TitleBar} from '@ink-tools/ui-kit';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import App from '../App';
 import {defaultSettings, EDITS, setEdit, STYLES} from '../src/edits';
@@ -341,6 +341,14 @@ describe('the editor view (#226)', () => {
       bar.props.onClose();
     });
     expect(h.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // The lasso read shows ui-kit's LoadingView with what it waits for, never a status line (#528).
+  test('an opening editor shows LoadingView with «Reading the image…» (#528)', async () => {
+    const {tree} = await show({phase: 'opening'});
+    const loading = tree.root.findByType(LoadingView);
+    expect(loading.props.text).toBe(copy['editor.opening']);
+    expect(loading.props.onClose).toBeUndefined();
   });
 
   // A failed opening ends the view in ui-kit's ErrorView: what failed, why, and Retry, which reads
