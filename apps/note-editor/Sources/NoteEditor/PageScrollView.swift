@@ -148,8 +148,13 @@ struct PageScrollView<Content: View>: NSViewRepresentable {
         let edge = NSEdgeInsets(
             top: insets.top, left: insets.leading, bottom: insets.bottom, right: insets.trailing)
         let now = scroll.contentInsets
+        // Where the scroll is in the inset-adjusted coordinates, before the insets change: AppKit
+        // keeps the clip's origin when they change, which would move the pages under the toolbar.
+        let clip = scroll.contentView.bounds.origin
+        let kept = CGPoint(x: clip.x + now.left, y: clip.y + now.top)
         if (now.top, now.left, now.bottom, now.right) != (edge.top, edge.left, edge.bottom, edge.right) {
             scroll.contentInsets = edge
+            if scroll.documentView?.frame.height ?? 0 > 0 { scroller.move(scroll, to: kept) }
         }
         guard let hosting = scroll.documentView as? NSHostingView<AnyView> else { return }
         let area = scroll.contentView.bounds.size
@@ -158,10 +163,11 @@ struct PageScrollView<Content: View>: NSViewRepresentable {
         hosting.rootView = document
         hosting.frame.size = documentSize
         if before != stack, !before.heights.isEmpty, oldContent.width > 0 {
-            // The pages changed size: the place being read stays where it was, as Preview zooms.
+            // The pages changed size: the place being read stays where it was, as Preview zooms; the
+            // top of the note, as it opens, stays at the top with its margin below the toolbar (#657).
             let center = anchor ?? CGPoint(x: area.width / 2 - insets.leading, y: area.height / 2 - insets.top)
             let offset = CGPoint(x: old.x + insets.leading, y: old.y + insets.top)
-            let y = before.keeping(center.y, at: offset.y, in: stack)
+            let y = kept.y <= 0.5 ? 0 : before.keeping(center.y, at: offset.y, in: stack)
             let share = oldContent.width > 0 ? (offset.x + center.x) / oldContent.width : 0.5
             scroller.move(scroll, to: CGPoint(x: max(share * documentSize.width - center.x, 0), y: y))
         }
