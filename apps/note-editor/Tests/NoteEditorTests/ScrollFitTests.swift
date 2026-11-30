@@ -72,7 +72,9 @@ import Testing
     /// in a full parallel suite on CI's runner one turn waited minutes, and a measure taken before
     /// them read a page of zero width, 1426 points off what the scroll shows (#654, as #495 found
     /// for the window tests). It ends as soon as they arrive; a 5 s bound still ran out on CI's
-    /// macOS 27.0 runner, where the suite took 650 s, so the bound is 120 s (#654).
+    /// macOS 27.0 runner, where the suite took 650 s, so the bound is 120 s (#654). There, in the full
+    /// parallel suite, 50 turns took 732 s with the page list shown and the viewport never came, so
+    /// `make test` runs this suite alone after the rest (SERIAL_TESTS).
     static func untilLaidOut(_ viewer: PageViewer, in view: NSView) async throws {
         let start = ContinuousClock.now
         var turns = 0

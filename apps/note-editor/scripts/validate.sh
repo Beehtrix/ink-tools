@@ -64,6 +64,14 @@ tests=$(sed -n 's/.*@Test func \([A-Za-z]*\).*/\1/p' Tests/NoteEditorTests/Rende
 groups=$(make -s -n renders RENDER_EVIDENCE=/dev/null | sed -n 's/.*for test in \([A-Za-z ]*\); do.*/\1/p' | tr ' ' '\n' | sed '/^$/d' | sort)
 [[ -n $tests && $tests == "$groups" ]] || fail "make renders does not run each test of RenderTests*.swift in its own group"
 
+# `make test` runs SERIAL_TESTS alone after the rest (#654): a renamed suite would match nothing and
+# run nowhere, so each one must still be declared.
+serial=$(make -s -n test | sed -n "s/.*--filter '\([A-Za-z|]*\)'.*/\1/p" | tr '|' '\n' | sed '/^$/d')
+[[ -n $serial ]] || fail "make test runs no SERIAL_TESTS suite alone"
+for suite in $serial; do
+  grep -qE "(struct|class) $suite\b" Tests/NoteEditorTests/*.swift || fail "make test's SERIAL_TESTS names $suite, which no test file declares"
+done
+
 if (( failures > 0 )); then
   echo "validate: $failures failure(s)" >&2
   exit 1
