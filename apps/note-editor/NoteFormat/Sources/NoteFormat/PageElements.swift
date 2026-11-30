@@ -256,7 +256,12 @@ enum ElementRecord {
             // The kind names come first: a text box that Real-Time Text inserts carries the
             // stroke document name too (#324, device round 8).
             let named = try name(at: kindName)
-            if named == values.pictureKind {
+            if (named == values.pictureKind || named == values.textBoxKind) && dataStart == nil {
+                // A picture or text box whose data is not where the reader looks is stepped over
+                // and counted, never the page: public samples of 3.15 and 3.26 firmware and of a
+                // Digest text box hold such records (#465). Data that is there but broken still fails.
+                return .unknown(named, record: stored)
+            } else if named == values.pictureKind {
                 content = .picture(png: try payload(number: number))
             } else if named == values.textBoxKind {
                 content = try textBox(number: number)
@@ -305,10 +310,19 @@ enum ElementRecord {
             }
         }
 
-        /// The decoded fields of the record's data, read from its end.
-        func dataFields(number: Int) throws -> [Data] {
+        /// Where the record's data and the text after it start, read from its end; nil when the
+        /// record holds none there.
+        var dataStart: (data: Int, last: Int)? {
             let end = bytes.count - afterData
             guard end >= ElementRecord.word, let last = text(endingAt: end), let data = text(endingAt: last) else {
+                return nil
+            }
+            return (data, last)
+        }
+
+        /// The decoded fields of the record's data, read from its end.
+        func dataFields(number: Int) throws -> [Data] {
+            guard let (data, last) = dataStart else {
                 throw failure("element \(number + 1) has no data")
             }
             let fields = bytes[(data + ElementRecord.word)..<last]

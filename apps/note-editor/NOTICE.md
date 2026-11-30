@@ -6,6 +6,7 @@ contains code ported from a third-party project:
 | Project | License | What it uses | Details |
 | --- | --- | --- | --- |
 | [supernote-tool](https://github.com/jya-dev/supernote-tool) (`supernotelib`) at commit `c1019f1c290ed5b586a9518978dbb78240b882d3` | Apache-2.0 | The `.note` parser, the RATTA_RLE decoder and the layer composition, ported to Swift | [below](#supernote-tool) |
+| [supernote-typescript](https://github.com/philips/supernote-typescript) at commit `52dde1ecb0735d76df56e33226e80045339feb06` | Apache-2.0 | 11 public sample notes, test fixtures only, never shipped | [below](#supernote-typescript) |
 
 ## supernote-tool
 
@@ -26,6 +27,15 @@ Changed: written in Swift; grey output only; the old `SN_FILE_ASA_` format, page
 and the `SN_ASA_COMPRESS` encoding are not read; a page without `LAYERINFO` shows every layer, where
 `supernotelib` shows only `MARK` layers; the background's empty pixels stay white 255; a run past
 the page's pixel count fails at once.
+
+## supernote-typescript
+
+Sample notes by the contributors of `philips/supernote-typescript`, licensed under the Apache
+License, Version 2.0, whose text is in
+[`NoteFormat/LICENSE-supernote-tool.txt`](NoteFormat/LICENSE-supernote-tool.txt). Copied unchanged
+from its `tests/input/` into `NoteFormat/Tests/NoteFormatTests/Fixtures/corpus/`, where
+`CorpusTests` reads every page of each ([#465](https://github.com/martonpaulo/ink-tools/issues/465)).
+They are test data only and are not part of the app.
 
 ## adb, for Advanced mode (not shipped yet)
 
