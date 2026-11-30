@@ -27,6 +27,8 @@ import {
   settingsRequested,
   receiveState,
   ReceiveState,
+  receivingInBackground,
+  settingsClosed,
   stopReceiving,
 } from './src/receive/session';
 
@@ -75,6 +77,10 @@ export default function App({
   useEffect(() => onTextState(setTexting), []);
   useEffect(() => onPickState(setPicking), []);
   const toast = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
+  const closeSettings = () => {
+    settingsClosed();
+    close();
+  };
   // The Back key does what each screen's own exit button does (#98, #204): PluginHost leaves a
   // plugin's view open on Back otherwise (`docs/supernote.md` › Plugins).
   useBackKey(() => {
@@ -87,7 +93,7 @@ export default function App({
       cancelPick({closeView: close});
     } else {
       // A running receive goes on with its view closed (#289).
-      close();
+      closeSettings();
     }
   });
   if (useWorking(working)) {
@@ -140,7 +146,7 @@ export default function App({
       />
     );
   }
-  if (receiving !== 'idle' && !settingsAsked) {
+  if (receiving !== 'idle' && !(settingsAsked && receivingInBackground())) {
     return (
       <ReceiveView
         state={receiving}
@@ -149,5 +155,5 @@ export default function App({
       />
     );
   }
-  return <SettingsView key="settings" native={native} close={close} />;
+  return <SettingsView key="settings" native={native} close={closeSettings} />;
 }

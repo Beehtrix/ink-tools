@@ -77,8 +77,9 @@ export async function runReceive(
 }
 
 /**
- * A press on Settings while a receive runs shows the Settings page, the receiver still listening
- * (#608); a tap on «Receive» shows the receive view again.
+ * A press on Settings while a background receive runs shows the Settings page, the receiver still
+ * listening (#608); a tap's receive keeps its view and «Stop», and a tap on «Receive» shows the
+ * receive view again.
  */
 let settingsWanted = false;
 const settingsListeners = new Set<(wanted: boolean) => void>();
@@ -97,6 +98,11 @@ export function settingsRequested(): boolean {
 /** The Settings entry was pressed. */
 export function requestSettings(): void {
   wantSettings(true);
+}
+
+/** Settings was closed: its press no longer holds a later receive's view back (#608). */
+export function settingsClosed(): void {
+  wantSettings(false);
 }
 
 export function onSettingsRequested(listener: (wanted: boolean) => void): () => void {

@@ -8,7 +8,13 @@ import {ownFingerprint} from '../src/settings/device';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeRelay} from '../test-support/fakeRelay';
 import {Device} from '../src/localsend/protocol';
-import {receivingInBackground, requestSettings, runBackgroundReceive, runReceive} from '../src/receive/session';
+import {
+  receivingInBackground,
+  requestSettings,
+  runBackgroundReceive,
+  runReceive,
+  settingsRequested,
+} from '../src/receive/session';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
 import {copy} from '../src/copy';
 
@@ -292,6 +298,40 @@ test('a press on Settings shows Settings in front of a background receive, which
   expect(stopped).not.toHaveBeenCalled();
   release();
   await running;
+});
+
+test('a press on Settings keeps a tap\'s receive view with its «Stop» (#608)', async () => {
+  let release!: () => void;
+  const {api} = fakeRelay({
+    nextReceived: jest.fn(() => new Promise(resolve => (release = () => resolve({kind: 'stopped'})))),
+  });
+  const host = {
+    permissions: async () => null,
+    canDelete: async () => true,
+    pluginDir: async () => ok('/plugin'),
+  } as never;
+  const tree = await render(api);
+  const running = runReceive(api, host, 'Supernote', () => {});
+  await act(async () => {});
+  await act(async () => requestSettings());
+  expect(receivingInBackground()).toBe(false);
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(1);
+  release();
+  await act(async () => {
+    await running;
+  });
+});
+
+test('closing Settings drops its press, so a later receive shows its own view (#608)', async () => {
+  const close = jest.fn();
+  const tree = await render(fakeRelay().api, close);
+  await act(async () => requestSettings());
+  expect(settingsRequested()).toBe(true);
+  await act(async () => {
+    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+  });
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(settingsRequested()).toBe(false);
 });
 
 test('the device search block has a heading above its result line (#608)', async () => {
