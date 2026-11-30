@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.base.json",
+  // The tests compare with Node's Buffer; src/ uses no Node module, as the tablet has none.
+  "compilerOptions": {"types": ["jest", "node"]},
+  "include": ["src", "__tests__"]
+}

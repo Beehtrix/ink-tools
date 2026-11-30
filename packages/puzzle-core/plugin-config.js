@@ -14,8 +14,14 @@ const NAME = '@ink-tools/puzzle-core';
  */
 exports.metro = part => ({
   ...part,
-  // ink-core's folder too: the page look reads the page bar's height from its `pageArea.ts` (#577).
-  watchFolders: [...(part.watchFolders || []), __dirname, path.join(__dirname, '..', 'ink-core')],
+  // ink-core's folder too: the page look reads the page bar's height from its `pageArea.ts` (#577);
+  // and base64's, the one encoder the page index re-exports (#535).
+  watchFolders: [
+    ...(part.watchFolders || []),
+    __dirname,
+    path.join(__dirname, '..', 'ink-core'),
+    path.join(__dirname, '..', 'base64'),
+  ],
   resolver: {
     ...part.resolver,
     extraNodeModules: {...(part.resolver || {}).extraNodeModules, [NAME]: __dirname},

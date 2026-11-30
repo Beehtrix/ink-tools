@@ -1,4 +1,6 @@
 import {parseUrl} from './url';
+// The one base64 encoder of the shared packages (#535), read from its folder so no plugin maps another name.
+import {toBase64} from '../../base64/src';
 
 /** The one HTTP seam under every provider: an injected fetch and the https rule (#85). */
 export interface HttpInit {
@@ -22,12 +24,11 @@ export function requireHttps(url: string, what: string): string {
   return url;
 }
 
-const BASE64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-/** Bits per base64 digit, and per UTF-8 continuation byte. */
+/** Bits per UTF-8 continuation byte. */
 const SEXTET = 6;
 const SEXTET_MASK = 0x3f;
-/** Octets per base64 group of four digits. */
-const GROUP = 3;
+/** Continuation bytes after the lead byte of a four-byte UTF-8 sequence. */
+const LONGEST_TAIL = 3;
 
 /** The UTF-8 octets of a string, without `TextEncoder`, which the tablet's runtime may lack. */
 function utf8(text: string): number[] {
@@ -38,7 +39,7 @@ function utf8(text: string): number[] {
     if (cp < 0x80) out.push(cp);
     else if (cp < 0x800) out.push(0xc0 | (cp >> SEXTET), tail(cp, 0));
     else if (cp < 0x10000) out.push(0xe0 | (cp >> (2 * SEXTET)), tail(cp, 1), tail(cp, 0));
-    else out.push(0xf0 | (cp >> (GROUP * SEXTET)), tail(cp, 2), tail(cp, 1), tail(cp, 0));
+    else out.push(0xf0 | (cp >> (LONGEST_TAIL * SEXTET)), tail(cp, 2), tail(cp, 1), tail(cp, 0));
   }
   return out;
 }
@@ -48,17 +49,7 @@ function utf8(text: string): number[] {
  * global, so a CalDAV request is built the same on the tablet and in a test (#30).
  */
 export function basicCredentials(username: string, password: string): string {
-  const bytes = utf8(`${username}:${password}`);
-  const digit = (n: number, shift: number) => BASE64[(n >> (shift * SEXTET)) & SEXTET_MASK];
-  let out = '';
-  for (let i = 0; i < bytes.length; i += GROUP) {
-    const [a, b, c] = [bytes[i], bytes[i + 1], bytes[i + 2]];
-    const n = (a << 0x10) | ((b ?? 0) << 0x8) | (c ?? 0);
-    out += digit(n, GROUP) + digit(n, 2);
-    out += b === undefined ? '=' : digit(n, 1);
-    out += c === undefined ? '=' : digit(n, 0);
-  }
-  return out;
+  return toBase64(utf8(`${username}:${password}`));
 }
 
 /** The Authorization value of a call with an OAuth access token, read at that moment. */

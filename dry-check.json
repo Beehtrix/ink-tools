@@ -266,14 +266,6 @@
     "open": 295
    },
    {
-    "rule": "Base64 alphabet of RFC 4648",
-    "owner": "packages/sync-core/src/http.ts",
-    "other": "packages/puzzle-core/src/page/base64.ts",
-    "pattern": "const (?:BASE64|ALPHABET) = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\\+/'",
-    "golden": "",
-    "open": 535
-   },
-   {
     "rule": "Not one value, two that only match: puzzle-core's ink spill depth (0.15 of a cell, #384) and Image Editing's smallest document share of the page (0.15)",
     "owner": "packages/puzzle-core/src/check/cells.ts",
     "other": "plugins/image-editing/native/src/com/retouch/image/Retouch.java",

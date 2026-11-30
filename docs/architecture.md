@@ -208,6 +208,7 @@ ink-tools/
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
     pack-store/     # the one store of language packs in the shared folder: catalog, hash check, size-first download (#503)
+    base64/         # the one encoder of bytes to base64, read by puzzle-core and sync-core (#535)
     ui-kit/         # the Settings look: tokens, shared styles, Button (imported by every plugin)
   plugins/
     account-sync/   # to-do + calendar + digest, each module and provider opt in/out

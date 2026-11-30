@@ -1,7 +1,9 @@
 /**
- * Bytes as base64 (RFC 4648, with padding), the form a page PNG crosses React Native's bridge in:
- * to the Puzzles page file module and to an `Image` data URI (#386). React Native's `btoa` takes a string of
- * characters, so a page would first become a 50 kB string; this reads the bytes directly.
+ * Bytes as base64 (RFC 4648, with padding), the one encoder the shared packages call (#535): a
+ * Puzzles page PNG crosses React Native's bridge in it (#386), and Account Sync's CalDAV Basic
+ * credentials are written in it (#30). React Native's `btoa` takes a string of characters, so a page
+ * would first become a 50 kB string, and the tablet's runtime may lack it; this reads the bytes
+ * directly, with no platform global.
  */
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 /** Bytes per group of four characters. */
@@ -14,7 +16,8 @@ const BYTE_BITS = 8;
 /** The places of a group's four characters, the first holding the highest bits. */
 const PLACES = [3, 2, 1, 0] as const;
 
-export function toBase64(bytes: Uint8Array): string {
+/** Each value is one byte, 0 to 255: a `Uint8Array`, or a list of octets. */
+export function toBase64(bytes: ArrayLike<number>): string {
   const out: string[] = [];
   const char = (word: number, place: number) => ALPHABET[(word >> (place * CHAR_BITS)) & CHAR_MASK];
   for (let i = 0; i < bytes.length; i += GROUP) {

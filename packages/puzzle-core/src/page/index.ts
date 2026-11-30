@@ -2,7 +2,8 @@
 export * from './look';
 export { createRaster, assertNativeGreys, fillRect, fillPolygon, fillDisc, strokeLine, type Raster } from './raster';
 export { encodePng } from './png';
-export { toBase64 } from './base64';
+// The one base64 encoder of the shared packages (#535), read from its folder as look.ts reads ink-core.
+export { toBase64 } from '../../../base64/src';
 export { drawText, drawCentredText, measureText, pageText, foldAccents, fontLacks, capHeight, FONT_WEIGHTS, type FontWeight, type TextAlign, type TextStyle } from './font';
 export * from './grid';
 export * from './layout';
