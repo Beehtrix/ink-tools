@@ -11,7 +11,7 @@ import {
   type Placement,
   type Rect,
 } from '@ink-tools/ink-core';
-import {log, logged} from '../log/memory';
+import {log, logged} from '@ink-tools/plugin-files';
 import {
   createElement,
   insertPageElements,

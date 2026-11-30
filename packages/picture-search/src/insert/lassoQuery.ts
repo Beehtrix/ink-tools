@@ -8,7 +8,7 @@ import {
   type LassoHost,
   type LassoQuery,
 } from '@ink-tools/ink-core';
-import {log, logged} from '../log/memory';
+import {log, logged} from '@ink-tools/plugin-files';
 import {
   getLassoElements,
   getLassoRect,

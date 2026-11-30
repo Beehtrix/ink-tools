@@ -3,7 +3,7 @@
  * stored thumbnails (#46) at the same time; only the newest search is kept (#33). A plugin that
  * keeps OpenMoji symbols (#91) or picks (#34) hands them in as `SearchRunDeps`.
  */
-import {log} from '../log/memory';
+import {log} from '@ink-tools/plugin-files';
 import type {SourceAdapter} from '../adapter';
 import {picksFirst} from '../picks';
 import type {SearchOutcome} from '../search';

@@ -5,8 +5,8 @@
  * its own thread and never waits behind thumbnails (#101).
  */
 import type { ConvertedImage, ImageAnalyzer, Measures } from "../measures";
-import { callModule } from "./files";
-import { pluginProfile } from "./profile";
+import {callModule} from "@ink-tools/plugin-files";
+import {pictureProfile} from "./pictureProfile";
 
 type NativeMeasures = {
   measureThumb: (path: string) => Promise<Measures>;
@@ -24,13 +24,13 @@ type NativeMeasures = {
 
 const convert = (src: string, dest: string, width: number, contour: boolean) =>
   callModule<NativeMeasures, ConvertedImage>(
-    pluginProfile().imageModule,
+    pictureProfile().imageModule,
     (image) => image.convertThumb(src, dest, width, contour)
   );
 
 export const deviceAnalyzer: ImageAnalyzer = {
   measure: (path) =>
-    callModule<NativeMeasures, Measures>(pluginProfile().imageModule, (image) =>
+    callModule<NativeMeasures, Measures>(pictureProfile().imageModule, (image) =>
       image.measureThumb(path)
     ),
   // The insert's own preparation, so the grid shows what goes in.

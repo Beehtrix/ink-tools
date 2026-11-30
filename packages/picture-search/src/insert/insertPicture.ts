@@ -6,16 +6,10 @@
  * inserts pictures (#142): the plugin hands in its folder, its options and, when it keeps them,
  * its library and its OpenMoji symbols, as a `PictureStore`.
  */
-import {log, logged, logTime} from '../log/memory';
-import {deleteFile, downloadToFile} from '../storage/files';
+import {log, logged, logTime, deleteFile, safeFileName, pluginFolder} from '@ink-tools/plugin-files';
+import {downloadToFile} from '../storage/downloads';
 import {prepareForEink} from '../storage/image';
-import {
-  earlyDownloadPath,
-  insertDownloadPath,
-  isTemporaryDownload,
-  safeFileName,
-} from '../storage/paths';
-import {pluginFolder} from '../storage/session';
+import {earlyDownloadPath, insertDownloadPath, isTemporaryDownload} from '../storage/picturePaths';
 import {placeAtLasso} from './place';
 import {insertAsSticker, PICTURE_SVG_MESSAGE} from './sticker';
 import {inkUnderRect, placeRect, type LassoPlace, type Placement} from '@ink-tools/ink-core';

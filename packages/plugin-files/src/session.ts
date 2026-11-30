@@ -3,7 +3,7 @@
  * round trips). The shared-storage folders are fixed and come from `./paths`; index.js opens the
  * log file before any view exists (#21, #45).
  */
-import { logged } from "../log/memory";
+import { logged } from "./log";
 import {
   getPluginDirPath,
   ok,

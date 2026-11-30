@@ -408,12 +408,6 @@
    "packages/picture-search/src/picks.ts": {
     "Ink2Pic": 1
    },
-   "packages/picture-search/src/storage/files.ts": {
-    "Ink2Pic": 1
-   },
-   "packages/picture-search/src/storage/profile.ts": {
-    "Ink2Pic": 2
-   },
    "packages/sn-adapter/src/official/buttons.ts": {
     "Ink2Pic": 1
    },
@@ -640,11 +634,11 @@
     "packages/picture-search/src/insert/measure.ts": 2,
     "packages/picture-search/src/insert/strokes.ts": 2,
     "packages/picture-search/src/insert/thumbs.ts": 1,
-    "packages/picture-search/src/log/memory.ts": 2,
+    "packages/plugin-files/src/log.ts": 2,
     "packages/picture-search/src/measures.ts": 3,
     "packages/picture-search/src/picks.ts": 1,
     "packages/picture-search/src/search.ts": 1,
-    "packages/picture-search/src/storage/settings.ts": 1,
+    "packages/plugin-files/src/settings.ts": 1,
     "packages/sn-adapter/src/official/elements.ts": 3,
     "packages/sn-adapter/src/official/page.ts": 1,
     "packages/sn-adapter/src/official/pen.ts": 1,

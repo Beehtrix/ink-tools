@@ -12,7 +12,7 @@
       ],
       "reason": "the cloud's conflict rule is not documented; device rounds showed it",
       "evidence": {
-        "source": "device rounds (#22); packages/picture-search/src/storage/settings.ts",
+        "source": "device rounds (#22); packages/plugin-files/src/settings.ts",
         "date": "2026-11-15"
       },
       "upgradePath": "keep plugin state only in the private folder",
@@ -21,7 +21,7 @@
       "probe": {
         "unprobed": "a conflict appears only after two devices sync"
       },
-      "active": "picture-search src/storage/settings.ts",
+      "active": "plugin-files src/settings.ts",
       "issues": [
         22
       ],

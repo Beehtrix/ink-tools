@@ -5,10 +5,8 @@
  * on, without waiting for the cache write. Moved from Ink2Pic for every plugin that searches
  * pictures (#142): the plugin hands in what its settings say (`SearchSettings`).
  */
-import {log} from '../log/memory';
-import {pluginProfile} from '../storage/profile';
-import {pluginFolder} from '../storage/session';
-import {deviceStorage} from '../storage/text';
+import {log, pluginProfile, pluginFolder, deviceStorage} from '@ink-tools/plugin-files';
+import {pictureProfile} from '../storage/pictureProfile';
 import type {SourceAdapter, SourceContext} from '../adapter';
 import {createBreaker} from '../breaker';
 import {cachedSearch} from '../cache';
@@ -42,7 +40,7 @@ export function deviceContext(
   return {
     ...createContext({
       fetch,
-      userAgent: pluginProfile().userAgent,
+      userAgent: pictureProfile().userAgent,
       log,
       languages: settings.languages,
       ...(noTimerWait ? {retryDelayMs: 0} : {}),

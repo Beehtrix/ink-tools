@@ -8,8 +8,24 @@ import {
   Result,
   TIMEOUT_CODE,
 } from "@ink-tools/sn-adapter/official";
-import { withinLimit } from "../clock";
-import { profileName } from "../storage/profile";
+import { profileName } from "./profile";
+
+/**
+ * The call's value, or undefined once `ms` passed; the call itself goes on (#100). Its own small
+ * timer, not picture-search's clock: the search core imports nothing outside its folder (#65), so
+ * the clock stays there and this package does not depend on it (#623).
+ */
+async function withinLimit<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<undefined>(resolve => {
+    timer = setTimeout(() => resolve(undefined), ms);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** Lines kept in memory and in the file: enough for a whole opening, small enough to rewrite (#45). */
 export const LOG_MAX_LINES = 2000;

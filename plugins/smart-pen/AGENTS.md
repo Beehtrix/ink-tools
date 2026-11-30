@@ -55,7 +55,7 @@ neither module listening the device listener is removed.
 ## Settings
 
 `src/settings.ts` owns the file's shape: `modules` (one switch each, all on by default), `text` and
-`shapes`. picture-search's settings store keeps it in the private plugin folder's `settings.json`
+`shapes`. plugin-files' settings store keeps it in the private plugin folder's `settings.json`
 (`src/profile.ts`), through the plugin's own native file module, `SmartPenFiles`
 (`native/com/smartpen/files/SmartPenFilesPackage.java`, built by `scripts/native-build.cjs`). A
 switch of a module a newer build added is kept and written back. The old plugins kept their

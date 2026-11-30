@@ -8,8 +8,8 @@
 import {
   createSettingsStore,
   pluginPath,
-  PluginProfile,
-  setPluginProfile,
+  PictureProfile,
+  setPictureProfile,
   SHARED_ROOT,
 } from '@ink-tools/picture-search/storage';
 import {version} from '../package.json';
@@ -19,7 +19,7 @@ import {LASSO_SETTINGS} from './settings';
 
 export const REPOSITORY_URL = 'https://github.com/martonpaulo/ink-tools';
 
-export const LOOKUP_PROFILE: PluginProfile = {
+export const LOOKUP_PROFILE: PictureProfile = {
   name: 'Lookup',
   folder: 'MyStyle/Lookup',
   filesModule: nativeModules.files,
@@ -29,7 +29,7 @@ export const LOOKUP_PROFILE: PluginProfile = {
   build: versionCode,
 };
 
-setPluginProfile(LOOKUP_PROFILE);
+setPictureProfile(LOOKUP_PROFILE);
 
 export * from '@ink-tools/picture-search/storage';
 export * from '@ink-tools/picture-search/insert';

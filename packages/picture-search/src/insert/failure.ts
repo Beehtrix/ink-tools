@@ -5,7 +5,8 @@
  * for every plugin that inserts pictures (#142): the mapping is shared, each plugin's copy holds
  * the sentences (`FailureCopy`).
  */
-import {logged} from '../log/memory';
+import {logged} from '@ink-tools/plugin-files';
+import type {FilesErrorCode} from '@ink-tools/plugin-files';
 import {
   hasPermission,
   PERMISSION_INTERNET,
@@ -15,7 +16,6 @@ import {
   TIMEOUT_CODE,
 } from '@ink-tools/sn-adapter/official';
 import type {Outcome} from '../types';
-import type {FilesErrorCode} from '../storage/files';
 
 /** The sentences a failure maps to; each plugin's copy holds them. */
 export type FailureCopyKey =

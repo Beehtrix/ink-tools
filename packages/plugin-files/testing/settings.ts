@@ -2,7 +2,7 @@
  * A settings codec for the package's own tests of the settings store (#142, D63 A): one switch,
  * read as a plugin's codec reads its keys, so a test checks the store with no plugin's settings.
  */
-import type {SettingsCodec} from '../src/storage';
+import type {SettingsCodec} from '../src';
 
 const SIZES = ['small', 'medium', 'large'] as const;
 export type TestSettings = {size: (typeof SIZES)[number]};

@@ -11,6 +11,8 @@
       // The registry of internals (#294).
       "@ink-tools/sn-adapter/registry": ["../../packages/sn-adapter/registry"],
       // picture-search's settings store, for the module switches (#305).
+      // plugin-files: the files, settings and log picture-search builds on (#623).
+      "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "@ink-tools/picture-search": ["../../packages/picture-search/src"],
       "@ink-tools/picture-search/*": ["../../packages/picture-search/src/*"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],

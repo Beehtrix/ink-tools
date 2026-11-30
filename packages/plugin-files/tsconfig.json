@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.base.json",
+  // Only the tests are roots: tsc follows their imports into src. The files module and the
+  // settings store import sn-plugin-lib through sn-adapter, which only the plugins install: here it
+  // is the loose stand-in of tsconfig.base.json, and the plugin gates type-check it (#142, #623).
+  "include": ["__tests__"]
+}

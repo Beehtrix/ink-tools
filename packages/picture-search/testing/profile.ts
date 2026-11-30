@@ -1,10 +1,10 @@
 /**
- * The PluginProfile the package's own tests run with (#142): a plugin sets its own at start, so a
+ * The PictureProfile the package's own tests run with (#142): a plugin sets its own at start, so a
  * test sets this one before calling the file store, the image module or the logs.
  */
-import {setPluginProfile, type PluginProfile} from '../src/storage';
+import {setPictureProfile, type PictureProfile} from '../src/storage';
 
-export const TEST_PROFILE: PluginProfile = {
+export const TEST_PROFILE: PictureProfile = {
   name: 'Test',
   folder: 'MyStyle/Test',
   filesModule: 'TestFiles',
@@ -13,4 +13,4 @@ export const TEST_PROFILE: PluginProfile = {
   build: '1',
 };
 
-setPluginProfile(TEST_PROFILE);
+setPictureProfile(TEST_PROFILE);

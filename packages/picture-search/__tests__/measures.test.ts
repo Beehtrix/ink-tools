@@ -5,7 +5,7 @@ import {
   measureThumb,
 } from '../src/insert';
 import '../testing/profile';
-import {logLines, startLog} from '../src/log/memory';
+import {logLines, startLog} from '@ink-tools/plugin-files';
 import {ok, fail, MODULE_CODE} from '@ink-tools/sn-adapter/official';
 import {
   baseScores,

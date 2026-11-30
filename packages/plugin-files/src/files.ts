@@ -1,6 +1,6 @@
 /**
- * Downloads and small text files through the plugin's own Java module, the profile's
- * `filesModule` (Ink2PicFiles for Ink2Pic, #11, #142):
+ * Small text files and folder listings through the plugin's own Java module, the profile's
+ * `filesModule` (`LookupFiles` for Word Lookup, #11, #142, #623):
  * sn-plugin-lib 0.2.3 and PluginHost have no file writer (brief sections 4.2 and 6).
  */
 import { NativeModules } from "react-native";
@@ -28,26 +28,14 @@ export type FilesErrorCode =
   | "MISSING"
   | `HTTP_${number}`;
 
-type NativeFiles = {
-  downloadToFile: (
-    url: string,
-    destPath: string,
-    headers: Record<string, string>
-  ) => Promise<number>;
-  downloadThumbToFile: (
-    url: string,
-    destPath: string,
-    headers: Record<string, string>
-  ) => Promise<number>;
+/** The files module's text and folder methods; picture-search adds its own (#623). */
+export type NativeFiles = {
   deleteFile: (path: string) => Promise<boolean>;
   writeText: (path: string, text: string) => Promise<null>;
-  writeStickerCollection: (stickerPath: string, collectionPath: string) => Promise<number>;
   appendText: (path: string, text: string) => Promise<null>;
   readText: (path: string) => Promise<string | null>;
   listDir: (path: string) => Promise<string[] | null>;
   listSizes: (path: string) => Promise<FileSize[] | null>;
-  listCompletePngs: (path: string) => Promise<string[] | null>;
-  isCompletePng: (path: string) => Promise<boolean>;
 };
 
 /**
@@ -76,52 +64,18 @@ export async function callModule<M, T>(
   }
 }
 
-function call<T>(run: (files: NativeFiles) => Promise<T>): Promise<Result<T>> {
+/** One call of the plugin's files module (#623: picture-search's downloads use it too). */
+export function callFiles<T>(run: (files: NativeFiles) => Promise<T>): Promise<Result<T>> {
   return callModule(pluginProfile().filesModule, run);
-}
-
-/** Downloads `url` to `destPath` with the plugin's User-Agent; resolves the byte count. */
-export function downloadToFile(
-  url: string,
-  destPath: string
-): Promise<Result<number>> {
-  return call((files) =>
-    files.downloadToFile(url, destPath, {
-      "User-Agent": pluginProfile().userAgent,
-    })
-  );
-}
-
-/**
- * A grid thumbnail, in the background: the module starts it only when no `downloadToFile` runs,
- * so the person's insert never waits behind thumbnails (#46).
- */
-export function downloadThumbToFile(
-  url: string,
-  destPath: string
-): Promise<Result<number>> {
-  return call((files) =>
-    files.downloadThumbToFile(url, destPath, {
-      "User-Agent": pluginProfile().userAgent,
-    })
-  );
 }
 
 /** True when the file is gone afterwards, also when it never existed. */
 export function deleteFile(path: string): Promise<Result<boolean>> {
-  return call((files) => files.deleteFile(path));
+  return callFiles((files) => files.deleteFile(path));
 }
 
 export function writeText(path: string, text: string): Promise<Result<null>> {
-  return call((files) => files.writeText(path, text));
-}
-
-/**
- * Writes the `.sticker` file as a `.snstk` collection, a ZIP whose one entry is the sticker (#35);
- * resolves the collection's byte count.
- */
-export function writeStickerCollection(stickerPath: string, collectionPath: string): Promise<Result<number>> {
-  return call((files) => files.writeStickerCollection(stickerPath, collectionPath));
+  return callFiles((files) => files.writeText(path, text));
 }
 
 /**
@@ -129,12 +83,12 @@ export function writeStickerCollection(stickerPath: string, collectionPath: stri
  * FILE:WRITE only (#62, #102).
  */
 export function appendText(path: string, text: string): Promise<Result<null>> {
-  return call((files) => files.appendText(path, text));
+  return callFiles((files) => files.appendText(path, text));
 }
 
 /** `null` when the file does not exist. */
 export function readText(path: string): Promise<Result<string | null>> {
-  return call((files) => files.readText(path));
+  return callFiles((files) => files.readText(path));
 }
 
 /**
@@ -142,7 +96,7 @@ export function readText(path: string): Promise<Result<string | null>> {
  * plugin's own module (#13).
  */
 export function listDir(path: string): Promise<Result<string[] | null>> {
-  return call((files) => files.listDir(path));
+  return callFiles((files) => files.listDir(path));
 }
 
 /** A file's name in its folder and its size in bytes. */
@@ -153,20 +107,6 @@ export type FileSize = { name: string; bytes: number };
  * a large folder lists fast (#102).
  */
 export function listSizes(path: string): Promise<Result<FileSize[] | null>> {
-  return call((files) => files.listSizes(path));
+  return callFiles((files) => files.listSizes(path));
 }
 
-/**
- * The whole `.png` files of a folder (they end with the IEND chunk), or null when it does not
- * exist: a download cut off midway is left out (#91). It opens every file: Settings only (#102).
- */
-export function listCompletePngs(
-  path: string
-): Promise<Result<string[] | null>> {
-  return call((files) => files.listCompletePngs(path));
-}
-
-/** True when the file is a whole PNG (#91). */
-export function isCompletePng(path: string): Promise<Result<boolean>> {
-  return call((files) => files.isCompletePng(path));
-}

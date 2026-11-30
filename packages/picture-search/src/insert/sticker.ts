@@ -12,11 +12,10 @@
  * An SVG original that embeds raster pictures is refused: its outlines are only a frame
  * (device round 6), so the caller inserts the picture and says why (`PICTURE_SVG_MESSAGE`).
  */
-import {log, logged} from '../log/memory';
-import {deleteFile, downloadToFile, readText, writeStickerCollection} from '../storage/files';
+import {log, logged, deleteFile, readText, pluginFolder} from '@ink-tools/plugin-files';
+import {downloadToFile, writeStickerCollection} from '../storage/downloads';
 import {readInkMask} from '../storage/image';
-import {insertDownloadPath, stickersDir} from '../storage/paths';
-import {pluginFolder} from '../storage/session';
+import {insertDownloadPath, stickersDir} from '../storage/picturePaths';
 import type {SearchResult} from '../types';
 import {
   fitPolylines,

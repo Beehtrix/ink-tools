@@ -12,12 +12,12 @@
  * in `MyStyle/` again; the shared file is left as it is. Without a private folder the shared path
  * is used, as before.
  */
-import { log, logged } from "../log/memory";
+import { log, logged } from "./log";
 import { systemLanguage, ok, Result } from "@ink-tools/sn-adapter/official";
 import { REGISTRY } from "@ink-tools/sn-adapter/registry";
 import { listDir as deviceListDir } from "./files";
 import { pluginPath, SHARED_ROOT, settingsPath } from "./paths";
-import type { TextStore } from "../cache";
+import type { TextStore } from "./text";
 import { deviceStorage, storageFailure } from "./text";
 import { pluginFolder } from "./session";
 

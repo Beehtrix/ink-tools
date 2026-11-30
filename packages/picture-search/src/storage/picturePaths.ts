@@ -1,15 +1,6 @@
-/** The device's shared storage root, owned by sn-adapter (#101). */
-import { SHARED_ROOT, STICKER_IMPORT_FOLDERS } from "@ink-tools/sn-adapter/official";
-import { pluginProfile } from "./profile";
-
-export { SHARED_ROOT };
-
-/** `<root>/<the profile's folder>/<name>`, a folder or a file (brief section 6.6, #142). */
-export function pluginPath(name: string, externalRoot = SHARED_ROOT): string {
-  return `${externalRoot.replace(/\/+$/, "")}/${
-    pluginProfile().folder
-  }/${name}`;
-}
+/** The picture tools' paths in the plugin's folders (#623): temporary downloads and stickers. */
+import { STICKER_IMPORT_FOLDERS } from "@ink-tools/sn-adapter/official";
+import {pluginPath, pluginProfile, safeFileName, SHARED_ROOT} from "@ink-tools/plugin-files";
 
 /** The start of every temporary download's name in the private folder (#93). */
 export const TEMPORARY_PREFIX = "insert-";
@@ -49,21 +40,6 @@ export function isTemporaryDownload(pluginDir: string, path: string): boolean {
     path.startsWith(`${pluginDir}/${TEMPORARY_PREFIX}`) &&
     !path.slice(pluginDir.length + 1).includes("/")
   );
-}
-
-/** A file name safe on the device: letters, digits, dot, dash and underscore only. */
-export function safeFileName(name: string): string {
-  return (
-    name.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "") || "file"
-  );
-}
-
-/**
- * `<root>/<folder>/settings.json`, where builds before #22 kept the person's settings (#68): read
- * once to move them into the private folder, and the fallback when there is none (`settingsFile`).
- */
-export function settingsPath(externalRoot = SHARED_ROOT): string {
-  return pluginPath("settings.json", externalRoot);
 }
 
 /**

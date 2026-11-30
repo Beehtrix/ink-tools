@@ -8,7 +8,7 @@ import {
 } from '../src/insert';
 import type {SearchOutcome} from '../src/search';
 import type {SearchResult} from '../src/types';
-import {logLines, startLog} from '../src/log/memory';
+import {logLines, startLog} from '@ink-tools/plugin-files';
 import '../testing/profile';
 import {TEST_COPY as copy} from '../testing/insert';
 

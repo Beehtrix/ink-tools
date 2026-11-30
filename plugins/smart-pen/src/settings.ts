@@ -1,6 +1,6 @@
 /**
  * Smart Pen's settings file (#305): each module's switch and each module's own settings, kept in the
- * private folder's `settings.json` by picture-search's settings store (#22), so a switch survives a
+ * private folder's `settings.json` by plugin-files' settings store (#22), so a switch survives a
  * restart, and which action each finger gesture runs (#270). Real-Time Conversion and Smart Shapes kept their settings in memory only, so there is no
  * older file to migrate: a first start reads the defaults.
  *

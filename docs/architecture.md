@@ -206,6 +206,7 @@ ink-tools/
     sync-core/      # diff, recurrence expansion, mapping, module orchestration (provider-agnostic)
     ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing, Smart Pen)
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
+    plugin-files/   # a plugin's profile, small text files, settings store and run log, with no picture code (#623; for Smart Pen, Lasso Actions and Image Editing)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
     pack-store/     # the one store of language packs in the shared folder: catalog, hash check, size-first download (#503)
     base64/         # the one encoder of bytes to base64, read by puzzle-core and sync-core (#535)

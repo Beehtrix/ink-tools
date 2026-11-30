@@ -1,15 +1,13 @@
 /**
- * The device tier (#142): the plugin's native file and image modules, its settings file and
- * the run log, for every plugin that inserts pictures. Unlike the search core it
+ * The device tier (#142): plugin-files' files, settings and run log (#623), with the picture
+ * calls of the file module, the image module and the picture profile, for every plugin that
+ * inserts pictures. Unlike the search core it
  * calls the platform, so it has its own entry, `@ink-tools/picture-search/storage`; each
  * plugin imports it only through its profile module, which sets the PluginProfile first.
  */
-export * from "./files";
+export * from "@ink-tools/plugin-files";
+export * from "./downloads";
 export * from "./image";
 export * from "./measures";
-export * from "./paths";
-export * from "./profile";
-export * from "./session";
-export * from "./settings";
-export * from "./text";
-export * from "../log/memory";
+export * from "./picturePaths";
+export * from "./pictureProfile";

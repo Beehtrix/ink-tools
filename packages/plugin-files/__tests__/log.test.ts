@@ -6,7 +6,7 @@ import {
   onLog,
   startLog,
   PERSON_TIMEOUT_MS,
-} from '../src/log/memory';
+} from '../src/log';
 import {TIMEOUT_CODE} from '@ink-tools/sn-adapter/official';
 
 beforeEach(() => {

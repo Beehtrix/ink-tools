@@ -3,8 +3,8 @@
  * Ink2PicImage (brief sections 7 and 9.4, #17).
  */
 import { Result } from "@ink-tools/sn-adapter/official";
-import { callModule } from "./files";
-import { pluginProfile } from "./profile";
+import {callModule} from "@ink-tools/plugin-files";
+import {pictureProfile} from "./pictureProfile";
 
 /** PNG for line art; JPG may be smaller for engravings and photos (brief section 7, TO TEST). */
 export type EinkFormat = "png" | "jpg";
@@ -53,7 +53,7 @@ export function prepareForEink(
   contour = false
 ): Promise<Result<PreparedImage>> {
   return callModule<NativeImage, PreparedImage>(
-    pluginProfile().imageModule,
+    pictureProfile().imageModule,
     (image) => image.prepareForEink(src, dest, width, format, contour)
   );
 }
@@ -64,7 +64,7 @@ export function readInkMask(
   width: number
 ): Promise<Result<NativeInkMask>> {
   return callModule<NativeImage, NativeInkMask>(
-    pluginProfile().imageModule,
+    pictureProfile().imageModule,
     (image) => image.readInkMask(path, width)
   );
 }

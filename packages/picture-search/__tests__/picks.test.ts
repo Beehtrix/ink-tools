@@ -1,6 +1,6 @@
 import {measureFirstPages, MeasureDeps} from '../src/insert';
 import '../testing/profile';
-import {startLog} from '../src/log/memory';
+import {startLog} from '@ink-tools/plugin-files';
 import {
   addPick,
   emptyPicks,

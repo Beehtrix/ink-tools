@@ -12,7 +12,8 @@
  * Moved from Ink2Pic for every plugin that inserts the best picture (#142): the plugin hands in
  * its analyzer, its thumbnail store and its style as `MeasureDeps`.
  */
-import {log} from '../log/memory';
+import {log} from '@ink-tools/plugin-files';
+import {withinLimit} from '../clock';
 import {pickId, picksFirst} from '../picks';
 import {
   baseScores,
@@ -27,7 +28,6 @@ import {
   pixelKind,
   Prepared,
 } from '../measures';
-import {withinLimit} from '../clock';
 import {
   CONTOUR_SUFFIX,
   DARKENED_SUFFIX,

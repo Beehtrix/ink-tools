@@ -6,14 +6,8 @@
  * that measures thumbnails (#142); a plugin that keeps OpenMoji symbols on the device (Ink2Pic,
  * #91) hands them in with `setThumbSymbols`.
  */
-import {log, logged} from '../log/memory';
-import {
-  deleteFile,
-  downloadThumbToFile,
-  listDir,
-} from '../storage/files';
-import {safeFileName} from '../storage/paths';
-import {pluginFolder} from '../storage/session';
+import {log, logged, deleteFile, listDir, safeFileName, pluginFolder} from '@ink-tools/plugin-files';
+import {downloadThumbToFile} from '../storage/downloads';
 import type {SearchResult} from '../types';
 
 /** Where a plugin keeps OpenMoji symbols for offline use (#91); none by default. */

@@ -15,9 +15,9 @@ import {
   loadSettings,
   SettingsPlace,
   settingsPath,
-} from '../src/storage';
-import {logLines, startLog} from '../src/log/memory';
-import type {TextStore} from '../src/cache';
+} from '../src';
+import {logLines, startLog} from '../src/log';
+import type {TextStore} from '../src/text';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 
 function memory(files: Record<string, string> = {}): TextStore {

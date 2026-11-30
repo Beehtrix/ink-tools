@@ -5,7 +5,7 @@ import {
   downloadToFile,
   readText,
   safeFileName,
-  setPluginProfile,
+  setPictureProfile,
   settingsPath,
   writeText,
 } from '../src/storage';
@@ -76,7 +76,7 @@ describe('paths (#11)', () => {
 describe('the plugin profile (#142)', () => {
   const ROOT = '/storage/emulated/0';
 
-  afterEach(() => setPluginProfile(TEST_PROFILE));
+  afterEach(() => setPictureProfile(TEST_PROFILE));
 
   it("keeps the files in the profile's folder", () => {
     expect(settingsPath(ROOT)).toBe(`${ROOT}/MyStyle/Test/settings.json`);
@@ -85,7 +85,7 @@ describe('the plugin profile (#142)', () => {
   it("calls a second plugin's folder, modules and User-Agent", async () => {
     const lookupFiles = {readText: jest.fn().mockResolvedValue('{}')};
     NativeModules.LookupFiles = lookupFiles;
-    setPluginProfile({
+    setPictureProfile({
       name: 'Lookup',
       folder: 'MyStyle/Lookup',
       filesModule: 'LookupFiles',

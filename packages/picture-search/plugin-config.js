@@ -9,6 +9,9 @@
  * flow's tests (#288).
  */
 const path = require('path');
+// picture-search builds on plugin-files' files, settings and log (#623): a plugin that maps this
+// package maps that one too.
+const pluginFiles = require('../plugin-files/plugin-config');
 
 const NAME = '@ink-tools/picture-search';
 const SOURCE = path.join(__dirname, 'src');
@@ -40,17 +43,21 @@ exports.jvmTests = {
  * Adds the package to another Metro config part, such as ink-core's: Metro's mergeConfig replaces
  * `watchFolders` and `extraNodeModules` rather than joining them.
  */
-exports.metro = part => ({
-  ...part,
-  watchFolders: [...(part.watchFolders || []), __dirname],
-  resolver: {
-    ...part.resolver,
-    extraNodeModules: {...(part.resolver || {}).extraNodeModules, [NAME]: __dirname},
-  },
-});
+exports.metro = base => {
+  const part = pluginFiles.metro(base);
+  return {
+    ...part,
+    watchFolders: [...(part.watchFolders || []), __dirname],
+    resolver: {
+      ...part.resolver,
+      extraNodeModules: {...(part.resolver || {}).extraNodeModules, [NAME]: __dirname},
+    },
+  };
+};
 
 /** The Jest moduleNameMapper part. */
 exports.jestModuleNameMapper = {
+  ...pluginFiles.jestModuleNameMapper,
   [`^${NAME}$`]: SOURCE,
   [`^${NAME}/(.*)$`]: `${SOURCE}/$1`,
 };

@@ -6,14 +6,14 @@
  */
 import {
   createSettingsStore,
-  type PluginProfile,
-  setPluginProfile,
+  type PictureProfile,
+  setPictureProfile,
 } from '@ink-tools/picture-search/storage';
 import {version} from '../package.json';
 import {versionCode} from '../PluginConfig.json';
 import {PEN_SETTINGS} from './settings';
 
-export const SMART_PEN_PROFILE: PluginProfile = {
+export const SMART_PEN_PROFILE: PictureProfile = {
   name: 'SmartPen',
   folder: 'MyStyle/SmartPen',
   filesModule: 'SmartPenFiles',
@@ -23,7 +23,7 @@ export const SMART_PEN_PROFILE: PluginProfile = {
   build: versionCode,
 };
 
-setPluginProfile(SMART_PEN_PROFILE);
+setPictureProfile(SMART_PEN_PROFILE);
 
 export const {getSettings, saveSettings, resetSettingsForTests} =
   createSettingsStore(PEN_SETTINGS);

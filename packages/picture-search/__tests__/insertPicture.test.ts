@@ -17,7 +17,7 @@ import {
 } from '../src/insert';
 import {PAGE_BAR_PX} from '@ink-tools/ink-core';
 import {resetSessionForTests} from '../src/storage';
-import {CALL_TIMEOUT_MS, logLines, startLog} from '../src/log/memory';
+import {CALL_TIMEOUT_MS, logLines, startLog} from '@ink-tools/plugin-files';
 import type {SearchResult} from '../src/types';
 import {
   knownKey,

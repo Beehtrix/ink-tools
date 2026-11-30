@@ -1,0 +1,9 @@
+{
+  "name": "@ink-tools/plugin-files",
+  "version": "0.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}
