@@ -366,7 +366,7 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
       `lasso ${JSON.stringify([union])}`,
       `setTitle ${JSON.stringify([headingStyle(2)])}`,
     ]);
-    expect(answer).toMatchObject({results: [{ok: true, op: 'setHeading', page: 1, nums: [2, 3], level: 2, rect: union}]});
+    expect(answer).toMatchObject({results: [{ok: true, op: 'setHeading', page: 1, nums: [2, 3], level: 2, rect: union, numsMoved: true}]});
   });
 
   it('maps each level as the tablet\'s Heading buttons do, and level 0 removes the Heading', async () => {
@@ -400,6 +400,27 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
     const {fake} = host(NOTE, {currentPage: async () => ok(0)});
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'setHeading', page: 1, nums: [2], level: 1}]}));
     expect(refused.message).toContain('pages count from 0, nums from 1');
+  });
+
+  it('numbers on the page after a Heading in the same request are refused before any write (#606)', async () => {
+    // Tablet row 164: the title block took a number, so a picture that was element 7 became element 8.
+    const {fake, calls} = host(NOTE);
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [
+      {op: 'setHeading', page: 1, nums: [2], level: 1},
+      {op: 'setHeading', page: 1, nums: [7], level: 2},
+    ]}));
+    expect(refused.detail).toMatchObject({refusal: 'bad-request'});
+    expect(refused.message).toContain('the Heading of operation 1 moved the element numbers of page 1');
+    expect(calls).toEqual([]);
+  });
+
+  it('numbers named before the Heading in the same request still run (#606)', async () => {
+    const {fake} = host(NOTE);
+    const answer = await editAction(fake)({path: NOTE, ops: [
+      {op: 'readElement', page: 1, num: 3},
+      {op: 'setHeading', page: 1, nums: [2], level: 1},
+    ]});
+    expect(answer).toMatchObject({results: [{ok: true, op: 'readElement'}, {ok: true, op: 'setHeading'}]});
   });
 
   it('a picture among the elements is refused before any lasso, named', async () => {

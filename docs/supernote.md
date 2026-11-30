@@ -803,6 +803,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   the picture joined its selection, as a stroke drawn over a picture does (above); that a lasso
   of a stroke's points alone holds no whole element is [inference]. `setHeading` refuses a named
   picture and lassoes 24 px past the points; strokes with nothing under them are [unverified].
+- A Heading's title block takes an element number on its page: after `setHeading` on element 1, a
+  second `setHeading` on element 1 met the title block («not a stroke, geometry, or plain text»),
+  and a picture that was element 7 became element 8 [measured, Device Link `ef31bc51`, Manta,
+  tablet row 164, 2026-11-28, [#606](https://github.com/martonpaulo/ink-tools/issues/606)]. So
+  `setHeading` answers `numsMoved`, and a request that names numbers on that page after it is
+  refused: read the page again first. Where the block's number sits is [unverified].
 - One `setHeading` names at most 64 elements (Device Link's `LIMITS.elements`); 64 strokes took
   2477 ms on a 506-stroke page, 6 strokes 1032 ms [measured, Manta, tablet row 166, 2026-11-28].
   A longer selection is one operation naming only the strokes at its edges, since the title is set

@@ -405,16 +405,34 @@ export function parseRequest(args: Record<string, unknown>): EditRequest {
     throw Object.assign(new BadRequest(`path must be a .note file in ${NOTES_FOLDER}`), {refusal: REFUSAL.notANote});
   }
   check(Array.isArray(args.ops) && args.ops.length > 0 && args.ops.length <= LIMITS.operations, `ops must hold 1 to ${LIMITS.operations} operations`);
-  return {
-    path: args.path,
-    ops: (args.ops as unknown[]).map((op, index) => {
-      try {
-        return parseOperation(op);
-      } catch (error) {
-        throw new BadRequest(`operation ${index + 1}: ${(error as Error).message}`);
-      }
-    }),
-  };
+  const ops = (args.ops as unknown[]).map((op, index) => {
+    try {
+      return parseOperation(op);
+    } catch (error) {
+      throw new BadRequest(`operation ${index + 1}: ${(error as Error).message}`);
+    }
+  });
+  headingMovesNumbers(ops);
+  return {path: args.path, ops};
+}
+
+/**
+ * A Heading's title block takes an element number on its page, so every later number there moves
+ * (tablet row 164, #606): an operation after a `setHeading` that names numbers on the same page
+ * would reach the wrong element, so the request is refused before any write.
+ */
+function headingMovesNumbers(ops: Operation[]): void {
+  const headed = new Map<number, number>();
+  ops.forEach((operation, index) => {
+    const named = operation as {page?: unknown; num?: unknown; nums?: unknown};
+    const heading = typeof named.page === 'number' ? headed.get(named.page) : undefined;
+    if (heading !== undefined && (named.num !== undefined || named.nums !== undefined)) {
+      throw new BadRequest(`operation ${index + 1}: the Heading of operation ${heading} moved the element numbers of page ${named.page as number}: read the page again and send it in a new request`);
+    }
+    if (operation.op === 'setHeading') {
+      headed.set(operation.page, index + 1);
+    }
+  });
 }
 
 /** A step that did not apply: its refusal's name and, for an SDK error, the code it gave. */
@@ -605,7 +623,8 @@ async function setHeading(
   if (!(await must('setLassoTitle', host.setTitle(style)))) {
     throw new Stopped(REFUSAL.tabletRefused, 'setLassoTitle answered false: the Heading was not set');
   }
-  return {page, nums, level, rect: union};
+  // The title block took a number on the page: later numbers there moved by one (#606).
+  return {page, nums, level, rect: union, numsMoved: true};
 }
 
 /**
