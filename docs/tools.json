@@ -26,7 +26,7 @@
     },
     {
       "name": "Lasso Actions", "section": "tools", "kind": "plugin", "status": "Beta",
-      "network": ["Wikimedia Commons and Wikidata: the word you look up, to find an image", "Openclipart: the word you look up, to find a drawing", "GitHub: to download the word lists and emoji images it uses; nothing of yours is sent"],
+      "network": ["Wikimedia Commons and Wikidata: the word you look up, to find an image", "Openclipart: the word you look up, to find a drawing", "Wiktionary and Wikipedia: the word you look up, for its definition, translation or summary", "Apertium: the word you translate, when Wiktionary has no Portuguese and Spanish translation", "GitHub: to download the word lists and emoji images it uses; nothing of yours is sent"],
       "icon": "design/icons/readme/lasso-actions.png",
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&expanded=true",
       "features": [

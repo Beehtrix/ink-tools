@@ -41,6 +41,18 @@ class StorageInventory(unittest.TestCase):
             ("plugins/a/native/Cache.java", "stores data but docs/storage.md does not list it; add its row (#485)"),
         ])
 
+    def test_a_preferences_store_fails_until_listed(self):
+        """Android and Mac preferences are stores too (#486): Handwriting Language's were in no row."""
+        self.assertEqual(self.tree({
+            "docs/storage.md": "| Note Editor | `apps/b/Sources/B/Route.swift` |\n",
+            "apps/a/src/Prefs.java": "store = context.getSharedPreferences(FILE, Context.MODE_PRIVATE);\n",
+            "apps/b/Sources/B/Route.swift": "init(store: RoutePinStore = UserDefaults.standard) {}\n",
+            "apps/b/Sources/B/Other.swift": "let pins = UserDefaults.standard\n",
+        }), [
+            ("apps/a/src/Prefs.java", "stores data but docs/storage.md does not list it; add its row (#485)"),
+            ("apps/b/Sources/B/Other.swift", "stores data but docs/storage.md does not list it; add its row (#485)"),
+        ])
+
     def test_no_inventory_fails(self):
         self.assertEqual(self.tree({}), [("docs/storage.md", "the storage inventory is missing")])
 
