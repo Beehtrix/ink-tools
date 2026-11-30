@@ -98,8 +98,9 @@ async function pageFiles<T>(modules: Record<string, unknown>, what: string, call
   }
 }
 
-export function devicePages(modules: Record<string, unknown> = NativeModules): PagePorts {
+export function devicePages(modules: Record<string, unknown> = NativeModules, clock: () => number = Date.now): PagePorts {
   const log = (line: string) => console.log(`Puzzles: ${line}`);
+  const since = (start: number) => `${Math.round(clock() - start)} ms`;
   return {
     log,
     here: async () => {
@@ -125,11 +126,24 @@ export function devicePages(modules: Record<string, unknown> = NativeModules): P
     show: () => showPluginView(),
     insert: async (here, code, png) => {
       const path = `${PAGE_FOLDER}/${code}.png`;
+      // Each step after the encode timed apart (#602): the write, the save, then the insert. The
+      // `inserting` line goes out before the insert, whose note reload can end this JavaScript, so a
+      // device round reads the time to the page shown from that line to the note's own reload.
+      let at = clock();
       const written = await pageFiles(modules, `${path} was not written`, files => files.writeBase64(path, toBase64(png)));
+      log(`${code}: write ${since(at)}`);
       if (!written.ok) {return written;}
       if (!written.value) {return fail(THROWN_CODE, `${path} was not written`);}
       // An insert reloads the note, so an edit the Note app holds unsaved would be lost (#524).
-      const inserted = await onSavedPage(() => insertPageAfter(here.notePath, here.page, path));
+      at = clock();
+      const timedSave = async () => {
+        const saved = await saveCurrentNote();
+        log(`${code}: save ${since(at)}, inserting after page ${here.page}`);
+        at = clock();
+        return saved;
+      };
+      const inserted = await onSavedPage(() => insertPageAfter(here.notePath, here.page, path), timedSave);
+      if (inserted.ok) {log(`${code}: insert ${since(at)}`);}
       if (!inserted.ok) {return inserted;}
       if (!inserted.value) {return fail(THROWN_CODE, 'insertNotePage answered false');}
       // The note keeps its own copy of the background (device round, #541), so the picture goes now;

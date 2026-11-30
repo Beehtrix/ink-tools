@@ -52,6 +52,12 @@ const GAMES = {
     pairs: ['5x5:hard', '7x7:medium', '7x7:hard', '10x10:medium', '10x10:hard', '12x12:easy', '12x12:medium', '12x12:hard'],
     make: (core, seed, size, band) => core.encodeLightUp(core.generateLightUp(seed, sizeOf(size), band)),
   },
+  // Measured for #602 on 2026-11-30 the same way: every band's slowest seed took about 0.5 s.
+  'jigsaw-sudoku': {
+    constant: 'JIGSAW_BANK',
+    pairs: ['9:easy', '9:medium', '9:hard'],
+    make: (core, seed, _size, band) => core.encodeJigsaw(core.generateJigsawSudoku(seed, band)),
+  },
   'star-battle': {
     constant: 'STAR_BATTLE_BANK',
     pairs: [

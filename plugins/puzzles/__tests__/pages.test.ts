@@ -64,6 +64,35 @@ describe('a new page', () => {
     expect(PluginFileAPI.insertNotePage).toHaveBeenCalledWith({notePath: NOTE, page: 3, template: path});
   });
 
+  test('logs the write, the save and the insert apart, the inserting line before the insert (#602)', async () => {
+    const lines: string[] = [];
+    mocked(console.log).mockImplementation((line: string) => lines.push(line));
+    let now = 1000;
+    const step = (ms: number) => {
+      now += ms;
+    };
+    const timedModules = {[PAGE_FILE_MODULE]: {writeBase64: async () => {
+      step(30);
+      return true;
+    }, removePages}};
+    mocked(PluginNoteAPI.saveCurrentNote).mockImplementation(async () => {
+      step(400);
+      return {success: true, result: true};
+    });
+    mocked(PluginFileAPI.insertNotePage).mockImplementation(async () => {
+      lines.push('insert called');
+      step(2500);
+      return {success: true, result: true};
+    });
+    await expect(devicePages(timedModules, () => now).insert(HERE, CODE, PNG)).resolves.toEqual({ok: true, value: true});
+    expect(lines.slice(0, 4)).toEqual([
+      `Puzzles: ${CODE}: write 30 ms`,
+      `Puzzles: ${CODE}: save 400 ms, inserting after page 2`,
+      'insert called',
+      `Puzzles: ${CODE}: insert 2500 ms`,
+    ]);
+  });
+
   test('deletes its picture right after the insert, as the note keeps its own copy (#541)', async () => {
     mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue({success: true, result: true});
     mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});

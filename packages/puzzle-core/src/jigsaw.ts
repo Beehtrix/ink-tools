@@ -3,13 +3,18 @@
  * the seed. Each row, column and region holds 1 to 9 once. The same exact-cover core as the classic
  * sudoku proves the solution count, so a puzzle has exactly one solution.
  *
+ * A new page comes from `jigsaw-bank.ts` (#602): every band's slowest of 12 seeds took about 0.5 s
+ * of CPU under `node --jitless`, and a 9 medium took 6 s on the Manta.
+ *
  * shortcut: a band is the number of clues left, not the techniques it takes, because the technique
  * solver knows square boxes only; upgrade when `geometry` takes regions.
  */
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { searchExactCover, type ExactCoverProblem } from './exact-cover';
+import { JIGSAW_BANK } from './jigsaw-bank';
 import { childSeed, createRandom, type Random } from './random';
+import { bankPair, findInBank, pickFromBank, type SeedBankEntry } from './seed-bank';
 
 export const JIGSAW_SIZE = 9;
 const CELLS = JIGSAW_SIZE * JIGSAW_SIZE;
@@ -193,9 +198,37 @@ export function generateJigsawSudoku(seed: string, difficulty: Difficulty): Jigs
   throw new Error(`no ${difficulty} jigsaw sudoku from seed «${seed}» in ${ATTEMPTS} attempts`);
 }
 
-/** The jigsaw sudoku a puzzle code names (`JS-9-E-7K2Q9X`), the same one every time (#397). */
+const digits = (values: readonly number[]): string => values.join('');
+/** An entry's parts: the regions, the givens and the solution. */
+const ENTRY_PARTS = 3;
+
+/** A seed bank entry's text (#602): each cell's region, then its given (0 for empty), then its solution, row by row, joined by «/». */
+export function encodeJigsaw(puzzle: Pick<JigsawSudoku, 'regions' | 'givens' | 'solution'>): string {
+  return [digits(puzzle.regions), digits(puzzle.givens), digits(puzzle.solution)].join('/');
+}
+
+function jigsawOfEntry(entry: SeedBankEntry, difficulty: Difficulty): JigsawSudoku {
+  const parts = entry.text.split('/');
+  if (parts.length !== ENTRY_PARTS || parts.some(part => !new RegExp(`^\\d{${CELLS}}$`).test(part))) {
+    throw new RangeError(`a jigsaw sudoku entry has ${CELLS} regions, givens and solution digits`);
+  }
+  const [regions, givens, solution] = parts.map(part => [...part].map(Number));
+  return { id: { game: 'jigsaw-sudoku', size: String(JIGSAW_SIZE), difficulty, seed: entry.seed }, regions, givens, solution };
+}
+
+/**
+ * The jigsaw sudoku a new page shows: in a banked band, the entry the seed picks, ready at once and
+ * named by its own seed (#602); elsewhere `generateJigsawSudoku`'s, made live.
+ */
+export function newJigsawSudoku(seed: string, difficulty: Difficulty): JigsawSudoku {
+  const entry = pickFromBank(JIGSAW_BANK, bankPair(JIGSAW_SIZE, difficulty), seed);
+  return entry ? jigsawOfEntry(entry, difficulty) : generateJigsawSudoku(seed, difficulty);
+}
+
+/** The jigsaw sudoku a puzzle code names (`JS-9-E-7K2Q9X`), the same one every time (#397), banked or not. */
 export function jigsawFromCode(code: string): JigsawSudoku {
   const id = parsePuzzleCode(code);
   if (id.game !== 'jigsaw-sudoku' || id.size !== String(JIGSAW_SIZE)) throw new RangeError(`«${code}» is not a jigsaw sudoku code`);
-  return generateJigsawSudoku(id.seed, id.difficulty);
+  const entry = findInBank(JIGSAW_BANK, bankPair(JIGSAW_SIZE, id.difficulty), id.seed);
+  return entry ? jigsawOfEntry(entry, id.difficulty) : generateJigsawSudoku(id.seed, id.difficulty);
 }

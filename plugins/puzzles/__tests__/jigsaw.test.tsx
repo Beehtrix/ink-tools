@@ -6,6 +6,7 @@ import {
   generateJigsawSudoku,
   jigsawExpected,
   jigsawLayout,
+  newJigsawSudoku,
   placedPageCode,
   puzzleCode,
   type InkStroke,
@@ -46,7 +47,8 @@ describe('the jigsaw sudoku game (#397)', () => {
     expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy.difficulty, 'Easy', 'Medium', 'Hard']));
     await press(tree, `${playCopy.difficulty}: Medium`);
     await press(tree, playCopy['new.add']);
-    const expected = generateJigsawSudoku(SEED, 'medium');
+    // The new page comes from the seed bank (#602), a puzzle named by its own seed.
+    const expected = newJigsawSudoku(SEED, 'medium');
     expect(inserted.map(page => page.code)).toEqual([placedPageCode(puzzleCode(expected.id))]);
     expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
     expect(back).toHaveBeenCalled();

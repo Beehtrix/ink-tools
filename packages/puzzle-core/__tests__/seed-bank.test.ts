@@ -9,6 +9,8 @@ import { FUTOSHIKI_BANK } from '../src/futoshiki-bank';
 import { KAKURO_BANK } from '../src/kakuro-bank';
 import { encodeHitori, generateHitori, HITORI_BANDS, HITORI_SIDES, hitoriFromCode, newHitori } from '../src/hitori';
 import { HITORI_BANK } from '../src/hitori-bank';
+import { encodeJigsaw, generateJigsawSudoku, JIGSAW_BANDS, JIGSAW_SIZE, jigsawFromCode, newJigsawSudoku } from '../src/jigsaw';
+import { JIGSAW_BANK } from '../src/jigsaw-bank';
 import { LIGHT_UP_BANK } from '../src/light-up-bank';
 import { encodeLightUp, generateLightUp, LIGHT_UP_BANDS, LIGHT_UP_SIDES, lightUpFromCode, newLightUp } from '../src/light-up';
 import { encodeKakuro, generateKakuro, KAKURO_SIZES, kakuroFromCode, newKakuro } from '../src/kakuro';
@@ -110,6 +112,16 @@ const GAMES: Record<string, BankedGame> = {
     encode: made => encodeHitori(made as ReturnType<typeof generateHitori>),
     proved: ENTRIES,
   },
+  // Every band is banked (#602): a sample of each, as a live jigsaw takes up to 30 ms with the JIT.
+  'jigsaw-sudoku': {
+    bank: JIGSAW_BANK,
+    offered: JIGSAW_BANDS.map(band => `${JIGSAW_SIZE}:${band}`),
+    live: (seed, pair) => generateJigsawSudoku(seed, bandOf(pair)),
+    fresh: (seed, pair) => newJigsawSudoku(seed, bandOf(pair)),
+    fromCode: jigsawFromCode,
+    encode: made => encodeJigsaw(made as ReturnType<typeof generateJigsawSudoku>),
+    proved: 6,
+  },
   // Making a 12 x 12 hard Light Up again takes up to 0.5 s with the JIT, so a sample of each pair.
   'light-up': {
     bank: LIGHT_UP_BANK,
@@ -153,6 +165,7 @@ describe('the seed banks (#552)', () => {
     expect(Object.keys(STAR_BATTLE_BANK)).toContain('10S2:hard');
     expect(Object.keys(LIGHT_UP_BANK)).toContain('12x12:hard');
     expect(Object.keys(FUTOSHIKI_BANK)).toContain('7:hard');
+    expect(Object.keys(JIGSAW_BANK)).toEqual(['9:easy', '9:medium', '9:hard']);
     for (const [game, pair] of banked) expect(GAMES[game].offered).toContain(pair);
   });
 
@@ -183,11 +196,20 @@ describe('the seed banks (#552)', () => {
     expect(seen.size).toBeGreaterThan(ENTRIES / 2);
   });
 
-  test.each(Object.keys(GAMES))('%s: a size and band outside the bank is made live, and a code made live opens as before', game => {
+  // A game whose every size and band is banked (the jigsaw sudoku, #602) has no live pair to show.
+  const partlyBanked = Object.keys(GAMES).filter(game => GAMES[game].offered.some(pair => !GAMES[game].bank[pair]));
+  test('only the jigsaw sudoku banks every size and band it offers', () => {
+    expect(Object.keys(GAMES).filter(game => !partlyBanked.includes(game))).toEqual(['jigsaw-sudoku']);
+  });
+
+  test.each(partlyBanked)('%s: a size and band outside the bank is made live', game => {
     const spec = GAMES[game];
     const live = spec.offered.find(pair => !spec.bank[pair]);
-    expect(live).toBeDefined();
     expect(spec.fresh('P1', live!)).toEqual(spec.live('P1', live!));
+  });
+
+  test.each(Object.keys(GAMES))('%s: a code made live opens as before', game => {
+    const spec = GAMES[game];
     // A page made before its pair was banked keeps its own puzzle: its seed is not a bank seed.
     const old = spec.live('7K2Q9X', banked.find(([g]) => g === game)![1]);
     expect(parsePuzzleCode(puzzleCode(old.id)).seed).toBe('7K2Q9X');

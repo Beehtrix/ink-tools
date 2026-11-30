@@ -1,17 +1,17 @@
 /**
  * The jigsaw sudoku (#397): nine bold regions in place of the boxes, at a difficulty, from
- * `@ink-tools/puzzle-core`'s generator, page and check of the written digits. Its strings are its own.
+ * `@ink-tools/puzzle-core`'s seed bank (#602), page and check of the written digits. Its strings are its own.
  */
 import {
   checkJigsaw,
   drawCellAnswers,
   drawCellCheck,
   drawJigsawPage,
-  generateJigsawSudoku,
   JIGSAW_BANDS,
   jigsawExpected,
   jigsawFromCode,
   jigsawLayout,
+  newJigsawSudoku,
   puzzleCode,
   type Difficulty,
   type JigsawSudoku,
@@ -53,6 +53,6 @@ export const JIGSAW: PuzzleGame = {
       initial: JIGSAW_BANDS[0],
     },
   ],
-  create: (choices, seed, shape) => drawn(generateJigsawSudoku(seed, choices.band as Difficulty), made => board(made, shape)),
+  create: (choices, seed, shape) => drawn(newJigsawSudoku(seed, choices.band as Difficulty), made => board(made, shape)),
   open: (code, shape) => board(jigsawFromCode(code), shape),
 };
