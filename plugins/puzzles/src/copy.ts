@@ -5,6 +5,9 @@ export const copy = {
   title: 'Puzzles',
   'games.caption': 'Games',
   'games.none': 'No games yet. A newer version of Puzzles adds them.',
+  /** The line at the foot of the game list (#541, owner D113 A): the space Puzzles' files use. */
+  'space.used': (size: string) => `Puzzles' files use ${size} on this tablet.`,
+  'space.failed': 'Puzzles could not measure the space its files use.',
   /**
    * Each permission by the name the tablet's Settings shows (#453); «File delete» follows the other
    * two, and the device round of #541 confirms it.

@@ -293,9 +293,12 @@ const PUZZLES_GAMES: PuzzlesGame[] = [
 /** Presses the control named `label`, as the person would. */
 const pressIn = (tree: ReactTestRenderer, label: string) =>
   act(async () => tree.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function').props.onPress());
+/** The space Puzzles' files used on the Manta, 9 KB (`docs/storage.md`, 2026-11-29), at the list's foot (#541). */
+const PUZZLES_SPACE = async () => ({ok: true as const, value: 9 * 1024});
+const PUZZLES_SPACE_FAILED = async () => ({ok: false as const, code: 0, message: 'not measured'});
 /** The Puzzles view on this host; `steps` presses the first game, then each label after it. */
-const puzzles = async (host: PuzzlesHost, games: PuzzlesGame[] = [], steps: string[] = []) => {
-  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} />);
+const puzzles = async (host: PuzzlesHost, games: PuzzlesGame[] = [], steps: string[] = [], space: typeof PUZZLES_SPACE | typeof PUZZLES_SPACE_FAILED = PUZZLES_SPACE) => {
+  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} space={space} />);
   for (const label of steps) {
     await pressIn(tree, label);
   }
@@ -471,7 +474,7 @@ const puzzlesGame = async (game: PuzzleGame, ink: () => InkStroke<object>[], cod
 const puzzlesOnPage = (code: string, ink: () => InkStroke<object>[]) => {
   const pages = gamePages(code, ink);
   const games = PUZZLE_GAMES.map(game => puzzleEntry(game, {pages, seed: () => '7K2Q9X'}));
-  return mount(<PuzzlesView close={noop} ports={puzzlesPorts('granted')} games={games} pages={pages} />);
+  return mount(<PuzzlesView close={noop} ports={puzzlesPorts('granted')} games={games} pages={pages} space={PUZZLES_SPACE} />);
 };
 const puzzlesMaze = (code: string | null, steps: string[] = [], failing = false) => puzzlesGame(MAZE, mazeInk, code, steps, failing);
 const puzzlesJigsaw = (code: string | null, steps: string[] = []) => puzzlesGame(JIGSAW, jigsawInk, code, steps);
@@ -576,6 +579,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-error', render: () => mount(<ErrorView problem={{what: stoppedText('Device Link'), reason: 'The sample device did not answer.'}} onRetry={() => {}} onClose={() => {}} />)},
   {name: 'puzzles', render: () => puzzles('granted')},
   {name: 'puzzles-games', render: () => puzzles('granted', PUZZLES_GAMES)},
+  {name: 'puzzles-games-space-failed', render: () => puzzles('granted', PUZZLES_GAMES, [], PUZZLES_SPACE_FAILED)},
   {name: 'puzzles-needs', render: () => puzzles('refused', PUZZLES_GAMES, [OPEN_GAME])},
   {name: 'puzzles-needs-steps', render: () => puzzles('denied', PUZZLES_GAMES, [OPEN_GAME, 'Allow'])},
   {name: 'puzzles-error', render: () => puzzles('failing', PUZZLES_GAMES, [OPEN_GAME])},

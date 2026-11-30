@@ -40,6 +40,7 @@ import {STILL_WORKS, WATCH} from './firmware';
 import {GAMES, type Game, type OpenedPage} from './games';
 import {Opening} from './play/GameView';
 import {devicePages, type PagePorts} from './play/pages';
+import {deviceSpace, spaceText, type SpaceReader} from './play/space';
 import {
   CHECK_FAILED,
   checkRequirements,
@@ -69,6 +70,8 @@ export type PuzzlesViewProps = {
   pages?: PageReader;
   /** The registry's items; tests pass fakes (#492). */
   items?: readonly RegistryItem[];
+  /** The space Puzzles' files use, shown at the list's foot (#541); tests pass a fake. */
+  space?: SpaceReader;
 };
 
 /**
@@ -124,7 +127,9 @@ export function PuzzlesView({
   games = GAMES,
   pages: given,
   items = REGISTRY_ITEMS,
+  space: givenSpace,
 }: PuzzlesViewProps): React.JSX.Element {
+  const space = useMemo(() => givenSpace ?? deviceSpace(), [givenSpace]);
   const pages = useMemo(() => given ?? devicePages(), [given]);
   // The title bar alone while the page is read, so the list never shows and then turns into a game (#601).
   const [screen, setScreen] = useState<Screen>({kind: 'opening'});
@@ -222,30 +227,59 @@ export function PuzzlesView({
       return <GameView onBack={list} onClose={close} opened={screen.opened} />;
     }
     case 'list':
-      return <GameList games={games} close={close} open={open} />;
+      return <GameList games={games} close={close} open={open} space={space} />;
   }
 }
 
-/** The game list; with no game, one line that says so, with no caption over an empty group. */
+/** The foot line: the space Puzzles' files use, or why it is not known; none while it is read. */
+function useSpaceLine(space: SpaceReader): string | null {
+  const [line, setLine] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    space().then(
+      used => {
+        if (!live) {return;}
+        if (!used.ok) {console.log(`Puzzles: ${used.message}`);}
+        setLine(used.ok ? copy['space.used'](spaceText(used.value)) : copy['space.failed']);
+      },
+      error => {
+        console.log(`Puzzles: the space was not measured: ${String(error)}`);
+        if (live) {setLine(copy['space.failed']);}
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [space]);
+  return line;
+}
+
+/**
+ * The game list; with no game, one line that says so, with no caption over an empty group. Its
+ * foot shows the space Puzzles' files use (#541, owner D113 A).
+ */
 function GameList({
   games,
   close,
   open,
+  space,
 }: {
   games: readonly Game[];
   close: () => void;
   open: (game: Game) => void;
+  space: SpaceReader;
 }): React.JSX.Element {
   // Back closes the view and never reaches the note behind it (#204, #300).
   useBackKey(close);
+  const spaceLine = useSpaceLine(space);
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={close} />
       {games.length === 0 ? (
-        <RowGroup note={copy['games.none']} />
+        <RowGroup note={spaceLine === null ? copy['games.none'] : [copy['games.none'], spaceLine]} />
       ) : (
         // Nothing scrolls: the games page with ui-kit's Pager (#548).
-        <PagedList caption={copy['games.caption']}>
+        <PagedList caption={copy['games.caption']} note={spaceLine ?? undefined}>
           {games.map(game => (
             <ListRow key={game.id} title={game.title} subtitle={game.subtitle} trailing={<Chevron />} onPress={() => open(game)} />
           ))}

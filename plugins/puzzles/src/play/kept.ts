@@ -8,7 +8,7 @@
  */
 import {NativeModules} from 'react-native';
 import {fail, ok, pluginDataFolder, THROWN_CODE, type Result} from '@ink-tools/sn-adapter/official';
-import {PAGE_FILE_MODULE} from './pages';
+import {PAGE_FILE_MODULE, PAGE_MODULE_MISSING} from './pages';
 import type {Choices} from './puzzle';
 
 /** The file of every game's last choices. */
@@ -55,7 +55,7 @@ export function parseKept(text: string | null): Result<Kept> {
 async function textFiles<T>(modules: Record<string, unknown>, what: string, call: (files: TextFiles) => Promise<T>): Promise<Result<T>> {
   const files = modules[PAGE_FILE_MODULE] as Partial<TextFiles> | undefined;
   if (!files?.readText || !files.writeText) {
-    return fail(THROWN_CODE, `${PAGE_FILE_MODULE} is not loaded; check reactPackages`);
+    return fail(THROWN_CODE, PAGE_MODULE_MISSING);
   }
   try {
     return ok(await call(files as TextFiles));

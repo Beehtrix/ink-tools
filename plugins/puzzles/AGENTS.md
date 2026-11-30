@@ -19,7 +19,8 @@ data folder. Log lines start `Puzzles:`.
 ## The view
 
 - `index.js` registers one note toolbar button, «Puzzles», whose press shows the full view.
-- `src/PuzzlesView.tsx` shows the game list. Opening a game first checks what it needs
+- `src/PuzzlesView.tsx` shows the game list, with the space Puzzles' files use in one line at its
+  foot (`src/play/space.ts`, [#541](https://github.com/martonpaulo/ink-tools/issues/541)). Opening a game first checks what it needs
   (`src/requirements.ts`): ui-kit's Loading while that runs, Needs with «Allow» for a permission not
   granted, then the steps in Settings once the host refused it, and Error with Retry when the host
   cannot answer. Nothing is asked before a game is opened, so the empty list asks for nothing.

@@ -36,6 +36,9 @@ import {toBase64, type InkStroke, type Orientation, type ReadText} from '@ink-to
 /** The native module of `PageFileModule.java`. */
 export const PAGE_FILE_MODULE = 'PuzzlesPages';
 
+/** The failure when the page file module is not registered, for each of its callers. */
+export const PAGE_MODULE_MISSING = `${PAGE_FILE_MODULE} is not loaded; check reactPackages`;
+
 /**
  * Where a page PNG waits for its insert: the plugin's folder of the hidden `.data/plugin/`, never
  * `MyStyle/`, whose every file Supernote Cloud uploads within seconds (`docs/supernote.md`, #386).
@@ -89,7 +92,7 @@ type PageFiles = {
 async function pageFiles<T>(modules: Record<string, unknown>, what: string, call: (files: PageFiles) => Promise<T>): Promise<Result<T>> {
   const files = modules[PAGE_FILE_MODULE] as PageFiles | undefined;
   if (!files) {
-    return fail(THROWN_CODE, `${PAGE_FILE_MODULE} is not loaded; check reactPackages`);
+    return fail(THROWN_CODE, PAGE_MODULE_MISSING);
   }
   try {
     return ok(await call(files));

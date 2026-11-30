@@ -35,57 +35,53 @@ final class PageFileModule extends ReactContextBaseJavaModule {
     return NAME;
   }
 
-  /** Writes the bytes {@code base64} holds to {@code path}; resolves true once the file is in place. */
-  @ReactMethod
-  public void writeBase64(final String path, final String base64, final Promise promise) {
+  /** Work for the worker thread, whose answer resolves the promise. */
+  private interface Work {
+    Object call() throws Exception;
+  }
+
+  /** Runs {@code work} on the worker thread: its answer resolves {@code promise}, its throw rejects it. */
+  private void respond(final Promise promise, final Work work) {
     worker.execute(
         new Runnable() {
           @Override
           public void run() {
             try {
-              write(new File(path), Base64.decode(base64, Base64.DEFAULT));
-              promise.resolve(true);
+              promise.resolve(work.call());
             } catch (Throwable error) {
               String message = error.getMessage() == null ? error.toString() : error.getMessage();
               promise.reject("IO", message, error);
             }
           }
+        });
+  }
+
+  /** Writes the bytes {@code base64} holds to {@code path}; resolves true once the file is in place. */
+  @ReactMethod
+  public void writeBase64(final String path, final String base64, final Promise promise) {
+    respond(
+        promise,
+        () -> {
+          write(new File(path), Base64.decode(base64, Base64.DEFAULT));
+          return true;
         });
   }
 
   /** Writes {@code text} as UTF-8 to {@code path}, as a page is written; resolves true once in place. */
   @ReactMethod
   public void writeText(final String path, final String text, final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            try {
-              write(new File(path), text.getBytes(StandardCharsets.UTF_8));
-              promise.resolve(true);
-            } catch (Throwable error) {
-              String message = error.getMessage() == null ? error.toString() : error.getMessage();
-              promise.reject("IO", message, error);
-            }
-          }
+    respond(
+        promise,
+        () -> {
+          write(new File(path), text.getBytes(StandardCharsets.UTF_8));
+          return true;
         });
   }
 
   /** Resolves with the UTF-8 text of {@code path}, or null when there is no such file. */
   @ReactMethod
   public void readText(final String path, final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            try {
-              promise.resolve(read(new File(path)));
-            } catch (Throwable error) {
-              String message = error.getMessage() == null ? error.toString() : error.getMessage();
-              promise.reject("IO", message, error);
-            }
-          }
-        });
+    respond(promise, () -> read(new File(path)));
   }
 
   static String read(File file) throws IOException {
@@ -102,18 +98,26 @@ final class PageFileModule extends ReactContextBaseJavaModule {
    */
   @ReactMethod
   public void removePages(final String folder, final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            try {
-              promise.resolve(removePngs(new File(folder)));
-            } catch (Throwable error) {
-              String message = error.getMessage() == null ? error.toString() : error.getMessage();
-              promise.reject("IO", message, error);
-            }
-          }
-        });
+    respond(promise, () -> removePngs(new File(folder)));
+  }
+
+  /**
+   * Resolves with the bytes of every file under {@code folder}, its subfolders included, the line at
+   * the foot of the game list shows (#541, owner D113 A); a missing folder holds none.
+   */
+  @ReactMethod
+  public void usedBytes(final String folder, final Promise promise) {
+    // A double: the bridge has no long, and a plugin folder stays far below 2^53 bytes.
+    respond(promise, () -> (double) bytesIn(new File(folder)));
+  }
+
+  static long bytesIn(File folder) {
+    File[] files = folder.listFiles();
+    long total = 0;
+    for (File file : files == null ? new File[0] : files) {
+      total += file.isDirectory() ? bytesIn(file) : file.length();
+    }
+    return total;
   }
 
   static int removePngs(File folder) throws IOException {
