@@ -1586,6 +1586,17 @@ run ink write "a" --at 100 200 >/dev/null 2>&1
 check "ink write scrolls the Plugins panel to Run Command and presses it (#421)" "$?$(called 'input swipe')$(called 'input tap 450 1450')" "011"
 rm -f "$files/no-return" "$files/advance-after"
 stop_pages
+# In landscape (2560 x 1920, toolbar at the right) the panel opens beside the toolbar's button (#591).
+helper_ready
+landscape_note="<node resource-id=\"\" text=\"\" content-desc=\"plugins\" class=\"L\" bounds=\"[2444,900][2560,1040]\" /><node resource-id=\"a:id/tv_button\" text=\"Round one\" content-desc=\"\" class=\"T\" bounds=\"[1100,1820][1460,1920]\" />"
+printf "<?xml version='1.0' ?><hierarchy rotation=\"1\">%s</hierarchy>" "$landscape_note" > "$files/page1.xml"
+printf "<?xml version='1.0' ?><hierarchy rotation=\"1\">%s<node resource-id=\"\" text=\"\" content-desc=\"\" class=\"ListView\" scrollable=\"true\" bounds=\"[1900,600][2400,1400]\"><node resource-id=\"\" text=\"P1\" content-desc=\"\" class=\"T\" bounds=\"[1900,600][2400,700]\" /><node resource-id=\"\" text=\"Run Command\" content-desc=\"\" class=\"T\" bounds=\"[1900,700][2400,800]\" /></node></hierarchy>" "$landscape_note" > "$files/page2.xml"
+echo 1 > "$files/page"
+echo 1 > "$files/advance-after"
+run ink write "a" --at 100 200 >/dev/null 2>&1
+check "ink write opens the Plugins panel from the right toolbar in landscape and presses Run Command (#591)" "$?$(called 'input tap 2502 970')$(called 'input tap 2150 750')$(called 'input swipe')" "0110"
+rm -f "$files/advance-after"
+stop_pages
 helper_ready
 run --time ink write "a" --at 100 200 >/dev/null 2>"$work/err"
 check "--time prints the run's own time on stderr (#286)" "$?$(grep -cE '^time: [0-9]+([.][0-9]+)? s$' "$work/err")" "01"
