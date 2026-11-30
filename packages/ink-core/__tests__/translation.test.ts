@@ -2,6 +2,7 @@
 import type {LookupResult, TranslationQuery} from '../src/dictionary';
 import {PinyinIndex} from '../src/pinyin';
 import {
+  directionLabel,
   directionName,
   fetchTextWith,
   translateAll,
@@ -23,6 +24,11 @@ const answer = (texts: string[], errors: string[] = []): LookupResult => ({
 
 test('a direction reads as ES→PT', () => {
   expect(directionName({from: 'es', to: 'pt'})).toBe('ES→PT');
+});
+
+test('a button names a direction by its languages, never their codes (#529)', () => {
+  expect(directionLabel({from: 'es', to: 'pt'})).toBe('Español → Português');
+  expect(directionLabel({from: 'pt', to: 'zh'})).toBe('Português → 中文');
 });
 
 test('a ZH query in pinyin stands for its characters; another language for itself', () => {

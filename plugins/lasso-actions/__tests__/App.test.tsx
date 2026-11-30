@@ -149,12 +149,17 @@ test("one switch per translation direction, the owner's three on, and a tap save
   const tree = await open();
   const shown = (name: string) => isChecked(toggle(tree, name));
   expect(
-    ['ES→PT', 'PT→ES', 'ZH→PT', 'PT→ZH'].map(d => shown(`Translate ${d}`)),
+    [
+      'Español → Português',
+      'Português → Español',
+      '中文 → Português',
+      'Português → 中文',
+    ].map(d => shown(`Translate ${d}`)),
   ).toEqual([true, false, true, true]);
   await act(async () => {
-    toggle(tree, 'Translate PT→ES').props.onPress();
+    toggle(tree, 'Translate Português → Español').props.onPress();
   });
-  expect(shown('Translate PT→ES')).toBe(true);
+  expect(shown('Translate Português → Español')).toBe(true);
   const [, text] = files.writeText.mock.calls[0] as unknown as [string, string];
   expect(JSON.parse(text).lookup.directions).toEqual({
     'es-ES>pt-BR': true,
@@ -165,7 +170,7 @@ test("one switch per translation direction, the owner's three on, and a tap save
   expect(PluginManager.registerButton).toHaveBeenCalledWith(
     2,
     ['NOTE'],
-    expect.objectContaining({name: 'Translate PT→ES'}),
+    expect.objectContaining({name: 'Translate Português → Español'}),
   );
 });
 

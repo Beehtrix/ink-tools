@@ -81,7 +81,7 @@ inserts the article title, the summary and «(Wikipedia)» in the same box; on b
 `FIRST_BUTTON_ID + 100`, clear of the translation ids; its device round is open. «Choose Image» ([#156](https://github.com/martonpaulo/supernote-tools/issues/156), owner D19 A): `src/choose.ts` reads the lasso, keeps the
 word and its place, and opens the view on `src/ui/ChooseScreen.tsx`, which lists one mode at a
 time («Illustrations», «Photos») through the same `modeDeps` flow and inserts the tapped tile at
-the kept place; its device round is open. One «Translate ES→PT» button per direction
+the kept place; its device round is open. One «Translate Español → Português» button per direction
 ([#174](https://github.com/martonpaulo/supernote-tools/issues/174), moved here from the retiring Lingo plugin by [#158](https://github.com/martonpaulo/supernote-tools/issues/158)): `src/modes.ts`'s `TRANSLATIONS`
 gives each direction of ink-core's `ALL_DIRECTIONS` its id after «Choose Image»; `src/translation.ts`
 reads the lasso, translates it in that one direction through ink-core's shared flow (`translateAll`:

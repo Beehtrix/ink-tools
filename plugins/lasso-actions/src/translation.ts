@@ -1,5 +1,5 @@
 /**
- * «Translate ES→PT» and its siblings (#174, moved here from the Lingo plugin by #158): one lasso
+ * «Translate Español → Português» and its siblings (#174, moved here from the Lingo plugin by #158): one lasso
  * button per direction switched on in Settings, with no automatic direction (owner, 2026-11-16). A
  * press translates the lassoed word in its own direction only, through ink-core's shared flow (a
  * ZH input read through the pinyin index, #129), and the text box below the word has the one line.
@@ -105,7 +105,7 @@ async function textFor(
 
 export type Translated = {ok: boolean; text: string};
 
-/** One press of a «Translate ES→PT» button; the value says what was inserted, or why nothing was. */
+/** One press of a «Translate Español → Português» button; the value says what was inserted, or why nothing was. */
 export async function translateLasso(
   direction: Direction,
   deps: TranslateDeps = DEVICE,

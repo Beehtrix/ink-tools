@@ -87,7 +87,7 @@ export type Translation = {
 };
 
 /**
- * One «Translate ES→PT» button per direction (#174), after «Choose Image»: the first id is #158's
+ * One «Translate Español → Português» button per direction (#174), after «Choose Image»: the first id is #158's
  * «Insert translation», and each direction keeps its place in `ALL_DIRECTIONS`, so a new pair adds
  * ids after the others and never moves one.
  */

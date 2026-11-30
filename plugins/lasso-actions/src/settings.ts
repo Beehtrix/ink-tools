@@ -23,7 +23,7 @@ export type LookupSettings = {
   /** «Choose Image», the button that opens the result list (#156, owner D19 A). */
   choose: boolean;
   /**
-   * One «Translate ES→PT» button per direction of ink-core's `ALL_DIRECTIONS`, by its
+   * One «Translate Español → Português» button per direction of ink-core's `ALL_DIRECTIONS`, by its
    * `directionId`; every id has a key (#174). It replaces #158's `translation` switch and `pairs`
    * map, which are no longer read.
    */

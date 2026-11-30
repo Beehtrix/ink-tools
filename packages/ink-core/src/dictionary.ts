@@ -10,6 +10,16 @@
 export const LANGUAGES = ['pt', 'es', 'zh'] as const;
 export type LanguageCode = (typeof LANGUAGES)[number];
 
+/**
+ * Each language by its own name, as a button or a Settings row shows it: never its code (owner
+ * D102 A on #529, the rule of #275 in `packages/ui-kit/README.md` › Layout).
+ */
+export const LANGUAGE_NAMES: Readonly<Record<LanguageCode, string>> = {
+  pt: 'Português',
+  es: 'Español',
+  zh: '中文',
+};
+
 export const isLanguage = (value: unknown): value is LanguageCode =>
   typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 

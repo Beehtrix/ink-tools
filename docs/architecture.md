@@ -74,7 +74,7 @@ The owner's rules for keeping each part replaceable (2026-11-14):
 
   | Level | What | Breaks when | Impact | Public name | Public examples | Tested by |
   | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-  | 1 | `sn-plugin-lib`, public Android API, our own code | rarely, with Ratta's notice | the person | Official plugin API | lasso, insert a picture, pages, files, buttons, dialogs | Mac tests, with the simulated adapter |
+  | 1 | `sn-plugin-lib`, public Android API, our own code | rarely, with Ratta's notice | the person | Official plugin API | lasso, insert an image, pages, files, buttons, dialogs | Mac tests, with the simulated adapter |
   | 2 | Internal data: content providers, private files and folders, the `.note` format | any firmware update; the probe sees it | the person | Device data | Calendar, To-Do and Digest entries; the handwriting language; the note file format | a tablet probe of fields, paths and versions |
   | 3 | Internal vendor code and screens: classes, activities, deep links, broadcasts, the host binder | any firmware update; a call fails | the person | System screens and components | native switches and bars, the helper app, Settings shortcuts | a tablet probe that loads and checks each one |
   | 4 | Screen automation: `inkctl` finds controls by text and id | any interface change; a step fails | our tests only | Screen automation | find buttons by their text in Settings and in notes | `inkctl doctor` before each test round |
@@ -212,7 +212,7 @@ ink-tools/
     ui-kit/         # the Settings look: tokens, shared styles, Button (imported by every plugin)
   plugins/
     account-sync/   # to-do + calendar + digest, each module and provider opt in/out
-    lasso-actions/    # write a word -> insert a picture, a definition or a translation (each mode and pair opt in/out)
+    lasso-actions/    # write a word -> insert an image, a definition or a translation (each mode and pair opt in/out)
     device-link/ # send a page or a lasso selection to an iPhone or a Mac over LocalSend
     image-editing/  # lasso a picture on the page -> Enhance, Lighter, Darker, Undo, Restore original
     ink-tools-probe/ # permanent on-device investigation plugin

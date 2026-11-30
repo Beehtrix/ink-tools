@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {Direction, directionName} from '@ink-tools/ink-core';
+import {Direction, directionLabel} from '@ink-tools/ink-core';
 import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
@@ -92,9 +92,9 @@ export const copy = {
   'summary.insert': 'The summary could not be inserted on the page.',
   /** The box's last line: Wikipedia's text is CC BY-SA, so it names its source. */
   'summary.source': '(Wikipedia)',
-  /** One button per direction (#174): «Translate ES→PT». */
+  /** One button per direction (#174), by its languages' names (D102 A, #529): «Translate Español → Português». */
   'button.translate': (direction: Direction) =>
-    `Translate ${directionName(direction)}`,
+    `Translate ${directionLabel(direction)}`,
   'settings.translate': 'Translation buttons',
   /** The picture options left in Settings (owner's presets, #105). */
   'settings.sources': 'Image sources',

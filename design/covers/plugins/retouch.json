@@ -1,9 +1,9 @@
 {
   "name": "Retouch",
-  "tagline": "Lasso a picture, then edit it",
+  "tagline": "Lasso an image, then edit it",
   "icon": "art/retouch-icon.svg",
   "panels": [
-    { "caption": "Lasso a picture\non the page", "art": "art/retouch-1.svg" },
+    { "caption": "Lasso an image\non the page", "art": "art/retouch-1.svg" },
     { "caption": "Rotate, crop,\ninvert and more", "art": "art/retouch-2.svg" }
   ],
   "features": [

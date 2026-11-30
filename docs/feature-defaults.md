@@ -69,10 +69,10 @@ Settings live in the private folder's `settings.json`, version 2.
 | Word Lookup › Choose Image | on | Lasso Actions › Lasso buttons › Choose Image | `lookup.choose` |
 | Word Lookup › Insert Definition | off | Lasso Actions › Lasso buttons › Insert Definition | `lookup.definition` |
 | Word Lookup › Insert Summary | on | Lasso Actions › Lasso buttons › Insert Summary | `lookup.summary` |
-| Word Lookup › Translate ES→PT | on | Lasso Actions › Translation buttons › Translate ES→PT | `lookup.directions.es-ES>pt-BR` |
-| Word Lookup › Translate PT→ES | off | Lasso Actions › Translation buttons › Translate PT→ES | `lookup.directions.pt-BR>es-ES` |
-| Word Lookup › Translate ZH→PT | on | Lasso Actions › Translation buttons › Translate ZH→PT | `lookup.directions.zh-CN>pt-BR` |
-| Word Lookup › Translate PT→ZH | on | Lasso Actions › Translation buttons › Translate PT→ZH | `lookup.directions.pt-BR>zh-CN` |
+| Word Lookup › Translate Español → Português | on | Lasso Actions › Translation buttons › Translate Español → Português | `lookup.directions.es-ES>pt-BR` |
+| Word Lookup › Translate Português → Español | off | Lasso Actions › Translation buttons › Translate Português → Español | `lookup.directions.pt-BR>es-ES` |
+| Word Lookup › Translate 中文 → Português | on | Lasso Actions › Translation buttons › Translate 中文 → Português | `lookup.directions.zh-CN>pt-BR` |
+| Word Lookup › Translate Português → 中文 | on | Lasso Actions › Translation buttons › Translate Português → 中文 | `lookup.directions.pt-BR>zh-CN` |
 | Word Lookup › Language pairs | PT↔ES and PT↔ZH | fixed: no English pair for now | - |
 | Word Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Picture sources › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
 | Word Lookup › Data saver | off | Lasso Actions › Data saver | `lookup.dataSaver` |

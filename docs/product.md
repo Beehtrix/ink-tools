@@ -26,7 +26,7 @@ alone, with its own `AGENTS.md`, versioning and releases. They come in four kind
     switched on or off in its Settings ([#306](https://github.com/martonpaulo/ink-tools/issues/306)); its **Lookup** module turns a lassoed handwritten word into an inserted illustration, photo, short
     definition or translation. It replaces the first picture plugin, retired and uninstalled from
     the tablet ([#45](https://github.com/martonpaulo/ink-tools/issues/45)) and removed from the repository ([#288](https://github.com/martonpaulo/ink-tools/issues/288)), and the **lingo** plugin, removed now that translation is Lookup's
-    «Translate ES→PT» buttons ([#174](https://github.com/martonpaulo/ink-tools/issues/174), [#158](https://github.com/martonpaulo/ink-tools/issues/158), [#161](https://github.com/martonpaulo/ink-tools/issues/161)).
+    «Translate Español → Português» buttons ([#174](https://github.com/martonpaulo/ink-tools/issues/174), [#158](https://github.com/martonpaulo/ink-tools/issues/158), [#161](https://github.com/martonpaulo/ink-tools/issues/161)).
   - **Account Sync** (`plugins/account-sync`) syncs the owner's to-dos and his Google, Apple and ICS calendars with the native
     Supernote apps.
   - **Image Editing** (`plugins/image-editing`) makes a picture on the page readable on e-ink.

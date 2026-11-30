@@ -1,6 +1,6 @@
 /**
  * The translation language pairs and their directions (docs/plugin-scope.md), which Lookup's
- * «Translate ES→PT» buttons read (#174). Pure data; Lookup stores which directions are on.
+ * «Translate Español → Português» buttons read (#174). Pure data; Lookup stores which directions are on.
  */
 import type {LanguageCode} from './dictionary';
 import {pairId} from './languages';

@@ -1,5 +1,5 @@
 {
-  "about": "The one owner of the site's tool pictures and videos (#414): each shot's slot (a tool card of site/index.html), size, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes each card's media block from the files present in site/media/ and checks them in the site gate.",
+  "about": "The one owner of the site's tool images and videos (#414): each shot's slot (a tool card of site/index.html), size, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes each card's media block from the files present in site/media/ and checks them in the site gate.",
   "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
   "slots": ["smart-pen", "lasso-actions", "image-editing", "device-link", "account-sync", "handwriting-language", "note-editor"],
   "shots": [
@@ -24,11 +24,11 @@
     {
       "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
       "alt": "A Supernote test page with the handwritten word «apple» and a photo of apple trees that Insert Image placed below it.",
-      "caption": "Insert Image: lasso a handwritten word and a picture of it lands on the page.",
+      "caption": "Insert Image: lasso a handwritten word and an image of it lands on the page.",
       "steps": [
         {"inkctl": ["fixture", "apple", "--lasso", "word"]},
         {"inkctl": ["lasso", "press", "Insert Image"]},
-        {"hand": "Wait until the picture is on the page, then press Enter."}
+        {"hand": "Wait until the image is on the page, then press Enter."}
       ]
     },
     {
@@ -45,7 +45,7 @@
     {
       "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
       "alt": "The Image Editing window on a Supernote, showing a lassoed photo of an apple with its editing buttons.",
-      "caption": "Image Editing: lasso a picture to make it readable on e-ink, crop it or remove its background.",
+      "caption": "Image Editing: lasso an image to make it readable on e-ink, crop it or remove its background.",
       "steps": [
         {"inkctl": ["fixture", "photo"]},
         {"hand": "Lasso the apple photo, press Image Editing in the lasso menu, then press Enter."}
@@ -63,12 +63,12 @@
     },
     {
       "id": "device-link-video", "slot": "device-link", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 4,
-      "alt": "Video: a Supernote test page is sent to a Mac, then a picture sent from the Mac lands in the open note.",
-      "caption": "The open test page is sent to the Mac, then a picture sent from the Mac is received into the same note. Waits are shortened.",
+      "alt": "Video: a Supernote test page is sent to a Mac, then an image sent from the Mac lands in the open note.",
+      "caption": "The open test page is sent to the Mac, then an image sent from the Mac is received into the same note. Waits are shortened.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["fixture", "apple"]},
-        {"hand": "Open Receive in Device Link, then press Enter; the recording starts and the Mac sends the picture."}
+        {"hand": "Open Receive in Device Link, then press Enter; the recording starts and the Mac sends the image."}
       ],
       "record": [
         {"inkctl": ["localsend", "send", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}

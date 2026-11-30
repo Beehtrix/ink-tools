@@ -11,7 +11,7 @@ definition or a translation for it. It replaces the first picture plugin, which 
 tablet ([#45](https://github.com/martonpaulo/supernote-tools/issues/45)), and it takes over translation from the retiring Lingo plugin ([#159](https://github.com/martonpaulo/supernote-tools/issues/159)).
 
 **Status: beta, on test on the tablet.** Lasso buttons, each with its switch in Settings:
-«Insert Sticker», «Insert Image», «Choose Image», «Insert Definition» and one «Translate ES→PT»
+«Insert Sticker», «Insert Image», «Choose Image», «Insert Definition» and one «Translate Español → Português»
 button per language direction ([#110](https://github.com/martonpaulo/supernote-tools/issues/110), [#167](https://github.com/martonpaulo/supernote-tools/issues/167), [#174](https://github.com/martonpaulo/supernote-tools/issues/174)).
 
 Versions follow SemVer with a numbered beta: a test build tagged `0.2.0-beta.3` on GitHub reads
@@ -20,7 +20,7 @@ Versions follow SemVer with a numbered beta: a test build tagged `0.2.0-beta.3` 
 ## What it does
 
 - Give each mode its own lasso button: «Insert Sticker» (a drawing), «Insert Image» (a photo),
-  «Insert Definition», «Translate ES→PT» and its siblings, and «Choose Image», which opens the results with Illustrations and Photos tabs to
+  «Insert Definition», «Translate Español → Português» and its siblings, and «Choose Image», which opens the results with Illustrations and Photos tabs to
   pick one ([#156](https://github.com/martonpaulo/supernote-tools/issues/156)). Still to come: insert text, a short summary or a three-line bio ([#114](https://github.com/martonpaulo/supernote-tools/issues/114)).
 - Rank pictures so real cases work. Still to come: remember the picture you chose for a word
   ([#34](https://github.com/martonpaulo/supernote-tools/issues/34)).

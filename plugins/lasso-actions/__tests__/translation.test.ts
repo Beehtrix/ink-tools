@@ -1,4 +1,4 @@
-/** «Translate ES→PT» and its siblings in Lookup (#174): one button and one direction per press. */
+/** «Translate Español → Português» and its siblings in Lookup (#174): one button and one direction per press. */
 import {
   Direction,
   LassoPlace,
@@ -113,10 +113,10 @@ test('a refused insert says the translation could not be inserted', async () => 
 
 test('one button per direction, named after it, with fixed ids after Choose Image', () => {
   expect(TRANSLATIONS.map(t => [t.key, t.buttonId, t.name])).toEqual([
-    ['es-ES>pt-BR', CHOOSE_BUTTON_ID + 1, 'Translate ES→PT'],
-    ['pt-BR>es-ES', CHOOSE_BUTTON_ID + 2, 'Translate PT→ES'],
-    ['zh-CN>pt-BR', CHOOSE_BUTTON_ID + 3, 'Translate ZH→PT'],
-    ['pt-BR>zh-CN', CHOOSE_BUTTON_ID + 4, 'Translate PT→ZH'],
+    ['es-ES>pt-BR', CHOOSE_BUTTON_ID + 1, 'Translate Español → Português'],
+    ['pt-BR>es-ES', CHOOSE_BUTTON_ID + 2, 'Translate Português → Español'],
+    ['zh-CN>pt-BR', CHOOSE_BUTTON_ID + 3, 'Translate 中文 → Português'],
+    ['pt-BR>zh-CN', CHOOSE_BUTTON_ID + 4, 'Translate Português → 中文'],
   ]);
 });
 
@@ -145,9 +145,9 @@ test('the default directions register their buttons, PT→ES stays off, and Inte
     call => (call as unknown as [number, string[], {name: string}])[2].name,
   );
   expect(names).toEqual([
-    'Translate ES→PT',
-    'Translate ZH→PT',
-    'Translate PT→ZH',
+    'Translate Español → Português',
+    'Translate 中文 → Português',
+    'Translate Português → 中文',
   ]);
   expect(deps.requestPermission.mock.calls.map(call => call[1])).toEqual([
     copy['permission.translate'],

@@ -18,6 +18,7 @@ control under the touch target ([#93](https://github.com/martonpaulo/supernote-t
 
 - [Layout](#layout)
 - [Type](#type)
+- [Words](#words)
 - [Grey as colour](#grey-as-colour)
 - [Controls](#controls)
 - [The «Loading…» box](#the-loading-box)
@@ -93,6 +94,23 @@ control under the touch target ([#93](https://github.com/martonpaulo/supernote-t
   `chevronHeight`, `markStroke`), never text glyphs. No italic, no handwritten font.
 - The title bar centres its title on its full width, as the native one does: the × and ‹ never
   push it aside.
+
+## Words
+
+One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/ink-tools/issues/529)):
+
+- Letter case follows the tablet's own buttons (owner D99 A): a name, which is a title, a caption,
+  a row's title or a button, takes title case, each word capitalised but an article, a conjunction
+  or a short preposition inside it («Heading Size», «Full Width», «Insert Image»). A sentence, which
+  is a note, a hint, a reason or a status line, takes sentence case.
+- A name has no closing mark. A sentence ends with a full stop, a status line and a failure title
+  included, in the title bar too («Smart Pen stopped with an error.», «3 pieces in the
+  collection.»); a question ends with its question mark, a wait with «…».
+- A failure title says what failed as «Could not <verb> <what>.» («Could not read the PDF.»), and
+  `stoppedText` from `src/controlsCopy.ts` when the plugin cannot name it.
+- One thing has one word: «image», never «picture» (owner D100, [`GLOSSARY.md`](../../GLOSSARY.md)),
+  and a language its name, never its code (owner D102 A): «Translate Español → Português».
+  ink-core's `LANGUAGE_NAMES` owns the names.
 
 ## Grey as colour
 

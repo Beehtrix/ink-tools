@@ -1,9 +1,10 @@
 /**
  * The translation flow of a lasso press, used by Lookup's
- * «Translate ES→PT» buttons (#158, #174): which words a query stands for (a ZH input is read through the
+ * «Translate Español → Português» buttons (#158, #174): which words a query stands for (a ZH input is read through the
  * pinyin index, #129), the first of them the engine translates, and the line written on the note.
  * Pure: the plugin passes the engine, the index and the fetcher.
  */
+import {LANGUAGE_NAMES} from './dictionary';
 import type {LookupResult, TranslationQuery} from './dictionary';
 import type {Direction} from './pairs';
 import {ChineseCandidate, PinyinIndex, readChineseInput} from './pinyin';
@@ -17,6 +18,10 @@ export type Translate = (query: TranslationQuery) => Promise<LookupResult>;
 /** `ES→PT`. */
 export const directionName = ({from, to}: Direction): string =>
   `${from.toUpperCase()}→${to.toUpperCase()}`;
+
+/** `Español → Português`: a direction as a button or a row names it, by its languages' names (#529). */
+export const directionLabel = ({from, to}: Direction): string =>
+  `${LANGUAGE_NAMES[from]} → ${LANGUAGE_NAMES[to]}`;
 
 /** The words to translate: the recognized text, or a ZH input's candidates; empty when unreadable. */
 export function wordsOf(
