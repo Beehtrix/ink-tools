@@ -220,7 +220,7 @@ final class RenderTests {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
         // The copy could not be read again after a refusal, so the page may not be the tablet's.
-        editor.refuse(WriteFailure.copyUnreadable(WriteFailure.tablet(.failed("tablet-refused: operation 1")).message))
+        editor.refuse(WriteFailure.copyUnreadable)
         try await render("edit-copy-unreadable", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }

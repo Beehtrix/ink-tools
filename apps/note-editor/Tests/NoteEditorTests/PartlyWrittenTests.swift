@@ -108,7 +108,6 @@ extension NoteEditorTests {
         #expect(editor.insertPage(at: 1, template: template))
         await settle(editor)
         let refusal = try #require(editor.refusal)
-        #expect(refusal.hasPrefix("The Mac could not read the note again"))
-        #expect(refusal.contains("Check the note on the tablet."))
+        #expect(refusal == WriteFailure.copyUnreadable)
     }
 }

@@ -743,10 +743,11 @@ final class NoteEditor {
             if undoWhenApplied.remove(ticket) != nil, let done {
                 send(done.edit.inverse, history: nil, backup: backup)
             }
-            reloadBase()
+            let read = reloadBase()
             liftUnlifted()
             refreshBackups()
             closeRefusal(applied: ticket)
+            if !read { refuse(WriteFailure.copyUnreadable) }
         case .held:
             // A notice still in the stream after the held edits were dropped waits for nothing (#520).
             tabletAway = !pending.isEmpty
@@ -761,7 +762,7 @@ final class NoteEditor {
             // A refused edit left nothing to undo. The copy is read again, as a refusal after some
             // of its operations were written leaves the tablet's note in it (#470).
             if undoWhenApplied.remove(ticket) != nil {
-                reloadBase()
+                if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
                 return
             }
             if let id = refused.history {
@@ -775,7 +776,7 @@ final class NoteEditor {
             if refusal == message { AccessibilityNotification.Announcement(message).post() }
             refuse(message, conflict: conflict)
             // A copy the Mac cannot read again is never shown as the tablet's note (#470 audit).
-            if !reloadBase() { refuse(WriteFailure.copyUnreadable(message)) }
+            if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
         }
     }
 
