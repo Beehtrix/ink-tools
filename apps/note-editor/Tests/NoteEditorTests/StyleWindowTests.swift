@@ -98,6 +98,33 @@ import Testing
         #expect(asked.wrappedValue == .all)
     }
 
+    /// The inspector at its widest, beside the page list in a window at the Style minimum that cannot
+    /// grow, keeps drawing (#656): the condition under which macOS 27.0.1 trapped (#653), so CI's
+    /// 27.0 runner is the check that counts. A drag widens the column through AppKit's divider, which
+    /// a test cannot reach: `NSSplitView.setPosition` left it at its ideal width on macOS 27.2.1, and
+    /// a test sends no mouse events. The column opens at its widest instead, through the ideal width
+    /// SwiftUI lays out, which ends in the same three columns.
+    @Test func theWidestInspectorAtTheStyleMinimumKeepsDrawing() async throws {
+        let viewer = PageViewer()
+        let document = NoteDocument(data: try Fixtures.data("content.note"))
+        let size = CGSize(width: NotebookWindow.minimumWithStyle.width, height: 600)
+        let window = KeyedOffscreenWindow(size: size, dark: false)
+        defer { window.close() }
+        window.contentMaxSize = size
+        window.show(
+            NotebookWindow(document: document, columns: .all, viewer: viewer)
+                .environment(\.styleInspectorWidth, StyleInspector.maxWidth))
+        #expect(try await window.until { window.toolbar?.items.isEmpty == false && Self.columns(of: window) != nil })
+        viewer.styleShown = true
+        #expect(try await window.until { Self.columns(of: window)?.inspectorShown == true })
+        #expect(try await window.until(minimumTurns: 20) { false } == false)
+        let columns = try #require(Self.columns(of: window))
+        let inspector = columns.inspector.arrangedSubviews[1].frame.width
+        #expect(abs(inspector - StyleInspector.maxWidth) <= 1, "the inspector is \(inspector) points wide")
+        #expect(columns.listShown)
+        #expect(window.frame.width == size.width)
+    }
+
     /// A window as wide as the Style minimum keeps its page list beside the inspector, and its frame.
     @Test func aWindowWideEnoughKeepsItsListBesideStyle() async throws {
         let viewer = PageViewer()

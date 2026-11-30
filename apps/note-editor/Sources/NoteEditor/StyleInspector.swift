@@ -186,13 +186,30 @@ struct StyleInspector: View {
     }
 }
 
+extension EnvironmentValues {
+    /// The width the Style inspector's column opens at: `StyleInspector.idealWidth`, or the widest a
+    /// drag reaches in a test that draws it there, as no public call sets the column's width (#656).
+    @Entry var styleInspectorWidth = StyleInspector.idealWidth
+}
+
 extension View {
     /// The Style inspector beside the pages while `viewer.styleShown` (#510).
     func styleInspector(viewer: PageViewer, pages: PageImages, editor: NoteEditor?) -> some View {
-        inspector(isPresented: Binding(get: { viewer.styleShown }, set: { viewer.styleShown = $0 })) {
+        modifier(StyleInspectorColumn(viewer: viewer, pages: pages, editor: editor))
+    }
+}
+
+/// The inspector's column, at the width `styleInspectorWidth` opens it at (#510, #656).
+private struct StyleInspectorColumn: ViewModifier {
+    let viewer: PageViewer
+    let pages: PageImages
+    let editor: NoteEditor?
+    @Environment(\.styleInspectorWidth) private var width
+
+    func body(content: Content) -> some View {
+        content.inspector(isPresented: Binding(get: { viewer.styleShown }, set: { viewer.styleShown = $0 })) {
             StyleInspector(viewer: viewer, pages: pages, editor: editor)
-                .inspectorColumnWidth(
-                    min: StyleInspector.minWidth, ideal: StyleInspector.idealWidth, max: StyleInspector.maxWidth)
+                .inspectorColumnWidth(min: StyleInspector.minWidth, ideal: width, max: StyleInspector.maxWidth)
         }
     }
 }
