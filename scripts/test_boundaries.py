@@ -220,6 +220,23 @@ class Boundaries(unittest.TestCase):
             "plugins/a/src/Shell.tsx": "useBackKey(close);\nreturn <ErrorView problem={p} onClose={close} />;\n",
         }), [])
 
+    def test_a_full_view_never_shows_its_failure_as_a_plain_text(self):
+        # Refused (#528): a failure as a plain Text beside the Close, by its words or its message.
+        self.assertEqual(self.tree({
+            "plugins/a/src/Styles.tsx": (
+                "<TitleBar title={t} onClose={close} />\n<View>\n"
+                "  <Text style={shared.body}>\n    {copy['styles.failed']}\n  </Text>\n</View>\n"),
+            "plugins/b/App.tsx": "useBackKey(close);\n<EditorScreen onClose={close}>\n  <Text>{state.message}</Text>\n</EditorScreen>\n",
+        }), [("plugins/a/src/Styles.tsx", "failure-text"), ("plugins/b/App.tsx", "failure-text")])
+        # Allowed: ErrorView with its reason, a plain status Text, a failure Text in a view with no Close.
+        self.assertEqual(self.tree({
+            "plugins/a/src/Styles.tsx": (
+                "<ErrorView problem={{what: copy['styles.failed'], reason: why}} onRetry={retry} onClose={close} />\n"
+                "<TitleBar title={t} onClose={close} />\n<Text>{copy['styles.making']}</Text>\n"),
+            "plugins/a/src/Row.tsx": "<Text>{copy['row.failed']}</Text>\n",
+            "plugins/a/__tests__/Styles.test.tsx": "<TitleBar onClose={close} />\n<Text>Could not</Text>\n",
+        }), [])
+
     def test_a_failure_never_ends_in_a_toast_alone(self):
         # Allowed: a notice, a toast whose block holds the failure, the port and helper declarations.
         self.assertEqual(self.tree({

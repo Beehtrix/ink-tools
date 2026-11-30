@@ -55,6 +55,12 @@ The rules are `docs/architecture.md` › Layer rules:
   shortcut: a failure is told by its words, its `catch` and an `ok: false` it returns; a toast of a
   failure line returned from another function passes; upgrade to a typed failure port when one
   slips through.
+- `failure-text`: a full view (a plugin view's `.tsx` that passes `onClose=`) never ends in a failure
+  drawn as a plain `<Text>` beside its Close (#528): ui-kit's `ErrorView` shows what failed, the
+  reason and Retry. A failure `Text` is one whose children name a failure: a string or copy key
+  with `fail`, `error`, «could not» or «cannot», or an expression naming `message`, `error` or
+  `failure`. shortcut: a failure is told by its words; upgrade to a typed failure value when one
+  slips through.
 
 The host tools' Python under `cli/<tool>/src/` (inkctl is one extensionless file, read by its `#!`
 line, #295) is read for `vendor`, `service` and `dictionary`. The values inkctl still names when
@@ -149,6 +155,10 @@ HELD = re.compile(r"\b(?:hold|fail|needs|ask)\(|\bthrow\b|\bset\w*(?:Problem|Err
 STRING = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
 # The plugin files whose failure toasts stood alone when the toast rule landed (#259); #428 emptied it.
 PENDING_TOASTS = {}
+# A `<Text>` element and its children, read across lines (#528).
+TEXT_ELEMENT = re.compile(r"<Text\b[^>]*>(.*?)</Text>", re.S)
+# Children that name a failure: its words in a string or copy key, or a failure-named expression.
+FAILURE_CHILDREN = re.compile(r"fail|error|could ?not|couldNot|cannot|\{[^}]*\b(?:message|failure)\b[^}]*\}", re.IGNORECASE)
 LINE_COMMENT = re.compile(r"^\s*(?://|\*|/\*)")
 PYTHON_COMMENT = re.compile(r"^\s*#")
 HOST_TOOL = re.compile(r"^cli/[^/]+/src/")
@@ -292,6 +302,16 @@ def no_close(rel, lines):
     if back is not None and not any(ON_CLOSE.search(line) for _n, line in code):
         found.append((rel, back, "close", "a full view (it binds Back) that passes onClose to no TitleBar, ErrorView, Needs or LoadingView"))
     return found + second_close(rel, code, elements(code, TITLE_BAR, "TitleBar"))
+
+
+def failure_texts(rel, lines):
+    """[(path, line number, rule, text)] for each failure a full view draws as a plain Text (#528)."""
+    code = "\n".join("" if LINE_COMMENT.match(line) else line for line in lines)
+    if not ON_CLOSE.search(code):
+        return []
+    return [(rel, code[:match.start()].count("\n") + 1, "failure-text",
+             "a failure drawn as a plain Text in a full view; show it in ui-kit's ErrorView with its reason and Retry")
+            for match in TEXT_ELEMENT.finditer(code) if FAILURE_CHILDREN.search(match.group(1))]
 
 
 def lone_toasts(rel, lines):
@@ -463,6 +483,7 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
         if suffix in SCRIPT and not test and PLUGIN_VIEW.match(rel):
             if suffix == ".tsx":
                 found += no_close(rel, lines)
+                found += failure_texts(rel, lines)
             toasts += lone_toasts(rel, lines)
         for number, line in enumerate(lines, 1):
             if LINE_COMMENT.match(line):
