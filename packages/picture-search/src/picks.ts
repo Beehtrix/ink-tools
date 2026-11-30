@@ -4,6 +4,7 @@
  * the one cheap feature is the word's key, so «Maçã», «maçã» and «maca» share their picks. Pure;
  * the device store is Ink2Pic's `src/picks/device.ts`; moved here for the measured order (#142).
  */
+import {withoutAccents} from './query';
 import type {SearchResult} from './types';
 
 export const PICKS_VERSION = 1;
@@ -26,9 +27,7 @@ export function emptyPicks(): Picks {
 
 /** The word's key: lowercase, accents removed, spaces collapsed; empty for a blank word. */
 export function pickKey(word: string): string {
-  return word
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  return withoutAccents(word)
     .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();

@@ -2,6 +2,7 @@
  * The query pipeline: small stages from what the person typed to what the sources and the ranker
  * read. Each stage is a pure function.
  */
+import LATIN_ASCII_COPY from './data/latin-ascii.json';
 
 /**
  * The query as a lookup sends it: NFC, one space between words, no punctuation at its ends. The
@@ -49,9 +50,23 @@ export function isNumber(word: string): boolean {
   return /^\d+$/.test(word);
 }
 
-/** The text without its accents: «Limão» reads as «Limao». */
+const MARKS = /\p{M}+/gu;
+const {latinAscii: LATIN_ASCII}: {latinAscii: Record<string, string>} = LATIN_ASCII_COPY;
+
+/**
+ * The text with each Latin letter in ASCII and its case kept: «Limão» reads «Limao», «Ærø» «AEro».
+ * Each character goes through CLDR's Latin-ASCII table, the language registry's one folding table
+ * (#500), else loses its marks; the table is the registry's copy inside this package (D115 A).
+ */
 export function withoutAccents(text: string): string {
-  return text.normalize('NFD').replace(/\p{M}+/gu, '');
+  return [...text.normalize('NFC')]
+    .map(ch => {
+      const upper = ch.toUpperCase();
+      const replaced = [...upper].length === 1 ? LATIN_ASCII[upper] : undefined;
+      if (replaced === undefined) return ch.normalize('NFD').replace(MARKS, '');
+      return ch === upper ? replaced : replaced.toLowerCase();
+    })
+    .join('');
 }
 
 const ACRONYM = /^\p{Lu}{2,}$/u;

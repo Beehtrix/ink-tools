@@ -81,7 +81,18 @@ class Formats(unittest.TestCase):
         self.assertEqual(rules["ä"], "ae")
         self.assertEqual(rules["Ä"], "AE")
         self.assertEqual(len(rules), 2)  # ä and Ä, each also written as a base and U+0308; no context rule
-        self.assertEqual(r.transform_rules(LATIN)["ŉ"], "n")
+        self.assertEqual(r.transform_rules(LATIN)["ŉ"], "'n")  # `\\'` is an apostrophe
+
+    def test_an_escaped_source_is_its_character_not_a_backslash(self):
+        self.assertEqual(r.transform_rules("\\→ → '->' ;\n"), {"→": "->"})
+
+    def test_an_escaped_or_doubled_quote_is_a_quote(self):
+        rules = r.transform_rules(r"""’ → \' ;
+″ → \" ;
+ʼn → 'it''s' ;
+∖ → '\' ;
+""")  # the rules as CLDR's Latin-ASCII writes them
+        self.assertEqual(rules, {"’": "'", "″": '"', "ʼn": "it's", "∖": "\\"})  # inside quotes a backslash is itself
 
     def test_the_table_is_upper_case_single_letters(self):
         self.assertEqual(r.upper_table(r.transform_rules(LATIN)), {"Æ": "AE"})  # ß and ŉ grow when upper-cased, which folds them
@@ -120,6 +131,18 @@ class Check(unittest.TestCase):
             self.assertEqual(r.main(args), 0)
             output = root / r.OUTPUT
             output.write_text(output.read_text(encoding="utf-8").replace('"XY"', '"XZ"'), encoding="utf-8")
+            self.assertEqual(r.main(args), 1)
+
+    def test_picture_searchs_copy_holds_the_latin_ascii_table_alone_and_fails_when_edited(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            cache = pathlib.Path(tmp)
+            root = root_with(cache)
+            args = ["--root", str(root), "--cache", str(cache)]
+            self.assertEqual(r.main([*args, "--write"]), 0)
+            copy = root / r.LATIN_OUTPUT
+            whole = json.loads((root / r.OUTPUT).read_text(encoding="utf-8"))
+            self.assertEqual(json.loads(copy.read_text(encoding="utf-8")), {"latinAscii": whole["latinAscii"]})
+            copy.write_text(copy.read_text(encoding="utf-8").replace("}", ', "letters": []}', 1), encoding="utf-8")
             self.assertEqual(r.main(args), 1)
 
     def test_a_package_whose_hash_is_not_the_pin_stops_the_build(self):

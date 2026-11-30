@@ -5,6 +5,7 @@
 | Project | License | What `ink-core` uses | Details |
 | --- | --- | --- | --- |
 | [CC-CEDICT](https://cc-cedict.org/wiki/) of 2026-01-04, from the npm tarball `cc-cedict` 1.1.1 | CC-BY-SA-4.0 | Simplified words and their pinyin, in the shipped pinyin index | [below](#cc-cedict) |
+| [Unicode CLDR](https://github.com/unicode-org/cldr-json) 49.0.0, the npm packages `cldr-core`, `cldr-misc-full` and `cldr-transforms` 49.0.0 | Unicode-3.0 | The language registry's copy, `src/languages.generated.ts`: codes, grid letters and folding tables, written by `scripts/language_registry.py` ([#500](https://github.com/martonpaulo/ink-tools/issues/500)) | the language registry's pins, `registry/languages/sources.json` |
 | [Wiktionary](https://www.wiktionary.org/) pages pt «maçã», «苹果» and «manga», es «manzana» and «aprovechar» | CC-BY-SA-4.0 | Test fixtures only, never shipped | [below](#wiktionary-test-fixtures) |
 
 ## CC-CEDICT

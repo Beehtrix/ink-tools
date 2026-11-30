@@ -22,6 +22,8 @@ const path = require('node:path');
 const zlib = require('node:zlib');
 
 const OUT = path.join(__dirname, '..', 'src', 'data', 'openmoji-index.json');
+// The language registry's Latin-ASCII table, Picture Search's copy (scripts/language_registry.py, #500).
+const {latinAscii: LATIN_ASCII} = require('../src/data/latin-ascii.json');
 const RAW = 'https://raw.githubusercontent.com';
 const OPENMOJI = 'f9fc506a3f913be9897ab0181d611d4c910a4104'; // tag 17.0.0
 const EMOJILIB = 'b4da69426d5dc6e8c8c02c09b163ff3e7160b316'; // tag v4.0.3
@@ -73,11 +75,18 @@ const SEPARATORS = /[\t;/]/;
 /** Emotions and signs: a query that only they name is abstract (#67). */
 const ABSTRACT = new Set(['smileys-emotion', 'symbols']);
 
-/** Lowercase with accents removed: «Frío» and «frio» are one word (#67). */
+/** A character in ASCII by CLDR's Latin-ASCII table, the one a query folds through (#500), else without its marks. */
+function plain(ch) {
+  const upper = ch.toUpperCase();
+  const replaced = [...upper].length === 1 ? LATIN_ASCII[upper] : undefined;
+  return replaced === undefined ? ch.normalize('NFD').replace(/\p{M}+/gu, '') : replaced;
+}
+
+/** Lowercase with accents removed, as `withoutAccents` reads a query: «Frío» and «frio» are one word (#67). */
 function fold(text) {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}+/gu, '')
+  return [...text.normalize('NFC')]
+    .map(plain)
+    .join('')
     .toLowerCase()
     .replace(/[_\s]+/g, ' ')
     .trim();

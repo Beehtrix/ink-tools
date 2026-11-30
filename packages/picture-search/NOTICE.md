@@ -9,6 +9,7 @@ ships third-party data, and every plugin that bundles it ships that data too
 | [OpenMoji](https://github.com/hfg-gmuend/openmoji) 17.0.0, `data/openmoji.json` at `f9fc506` | CC-BY-SA-4.0 | The symbols' names and keywords in the shipped index; the pictures, fetched at search time | [below](#openmoji-and-keyword-data) |
 | [emojilib](https://github.com/muan/emojilib) 4.0.3, `dist/emoji-en-US.json` at `b4da694` | MIT | English keywords in the OpenMoji index | [below](#openmoji-and-keyword-data) |
 | [CLDR annotations](https://github.com/unicode-org/cldr-json) 49.0.0, `cldr-annotations-full` pt, es, zh at `a4b6724` | Unicode-3.0 | Portuguese, Spanish and Chinese names and keywords in the OpenMoji index | [below](#openmoji-and-keyword-data) |
+| [CLDR transforms](https://github.com/unicode-org/cldr-json) 49.0.0, the npm package `cldr-transforms` 49.0.0 | Unicode-3.0 | The `Latin-ASCII` table that folds a query and the index, `src/data/latin-ascii.json`, written by `scripts/language_registry.py` ([#500](https://github.com/martonpaulo/ink-tools/issues/500)) | the language registry's pins, `registry/languages/sources.json` |
 
 ## OpenMoji and keyword data
 

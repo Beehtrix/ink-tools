@@ -7,7 +7,9 @@
 `registry/languages/exceptions.json` holds the facts no CLDR file gives, each with its source. The
 script downloads the packages (or reads them from `--cache`), checks each SHA-256, and builds
 `registry/languages/languages.json`, and its copy for the TypeScript reader,
-`packages/ink-core/src/languages.generated.ts`:
+`packages/ink-core/src/languages.generated.ts`, and Picture Search's copy of the `latinAscii`
+table alone, `packages/picture-search/src/data/latin-ascii.json`, since its search core imports
+nothing outside its folder (owner D115 A):
 
 - `languages`: one entry per language CLDR's `coverageLevels.json` lists (a base code, no region),
   with its ISO 639-3 code (CLDR's `overlong` language aliases), its likely script and region
@@ -42,6 +44,8 @@ EXCEPTIONS = f"{FOLDER}/exceptions.json"
 OUTPUT = f"{FOLDER}/languages.json"
 # The TypeScript reader's data: Metro bundles TypeScript, not a JSON file outside the package.
 TS_OUTPUT = "packages/ink-core/src/languages.generated.ts"
+# Picture Search's copy: the Latin-ASCII table only, its search core's boundary kept (#65, #125, D115 A).
+LATIN_OUTPUT = "packages/picture-search/src/data/latin-ascii.json"
 DOWNLOAD_SECONDS = 60  # the largest package, cldr-misc-full, is about 1 MB compressed
 PREFIX = "package/"
 OVERLONG = "overlong"
@@ -65,13 +69,36 @@ def unicode_set(text: str) -> list[str]:
     return items
 
 
-RULE = re.compile(r"^(?P<source>.+?)\s*→\s*(?P<target>[^;]*?)\s*;")
+# A source may hold an escaped character, such as the arrow of `\→ → '->' ;`.
+RULE = re.compile(r"^(?P<source>(?:\\.|[^\\])+?)\s*→\s*(?P<target>[^;]*?)\s*;")
 VARIABLE = re.compile(r"^\$(?P<name>\w+)\s*=\s*(?P<value>.+?)\s*;")
 
 
 def _unescape(text: str) -> str:
-    text = re.sub(r"\\u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), text)
-    return text.replace("\\'", "'").replace("'", "")
+    """The literal text of a rule side, in ICU transform syntax: outside quotes `\\u2019` and `\\'`
+    are characters; inside `'…'` every character is itself (`'\\'` is a backslash); `''` is a quote."""
+    out: list[str] = []
+    quoted = False
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        code = None if quoted else re.match(r"\\u([0-9a-fA-F]{4})", text[i:])
+        if ch == "'" and text[i + 1:i + 2] == "'":
+            out.append("'")
+            i += 2
+        elif ch == "'":
+            quoted = not quoted
+            i += 1
+        elif code:
+            out.append(chr(int(code.group(1), 16)))
+            i += len(code.group(0))
+        elif ch == "\\" and not quoted and i + 1 < len(text):
+            out.append(text[i + 1])
+            i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
 
 
 def _sources(text: str, variables: dict[str, list[str]]) -> list[str] | None:
@@ -211,6 +238,11 @@ def render_ts(registry: dict) -> str:
             f"export const LANGUAGE_REGISTRY: LanguageRegistry = {body};\n")
 
 
+def render_latin(registry: dict) -> str:
+    """Picture Search's copy: the `latinAscii` table and nothing else of the registry."""
+    return render({"latinAscii": registry["latinAscii"]})
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=pathlib.Path, default=pathlib.Path("."))
@@ -223,7 +255,7 @@ def main(argv: list[str] | None = None) -> int:
     packages = {name: fetch(name, pin, args.cache) for name, pin in sources["packages"].items()}
     registry = generate(packages["cldr-core"], packages["cldr-misc-full"], packages["cldr-transforms"],
                         sources["cldr"], exceptions)
-    outputs = {OUTPUT: render(registry), TS_OUTPUT: render_ts(registry)}
+    outputs = {OUTPUT: render(registry), TS_OUTPUT: render_ts(registry), LATIN_OUTPUT: render_latin(registry)}
     stale = 0
     for name, text in outputs.items():
         output = root / name
