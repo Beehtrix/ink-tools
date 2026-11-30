@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -94,6 +95,38 @@ class Constants(Tree):
             self.assertIsNone(dry_cross.literal_value(token), token)
         for token in ("1920", "0.55", "'settings.json'", "6400L"):
             self.assertIsNotNone(dry_cross.literal_value(token), token)
+
+
+class Copies(Tree):
+    """One copy of each shared Skill Deck script (#624): a second one fails, equal or not."""
+
+    def test_two_differing_copies_fail_and_name_both(self):
+        files = {"scripts/dry_check.py": "new = 1\n", "cli/x/scripts/dry_check.py": "old = 1\n"}
+        status, out, _ = self.run_on(files, {})
+        self.assertEqual(status, 1, out)
+        self.assertIn("copies: 2 files named dry_check.py: cli/x/scripts/dry_check.py, scripts/dry_check.py", out)
+
+    def test_an_equal_copy_fails_too(self):
+        files = {"scripts/text_check.py": "same = 1\n", "cli/x/scripts/text_check.py": "same = 1\n"}
+        status, out, _ = self.run_on(files, {})
+        self.assertEqual(status, 1, out)
+        self.assertIn("2 files named text_check.py", out)
+
+    def test_one_copy_of_each_name_passes(self):
+        files = {"scripts/dry_check.py": "a = 1\n", "scripts/text_check.py": "b = 1\n", "cli/x/scripts/run_suites.sh": "true\n"}
+        status, out, _ = self.run_on(files, {})
+        self.assertEqual(status, 0, out)
+        self.assertIn("dry-cross: copies ok, 3 shared scripts", out)
+
+    def test_an_ignored_copy_does_not_count(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for rel, text in {"scripts/run_suites.sh": "true\n", "node_modules/x/run_suites.sh": "true\n",
+                              ".gitignore": "node_modules/\n", "dry-check.json": "{}"}.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(text, encoding="utf-8")
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            self.assertEqual(dry_cross.copies_problems(dry_check.tracked(root)), [])
 
 
 if __name__ == "__main__":

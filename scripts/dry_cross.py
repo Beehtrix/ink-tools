@@ -16,6 +16,8 @@ and import it. They read the `crossTool` section of `dry-check.json`:
   `packages/<x>`, `apps/<x>`, `cli/<x>`, else the first folder) fails, unless a `twins.rules` row
   names its owner: the row's pattern matches the line, and the file is at or under the row's `owner`
   or `other`. Ratchet per file (`crossTool.constants.counts`).
+- copies: one tracked copy of each shared Skill Deck script (`SHARED_COPIES`); a second file of the
+  same name fails, equal or not, so a module runs the root copy by its path (#624). It needs no section.
 
 The counts only go down, as in the copy: `--shrink` lowers them, `--init` records today's counts once.
 Exit 0 when every check holds, 1 on a finding, 2 on a usage or data error.
@@ -262,6 +264,23 @@ def constants_record(found, section, shrink):
     return {**section, "counts": {p: n for p, n in sorted(counts.items()) if n}}
 
 
+# ---------- copies: one copy of each shared Skill Deck script (#624) ----------
+
+# The `bench-setup` copies `AGENTS.md` › Tests and validation lists.
+SHARED_COPIES = ("dry_check.py", "text_check.py", "run_suites.sh")
+
+
+def copies_problems(paths):
+    """One line per shared script name held by two or more tracked files, naming each file."""
+    by_name = collections.defaultdict(list)
+    for path in paths:
+        name = pathlib.PurePosixPath(path).name
+        if name in SHARED_COPIES:
+            by_name[name].append(path)
+    return [f"{len(found)} files named {name}: {', '.join(sorted(found))}; keep the root copy and run it by its path"
+            for name, found in sorted(by_name.items()) if len(found) > 1]
+
+
 # ---------- main ----------
 
 
@@ -285,9 +304,19 @@ def main(argv: list[str]) -> int:
     except (OSError, ValueError, dry_check.GitFailed) as error:
         print(f"dry-cross: cannot read {data_path} or the tracked files: {error}", file=sys.stderr)
         return dry_check.EXIT_USAGE
+    status = 0
+    if mode in ("check", "list"):
+        problems = copies_problems(paths)
+        for problem in problems:
+            print(f"copies: {problem}")
+        if mode == "check":
+            if problems:
+                status = dry_check.EXIT_FINDING
+            else:
+                print(f"dry-cross: copies ok, {len(SHARED_COPIES)} shared scripts")
     if SECTION not in data:
         print(f"dry-cross: skipped: {data_path.name} has no {SECTION} object")
-        return 0
+        return status
     section = data[SECTION]
     exclude = section.get("exclude", data.get("magicValues", {}).get("exclude", []))
     rows = data.get("twins", {}).get("rules", [])
@@ -295,7 +324,6 @@ def main(argv: list[str]) -> int:
         "languages": (lambda s: languages_check(root, paths, s, exclude), languages_record),
         "constants": (lambda s: constants_check(root, paths, s, exclude, rows), constants_record),
     }
-    status = 0
     for name, (run, record) in checks.items():
         part = section.get(name, {})
         problems, found, summary = run(part)

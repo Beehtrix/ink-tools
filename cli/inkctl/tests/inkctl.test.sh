@@ -2728,7 +2728,8 @@ check "help ends with the repository" "$(printf '%s\n' "$help" | tail -1)" "http
 copy="$work/gate-copy"
 mkdir -p "$copy/src" "$copy/scripts"
 cp "$script" "$copy/src/inkctl"
-cp "$repo_root/scripts/dry_check.py" "$copy/scripts/"
+# the repository's one copy of the DRY gate (#624)
+cp "$repo_root/../../scripts/dry_check.py" "$copy/scripts/"
 cp "$repo_root/dry-check.json" "$copy/"
 # timing-independent: the sleep is text planted in a copy for the dry check to flag; it never runs.
 python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("def remote_path(path: str) -> str:\n", "def remote_path(path: str) -> str:\n    time.sleep(12345)\n", 1))' "$copy/src/inkctl"

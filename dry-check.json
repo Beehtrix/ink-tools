@@ -28,9 +28,6 @@
    "apps/handwriting-language/scripts/toolchain.sh": {
     "url": 2
    },
-   "cli/inkctl/scripts/dry_check.py": {
-    "number": 5
-   },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4
    },
@@ -135,7 +132,6 @@
    "scripts/skd/**"
   ],
   "counts": {
-   "cli/inkctl": 1,
    "packages/ink-core": 1,
    "plugins/account-sync": 4,
    "plugins/device-link": 1,
