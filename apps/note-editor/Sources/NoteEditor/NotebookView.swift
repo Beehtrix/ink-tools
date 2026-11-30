@@ -52,8 +52,8 @@ struct NotebookWindow: View {
             if case .note(let note) = document.content { await text.indexer.run(note: note) }
         }
         .frame(
-            minWidth: Self.minimum.width, idealWidth: idealSize.width, minHeight: Self.minimum.height,
-            idealHeight: idealSize.height
+            minWidth: viewer.styleShown ? Self.minimumWithStyle.width : Self.minimum.width, idealWidth: idealSize.width,
+            minHeight: Self.minimum.height, idealHeight: idealSize.height
         )
         // A `.note` dropped on the window opens in its own window, as on the Dock icon.
         .dropDestination(for: URL.self) { urls, _ in
@@ -80,6 +80,11 @@ struct NotebookWindow: View {
 extension NotebookWindow {
     /// The smallest window, in points.
     static let minimum = CGSize(width: 640, height: 420)
+    /// The smallest window while View › Show Style shows the inspector: the inspector's column beside
+    /// the smallest window's (#653). A window held narrower than what its page list, pages and
+    /// inspector need traps in AppKit's layout on macOS 27.0.1 (one Update Constraints pass after
+    /// another, until AppKit raises), so Show Style widens a smaller window to this width at once.
+    static let minimumWithStyle = CGSize(width: minimum.width + StyleInspector.idealWidth, height: minimum.height)
     /// The window a portrait notebook, or a window with no page, opens at, in points.
     static let portrait = CGSize(width: 1000, height: 720)
 
