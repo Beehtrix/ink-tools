@@ -52,7 +52,7 @@ struct NotebookWindow: View {
             if case .note(let note) = document.content { await text.indexer.run(note: note) }
         }
         .frame(
-            minWidth: viewer.styleShown ? Self.minimumWithStyle.width : Self.minimum.width, idealWidth: idealSize.width,
+            minWidth: Self.minimum.width, idealWidth: idealSize.width,
             minHeight: Self.minimum.height, idealHeight: idealSize.height
         )
         // A `.note` dropped on the window opens in its own window, as on the Dock icon.
@@ -80,10 +80,11 @@ struct NotebookWindow: View {
 extension NotebookWindow {
     /// The smallest window, in points.
     static let minimum = CGSize(width: 640, height: 420)
-    /// The smallest window while View › Show Style shows the inspector: the inspector's column beside
-    /// the smallest window's (#653). A window held narrower than what its page list, pages and
-    /// inspector need traps in AppKit's layout on macOS 27.0.1 (one Update Constraints pass after
-    /// another, until AppKit raises), so Show Style widens a smaller window to this width at once.
+    /// The smallest window that shows the page list, the pages and the Style inspector together: the
+    /// inspector's column beside the smallest window's (#653). A window held narrower than what its
+    /// page list, pages and inspector need traps in AppKit's layout on macOS 27.0.1 (one Update
+    /// Constraints pass after another, until AppKit raises), so a narrower one folds the page list
+    /// while Style shows and keeps its frame (`StyleRoom`, #655).
     static let minimumWithStyle = CGSize(width: minimum.width + StyleInspector.idealWidth, height: minimum.height)
     /// The window a portrait notebook, or a window with no page, opens at, in points.
     static let portrait = CGSize(width: 1000, height: 720)
@@ -113,6 +114,8 @@ struct NotebookView: View {
     /// The page list's rows laid out now, and the page it still scrolls to (#550).
     @State private var listRows: Set<Int> = []
     @State private var listTarget: (page: Int, scrolls: Int)?
+    /// The room the Style inspector takes inside the window (#655).
+    @State private var styleRoom = StyleRoom()
     @FocusState private var pageFocused: Bool
     @Environment(\.displayScale) private var displayScale
     @Environment(NoteText.self) private var text: NoteText?
@@ -142,7 +145,7 @@ struct NotebookView: View {
     }
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $columns) {
+        NavigationSplitView(columnVisibility: $styleRoom.split($columns, viewer: viewer)) {
             Group {
                 switch sidebar {
                 case .pages: pageList
@@ -197,10 +200,11 @@ struct NotebookView: View {
         }
         // View › Show Style: the selection's stroke and fill, beside the pages (#510).
         .styleInspector(viewer: viewer, pages: pages, editor: editor)
+        .styleRoom($styleRoom, viewer: viewer, columns: $columns)
         .toolbar(id: ViewerToolbar.id) {
             ViewerToolbar(
-                viewer: viewer, columns: $columns, editor: editor, text: text, page: navigator.index,
-                share: share
+                viewer: viewer, columns: $styleRoom.asked($columns, viewer: viewer), editor: editor, text: text,
+                page: navigator.index, share: share
             ) { pageFocused = true }
         }
         .navigationSubtitle(subtitle)
@@ -248,7 +252,7 @@ struct NotebookView: View {
         // Insert Page, Delete Page and Revert to Backup ask in the window (#313, #329).
         .modifier(EditDialogs(editor: editor) { navigator.show($0) })
         // View › Pages and Headings show the sidebar too, when it is hidden.
-        .onChange(of: sidebar) { columns = .all }
+        .onChange(of: sidebar) { $styleRoom.asked($columns, viewer: viewer).wrappedValue = .all }
         // The current match's page shows, as Find Next and Previous move through the note.
         .onChange(of: text?.search.currentMatch) { _, match in
             if let match { navigator.show(match.page) }
@@ -1028,13 +1032,5 @@ private struct PaperPlaceholder: View {
         Rectangle()
             .fill(.quaternary)
             .frame(width: size.width, height: size.height)
-    }
-}
-
-struct OpenAnotherButton: View {
-    var body: some View {
-        Button(Copy.openAnother) {
-            NSDocumentController.shared.openDocument(nil)
-        }
     }
 }

@@ -133,3 +133,12 @@ struct SheetCancelButton: View {
             .keyboardShortcut(.cancelAction)
     }
 }
+
+/// File › Open, from a window whose note shows no page.
+struct OpenAnotherButton: View {
+    var body: some View {
+        Button(Copy.openAnother) {
+            NSDocumentController.shared.openDocument(nil)
+        }
+    }
+}

@@ -95,7 +95,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   same way; no element change of a page starts while a picture's change is on its way to it, as the
   tablet renumbers the page's elements.
 - View › Show Style (Option-Command-4) opens the Style inspector beside the pages
-  ([#510](https://github.com/martonpaulo/ink-tools/issues/510)), grouped as Keynote's Format ›
+  ([#510](https://github.com/martonpaulo/ink-tools/issues/510)) and never moves the window: a window
+  narrower than 900 points folds the page list for it, which stays folded after Hide Style until its
+  button opens it; opening it while Style shows hides Style
+  ([#655](https://github.com/martonpaulo/ink-tools/issues/655)). It is grouped as Keynote's Format ›
   Style: one line on the selection, then Stroke (Colour, Width, Line) and Fill (None, Solid, Hatch
   with its direction, colour and density). The pen tones and widths come from the registry item
   `pen.pen-tones-and-sizes`, the patterns and densities from `notefile.stroke-styles`. Colour and

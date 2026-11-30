@@ -8,10 +8,10 @@ import Testing
 // The Style inspector's renders (#510), beside RenderTests.swift to keep that file under
 // SwiftLint's length; `make renders` reads the groups of every RenderTests*.swift file.
 extension RenderTests {
-    /// A window with the inspector open is never narrower than `NotebookWindow.minimumWithStyle`
-    /// (#653): the smallest render is that window, not the smallest one without the inspector.
+    /// The smallest window folds its page list for the inspector, and the Style minimum is the
+    /// smallest that shows both (#653, #655).
     static let styleSizes: [(name: String, size: CGSize)] =
-        [("small", NotebookWindow.minimumWithStyle)] + sizes.dropFirst()
+        [sizes[0], ("both", NotebookWindow.minimumWithStyle)] + sizes.dropFirst()
 
     /// The Style inspector (#510): an empty selection, a single stroke, a mixed selection of
     /// strokes and other elements, and a width change drawn at once while on its way.

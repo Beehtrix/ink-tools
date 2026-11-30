@@ -5,26 +5,110 @@ import Testing
 
 @testable import NoteEditor
 
-/// View › Show Style in the smallest window (#653). On macOS 27.0.1 a window held narrower than its
+/// View › Show Style in a narrow window (#653, #655). On macOS 27.0.1 a window held narrower than its
 /// page list, pages and inspector need traps in AppKit's layout: one Update Constraints pass after
 /// another, until AppKit raises and the process stops with signal 5; macOS 27.2 squeezes the
-/// columns instead. The window widens to `NotebookWindow.minimumWithStyle`, which the renders draw
-/// on CI's macOS 27.0. The windows are the test's own and never ordered in.
+/// columns instead. Style makes its room inside the window: a window narrower than
+/// `NotebookWindow.minimumWithStyle` folds the page list and keeps its frame, as a tiled or
+/// full-screen one must. The windows are the test's own and never ordered in; the columns are read
+/// from AppKit's split views, the inspector's around the page list's.
 @MainActor
 @Suite(.serialized) struct StyleWindowTests {
-    /// Show Style widens the smallest window to the Style minimum, and Hide Style puts the inspector
-    /// away with the window still drawing: the path a person takes, which runs on CI's macOS 27.0.
-    @Test func showStyleWidensTheSmallestWindowAndHideStyleKeepsItWorking() async throws {
+    /// The window's two split views once laid out: the inspector's, and the page list's inside it.
+    @MainActor struct Columns {
+        let inspector: NSSplitView
+        let list: NSSplitView
+
+        var inspectorShown: Bool { Self.shown(1, of: inspector) }
+        var listShown: Bool { Self.shown(0, of: list) }
+
+        static func shown(_ index: Int, of split: NSSplitView) -> Bool {
+            let pane = split.arrangedSubviews[index]
+            return !split.isSubviewCollapsed(pane) && !pane.isHidden && pane.frame.width > 0
+        }
+    }
+
+    static func splits(in view: NSView) -> [NSSplitView] {
+        ((view as? NSSplitView).map { [$0] } ?? []) + view.subviews.flatMap(splits)
+    }
+
+    static func columns(of window: NSWindow) -> Columns? {
+        guard let root = window.contentView?.superview ?? window.contentView else { return nil }
+        let all = splits(in: root).filter { $0.isVertical && $0.arrangedSubviews.count == 2 }
+        guard let inspector = all.first(where: { !splits(in: $0.arrangedSubviews[0]).isEmpty }),
+            let list = splits(in: inspector.arrangedSubviews[0]).first(where: { $0.arrangedSubviews.count == 2 })
+        else { return nil }
+        return Columns(inspector: inspector, list: list)
+    }
+
+    /// A notebook window of `width` points with its page list shown and laid out.
+    static func window(width: CGFloat, canGrow: Bool, viewer: PageViewer) async throws -> KeyedOffscreenWindow {
         let document = NoteDocument(data: try Fixtures.data("content.note"))
+        let size = CGSize(width: width, height: 600)
+        let window = KeyedOffscreenWindow(size: size, dark: false)
+        // A tiled or full-screen window cannot grow; AppKit keeps a window inside its maximum.
+        if !canGrow { window.contentMaxSize = size }
+        window.show(NotebookWindow(document: document, columns: .all, viewer: viewer))
+        #expect(try await window.until { window.toolbar?.items.isEmpty == false && columns(of: window) != nil })
+        return window
+    }
+
+    /// Show Style in a window narrower than the Style minimum shows the inspector, folds the page
+    /// list and keeps the frame, whether the window can grow or not; Hide Style puts the inspector
+    /// away and the frame is still the one the person left (#655).
+    @Test(arguments: [(700.0, false), (640.0, true), (640.0, false)])
+    func showStyleInANarrowWindowKeepsTheFrame(width: Double, canGrow: Bool) async throws {
         let viewer = PageViewer()
-        let window = KeyedOffscreenWindow(size: NotebookWindow.minimum, dark: false)
+        let window = try await Self.window(width: width, canGrow: canGrow, viewer: viewer)
         defer { window.close() }
-        window.show(NotebookWindow(document: document, viewer: viewer))
-        #expect(try await window.until { window.toolbar?.items.isEmpty == false })
+        let before = window.frame
+        #expect(Self.columns(of: window)?.listShown == true)
         viewer.styleShown = true
-        #expect(try await window.until { window.frame.width >= NotebookWindow.minimumWithStyle.width })
+        #expect(try await window.until { Self.columns(of: window)?.inspectorShown == true })
+        // A few turns more: a window that grows does so after the inspector appears.
+        #expect(try await window.until(minimumTurns: 20) { false } == false)
+        #expect(window.frame == before, "\(window.frame) after Show Style, from \(before)")
+        #expect(Self.columns(of: window)?.inspectorShown == true)
+        #expect(Self.columns(of: window)?.listShown == false)
         viewer.styleShown = false
-        #expect(try await window.until(minimumTurns: 20) { window.toolbar?.items.isEmpty == false })
-        #expect(window.frame.width >= NotebookWindow.minimum.width)
+        #expect(try await window.until { Self.columns(of: window)?.inspectorShown == false })
+        #expect(try await window.until(minimumTurns: 20) { false } == false)
+        #expect(window.frame == before, "\(window.frame) after Hide Style, from \(before)")
+        #expect(window.toolbar?.items.isEmpty == false)
+    }
+
+    /// Opening the page list while Style folds it hides Style, so a window that cannot grow never
+    /// holds the page list, the pages and the inspector together; the list then shows (#655).
+    @Test func openingTheListWhileStyleFoldsItHidesStyle() {
+        let viewer = PageViewer()
+        viewer.styleShown = true
+        var room = StyleRoom(widthBeforeStyle: NotebookWindow.minimum.width)
+        var columns = NavigationSplitViewVisibility.all
+        let roomBinding = Binding(get: { room }, set: { room = $0 })
+        let columnsBinding = Binding(get: { columns }, set: { columns = $0 })
+        let asked = roomBinding.asked(columnsBinding, viewer: viewer)
+        let split = roomBinding.split(columnsBinding, viewer: viewer)
+        #expect(asked.wrappedValue == .detailOnly)
+        // The split view reports the fold back: the person's columns stay as they were.
+        split.wrappedValue = .detailOnly
+        #expect(columns == .all)
+        asked.wrappedValue = .all
+        #expect(!viewer.styleShown)
+        #expect(columns == .all)
+        #expect(asked.wrappedValue == .all)
+    }
+
+    /// A window as wide as the Style minimum keeps its page list beside the inspector, and its frame.
+    @Test func aWindowWideEnoughKeepsItsListBesideStyle() async throws {
+        let viewer = PageViewer()
+        let window = try await Self.window(
+            width: NotebookWindow.minimumWithStyle.width, canGrow: true, viewer: viewer)
+        defer { window.close() }
+        let before = window.frame
+        viewer.styleShown = true
+        #expect(try await window.until { Self.columns(of: window)?.inspectorShown == true })
+        #expect(try await window.until(minimumTurns: 20) { false } == false)
+        #expect(window.frame == before)
+        #expect(Self.columns(of: window)?.listShown == true)
     }
 }
