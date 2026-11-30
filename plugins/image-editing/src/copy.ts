@@ -13,6 +13,7 @@ export const copy = {
   /** The editor view (#226). */
   'editor.opening': 'Reading the image…',
   'editor.working': 'Loading…',
+  'editor.failed': 'Could not open the image',
   'editor.noPreview': 'Image Editing could not read the lassoed image.',
   /** Why an edit in the editor found no picture to change (#522); nothing was applied. */
   'editor.gone':

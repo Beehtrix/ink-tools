@@ -283,6 +283,7 @@ describe('the editor view (#226)', () => {
     'onUndoStroke',
     'onDone',
     'onCancel',
+    'onRetry',
     'onClose',
   ] as const;
   const handlers = () =>
@@ -340,6 +341,18 @@ describe('the editor view (#226)', () => {
       bar.props.onClose();
     });
     expect(h.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // A failed opening ends the view in ui-kit's ErrorView: what failed, why, and Retry, which reads
+  // the lasso again; never a status line with a Close (#528).
+  test('a failed opening shows ErrorView with its reason and Retry (#528)', async () => {
+    const {tree, h} = await show({phase: 'failed', message: 'Sample failure'});
+    const [view] = tree.root.findAllByType(ErrorView);
+    expect(view?.props.problem).toEqual({what: copy['editor.failed'], reason: 'Sample failure'});
+    await act(async () => {
+      tree.root.findByProps({label: 'Retry'}).props.onPress();
+    });
+    expect(h.onRetry).toHaveBeenCalledTimes(1);
   });
 
   test('it keeps the size rules and shows every edit as a button, with the title bar × as its one Close (#526)', async () => {

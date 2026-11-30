@@ -15,7 +15,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import {Button, metrics, Needs, shared, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ErrorView, metrics, Needs, shared, TitleBar} from '@ink-tools/ui-kit';
 import type {PenPoint} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 import {EDITOR_GROUPS, EditorState} from './editor';
@@ -46,6 +46,8 @@ export type EditorProps = {
   /** Erase's «Done»: the erased strokes go on the page (#278). */
   onDone: () => void;
   onCancel: () => void;
+  /** A failed opening's Retry: reads the lasso again (#528). */
+  onRetry: () => void;
   onClose: () => void;
 };
 
@@ -61,6 +63,7 @@ export function Editor({
   onUndoStroke,
   onDone,
   onCancel,
+  onRetry,
   onClose,
 }: EditorProps): React.JSX.Element {
   const [box, setBox] = useState<Box | null>(null);
@@ -78,12 +81,21 @@ export function Editor({
       />
     );
   }
+  if (state.phase === 'failed') {
+    // A failed opening ends the view: ui-kit's ErrorView, with the reason and Retry (#528).
+    return (
+      <ErrorView
+        title={copy.title}
+        problem={{what: copy['editor.failed'], reason: state.message}}
+        onRetry={onRetry}
+        onClose={onClose}
+      />
+    );
+  }
   if (state.phase !== 'ready') {
     return (
       <EditorScreen
-        status={
-          state.phase === 'failed' ? state.message : copy['editor.opening']
-        }
+        status={copy['editor.opening']}
         closeDisabled={state.phase === 'opening'}
         onClose={onClose}
       />

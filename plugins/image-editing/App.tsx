@@ -32,6 +32,7 @@ import {
   editorState,
   finishErase,
   onEditorState,
+  openEditor,
   runEditorEdit,
   stylesDone,
   undoStroke,
@@ -119,6 +120,7 @@ export default function App({
         onUndoStroke={() => undoStroke()}
         onDone={() => finishErase(close)}
         onCancel={() => cancelDrawing()}
+        onRetry={() => openEditor()}
         onClose={() => closeEditor(close)}
       />
     );

@@ -193,6 +193,7 @@ async function imageEditor(state: Partial<ImageEditorState> = {}) {
       onUndoStroke={noop}
       onDone={noop}
       onCancel={noop}
+      onRetry={noop}
       onClose={noop}
     />,
   );
@@ -676,6 +677,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-controls', render: () => mount(<ControlsSheet />)},
   {name: 'ui-kit-control-rows', render: () => mount(<ControlRowsSheet />)},
   {name: 'image-editing-editor', render: () => imageEditor()},
+  {name: 'image-editing-editor-failed', render: () => imageEditor({phase: 'failed', message: imageEditingCopy['editor.noPreview']} as Partial<ImageEditorState>)},
   {name: 'image-editing-erase', render: () => imageEditor({draw: 'erase'})},
   {name: 'image-editing-erase-stroked', render: () => imageEditor({draw: 'erase', marks: [STROKE], strokes: ['/w/101-stroke.png']})},
   {name: 'device-link-pick', render: () => mount(<DeviceLinkPick title="Send Page" devices={TRANSFER_DEVICES} onPick={noop} onClose={noop} />)},
