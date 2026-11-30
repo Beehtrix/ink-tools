@@ -94,7 +94,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   cut from the Mac's copy of the page, so ink over it goes with it, and a moved picture goes the
   same way; no element change of a page starts while a picture's change is on its way to it, as the
   tablet renumbers the page's elements.
-- View › Show Style (Option-Command-4) opens the Style inspector beside the pages
+- View › Show Style (Option-Command-I, as in Pages and Keynote) opens the Style inspector beside the pages
   ([#510](https://github.com/martonpaulo/ink-tools/issues/510)) and never moves the window: a window
   narrower than 900 points folds the page list for it, which stays folded after Hide Style until its
   button opens it; opening it while Style shows hides Style
@@ -139,7 +139,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   the page. Return, Insert, a click outside it or another tool sends it as one `insertPicture` at
   the box shown; Escape or Cancel drops it and sends nothing.
 - The Text tool (the toolbar's Text, added with View › Customize Toolbar, or Insert › Text Box,
-  Option-Command-T) types a text box in place on the page, with no dialog
+  Control-Command-T, as Preview's Text) types a text box in place on the page, with no dialog
   ([#509](https://github.com/martonpaulo/ink-tools/issues/509)): a click opens an empty box there
   and a drag sets its width; the text shows in the page's scale, Return makes a new line, and a
   small bar above the box sets the font size from the registry's list

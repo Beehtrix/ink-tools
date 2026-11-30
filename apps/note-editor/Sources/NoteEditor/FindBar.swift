@@ -433,12 +433,12 @@ struct FindCommands: View {
     var body: some View {
         Menu(Copy.findMenu) {
             Button(Copy.findItem) { text?.showFind() }
-                .keyboardShortcut("f")
+                .keyboardShortcut(MenuKey.find)
             Button(Copy.findNext) { text?.next() }
-                .keyboardShortcut("g")
+                .keyboardShortcut(MenuKey.findNext)
                 .disabled(text?.search.matches.isEmpty != false)
             Button(Copy.findPrevious) { text?.previous() }
-                .keyboardShortcut("g", modifiers: [.command, .shift])
+                .keyboardShortcut(MenuKey.findPrevious)
                 .disabled(text?.search.matches.isEmpty != false)
         }
         .disabled(text == nil)

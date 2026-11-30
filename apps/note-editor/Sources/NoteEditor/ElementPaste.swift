@@ -198,7 +198,7 @@ struct GatherCommand: View {
                 ElementPasteboard.gather(clipping, on: .general, picturesIn: folder)
             }
         }
-        .keyboardShortcut("c", modifiers: [.command, .shift])
+        .keyboardShortcut(MenuKey.addToClipboard)
         .disabled(clipping == nil)
         .help(clipping == nil ? Copy.addToClipboardHelp : "")
     }

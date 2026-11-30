@@ -524,8 +524,8 @@ enum SelectionChange: CaseIterable {
     /// Preview's shortcuts for its rotations; the flips have none there.
     var shortcut: KeyboardShortcut? {
         switch self {
-        case .rotateLeft: KeyboardShortcut("l")
-        case .rotateRight: KeyboardShortcut("r")
+        case .rotateLeft: MenuKey.rotateLeft.shortcut
+        case .rotateRight: MenuKey.rotateRight.shortcut
         case .flipHorizontal, .flipVertical, .makeLarger, .makeSmaller: nil
         }
     }

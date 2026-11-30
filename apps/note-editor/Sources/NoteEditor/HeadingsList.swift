@@ -28,17 +28,17 @@ struct SidebarCommands: View {
     @FocusedValue(\.sidebarMode) private var mode
 
     var body: some View {
-        item(.pages, "2")
-        item(.headings, "3")
-        item(.keywords, "4")
+        item(.pages, .pages)
+        item(.headings, .headings)
+        item(.keywords, .keywords)
     }
 
-    private func item(_ shown: SidebarMode, _ key: KeyEquivalent) -> some View {
+    private func item(_ shown: SidebarMode, _ key: MenuKey) -> some View {
         Toggle(
             shown.title,
             isOn: Binding(get: { mode?.wrappedValue == shown }, set: { if $0 { mode?.wrappedValue = shown } })
         )
-        .keyboardShortcut(key, modifiers: [.option, .command])
+        .keyboardShortcut(key)
         .disabled(mode == nil)
     }
 }

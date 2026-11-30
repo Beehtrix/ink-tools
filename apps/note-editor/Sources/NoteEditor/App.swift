@@ -109,7 +109,7 @@ private struct OpenFromTabletCommand: View {
         Button(Copy.openFromTablet) {
             openWindow(id: OpenFromTabletView.windowID)
         }
-        .keyboardShortcut("o", modifiers: [.command, .shift])
+        .keyboardShortcut(MenuKey.openFromTablet)
     }
 }
 
@@ -118,14 +118,14 @@ private struct GoCommands: View {
     @FocusedValue(\.pageNavigator) private var navigator
 
     var body: some View {
-        item(Copy.previousPage, .previous, KeyboardShortcut(.upArrow, modifiers: [.option, .command]))
-        item(Copy.nextPage, .next, KeyboardShortcut(.downArrow, modifiers: [.option, .command]))
+        item(Copy.previousPage, .previous, .previousPage)
+        item(Copy.nextPage, .next, .nextPage)
         Divider()
-        item(Copy.firstPage, .first, KeyboardShortcut(.home, modifiers: []))
-        item(Copy.lastPage, .last, KeyboardShortcut(.end, modifiers: []))
+        item(Copy.firstPage, .first, .firstPage)
+        item(Copy.lastPage, .last, .lastPage)
     }
 
-    private func item(_ title: String, _ move: PageMove, _ shortcut: KeyboardShortcut) -> some View {
+    private func item(_ title: String, _ move: PageMove, _ shortcut: MenuKey) -> some View {
         Button(title) { navigator?.wrappedValue.go(move) }
             .keyboardShortcut(shortcut)
             .disabled(navigator?.wrappedValue.allows(move) != true)
@@ -138,23 +138,23 @@ private struct ViewCommands: View {
     @FocusedValue(\.pageViewer) private var viewer
 
     var body: some View {
-        layout(Copy.continuousScroll, .scroll, "1")
-        layout(Copy.contactSheet, .grid, "2")
+        layout(Copy.continuousScroll, .scroll, .continuousScroll)
+        layout(Copy.contactSheet, .grid, .contactSheet)
         Divider()
-        zoom(Copy.actualSize, viewer.map { _ in .magnification(1) }, KeyboardShortcut("0"))
-        zoom(Copy.zoomIn, viewer?.zoomedIn, KeyboardShortcut("+"))
-        zoom(Copy.zoomOut, viewer?.zoomedOut, KeyboardShortcut("-"))
-        zoom(Copy.zoomToFit, viewer.map { _ in .fitPage }, KeyboardShortcut("9"))
-        zoom(Copy.zoomToWidth, viewer.map { _ in .fitWidth }, KeyboardShortcut("9", modifiers: [.option, .command]))
+        zoom(Copy.actualSize, viewer.map { _ in .magnification(1) }, .actualSize)
+        zoom(Copy.zoomIn, viewer?.zoomedIn, .zoomIn)
+        zoom(Copy.zoomOut, viewer?.zoomedOut, .zoomOut)
+        zoom(Copy.zoomToFit, viewer.map { _ in .fitPage }, .zoomToFit)
+        zoom(Copy.zoomToWidth, viewer.map { _ in .fitWidth }, .zoomToWidth)
         Divider()
-        // The Style inspector, with Keynote's Format inspector key (#510).
+        // The Style inspector (#510), with Pages' and Keynote's inspector key (#658).
         Button(viewer?.styleShown == true ? Copy.hideStyle : Copy.showStyle) { viewer?.styleShown.toggle() }
-            .keyboardShortcut("4", modifiers: [.option, .command])
+            .keyboardShortcut(MenuKey.showStyle)
             .disabled(viewer == nil)
         Divider()
     }
 
-    private func layout(_ title: String, _ layout: PageViewer.Layout, _ key: KeyEquivalent) -> some View {
+    private func layout(_ title: String, _ layout: PageViewer.Layout, _ key: MenuKey) -> some View {
         Toggle(
             title,
             isOn: Binding(
@@ -165,7 +165,7 @@ private struct ViewCommands: View {
         .disabled(viewer == nil)
     }
 
-    private func zoom(_ title: String, _ zoom: PageZoom?, _ shortcut: KeyboardShortcut) -> some View {
+    private func zoom(_ title: String, _ zoom: PageZoom?, _ shortcut: MenuKey) -> some View {
         Button(title) {
             if let zoom { viewer?.show(zoom) }
         }
@@ -218,7 +218,7 @@ private struct ToolCommands: View {
             guard let page = viewer?.selection.page, let image = selected.first else { return }
             viewer?.crop = editor?.cropStart(image, page: page)
         }
-        .keyboardShortcut("k")
+        .keyboardShortcut(MenuKey.cropImage)
         .disabled(!canEditImages(one: true))
         imageButton(.trimMargins)
         imageButton(.invert)
@@ -303,7 +303,7 @@ private struct CopyTextCommands: View {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(pageText, forType: .string)
         }
-        .keyboardShortcut("c", modifiers: [.command, .option])
+        .keyboardShortcut(MenuKey.copyAsText)
         // A page with no recognised words leaves the pasteboard as it is.
         .disabled(pageText?.isEmpty != false)
         .help(
@@ -311,7 +311,7 @@ private struct CopyTextCommands: View {
                 ? Copy.textNotReady
                 : pageText?.isEmpty == true ? (selected == nil ? Copy.pageHasNoWords : Copy.selectionHasNoWords) : "")
         Button(Copy.copyNoteAsText) { copy(pages: nil) }
-            .keyboardShortcut("c", modifiers: [.command, .option, .shift])
+            .keyboardShortcut(MenuKey.copyNoteAsText)
             .disabled(text?.index == nil)
             .help(text?.index == nil ? Copy.textNotReady : "")
     }
@@ -336,7 +336,7 @@ private struct UndoCommands: View {
                 NSApp.sendAction(Selector(("undo:")), to: nil, from: nil)
             }
         }
-        .keyboardShortcut("z")
+        .keyboardShortcut(MenuKey.undo)
         .disabled(editor.map { !$0.canUndo } ?? false)
         Button(Copy.redo(editor?.history.redoKind)) {
             if let editor, !Self.textInFront {
@@ -345,7 +345,7 @@ private struct UndoCommands: View {
                 NSApp.sendAction(Selector(("redo:")), to: nil, from: nil)
             }
         }
-        .keyboardShortcut("z", modifiers: [.command, .shift])
+        .keyboardShortcut(MenuKey.redo)
         .disabled(editor.map { !$0.canRedo } ?? false)
     }
 
@@ -361,11 +361,11 @@ private struct MovePageCommands: View {
     @FocusedValue(\.pageNavigator) private var navigator
 
     var body: some View {
-        item(Copy.movePageUp, by: -1, key: .upArrow)
-        item(Copy.movePageDown, by: 1, key: .downArrow)
+        item(Copy.movePageUp, by: -1, key: .movePageUp)
+        item(Copy.movePageDown, by: 1, key: .movePageDown)
     }
 
-    private func item(_ title: String, by step: Int, key: KeyEquivalent) -> some View {
+    private func item(_ title: String, by step: Int, key: MenuKey) -> some View {
         let from = navigator?.wrappedValue.index
         let to = from.map { $0 + step }
         let fits = editor?.canEdit == true && to.map { (0..<(editor?.pageCount ?? 0)).contains($0) } == true
@@ -373,7 +373,7 @@ private struct MovePageCommands: View {
             guard let editor, let from, let to, editor.movePage(from: from, to: to) else { return }
             navigator?.wrappedValue.show(to)
         }
-        .keyboardShortcut(key, modifiers: [.control, .command])
+        .keyboardShortcut(key)
         .disabled(!fits)
         .help(editor == nil ? Copy.editOnlyFromTablet : "")
     }

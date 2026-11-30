@@ -17,7 +17,7 @@ struct InsertCommands: View {
                 guard let editor, let viewer, let page else { return }
                 InsertActions.choosePicture(editor: editor, viewer: viewer, page: page)
             }
-            .keyboardShortcut("i", modifiers: [.command, .shift])
+            .keyboardShortcut(MenuKey.insertPicture)
             Button(Copy.insertScreenshot) {
                 guard let editor, let viewer, let page else { return }
                 InsertActions.screenshot(editor: editor, viewer: viewer, page: page)
@@ -27,7 +27,7 @@ struct InsertCommands: View {
                 guard let editor, let page else { return }
                 viewer?.startText(page: page, editor: editor)
             }
-            .keyboardShortcut("t", modifiers: [.command, .option])
+            .keyboardShortcut(MenuKey.insertTextBox)
             Menu(Copy.insertShape) {
                 ForEach(ShapeKind.allCases, id: \.self) { kind in
                     Button(Copy.shapeName(kind), systemImage: kind.symbol) {
