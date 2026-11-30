@@ -1,0 +1,32 @@
+/**
+ * Settings before its file is read (owner D101 A, D152 A, #528): «Receive in the background» shows at
+ * once with its default, grey and not acting, as every plugin's settings do; never a bare title bar.
+ */
+import React from 'react';
+import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {SwitchRow} from '@ink-tools/ui-kit';
+import {SettingsForm} from '../App';
+import {copy} from '../src/copy';
+import {BACKGROUND_DEFAULT} from '../src/settings/device';
+
+const noop = () => {};
+
+test('the switch shows its default, disabled, while the settings are not read (#528)', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SettingsForm
+        settings={null}
+        devices={null}
+        onChoose={noop}
+        onSearch={noop}
+        onBackground={noop}
+        onClose={noop}
+      />,
+    );
+  });
+  const row = tree.root.findByType(SwitchRow);
+  expect(row.props.title).toBe(copy.receiveInBackground);
+  expect(row.props.value).toBe(BACKGROUND_DEFAULT);
+  expect(row.props.disabled).toBe(true);
+});

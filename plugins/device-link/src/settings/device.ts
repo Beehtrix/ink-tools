@@ -28,6 +28,9 @@ export type Settings = {
   deleteRefused: boolean;
 };
 
+/** «Receive in the background» before the person turns it on, and while the file is not read yet. */
+export const BACKGROUND_DEFAULT = false;
+
 /** What a receiver's announced fingerprint is to its pin (#307). */
 export type PinCheck = 'new' | 'same' | 'changed';
 
@@ -189,7 +192,7 @@ export async function loadSettings(
   if (last !== null && !('pins' in parsed)) {
     pins[last.alias] = last.fingerprint;
   }
-  return {fingerprint, pins, last, background: parsed.background === true, deleteRefused: parsed.deleteRefused === true};
+  return {fingerprint, pins, last, background: typeof parsed.background === 'boolean' ? parsed.background : BACKGROUND_DEFAULT, deleteRefused: parsed.deleteRefused === true};
 }
 
 export async function saveSettings(

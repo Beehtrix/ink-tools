@@ -697,6 +697,8 @@ export const SCREENS: ScreenRender[] = [
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
   {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, background: true, deleteRefused: false}} devices={[]} nothingSent onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, background: false, deleteRefused: false}} devices={null} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  // The settings file not read yet: the switch with its default, grey (owner D152 A, #528).
+  {name: 'device-link-settings-loading', render: () => mount(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   {name: 'device-link-needs-permission', render: () => mount(<Needs problem={deviceLinkRefused('plugin.permission.FILE:READ')} onClose={noop} />)},
   {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},

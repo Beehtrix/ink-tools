@@ -7,7 +7,7 @@ import {Relay} from './native';
 import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {discoverDevices} from './send/sendPng';
-import {ownFingerprint, loadSettings, renamed, trusted, saveSettings, Settings} from './settings/device';
+import {BACKGROUND_DEFAULT, ownFingerprint, loadSettings, renamed, trusted, saveSettings, Settings} from './settings/device';
 
 /** Two receivers with one alias are told apart by their address (Plan › Review focus). */
 export function deviceLabel(device: Device, all: Device[]): string {
@@ -108,9 +108,9 @@ export function SettingsView({
 /**
  * Settings (#307, #289): «Receive in the background» first, in its own group with its note, so it
  * stays in place while the search below fills in; then the receivers found, the one listed first on
- * the next send chosen, named as its row is, and «Search Again». Nothing shows under the title bar
- * until the saved values are read (`settings` null), never a default off first on e-ink; `devices`
- * is null while the search runs.
+ * the next send chosen, named as its row is, and «Search Again». Until the saved values are read
+ * (`settings` null) the switch shows its default, off, grey and not acting, as every plugin's
+ * settings do (owner D101 A, D152 A, #528); `devices` is null while the search runs.
  */
 export function SettingsForm({
   settings,
@@ -131,10 +131,19 @@ export function SettingsForm({
   onClose: () => void;
 }) {
   if (settings === null) {
-    // Nothing under the bar until the saved values are read: no default drawn first, no row moving.
+    // Not read yet: the switch in its place with the default, grey, so a press never writes over the file.
     return (
       <View style={shared.screen}>
         <TitleBar title={copy.title} onClose={onClose} />
+        <RowGroup note={copy.receiveInBackgroundNote}>
+          <SwitchRow
+            title={copy.receiveInBackground}
+            subtitle={copy.receiveInBackgroundHint}
+            value={BACKGROUND_DEFAULT}
+            onChange={onBackground}
+            disabled
+          />
+        </RowGroup>
       </View>
     );
   }
