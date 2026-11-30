@@ -515,6 +515,11 @@ main {
   margin: 0;
 }
 
+/* Each part of the credit line keeps its names whole: a narrow line breaks between them (#603). */
+.site-footer .footer-part {
+  white-space: nowrap;
+}
+
 .site-footer ul {
   display: flex;
   flex-wrap: wrap;
@@ -641,6 +646,17 @@ main {
   .site-header .container {
     justify-content: center;
     padding-block: var(--space-2xs);
+  }
+}
+
+/* At phone width the credit and the copyright with the licence take a line each (#603). */
+@media (max-width: 520px) {
+  .site-footer .footer-sep {
+    display: none;
+  }
+
+  .site-footer .footer-part {
+    display: block;
   }
 }
 
