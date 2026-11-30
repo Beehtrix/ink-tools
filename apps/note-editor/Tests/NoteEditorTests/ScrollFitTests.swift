@@ -42,21 +42,7 @@ import Testing
                 .frame(width: size.width, height: size.height))
         window.contentView = hosting
         window.setContentSize(size)
-        // The viewer's viewport and page come from `onChange` actions SwiftUI runs after a layout, so
-        // they wait on turns of the main actor, never on a time alone: in a full parallel suite on
-        // CI's runner one turn waited minutes, and a measure taken before them read a page of zero
-        // width, 1426 points off what the scroll shows (#654, as #495 found for the window tests).
-        let start = ContinuousClock.now
-        var turns = 0
-        while turns < 8 || viewer.viewport.width <= 0 || viewer.page.width <= 0,
-            turns < 50 || ContinuousClock.now - start < .seconds(5)
-        {
-            hosting.layoutSubtreeIfNeeded()
-            // timing-independent: turns of the main actor for SwiftUI to lay out and report its scroll.
-            try await Task.sleep(for: .milliseconds(20))
-            turns += 1
-        }
-        #expect(viewer.viewport.width > 0, "the viewport never reached the viewer in \(turns) turns")
+        try await Self.untilLaidOut(viewer, in: hosting)
         // The pages' scroll is the one that holds the most: the page list holds four thumbnails.
         let scroll = try #require(
             Self.scrollViews(in: hosting).max {
@@ -79,6 +65,28 @@ import Testing
             page: viewer.zoom.size(of: viewer.page, in: viewer.viewport, scale: 1),
             clip: scroll.contentView.frame, verticalBar: scroll.verticalScroller?.frame ?? .zero,
             horizontalBar: scroll.horizontalScroller?.frame ?? .zero)
+    }
+
+    /// Waits until the viewer's viewport and page have arrived. They come from `onChange` actions
+    /// SwiftUI runs after a layout, so the wait is on turns of the main actor, never on a time alone:
+    /// in a full parallel suite on CI's runner one turn waited minutes, and a measure taken before
+    /// them read a page of zero width, 1426 points off what the scroll shows (#654, as #495 found
+    /// for the window tests). It ends as soon as they arrive; a 5 s bound still ran out on CI's
+    /// macOS 27.0 runner, where the suite took 650 s, so the bound is 120 s (#654).
+    static func untilLaidOut(_ viewer: PageViewer, in view: NSView) async throws {
+        let start = ContinuousClock.now
+        var turns = 0
+        while turns < 8 || viewer.viewport.width <= 0 || viewer.page.width <= 0,
+            turns < 50 || ContinuousClock.now - start < .seconds(120)
+        {
+            view.layoutSubtreeIfNeeded()
+            // timing-independent: turns of the main actor for SwiftUI to lay out and report its scroll.
+            try await Task.sleep(for: .milliseconds(20))
+            turns += 1
+        }
+        let waited = ContinuousClock.now - start
+        #expect(viewer.viewport.width > 0, "the viewport never reached the viewer in \(turns) turns, \(waited)")
+        #expect(viewer.page.width > 0, "the page never reached the viewer in \(turns) turns, \(waited)")
     }
 
     static func scrollViews(in view: NSView) -> [NSScrollView] {
