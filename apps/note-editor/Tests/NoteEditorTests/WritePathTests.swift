@@ -43,6 +43,9 @@ import Testing
         var calls: [String] = []
         var sent: [[String: Any]] = []
         var failEdit: InkctlFailure?
+        /// The tablet writes the edit before it throws `failEdit`, as Device Link does when a later
+        /// operation of the request fails (#470).
+        var writesBeforeFailing = false
         var openNote: String?
         /// What the tablet does to the bytes on an edit, as its save would.
         var onEdit: (Data) -> Data = { $0 + Data("edited".utf8) }
@@ -67,9 +70,10 @@ import Testing
             let ops = list.compactMap { $0["op"] as? String }
             calls.append("edit \(ops.joined(separator: ","))")
             if ops != ["openNote"] {
-                if let failEdit { throw failEdit }
+                if let failEdit, !writesBeforeFailing { throw failEdit }
                 sent.append(contentsOf: list)
                 write(onEdit(read(note)), to: note)
+                if let failEdit { throw failEdit }
             }
             return EditAnswer(openNote: openNote)
         }

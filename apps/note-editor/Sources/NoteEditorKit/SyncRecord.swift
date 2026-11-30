@@ -167,7 +167,8 @@ extension WriteFailure {
     public var syncAction: SyncAction? {
         switch self {
         case .tablet(let failure): failure.syncAction
-        case .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied: nil
+        // A retry of a partly written edit would write its kept part twice (#470).
+        case .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied, .partlyWritten: nil
         case .staleBase, .openOnTablet, .backup, .macWrite: .retry
         }
     }

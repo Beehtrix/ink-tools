@@ -212,6 +212,13 @@ final class RenderTests {
         try await render("edit-stopped", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
+        // A refusal after the tablet wrote part of the request names what it kept (#470).
+        let partly = InkctlFailure.failed(
+            "tablet-refused: operation 4 (insertElements): insert: code 802; operations 1 to 3 were written")
+        editor.refuse(WriteFailure.partlyWritten(partly, edit: .insertElements([]), readBack: true).message)
+        try await render("edit-partly-written", Self.sizes) {
+            NotebookView(pages: moved, page: 2, live: live, editor: editor)
+        }
         editor.refusal = nil
         // Insert Page… and Delete Page… (#329): the sheet under the toolbar and the confirmation in
         // the middle of the window, each over the window they open from. A sheet and an alert are

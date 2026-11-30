@@ -18,6 +18,9 @@ public enum WriteFailure: Error, Sendable, Equatable {
     case macWrite(String)
     /// inkctl or the tablet refused or failed, with its words.
     case tablet(InkctlFailure)
+    /// The tablet refused `edit` after it wrote part of it, as its words say (#470). With `readBack`
+    /// the Mac's copy holds the tablet's note; without it the copy is as it was before the send.
+    case partlyWritten(InkctlFailure, edit: TabletOperation.Change, readBack: Bool)
     /// The pulled note changed pages the edit did not touch, by number from 1; `edit` names the
     /// edit that stopped, for the message (#512).
     case untouchedPagesChanged([Int], edit: TabletOperation.Change? = nil)
@@ -35,7 +38,7 @@ public enum WriteFailure: Error, Sendable, Equatable {
     public var conflictNote: String? {
         switch self {
         case .conflict(let path), .restoreConflict(let path), .conflictNotApplied(let path, _): path
-        case .staleBase, .openOnTablet, .backup, .macWrite, .tablet, .untouchedPagesChanged: nil
+        case .staleBase, .openOnTablet, .backup, .macWrite, .tablet, .partlyWritten, .untouchedPagesChanged: nil
         }
     }
 }
@@ -267,7 +270,25 @@ public struct WritePath: Sendable {
         var edited = operation.editedPages
         switch operation.route {
         case .tablet:
-            try await edit(operation, on: operation.note, work: work)
+            do throws(WriteFailure) {
+                try await edit(operation, on: operation.note, work: work)
+            } catch {
+                // A refusal after earlier operations were written leaves them on the tablet: the
+                // copy takes the tablet's note, so the editor keeps them and drops the rest (#470).
+                // A read back that fails still names the refusal, never a lost connection, so the
+                // edit is not sent again over the part the tablet kept.
+                guard case .tablet(let failure) = error, failure.namesWrittenOperations else { throw error }
+                let readBack: Bool
+                do {
+                    try await pullAndCheck(
+                        operation.note, into: copy, before: current, edited: edited, change: operation.change,
+                        work: work)
+                    readBack = true
+                } catch {
+                    readBack = false
+                }
+                throw .partlyWritten(failure, edit: operation.change, readBack: readBack)
+            }
         case .mac:
             try await refuseWhenOpen(operation.note)
             edited.formUnion(try await writeOnMac(operation, from: current, to: operation.note, work: work))

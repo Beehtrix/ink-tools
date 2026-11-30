@@ -758,9 +758,10 @@ final class NoteEditor {
             unlifted.remove(ticket)
             liftUnlifted()
             if run == ticket { run = nil }
-            // A refused edit left nothing to undo.
+            // A refused edit left nothing to undo. The copy is read again, as a refusal after some
+            // of its operations were written leaves the tablet's note in it (#470).
             if undoWhenApplied.remove(ticket) != nil {
-                redraw()
+                reloadBase()
                 return
             }
             if let id = refused.history {
@@ -773,7 +774,7 @@ final class NoteEditor {
             // The same words again change nothing the bar watches, so they are said aloud here.
             if refusal == message { AccessibilityNotification.Announcement(message).post() }
             refuse(message, conflict: conflict)
-            redraw()
+            reloadBase()
         }
     }
 

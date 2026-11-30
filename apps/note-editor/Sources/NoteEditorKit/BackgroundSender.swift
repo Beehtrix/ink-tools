@@ -163,6 +163,8 @@ extension WriteFailure {
             String(localized: "No backup could be kept, so this edit was taken back: \(reason)")
         case .macWrite(let reason):
             String(localized: "The Mac could not write this edit, so it was taken back: \(reason)")
+        case .partlyWritten(let failure, let edit, let readBack):
+            Self.partlyWritten(failure, edit: edit, readBack: readBack)
         case .tablet(let failure):
             String(localized: "The tablet did not apply this edit, so it was taken back: \(failure.words)")
         case .untouchedPagesChanged(let pages, let edit):
@@ -188,7 +190,7 @@ extension WriteFailure {
     /// The failure's own words, without the editor's sentence around them.
     var reason: String {
         switch self {
-        case .tablet(let failure): failure.words
+        case .tablet(let failure), .partlyWritten(let failure, _, _): failure.words
         case .backup(let reason), .macWrite(let reason): reason
         case .staleBase, .openOnTablet, .untouchedPagesChanged, .conflict, .restoreConflict, .conflictNotApplied:
             message
@@ -209,6 +211,20 @@ extension WriteFailure {
             localized:
                 "\(stopped): the tablet also changed \(named), which this edit does not touch. Check \(named) on the tablet."
         )
+    }
+
+    /// A send the tablet stopped after it wrote part of the edit (#470): nothing was taken back, so
+    /// the message names the way back, and says when the Mac could not read the note back.
+    static func partlyWritten(_ failure: InkctlFailure, edit: TabletOperation.Change, readBack: Bool) -> String {
+        readBack
+            ? String(
+                localized:
+                    "\(edit.words) stopped partway: the tablet kept part of it, and the note shows that part. To go back, choose File › Revert to Backup. The tablet said: \(failure.words)"
+            )
+            : String(
+                localized:
+                    "\(edit.words) stopped partway, and the Mac could not read the note back. Check the note on the tablet. The tablet said: \(failure.words)"
+            )
     }
 
     /// A note's name as the tablet lists it: its file name without `.note`.
@@ -248,6 +264,15 @@ extension InkctlFailure {
         case .notConnected(let text), .notFound(let text), .failed(let text): text
         case .cancelled: String(localized: "the send was cancelled.")
         }
+    }
+
+    /// Whether Device Link's refusal says some of the request's operations were written before it
+    /// stopped («; operation 1 was written», «; operations 1 to 3 were written», #470).
+    /// shortcut: read from the refusal's words, as inkctl passes only its message; read the answer's
+    /// `written` count once inkctl's error carries Device Link's detail.
+    public var namesWrittenOperations: Bool {
+        guard case .failed(let text) = self else { return false }
+        return text.contains(/operations? 1( to \d+)? (was|were) written/)
     }
 }
 

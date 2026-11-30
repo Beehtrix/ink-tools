@@ -122,6 +122,26 @@
         }
       }
     },
+    "%@ stopped partway, and the Mac could not read the note back. Check the note on the tablet. The tablet said: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ stopped partway, and the Mac could not read the note back. Check the note on the tablet. The tablet said: %2$@"
+          }
+        }
+      }
+    },
+    "%@ stopped partway: the tablet kept part of it, and the note shows that part. To go back, choose File › Revert to Backup. The tablet said: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ stopped partway: the tablet kept part of it, and the note shows that part. To go back, choose File › Revert to Backup. The tablet said: %2$@"
+          }
+        }
+      }
+    },
     "%@, level %lld, page %lld of %lld" : {
       "localizations" : {
         "en" : {
