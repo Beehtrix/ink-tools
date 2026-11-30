@@ -628,7 +628,8 @@ struct PageScroll: View {
                 documentSize: CGSize(
                     width: max(widest(viewer.zoom, viewport) + 2 * PageView.margin, width),
                     height: laid.top(of: pages.pageSizes.count)),
-                stack: laid, insets: proxy.safeAreaInsets, anchor: pinchAnchor, scroller: scroller
+                stack: laid, fits: [.fitPage, .fitWidth].contains(viewer.zoom), insets: proxy.safeAreaInsets,
+                anchor: pinchAnchor, scroller: scroller
             ) { report in
                 viewer.offset = report.offset
                 viewer.visible = report.visible

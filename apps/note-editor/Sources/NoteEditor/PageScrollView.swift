@@ -108,6 +108,8 @@ struct PageScrollView<Content: View>: NSViewRepresentable {
     let documentSize: CGSize
     /// Where each page sits, for the pages in view and the place a zoom keeps.
     let stack: PageStack
+    /// Whether the zoom fits the pages to the window, so they change size with it and not by a zoom.
+    let fits: Bool
     let insets: EdgeInsets
     /// The place under the fingers of a pinch, else the middle of what the scroll shows.
     let anchor: CGPoint?
@@ -163,11 +165,12 @@ struct PageScrollView<Content: View>: NSViewRepresentable {
         hosting.rootView = document
         hosting.frame.size = documentSize
         if before != stack, !before.heights.isEmpty, oldContent.width > 0 {
-            // The pages changed size: the place being read stays where it was, as Preview zooms; the
-            // top of the note, as it opens, stays at the top with its margin below the toolbar (#657).
+            // The pages changed size: the place being read stays where it was, as Preview zooms. A fit
+            // the window changed at the top of the note, as it opens, stays at the top with its
+            // margin below the toolbar (#657); a zoom or a pinch there keeps its place.
             let center = anchor ?? CGPoint(x: area.width / 2 - insets.leading, y: area.height / 2 - insets.top)
             let offset = CGPoint(x: old.x + insets.leading, y: old.y + insets.top)
-            let y = kept.y <= 0.5 ? 0 : before.keeping(center.y, at: offset.y, in: stack)
+            let y = fits && anchor == nil && kept.y <= 0.5 ? 0 : before.keeping(center.y, at: offset.y, in: stack)
             let share = oldContent.width > 0 ? (offset.x + center.x) / oldContent.width : 0.5
             scroller.move(scroll, to: CGPoint(x: max(share * documentSize.width - center.x, 0), y: y))
         }
