@@ -57,12 +57,15 @@ enum MenuKey: CaseIterable {
         }
     }
 
-    /// The keys of the system's own items the app's menus keep: Settings, Hide, Hide Others and
-    /// Quit; Open and Close; Cut, Copy, Paste and Select All; Show Toolbar (`ToolbarCommands`), Show
-    /// Sidebar and Enter Full Screen; Minimize. No item of the table may take one of them.
+    /// The keys of the system's own items the app's menus keep or a document window may add:
+    /// Settings, Hide, Hide Others and Quit; Open, Close, Duplicate, Page Setup and Print; Cut, Copy,
+    /// Paste and Select All; Show Toolbar (`ToolbarCommands`), Show Sidebar and Enter Full Screen;
+    /// Minimize. No item of the table may take one of them.
     static let system: [KeyboardShortcut] = [
         KeyboardShortcut(","), KeyboardShortcut("h"), KeyboardShortcut("h", modifiers: [.option, .command]),
-        KeyboardShortcut("q"), KeyboardShortcut("o"), KeyboardShortcut("w"), KeyboardShortcut("x"),
+        KeyboardShortcut("q"), KeyboardShortcut("o"), KeyboardShortcut("w"),
+        KeyboardShortcut("s", modifiers: [.command, .shift]), KeyboardShortcut("p", modifiers: [.command, .shift]),
+        KeyboardShortcut("p"), KeyboardShortcut("x"),
         KeyboardShortcut("c"), KeyboardShortcut("v"), KeyboardShortcut("a"),
         KeyboardShortcut("t", modifiers: [.option, .command]), KeyboardShortcut("s", modifiers: [.control, .command]),
         KeyboardShortcut("f", modifiers: [.control, .command]), KeyboardShortcut("m"),
