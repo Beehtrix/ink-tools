@@ -23,6 +23,8 @@ import {cancelTextSend, confirmTextSend, onTextState, TextState, textState} from
 import {working} from './src/working';
 import {
   onReceiveState,
+  onSettingsRequested,
+  settingsRequested,
   receiveState,
   ReceiveState,
   stopReceiving,
@@ -67,7 +69,9 @@ export default function App({
   const [receiving, setReceiving] = useState<ReceiveState>(receiveState());
   const [texting, setTexting] = useState<TextState>(textState());
   const [picking, setPicking] = useState<PickState>(pickState());
+  const [settingsAsked, setSettingsAsked] = useState(settingsRequested());
   useEffect(() => onReceiveState(setReceiving), []);
+  useEffect(() => onSettingsRequested(setSettingsAsked), []);
   useEffect(() => onTextState(setTexting), []);
   useEffect(() => onPickState(setPicking), []);
   const toast = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
@@ -136,7 +140,7 @@ export default function App({
       />
     );
   }
-  if (receiving !== 'idle') {
+  if (receiving !== 'idle' && !settingsAsked) {
     return (
       <ReceiveView
         state={receiving}

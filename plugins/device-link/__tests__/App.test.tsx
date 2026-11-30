@@ -8,7 +8,7 @@ import {ownFingerprint} from '../src/settings/device';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeRelay} from '../test-support/fakeRelay';
 import {Device} from '../src/localsend/protocol';
-import {receivingInBackground, runBackgroundReceive, runReceive} from '../src/receive/session';
+import {receivingInBackground, requestSettings, runBackgroundReceive, runReceive} from '../src/receive/session';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
 import {copy} from '../src/copy';
 
@@ -43,7 +43,7 @@ test('the Settings view keeps the size rules and has a header', async () => {
   const tree = await render(fakeRelay().api);
   expect(screenBreaks(tree.root)).toEqual([]);
   expect(
-    tree.root.findByProps({accessibilityRole: 'header'}).props.children,
+    tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children,
   ).toBe('Device Link');
   expect(
     tree.root.findAllByProps({children: 'No LocalSend device found'}).length,
@@ -267,6 +267,38 @@ test('a send with no receiver replaces an open Settings list with its own result
     tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
   });
   expect(pickState()).toEqual({phase: 'idle'});
+});
+
+test('a press on Settings shows Settings in front of a background receive, which keeps running (#608)', async () => {
+  let release!: () => void;
+  const stopped = jest.fn();
+  const {api} = fakeRelay({
+    nextReceived: jest.fn(() => new Promise(resolve => (release = () => resolve({kind: 'stopped'})))),
+    stopReceive: stopped,
+  });
+  const host = {
+    permissions: async () => null,
+    canDelete: async () => true,
+    pluginDir: async () => ok('/plugin'),
+  } as never;
+  const running = runBackgroundReceive(api, host, 'Supernote', () => {});
+  const tree = await render(api);
+  await act(async () => {});
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(1);
+  await act(async () => requestSettings());
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+  expect(tree.root.findAllByProps({children: copy.receiveInBackground}).length).toBeGreaterThan(0);
+  expect(receivingInBackground()).toBe(true);
+  expect(stopped).not.toHaveBeenCalled();
+  release();
+  await running;
+});
+
+test('the device search block has a heading above its result line (#608)', async () => {
+  const tree = await render(fakeRelay().api);
+  const headings = tree.root.findAllByProps({accessibilityRole: 'header'}).map(node => node.props.children);
+  expect(headings).toContain(copy.searchHeading);
+  expect(tree.root.findAllByProps({children: copy.noDevice}).length).toBeGreaterThan(0);
 });
 
 test('the background-receive note names the switch, never a «Stop» that Settings lacks (#640)', async () => {

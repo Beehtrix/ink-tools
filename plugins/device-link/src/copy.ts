@@ -25,6 +25,8 @@ export const copy = {
   twinDevice: (model: string | undefined, tail: string) =>
     model === undefined ? `ends ${tail}` : `${model} · ends ${tail}`,
   listedFirst: 'Show first when sending',
+  /** The heading over the device search's result line (#608). */
+  searchHeading: 'LocalSend devices',
   searching: 'Searching for LocalSend devices…',
   searchAgain: 'Search again',
   noDevice: 'No LocalSend device found',

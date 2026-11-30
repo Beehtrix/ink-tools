@@ -38,7 +38,7 @@ import {clearNoReceiver} from './src/send/pickSession';
 import {relay} from './src/native';
 import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
-import {runReceive} from './src/receive/session';
+import {requestSettings, runReceive} from './src/receive/session';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
 import {working} from './src/working';
 import {editAction} from './src/editor/operations';
@@ -192,6 +192,7 @@ startBackgroundIfOn(backgroundDeps).catch(error =>
 
 // Settings is a view, so the host's dialog has a place to show; a no-view tap asks too (#163).
 registerSettingsEntry(() => {
+  requestSettings();
   showPluginView();
   ensurePermissions();
 }).catch(error => {

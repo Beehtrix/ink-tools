@@ -151,12 +151,16 @@ export function SettingsForm({
         />
       </RowGroup>
       {devices === null ? (
-        <Text style={shared.text}>{copy.searching}</Text>
+        <RowGroup caption={copy.searchHeading}>
+          <Text style={shared.text}>{copy.searching}</Text>
+        </RowGroup>
       ) : devices.length === 0 ? (
         // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
-        <Text style={shared.text} accessibilityLiveRegion="polite">
-          {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
-        </Text>
+        <RowGroup caption={copy.searchHeading}>
+          <Text style={shared.text} accessibilityLiveRegion="polite">
+            {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
+          </Text>
+        </RowGroup>
       ) : (
         <ChoiceList
           // Any number of receivers: the values page above the button, never run under it (#548).

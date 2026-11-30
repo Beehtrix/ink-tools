@@ -60,6 +60,7 @@ export async function runReceive(
   showView: () => void,
   onItem: (line: string) => void = () => {},
 ): Promise<string | ReceiveHeld | null> {
+  wantSettings(false);
   if (state !== 'idle') {
     showView();
     return null;
@@ -73,6 +74,36 @@ export async function runReceive(
     stopAsked = false;
     setState('idle');
   }
+}
+
+/**
+ * A press on Settings while a receive runs shows the Settings page, the receiver still listening
+ * (#608); a tap on «Receive» shows the receive view again.
+ */
+let settingsWanted = false;
+const settingsListeners = new Set<(wanted: boolean) => void>();
+
+function wantSettings(next: boolean): void {
+  if (settingsWanted !== next) {
+    settingsWanted = next;
+    settingsListeners.forEach(listener => listener(next));
+  }
+}
+
+export function settingsRequested(): boolean {
+  return settingsWanted;
+}
+
+/** The Settings entry was pressed. */
+export function requestSettings(): void {
+  wantSettings(true);
+}
+
+export function onSettingsRequested(listener: (wanted: boolean) => void): () => void {
+  settingsListeners.add(listener);
+  return () => {
+    settingsListeners.delete(listener);
+  };
 }
 
 /** True while the running receive is the background one (#289), started with no tap. */
@@ -104,6 +135,7 @@ export async function runBackgroundReceive(
   } finally {
     stopAsked = false;
     inBackground = false;
+    wantSettings(false);
     setState('idle');
   }
 }
