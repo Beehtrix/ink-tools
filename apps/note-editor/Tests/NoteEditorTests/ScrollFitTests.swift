@@ -42,11 +42,21 @@ import Testing
                 .frame(width: size.width, height: size.height))
         window.contentView = hosting
         window.setContentSize(size)
-        for _ in 0..<8 {
+        // The viewer's viewport and page come from `onChange` actions SwiftUI runs after a layout, so
+        // they wait on turns of the main actor, never on a time alone: in a full parallel suite on
+        // CI's runner one turn waited minutes, and a measure taken before them read a page of zero
+        // width, 1426 points off what the scroll shows (#654, as #495 found for the window tests).
+        let start = ContinuousClock.now
+        var turns = 0
+        while turns < 8 || viewer.viewport.width <= 0 || viewer.page.width <= 0,
+            turns < 50 || ContinuousClock.now - start < .seconds(5)
+        {
             hosting.layoutSubtreeIfNeeded()
             // timing-independent: turns of the main actor for SwiftUI to lay out and report its scroll.
             try await Task.sleep(for: .milliseconds(20))
+            turns += 1
         }
+        #expect(viewer.viewport.width > 0, "the viewport never reached the viewer in \(turns) turns")
         // The pages' scroll is the one that holds the most: the page list holds four thumbnails.
         let scroll = try #require(
             Self.scrollViews(in: hosting).max {
