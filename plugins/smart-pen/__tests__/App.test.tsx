@@ -162,13 +162,16 @@ test("Real-Time Text's own settings sit under its name", async () => {
   expect(texts(tree).filter(text => text === 'Real-Time Text').length).toBe(2);
 });
 
-test('the view shows Close before the settings file is read (#257)', async () => {
+test('the view shows Close and the module switches before the settings file is read (#257, #528)', async () => {
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = renderer.create(<App load={() => new Promise(() => {})} />);
   });
   expect(control(tree, 'Close')).toBeDefined();
-  expect(labels(tree)).not.toContain('Smart Shapes');
+  // The module switches show their defaults at once, grey, so a press writes nothing before the read (D101 A, #528).
+  const pending = control(tree, 'Smart Shapes');
+  expect(pending.props.accessibilityState).toEqual(expect.objectContaining({disabled: true, checked: DEFAULT_PEN_SETTINGS.modules.shapes}));
+  expect(labels(tree)).not.toContain(textCopy['settings.start']);
 });
 
 test('a button that failed on the tablet shows the Error state with its reason and Close, in place of Settings (#257)', async () => {

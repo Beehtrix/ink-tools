@@ -655,6 +655,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   // Gestures unmet: the reason, its step and the grey lists (#270).
   // Only Gestures on, so its group is on the first page.
+  // Before its settings file is read: the module switches with their defaults, grey (owner D101 A, #528).
+  {name: 'smart-pen-loading', render: () => mount(<SmartPenSettings close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   {name: 'smart-pen-gestures-unmet', render: () => mount(<SmartPenSettings close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />)},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} />)},
