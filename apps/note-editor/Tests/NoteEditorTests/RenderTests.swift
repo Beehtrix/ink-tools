@@ -219,6 +219,11 @@ final class RenderTests {
         try await render("edit-partly-written", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
+        // The copy could not be read again after a refusal, so the page may not be the tablet's.
+        editor.refuse(WriteFailure.copyUnreadable(WriteFailure.tablet(.failed("tablet-refused: operation 1")).message))
+        try await render("edit-copy-unreadable", Self.sizes) {
+            NotebookView(pages: moved, page: 2, live: live, editor: editor)
+        }
         editor.refusal = nil
         // Insert Page… and Delete Page… (#329): the sheet under the toolbar and the confirmation in
         // the middle of the window, each over the window they open from. A sheet and an alert are

@@ -774,18 +774,22 @@ final class NoteEditor {
             // The same words again change nothing the bar watches, so they are said aloud here.
             if refusal == message { AccessibilityNotification.Announcement(message).post() }
             refuse(message, conflict: conflict)
-            reloadBase()
+            // A copy the Mac cannot read again is never shown as the tablet's note (#470 audit).
+            if !reloadBase() { refuse(WriteFailure.copyUnreadable(message)) }
         }
     }
 
-    /// Reads the Mac's copy again, as the write path left it.
-    private func reloadBase() {
+    /// Reads the Mac's copy again, as the write path left it; false when it could not be read.
+    @discardableResult
+    private func reloadBase() -> Bool {
+        defer { redraw() }
         do {
             base = try NoteFile(data: try Data(contentsOf: copy))
+            return true
         } catch {
             logger.error("the copy is unreadable after a send: \(String(describing: error), privacy: .public)")
+            return false
         }
-        redraw()
     }
 
     /// Draws the copy with every pending edit, in order. A page edit is a new footer, and an added

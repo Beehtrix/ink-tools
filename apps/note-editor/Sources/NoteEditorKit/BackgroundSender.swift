@@ -227,6 +227,15 @@ extension WriteFailure {
             )
     }
 
+    /// The Mac could not read its copy again after a refused send, so the page may not be the
+    /// tablet's note (#470 audit); `refusal` is the refusal's own message.
+    public static func copyUnreadable(_ refusal: String) -> String {
+        String(
+            localized:
+                "The Mac could not read the note again, so the page may not show the tablet's note. Check the note on the tablet. \(refusal)"
+        )
+    }
+
     /// A note's name as the tablet lists it: its file name without `.note`.
     static func name(_ path: String) -> String {
         URL(filePath: path).deletingPathExtension().lastPathComponent

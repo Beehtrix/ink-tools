@@ -3446,6 +3446,16 @@
         }
       }
     },
+    "The Mac could not read the note again, so the page may not show the tablet's note. Check the note on the tablet. %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Mac could not read the note again, so the page may not show the tablet's note. Check the note on the tablet. %@"
+          }
+        }
+      }
+    },
     "The Mac could not write this edit, so it was taken back: %@" : {
       "localizations" : {
         "en" : {

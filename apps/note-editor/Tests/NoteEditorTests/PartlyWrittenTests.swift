@@ -98,4 +98,17 @@ extension NoteEditorTests {
         #expect(Self.ids(editor.shown) == (try Self.ids(tablet.bytes)))
         #expect(editor.shown.pages.count == before.count + 1)
     }
+
+    /// A copy the Mac cannot read again after a refusal is never shown as the tablet's note: the
+    /// bar says so and keeps the refusal's words (#470 audit).
+    @Test func aRefusalWhoseCopyCannotBeReadSaysSo() async throws {
+        let editor = try editor()
+        let template = try #require(editor.noteTemplates.first?.value)
+        try FileManager.default.removeItem(at: copy)
+        #expect(editor.insertPage(at: 1, template: template))
+        await settle(editor)
+        let refusal = try #require(editor.refusal)
+        #expect(refusal.hasPrefix("The Mac could not read the note again"))
+        #expect(refusal.contains("Check the note on the tablet."))
+    }
 }
