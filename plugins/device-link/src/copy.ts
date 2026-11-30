@@ -1,5 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
+import {CANCEL_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 export const copy = {
@@ -12,7 +13,7 @@ export const copy = {
   workingTimeout: 'Device Link is still working.',
   readingText: 'Reading the handwriting…',
   noText: 'No text recognized',
-  cancel: 'Cancel',
+  cancel: CANCEL_TEXT,
   /** «Send Selection»'s choice of text or image (#307). */
   sendTo: (alias: string) => `To ${alias}`,
   asImage: 'Send as image',

@@ -1,3 +1,5 @@
+import {CANCEL_TEXT, REMOVE_LABEL} from '@ink-tools/ui-kit/controlsCopy';
+
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
@@ -44,11 +46,11 @@ export const copy = {
   'remove.about': 'Your own events and tasks stay.',
   /** Asked in the host's confirm dialog, so it names what it removes and stands alone (#296). */
   'remove.confirm': 'Remove what Account Sync wrote for {module}? Your own events and tasks stay.',
-  'remove.yes': 'Remove',
+  'remove.yes': REMOVE_LABEL,
   /** What a removal did, as the screen's notice (#423). */
   'remove.done': '{module}: removed {count} {things} Account Sync wrote.',
   'remove.problem': '{module}: {count} of what Account Sync wrote did not go. Try again.',
-  cancel: 'Cancel',
+  cancel: CANCEL_TEXT,
   'account.title': '{provider} account',
   /** A connected service names its account, never any part of its secret (#433). */
   'signIn.as': 'Connected as {account}',
@@ -119,7 +121,7 @@ export const copy = {
   'ics.empty': 'No ICS feed yet.',
   'ics.field': 'Feed address, https:// or webcal://',
   'ics.add': 'Add feed',
-  'ics.remove': 'Remove',
+  'ics.remove': REMOVE_LABEL,
   'ics.removeLabel': 'Remove {name}',
   'ics.invalid': 'This is not a feed address. Use one that starts with https:// or webcal://.',
   'ics.off': 'Turn on Calendar and ICS to add or remove a feed.',

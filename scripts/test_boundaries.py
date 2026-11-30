@@ -220,6 +220,22 @@ class Boundaries(unittest.TestCase):
             "plugins/a/src/Shell.tsx": "useBackKey(close);\nreturn <ErrorView problem={p} onClose={close} />;\n",
         }), [])
 
+    def test_a_plugin_copy_never_writes_a_ui_kit_word(self):
+        kit = {
+            "packages/ui-kit/src/controlsCopy.ts": "export const CANCEL_TEXT = 'Cancel';\n",
+            "packages/ui-kit/src/problem.ts": "export const RETRY_TEXT = 'Retry';\n",
+            "packages/ui-kit/src/tokens.json": '{"word": {"close": {"value": "Close"}}}\n',
+        }
+        # Refused (#529): a copy value equal to a ui-kit constant or token word.
+        self.assertEqual(self.tree({**kit, "plugins/a/src/copy.ts": (
+            "export const copy = {\n  cancel: 'Cancel',\n  'button.retry': 'Retry',\n  'x.close': 'Close',\n} as const;\n")}),
+            [("plugins/a/src/copy.ts", "kit-word")] * 3)
+        # Allowed: the imported word, a longer line that holds it, a word outside a copy module.
+        self.assertEqual(self.tree({**kit,
+            "plugins/a/src/copy.ts": "export const copy = {\n  cancel: CANCEL_TEXT,\n  'remove.cancel': 'Cancel the sync',\n};\n",
+            "plugins/a/src/View.tsx": "const label = 'Cancel';\n",
+        }), [])
+
     def test_a_full_view_never_shows_its_failure_as_a_plain_text(self):
         # Refused (#528): a failure as a plain Text beside the Close, by its words or its message.
         self.assertEqual(self.tree({

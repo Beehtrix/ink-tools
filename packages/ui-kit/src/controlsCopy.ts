@@ -11,6 +11,9 @@ export const NEXT_PAGE_LABEL = 'Next page';
 export const LAST_PAGE_LABEL = 'Last page';
 /** The pager's number, spoken, so a screen reader never says «5 slash 12» (#287). */
 export const pageOfLabel = (page: number, total: number) => `Page ${page} of ${total}`;
+/** The in-view actions every plugin shares (#529): a plugin's copy imports them, never writes them. */
+export const CANCEL_TEXT = 'Cancel';
+export const DONE_TEXT = 'Done';
 export const REMOVE_LABEL = 'Remove';
 export const DELETE_LABEL = 'Delete';
 export const DOWNLOAD_LABEL = 'Download';

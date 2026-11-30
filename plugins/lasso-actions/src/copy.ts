@@ -1,5 +1,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionName} from '@ink-tools/ink-core';
+import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
@@ -21,8 +22,8 @@ export const copy = {
   'button.collectionPaste': 'Paste Collection',
   'button.collectionClear': 'Clear Collection',
   /** The host's confirm dialog before Clear Collection deletes the pieces. */
-  'button.clear': 'Clear',
-  'button.cancel': 'Cancel',
+  'button.clear': CLEAR_LABEL,
+  'button.cancel': CANCEL_TEXT,
   'permission.collection':
     'Lasso Actions keeps the pieces you collect in its own folder and pastes them in your note.',
   'collection.title': 'Collection',
@@ -224,7 +225,7 @@ export const packCopy = {
   askUpdate: (language: string, size: string, version: string) =>
     `A new version of the ${language} language pack: ${size}, replacing version ${version}. Download?`,
   metered: 'You are on a metered network, such as a phone hotspot, so this download may cost you data.',
-  'button.download': 'Download',
+  'button.download': DOWNLOAD_LABEL,
   'needs.what': 'The language pack cannot be downloaded now.',
   'needs.network': 'The tablet has no network.',
   'needs.networkFix': 'Turn on Wi-Fi in the tablet Settings, then try again.',

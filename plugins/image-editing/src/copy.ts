@@ -1,4 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
+import {CANCEL_TEXT, DONE_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -40,11 +41,11 @@ export const copy = {
   'editor.drawCrop':
     'Draw a rectangle with the pen around the part to keep, then press Crop.',
   'editor.clear': 'Clear marks',
-  'editor.cancel': 'Cancel',
+  'editor.cancel': CANCEL_TEXT,
   /** Why the edit and Clear marks wait, next to them (interface rule 16, #233). */
   'editor.noMarks': (edit: string) =>
     `${edit} and Clear marks wait for a mark on the image.`,
-  'editor.done': 'Done',
+  'editor.done': DONE_TEXT,
   'editor.undoStroke': 'Undo stroke',
   /** Why Undo stroke waits in Erase, next to it (interface rule 16, #233). */
   'editor.noStrokes': 'Undo stroke waits for an erased stroke.',

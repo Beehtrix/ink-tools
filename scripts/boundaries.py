@@ -55,6 +55,10 @@ The rules are `docs/architecture.md` › Layer rules:
   shortcut: a failure is told by its words, its `catch` and an `ok: false` it returns; a toast of a
   failure line returned from another function passes; upgrade to a typed failure port when one
   slips through.
+- `kit-word`: no plugin's copy module (`plugins/<name>/src/copy.ts`) writes a word ui-kit owns as its
+  own value (#529): the string constants of `packages/ui-kit/src/controlsCopy.ts` and `problem.ts`,
+  and the `word` values of its `tokens.json` (Cancel, Close, Done, Remove, Retry and the rest). The
+  copy module imports the word from `@ink-tools/ui-kit/controlsCopy` or `/problem` instead.
 - `failure-text`: a full view (a plugin view's `.tsx` that passes `onClose=`) never ends in a failure
   drawn as a plain `<Text>` beside its Close (#528): ui-kit's `ErrorView` shows what failed, the
   reason and Retry. A failure `Text` is one whose children name a failure: a string or copy key
@@ -155,6 +159,13 @@ HELD = re.compile(r"\b(?:hold|fail|needs|ask)\(|\bthrow\b|\bset\w*(?:Problem|Err
 STRING = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
 # The plugin files whose failure toasts stood alone when the toast rule landed (#259); #428 emptied it.
 PENDING_TOASTS = {}
+# ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
+KIT_WORD_FILES = ("packages/ui-kit/src/controlsCopy.ts", "packages/ui-kit/src/problem.ts")
+KIT_TOKENS = "packages/ui-kit/src/tokens.json"
+KIT_CONSTANT = re.compile(r"^export const [A-Z_]+ = '([^'\\]+)';", re.M)
+# A plugin's copy module and one of its plain string values: `key: 'Value',` or `'a.key': 'Value',`.
+COPY_MODULE = re.compile(r"^plugins/[^/]+/src/copy\.ts$")
+COPY_VALUE = re.compile(r"^\s*(?:'[^']+'|\w+)\s*:\s*'([^'\\]*)',?\s*$")
 # A `<Text>` element and its children, read across lines (#528).
 TEXT_ELEMENT = re.compile(r"<Text\b[^>]*>(.*?)</Text>", re.S)
 # Children that name a failure: its words in a string or copy key, or a failure-named expression.
@@ -302,6 +313,30 @@ def no_close(rel, lines):
     if back is not None and not any(ON_CLOSE.search(line) for _n, line in code):
         found.append((rel, back, "close", "a full view (it binds Back) that passes onClose to no TitleBar, ErrorView, Needs or LoadingView"))
     return found + second_close(rel, code, elements(code, TITLE_BAR, "TitleBar"))
+
+
+def kit_words(root):
+    """The words ui-kit owns (#529), or an empty set when the tree has no ui-kit."""
+    words = set()
+    for rel in KIT_WORD_FILES:
+        path = root / rel
+        if path.is_file():
+            words.update(KIT_CONSTANT.findall(path.read_text(encoding="utf-8")))
+    tokens = root / KIT_TOKENS
+    if tokens.is_file():
+        words.update(entry["value"] for entry in json.loads(tokens.read_text(encoding="utf-8")).get("word", {}).values())
+    return words
+
+
+def own_kit_words(rel, lines, words):
+    """[(path, line number, rule, text)] for each copy value that is a word ui-kit owns (#529)."""
+    found = []
+    for number, line in enumerate(lines, 1):
+        match = COPY_VALUE.match(line)
+        if match and match.group(1) in words:
+            found.append((rel, number, "kit-word", "writes ui-kit's word «%s» itself; import it from "
+                          "@ink-tools/ui-kit/controlsCopy or /problem" % match.group(1)))
+    return found
 
 
 def failure_texts(rel, lines):
@@ -460,6 +495,7 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
     drawn = set()
     host = []
     literals = pack_literals(root)
+    words = kit_words(root)
     for rel, suffix in code_files(root):
         if literals and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and not rel.startswith(PACK_OWNER):
             found += pack_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), literals)
@@ -485,6 +521,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                 found += no_close(rel, lines)
                 found += failure_texts(rel, lines)
             toasts += lone_toasts(rel, lines)
+            if COPY_MODULE.match(rel):
+                found += own_kit_words(rel, lines, words)
         for number, line in enumerate(lines, 1):
             if LINE_COMMENT.match(line):
                 continue
