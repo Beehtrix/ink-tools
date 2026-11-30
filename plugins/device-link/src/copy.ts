@@ -1,6 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 export const copy = {
@@ -9,7 +9,7 @@ export const copy = {
   sendSelection: 'Send Selection',
   sendText: 'Send Text',
   /** Toasts that replace the «Loading…» strip (#103). */
-  workingFailed: 'Device Link stopped with an error.',
+  workingFailed: stoppedText('Device Link'),
   workingTimeout: 'Device Link is still working.',
   readingText: 'Reading the handwriting…',
   noText: 'No text recognized',

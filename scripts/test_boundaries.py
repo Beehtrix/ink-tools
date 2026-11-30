@@ -228,8 +228,9 @@ class Boundaries(unittest.TestCase):
         }
         # Refused (#529): a copy value equal to a ui-kit constant or token word.
         self.assertEqual(self.tree({**kit, "plugins/a/src/copy.ts": (
-            "export const copy = {\n  cancel: 'Cancel',\n  'button.retry': 'Retry',\n  'x.close': 'Close',\n} as const;\n")}),
-            [("plugins/a/src/copy.ts", "kit-word")] * 3)
+            "export const copy = {\n  cancel: 'Cancel',\n  'button.retry': 'Retry',\n  'x.close': 'Close',\n"
+            "  'working.failed': 'Sample Tool stopped with an error.',\n} as const;\n")}),
+            [("plugins/a/src/copy.ts", "kit-word")] * 4)
         # Allowed: the imported word, a longer line that holds it, a word outside a copy module.
         self.assertEqual(self.tree({**kit,
             "plugins/a/src/copy.ts": "export const copy = {\n  cancel: CANCEL_TEXT,\n  'remove.cancel': 'Cancel the sync',\n};\n",

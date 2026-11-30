@@ -22,6 +22,7 @@ import {
   WorkingStrip,
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
+import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
@@ -572,7 +573,7 @@ const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}
 export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-needs', render: () => mount(<Needs problem={{what: 'Sample access is off', reason: 'The sample tool reads the sample folder to show your pictures.', fix: {label: 'Turn it on', run: () => {}}}} onClose={() => {}} />)},
   {name: 'ui-kit-needs-steps', render: () => mount(<Needs problem={{what: 'Sample setting is off', reason: 'Only you can turn it on.', fix: {steps: ['Open Settings on the tablet.', 'Turn on Sample setting.']}}} onClose={() => {}} />)},
-  {name: 'ui-kit-error', render: () => mount(<ErrorView problem={{what: 'Device Link stopped with an error.', reason: 'The sample device did not answer.'}} onRetry={() => {}} onClose={() => {}} />)},
+  {name: 'ui-kit-error', render: () => mount(<ErrorView problem={{what: stoppedText('Device Link'), reason: 'The sample device did not answer.'}} onRetry={() => {}} onClose={() => {}} />)},
   {name: 'puzzles', render: () => puzzles('granted')},
   {name: 'puzzles-games', render: () => puzzles('granted', PUZZLES_GAMES)},
   {name: 'puzzles-needs', render: () => puzzles('refused', PUZZLES_GAMES, [OPEN_GAME])},

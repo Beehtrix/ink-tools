@@ -1,6 +1,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionName} from '@ink-tools/ink-core';
-import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
@@ -154,7 +154,7 @@ export const copy = {
   'error.unreadableReason': closeThen('lasso the handwritten word and press again.'),
   'error.insert': 'The definition could not be inserted on the page.',
   /** Toasts that replace the «Loading…» strip (#103). */
-  'working.failed': 'Lasso Actions stopped with an error.',
+  'working.failed': stoppedText('Lasso Actions'),
   'working.timeout': 'Lasso Actions is still working.',
   /** A toast after an insert that touches other ink, which a lasso would take with it (#168). */
   'picture.unselected':

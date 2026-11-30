@@ -1,4 +1,5 @@
 /** Smart Pen's own strings; each module keeps its own in its folder. English only (#93). */
+import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 export const copy = {
   title: 'Smart Pen',
   'settings.modules': 'Modules',
@@ -15,6 +16,6 @@ export const copy = {
     'Could not read the settings file, so these are the defaults. A change is kept until the tablet restarts.',
   'settings.changeFailed': 'Could not apply or save that change. Try again.',
   /** The «Loading…» view's lines (#103, #257): what failed and the timeout's toast. */
-  'working.failed': 'Smart Pen stopped with an error.',
+  'working.failed': stoppedText('Smart Pen'),
   'working.timeout': 'Smart Pen is still working.',
 } as const;

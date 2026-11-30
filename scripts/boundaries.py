@@ -160,6 +160,8 @@ STRING = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`"""
 # The plugin files whose failure toasts stood alone when the toast rule landed (#259); #428 emptied it.
 PENDING_TOASTS = {}
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
+# The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).
+STOPPED_SUFFIX = " stopped with an error."
 KIT_WORD_FILES = ("packages/ui-kit/src/controlsCopy.ts", "packages/ui-kit/src/problem.ts")
 KIT_TOKENS = "packages/ui-kit/src/tokens.json"
 KIT_CONSTANT = re.compile(r"^export const [A-Z_]+ = '([^'\\]+)';", re.M)
@@ -336,6 +338,9 @@ def own_kit_words(rel, lines, words):
         if match and match.group(1) in words:
             found.append((rel, number, "kit-word", "writes ui-kit's word «%s» itself; import it from "
                           "@ink-tools/ui-kit/controlsCopy or /problem" % match.group(1)))
+        elif match and match.group(1).endswith(STOPPED_SUFFIX):
+            found.append((rel, number, "kit-word", "writes ui-kit's failure title itself; use "
+                          "stoppedText from @ink-tools/ui-kit/controlsCopy"))
     return found
 
 

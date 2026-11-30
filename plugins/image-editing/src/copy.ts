@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DONE_TEXT, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -126,7 +126,7 @@ export const copy = {
       : `${edited} of ${pictures} images changed.`,
   'page.failed': (why: string) => `The page could not be read: ${why}`,
   /** Toasts that replace the «Loading…» strip (#103). */
-  'working.failed': 'Image Editing stopped with an error.',
+  'working.failed': stoppedText('Image Editing'),
   'working.timeout': 'Image Editing is still working.',
   /** The debug switch of Settings (#134). */
   'settings.debug': 'Debug',

@@ -17,6 +17,8 @@ export const DONE_TEXT = 'Done';
 export const REMOVE_LABEL = 'Remove';
 export const DELETE_LABEL = 'Delete';
 export const DOWNLOAD_LABEL = 'Download';
+/** The Error state's title when a plugin's action stopped on an error, written once (#529). */
+export const stoppedText = (tool: string) => `${tool} stopped with an error.`;
 /** The spoken name of the field's ×, which clears its text (#287). */
 export const CLEAR_LABEL = 'Clear';
 /** The code block's «Copy» and the toast that confirms it (#405). */
