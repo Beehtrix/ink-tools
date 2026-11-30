@@ -99,3 +99,14 @@ jobs:
           path: ${{ runner.temp }}/renders
           if-no-files-found: warn
           retention-days: 14
+
+      # A render group that traps inside a system framework prints no message (#510): the
+      # system's crash report of the test process holds the stack.
+      - name: Upload the crash reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: note-editor-render-crashes
+          path: ~/Library/Logs/DiagnosticReports/NoteEditorTests*
+          if-no-files-found: warn
+          retention-days: 14

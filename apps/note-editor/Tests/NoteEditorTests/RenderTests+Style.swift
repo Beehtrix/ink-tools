@@ -16,6 +16,12 @@ extension RenderTests {
         await drawn.loadElements(0)
         let items = drawn.selectable(0) ?? []
         let strokes = items.filter { !$0.isArea }
+        // The panel alone with nothing selected, as the inspector column draws it; first, so a
+        // trap in the window's inspector column (CI's macOS 27.0, #510) leaves this render behind.
+        let empty = PageViewer()
+        try await render("style-panel-empty", Self.settingsSizes) {
+            StyleInspector(viewer: empty, pages: drawn, editor: editor)
+        }
         let viewer = PageViewer()
         viewer.styleShown = true
         try await render("style-empty", Self.sizes) {
@@ -25,11 +31,6 @@ extension RenderTests {
         viewer.selection.selectAll([one.id], page: 0)
         try await render("style-single", Self.sizes) {
             NotebookView(pages: drawn, viewer: viewer, live: live, editor: editor)
-        }
-        // The panel alone with nothing selected, as the inspector column draws it.
-        let empty = PageViewer()
-        try await render("style-panel-empty", Self.settingsSizes) {
-            StyleInspector(viewer: empty, pages: drawn, editor: editor)
         }
         // One stroke made wider on its way, so the strokes' widths differ: Width shows «Mixed».
         let first = editor.styledStrokes(records: [one.record], page: 0).strokes
