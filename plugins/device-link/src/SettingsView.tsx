@@ -109,8 +109,8 @@ export function SettingsView({
  * Settings (#307, #289): «Receive in the background» first, in its own group with its note, so it
  * stays in place while the search below fills in; then the receivers found, the one listed first on
  * the next send chosen, named as its row is, and «Search Again». Until the saved values are read
- * (`settings` null) the switch shows its default, off, grey and not acting, as every plugin's
- * settings do (owner D101 A, D152 A, #528); `devices` is null while the search runs.
+ * (`settings` null) the whole form shows, the switch at its default, off, grey and not acting, as
+ * every plugin's settings do (owner D101 A, D152 A, #528); `devices` is null while the search runs.
  */
 export function SettingsForm({
   settings,
@@ -130,24 +130,9 @@ export function SettingsForm({
   onBackground: (on: boolean) => void;
   onClose: () => void;
 }) {
-  if (settings === null) {
-    // Not read yet: the switch in its place with the default, grey, so a press never writes over the file.
-    return (
-      <View style={shared.screen}>
-        <TitleBar title={copy.title} onClose={onClose} />
-        <RowGroup note={copy.receiveInBackgroundNote}>
-          <SwitchRow
-            title={copy.receiveInBackground}
-            subtitle={copy.receiveInBackgroundHint}
-            value={BACKGROUND_DEFAULT}
-            onChange={onBackground}
-            disabled
-          />
-        </RowGroup>
-      </View>
-    );
-  }
-  const chosen = settings.last;
+  // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
+  // moves on e-ink when the file is read and a press never writes over it (D101 A, D152 A).
+  const chosen = settings?.last ?? null;
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={onClose} />
@@ -155,8 +140,9 @@ export function SettingsForm({
         <SwitchRow
           title={copy.receiveInBackground}
           subtitle={copy.receiveInBackgroundHint}
-          value={settings.background}
+          value={settings?.background ?? BACKGROUND_DEFAULT}
           onChange={onBackground}
+          disabled={settings === null}
         />
       </RowGroup>
       {devices === null ? (

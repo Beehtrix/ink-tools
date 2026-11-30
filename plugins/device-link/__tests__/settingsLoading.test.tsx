@@ -1,10 +1,12 @@
 /**
  * Settings before its file is read (owner D101 A, D152 A, #528): «Receive in the background» shows at
  * once with its default, grey and not acting, as every plugin's settings do; never a bare title bar.
+ * The search part and «Search again» are in place too, so nothing moves when the file is read.
  */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {SwitchRow} from '@ink-tools/ui-kit';
+import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {SettingsForm} from '../App';
 import {copy} from '../src/copy';
 import {BACKGROUND_DEFAULT} from '../src/settings/device';
@@ -29,4 +31,8 @@ test('the switch shows its default, disabled, while the settings are not read (#
   expect(row.props.title).toBe(copy.receiveInBackground);
   expect(row.props.value).toBe(BACKGROUND_DEFAULT);
   expect(row.props.disabled).toBe(true);
+  expect(shownTexts(tree.root)).toContain(copy.searching);
+  const searchAgain = pressables(tree.root, copy.searchAgain);
+  expect(searchAgain.length).toBeGreaterThan(0);
+  expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
 });
