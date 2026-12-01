@@ -13,10 +13,10 @@ import {
   SummaryResult,
   wiktionaryDefiner,
 } from '@ink-tools/ink-core';
-import {LOOKUP_PROFILE} from './profile';
+import {USER_AGENT} from './userAgent';
 
-/** Wiktionary asks every client to name itself and a contact (its User-Agent policy): the profile's one. */
-export const USER_AGENT = LOOKUP_PROFILE.userAgent;
+/** Wiktionary asks every client to name itself and a contact (its User-Agent policy): Lookup's one. */
+export {USER_AGENT};
 
 /** The credit a text box ends with, per provider id: Wiktionary's text is CC BY-SA. */
 export const SOURCE_NAMES: Record<string, string> = {

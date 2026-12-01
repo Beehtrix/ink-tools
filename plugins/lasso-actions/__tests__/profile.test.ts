@@ -28,12 +28,12 @@ test('Lookup keeps its own folder and module names', () => {
   expect(settingsPath('/sdcard')).toBe('/sdcard/MyStyle/Lookup/settings.json');
 });
 
-test('the repository URL has one owner in Lookup, its profile (#295)', () => {
+test('the repository URL has one owner in Lookup, userAgent.ts (#295)', () => {
   const src = join(__dirname, '../src');
   const holders = readdirSync(src, {recursive: true, encoding: 'utf8'})
     .filter(file => /\.tsx?$/.test(file))
     .filter(file => readFileSync(join(src, file), 'utf8').includes('github.com/martonpaulo/ink-tools'));
-  expect(holders).toEqual(['profile.ts']);
+  expect(holders).toEqual(['userAgent.ts']);
 });
 
 test('LookupFilesPackage registers the module names and the folder the profile uses', () => {
