@@ -1,4 +1,5 @@
 /** Provider-agnostic two-way task sync. Pure apart from the injected provider and device store. */
+import {listPath, readListPath} from './titles';
 
 /** What the sync compares and copies. Anything else (priority, labels) is left to each side. */
 export interface TaskContent {
@@ -18,6 +19,36 @@ export interface TaskList {
   inbox: boolean;
 }
 
+/** The tablet list a service list files into: its name, or null for the Inbox or no list (#212). */
+export function listNameOf(list: TaskList | undefined): string | null {
+  return !list || list.inbox || !list.name.trim() ? null : list.name.trim();
+}
+
+/** A service list as the list sync reads it (#680); `name` is the path the tablet shows. */
+export interface RemoteList extends TaskList {
+  remoteId: string;
+  /** The list's own name on the service, without its parent's. */
+  own: string;
+  /** The parent list's own name, for a list inside another one; the tablet name shows it first. */
+  parent?: string;
+}
+
+/** A tablet To-Do list (#680). */
+export interface DeviceList {
+  localId: string;
+  name: string;
+  deleted: boolean;
+  /** Epoch ms of its last change on the tablet; 0 when the row does not say. */
+  modified: number;
+}
+
+/** One synced pair of lists; `name` is the tablet name both sides showed after the last pass. */
+export interface ListLink {
+  remoteId: string;
+  localId: string;
+  name: string;
+}
+
 export interface RemoteTask extends TaskContent {
   remoteId: string;
   /** Absent when the service does not say; the tablet then files it as an Inbox task. */
@@ -32,6 +63,8 @@ export interface DeviceTask extends TaskContent {
   modified: number;
   /** The tablet's soft-delete flag. A deleted task is propagated, never re-created. */
   deleted: boolean;
+  /** The name of the tablet list it is in, null for none; absent when the store does not read it. */
+  list?: string | null;
 }
 
 /** The seam to a task service. Todoist is one implementation; another service replaces it. */
@@ -48,6 +81,16 @@ export interface TaskProvider {
    */
   update(remoteId: string, content: TaskContent): Promise<RemoteTask | null>;
   remove(remoteId: string): Promise<void>;
+  /** Every list, the Inbox included (#680). The list operations come as a set: all or none. */
+  lists?(): Promise<RemoteList[]>;
+  /** A new top-level list. */
+  createList?(name: string): Promise<RemoteList>;
+  /** Renames the list's own name. */
+  renameList?(remoteId: string, name: string): Promise<void>;
+  /** Archives the list, never deletes it: a list removed on the tablet keeps its tasks on the service. */
+  archiveList?(remoteId: string): Promise<void>;
+  /** Moves the task into the list. */
+  move?(remoteId: string, listId: string): Promise<void>;
 }
 
 /** The seam to the tablet's To-Do (sn-adapter implements it over the content provider). */
@@ -75,6 +118,14 @@ export interface DeviceTaskStore {
   update(localId: string, content: TaskContent): Promise<DeviceTask>;
   /** Soft delete. */
   remove(localId: string): Promise<void>;
+  /** Every tablet list (#680). The list operations come as a set: all or none. */
+  lists?(): Promise<DeviceList[]>;
+  createList?(name: string): Promise<DeviceList>;
+  renameList?(localId: string, name: string): Promise<void>;
+  /** Removes the list from the tablet. */
+  removeList?(localId: string): Promise<void>;
+  /** Moves the task into the list of that name, or out of every list for null. */
+  move?(localId: string, list: string | null): Promise<void>;
   /**
    * True when this tool created the task from the service, read from the row itself, so the proof
    * survives a restart, when the links in memory are gone (#423). Absent, only a link proves it.
@@ -89,6 +140,8 @@ export interface TaskLink {
   fingerprint: string;
   /** `service` when Bridge created the tablet task from the service; only those are removed at cleanup (#89). */
   origin?: 'service';
+  /** The tablet list name both sides had at the last pass, null for none; absent in a link made before #680. */
+  list?: string | null;
 }
 
 export function content(t: TaskContent): TaskContent {
@@ -128,6 +181,8 @@ export interface SyncResult {
   errors: string[];
   /** A task changed on both sides: which version was kept and the losing one's title (#87). */
   warnings: string[];
+  /** The list pairs for the next pass (#680); the given ones when the sides cannot sync lists. */
+  listLinks: ListLink[];
 }
 
 /**
@@ -145,6 +200,7 @@ export async function syncTasks(
   store: DeviceTaskStore,
   given: TaskLink[],
   policy: TabletOnlyPolicy = PULL_ONLY,
+  givenLists: ListLink[] = [],
 ): Promise<SyncResult> {
   let previous = given;
   const result: SyncResult = {
@@ -153,7 +209,10 @@ export async function syncTasks(
     counts: {createdLocal: 0, createdRemote: 0, updatedLocal: 0, updatedRemote: 0, removedLocal: 0, removedRemote: 0},
     errors: [],
     warnings: [],
+    listLinks: givenLists,
   };
+  // Lists first, so a renamed list has its new name on both sides before the tasks compare theirs.
+  const lists = await syncLists(provider, store, givenLists, policy, result);
   const remoteList = await provider.list();
   const remotes = new Map(remoteList.map(t => [t.remoteId, t]));
   let found: TaskRepair['found'] = [];
@@ -190,7 +249,7 @@ export async function syncTasks(
 
   for (const link of previous) {
     try {
-      const next = await syncLinked(provider, store, link, remotes, devices, result);
+      const next = await syncLinked(provider, store, link, remotes, devices, result, lists);
       if (next) result.links.push(next);
     } catch (e) {
       result.links.push(link); // keep the pair so the next pass retries it
@@ -203,7 +262,7 @@ export async function syncTasks(
     try {
       const d = await store.create(content(r), r.list, r.remoteId);
       result.counts.createdLocal++;
-      result.links.push({remoteId: r.remoteId, localId: d.localId, fingerprint: fingerprint(r), origin: 'service'});
+      result.links.push({remoteId: r.remoteId, localId: d.localId, fingerprint: fingerprint(r), origin: 'service', ...(lists ? {list: listNameOf(r.list)} : {})});
     } catch (e) {
       result.errors.push(`create on device ${r.remoteId}: ${(e as Error).message}`);
     }
@@ -217,7 +276,10 @@ export async function syncTasks(
     try {
       const r = await provider.create(content(d));
       result.counts.createdRemote++;
-      result.links.push({remoteId: r.remoteId, localId: d.localId, fingerprint: fingerprint(d)});
+      // A task made in a tablet list goes to that list's project; the Inbox otherwise (#680).
+      const target = lists && d.list ? lists.byName.get(d.list) : undefined;
+      if (target && provider.move) await provider.move(r.remoteId, target);
+      result.links.push({remoteId: r.remoteId, localId: d.localId, fingerprint: fingerprint(d), ...(lists ? {list: target ? d.list : null} : {})});
     } catch (e) {
       result.errors.push(`create on service ${d.localId}: ${(e as Error).message}`);
     }
@@ -228,12 +290,17 @@ export async function syncTasks(
 async function syncLinked(
   provider: TaskProvider,
   store: DeviceTaskStore,
-  link: TaskLink,
+  given: TaskLink,
   remotes: Map<string, RemoteTask>,
   devices: Map<string, DeviceTask>,
   result: SyncResult,
+  lists: ListSync | null,
 ): Promise<TaskLink | null> {
+  let link = given;
   const device = devices.get(link.localId);
+  // A list removed on the tablet is archived on the service with its tasks kept: its tasks leave
+  // the sync, and the tablet's delete of them never reaches the service (#680).
+  if (lists && typeof link.list === 'string' && lists.archived.has(link.list)) return null;
   // A finished task, unchanged on the tablet since the last pass, needs no request: the link is
   // dropped, so history never costs one `get` per pass (#92). A task reopened on the service
   // later is listed as an open task and imported as a new one.
@@ -261,6 +328,8 @@ async function syncLinked(
     result.counts.removedLocal++;
     return null;
   }
+
+  link = await syncMove(provider, store, link, remote, device, result, lists);
 
   // Field by field (#680): each field comes from the side that changed it; a field changed on both
   // sides to different values takes the later `modified`, a tie the service's.
@@ -329,4 +398,150 @@ function baseFields(fp: string): unknown[] {
     // fall through
   }
   return FIELDS.map(() => UNKNOWN);
+}
+
+/** What the list sync gives the task sync: each service list's id by its tablet name. */
+interface ListSync {
+  byName: Map<string, string>;
+  /** The service's Inbox id, where a task with no tablet list goes. */
+  inbox: string | null;
+  /** The tablet names of the lists archived this pass. */
+  archived: Set<string>;
+}
+
+/**
+ * The lists both ways (#680), before the tasks. A pair renamed on one side takes the name on the
+ * other; for a nested service list only the part after its parent is the tablet's to rename, and a
+ * changed parent part is restored. A service list removed leaves the tablet; a tablet list removed
+ * is archived on the service, never deleted. An unpaired service list is paired with the tablet
+ * list of its name, else created there; an unpaired tablet list is created on the service as a
+ * top-level list when `policy` allows. The service's Inbox stands for no tablet list. Null when
+ * either side has no list operations: the tasks then sync with no list moves, as before.
+ */
+async function syncLists(
+  provider: TaskProvider,
+  store: DeviceTaskStore,
+  given: ListLink[],
+  policy: TabletOnlyPolicy,
+  result: SyncResult,
+): Promise<ListSync | null> {
+  const {lists, createList, renameList, archiveList, move} = provider;
+  if (!lists || !createList || !renameList || !archiveList || !move) return null;
+  if (!store.lists || !store.createList || !store.renameList || !store.removeList || !store.move) return null;
+  // A failed read stops the pass, as a failed task read does: nothing is removed on a guess.
+  const remote = await lists.call(provider);
+  const device = await store.lists();
+  const remotes = new Map(remote.map(r => [r.remoteId, r]));
+  const devices = new Map(device.map(d => [d.localId, d]));
+  const out: ListLink[] = [];
+  const archived = new Set<string>();
+
+  for (const link of given) {
+    const r = remotes.get(link.remoteId);
+    const d = devices.get(link.localId);
+    try {
+      if (!d) {
+        // A tablet list missing from the read is not a delete: keep the pair (#69).
+        if (r) out.push(link);
+        continue;
+      }
+      if (d.deleted) {
+        if (r) {
+          await archiveList.call(provider, r.remoteId);
+          result.counts.removedRemote++;
+        }
+        archived.add(link.name);
+        continue;
+      }
+      if (!r) {
+        await store.removeList(d.localId);
+        result.counts.removedLocal++;
+        continue;
+      }
+      let name = r.name;
+      if (d.name !== link.name && r.name === link.name) {
+        const own = readListPath(d.name, Boolean(r.parent));
+        if (own && own !== r.own) {
+          await renameList.call(provider, r.remoteId, own);
+          result.counts.updatedRemote++;
+          name = listPath(own, r.parent);
+        }
+      }
+      if (d.name !== name) {
+        await store.renameList(d.localId, name);
+        result.counts.updatedLocal++;
+      }
+      out.push({...link, name});
+    } catch (e) {
+      out.push(link);
+      result.errors.push(`list ${link.remoteId}/${link.localId}: ${(e as Error).message}`);
+    }
+  }
+
+  const pairedRemote = new Set(out.map(l => l.remoteId));
+  const pairedLocal = new Set(given.map(l => l.localId));
+  const open = device.filter(d => !d.deleted && !pairedLocal.has(d.localId));
+  for (const r of remote) {
+    if (r.inbox || pairedRemote.has(r.remoteId) || given.some(l => l.remoteId === r.remoteId)) continue;
+    try {
+      const same = open.find(d => d.name === r.name && !pairedLocal.has(d.localId));
+      const d = same ?? (await store.createList(r.name));
+      if (!same) result.counts.createdLocal++;
+      pairedLocal.add(d.localId);
+      out.push({remoteId: r.remoteId, localId: d.localId, name: r.name});
+    } catch (e) {
+      result.errors.push(`create list on device ${r.remoteId}: ${(e as Error).message}`);
+    }
+  }
+  for (const d of open) {
+    if (pairedLocal.has(d.localId)) continue;
+    if (!maySend(d.modified, policy)) continue;
+    try {
+      const r = await createList.call(provider, d.name);
+      result.counts.createdRemote++;
+      remote.push(r);
+      out.push({remoteId: r.remoteId, localId: d.localId, name: d.name});
+    } catch (e) {
+      result.errors.push(`create list on service ${d.localId}: ${(e as Error).message}`);
+    }
+  }
+  result.listLinks = out;
+  const byName = new Map(out.map(l => [l.name, l.remoteId]));
+  return {byName, inbox: remote.find(r => r.inbox)?.remoteId ?? null, archived};
+}
+
+/**
+ * A task's list both ways (#680): moved on one side since the last pass, it moves on the other;
+ * moved on both, the later change wins, a tie the service's. A link made before #680 has no list
+ * yet: it takes the service's, and moves from the next pass on.
+ */
+async function syncMove(
+  provider: TaskProvider,
+  store: DeviceTaskStore,
+  link: TaskLink,
+  remote: RemoteTask,
+  device: DeviceTask,
+  result: SyncResult,
+  lists: ListSync | null,
+): Promise<TaskLink> {
+  if (!lists) return link;
+  const there = listNameOf(remote.list);
+  // shortcut: a task read alone (`get`) carries no list, so a finished task's list is not compared.
+  if (remote.list === undefined) return link;
+  if (device.list === undefined || link.list === undefined) return {...link, list: there};
+  const here = device.list;
+  const base = link.list;
+  if (here === there) return {...link, list: here};
+  const tabletMoved = here !== base && (there === base || device.modified > remote.modified);
+  if (tabletMoved) {
+    const target = here === null ? lists.inbox : lists.byName.get(here);
+    // A list not on the service yet, held back by the tablet-only policy: retried on a later pass.
+    if (!target) return link;
+    await provider.move!(link.remoteId, target);
+    result.counts.updatedRemote++;
+    return {...link, list: here};
+  }
+  await store.move!(link.localId, there);
+  result.counts.updatedLocal++;
+  return {...link, list: there};
 }

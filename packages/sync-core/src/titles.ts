@@ -120,3 +120,21 @@ export function serviceName(name: string, max: number): {name: string; overflow:
   }
   return {name: head, overflow: name.slice(head.length)};
 }
+
+/**
+ * A tablet list's name for a service list: a subproject shows its parent's name as a task does,
+ * `Casa ❯ Cozinha`, the parent cut by the same rule; only the parent, never the levels above (#680).
+ */
+export function listPath(name: string, parent?: string): string {
+  const head = parent?.trim() ? parentLabel(parent) + PARENT_SEPARATOR : '';
+  return head + name.trim();
+}
+
+/**
+ * The service name a tablet list name says: for a subproject only the text past the first ` ❯ `,
+ * since the parent part is a view; a changed parent part is ignored and restored (#680).
+ */
+export function readListPath(path: string, subproject: boolean): string {
+  const at = subproject ? path.indexOf(PARENT_SEPARATOR) : -1;
+  return (at >= 0 ? path.slice(at + PARENT_SEPARATOR.length) : path).trim();
+}

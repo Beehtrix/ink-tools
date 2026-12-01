@@ -313,10 +313,14 @@ by `bridge`. See [`architecture.md`](architecture.md).
 **Settings layout (interview 2026-11-14):** one section per module (To-Do / Calendar / Digest);
 inside each, a toggle for the module and a toggle per provider (Todoist; Google / iCloud / ICS).
 
-**To-Do sources** ([#44](https://github.com/martonpaulo/ink-tools/issues/44), owner, 2026-11-16): four Todoist sources reach the tablet's To-Do:
-Inbox, Upcoming, Habits and the project Mirror. Upcoming is Todoist's view of dated tasks, not a
-project: the dated tasks of the other projects, never a second copy of one already shown under
-Inbox, Habits or Mirror.
+**To-Do lists** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01, replacing the four sources of [#44](https://github.com/martonpaulo/ink-tools/issues/44)): every
+Todoist project and its tasks sync both ways with the tablet's To-Do lists. A list made, renamed or
+a task moved on one side follows on the other; Todoist's Inbox is the tablet's «no list». A
+subproject is one tablet list named with its parent, `Casa ❯ Cozinha` (the parent cut as a
+subtask's is); renaming it on the tablet renames only the part after ` ❯ `, and a changed parent
+part is restored. A project deleted in Todoist takes its list and tasks off the tablet; a list
+deleted on the tablet archives its project, never deletes it. A new tablet list is a top-level
+project, sent under the same «Send tablet-only items» rule as a task.
 
 **To-Do titles** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): the tablet title shows what its To-Do cannot,
 as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`: priority as `!!!`, `!!` or `!` and a

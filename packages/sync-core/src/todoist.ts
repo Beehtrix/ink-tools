@@ -1,7 +1,7 @@
 import {HttpFetch, requireHttps} from './http';
 import services from './services.json';
-import {RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
-import {readTabletTitle, sameName, serviceName, tabletTitle} from './titles';
+import {RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
+import {listPath, readTabletTitle, sameName, serviceName, tabletTitle} from './titles';
 
 /**
  * Todoist as a TaskProvider, over the REST API v1 (https://developer.todoist.com/api/v1/).
@@ -60,14 +60,30 @@ export function commentCounts(list: TodoistComment[]): CommentCounts {
 interface TodoistProject {
   id: string;
   name: string;
+  parent_id?: string | null;
+  is_archived?: boolean;
+  is_deleted?: boolean;
   /** API v1's flag; REST v2 called it `is_inbox_project`. */
   inbox_project?: boolean;
   is_inbox_project?: boolean;
 }
 
-/** A project as the tablet files it: by name, the Inbox marked (#212). */
-export function projectList(p: TodoistProject): TaskList {
-  return {name: p.name, inbox: p.inbox_project === true || p.is_inbox_project === true};
+/**
+ * A project as the tablet files it: by name, the Inbox marked (#212); a subproject's name shows its
+ * parent's first, `Casa ❯ Cozinha` (#680).
+ */
+export function projectList(p: TodoistProject, parent?: string): TaskList {
+  return {name: listPath(p.name, parent), inbox: p.inbox_project === true || p.is_inbox_project === true};
+}
+
+/** Every open project as a list, each subproject named with its parent (#680). */
+export function projectLists(projects: TodoistProject[]): RemoteList[] {
+  const open = projects.filter(p => p.is_archived !== true && p.is_deleted !== true);
+  const names = new Map(open.map(p => [String(p.id), p.name]));
+  return open.map(p => {
+    const parent = p.parent_id ? names.get(String(p.parent_id)) : undefined;
+    return {...projectList(p, parent), remoteId: String(p.id), own: p.name, ...(parent === undefined ? {} : {parent})};
+  });
 }
 
 /** `YYYY-MM-DD` of the epoch ms in the device's own zone, the day the tablet shows (#679). */
@@ -253,7 +269,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
 
   return {
     async list() {
-      const projects = new Map((await all<TodoistProject>('/projects')).map(p => [String(p.id), projectList(p)]));
+      const projects = new Map(projectLists(await all<TodoistProject>('/projects')).map(p => [p.remoteId, {name: p.name, inbox: p.inbox} as TaskList]));
       const listed = await all<TodoistTask>('/tasks');
       const names = new Map(listed.map(t => [String(t.id), t.content]));
       const out: RemoteTask[] = [];
@@ -289,6 +305,24 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     },
     async remove(remoteId) {
       await call('DELETE', `/tasks/${enc(remoteId)}`, undefined, true);
+    },
+    // The lists both ways (#680): projects are created at the top level, renamed by their own name,
+    // and archived, never deleted.
+    async lists() {
+      return projectLists(await all<TodoistProject>('/projects'));
+    },
+    async createList(name) {
+      const p = (await call('POST', '/projects', {name})) as TodoistProject;
+      return projectLists([p])[0];
+    },
+    async renameList(remoteId, name) {
+      await call('POST', `/projects/${enc(remoteId)}`, {name});
+    },
+    async archiveList(remoteId) {
+      await call('POST', `/projects/${enc(remoteId)}/archive`);
+    },
+    async move(remoteId, listId) {
+      await call('POST', `/tasks/${enc(remoteId)}/move`, {project_id: listId});
     },
   };
 }

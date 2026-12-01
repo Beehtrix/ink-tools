@@ -14,7 +14,7 @@ import {CalendarWriter, DeviceEdit, DeviceRelinker, applyCreated, changedSince, 
 import {ProgressSink, startStep} from './progress';
 import {ActivePlan, ModuleId, ProviderId, TwoWayModule} from './settings';
 import {CalendarChoice, ModuleRun, calendarRun, tasksRun} from './status';
-import {DeviceTaskStore, PULL_ONLY, TabletOnlyPolicy, TaskLink, TaskProvider, syncTasks} from './tasks';
+import {DeviceTaskStore, ListLink, PULL_ONLY, TabletOnlyPolicy, TaskLink, TaskProvider, syncTasks} from './tasks';
 
 /** One calendar service: Google, iCloud or the ICS feeds. Without a writer it is read-only. */
 export interface CalendarSource {
@@ -202,15 +202,16 @@ export interface TodoModule {
   store: DeviceTaskStore;
 }
 
-/** One to-do pass (#44): the two-way sync, its links kept for the next pass. */
+/** One to-do pass (#44): the two-way sync, its task and list links kept for the next pass (#680). */
 export async function runTodoModule(
   m: TodoModule,
   links: TaskLink[],
   now: () => number,
   policy: TabletOnlyPolicy = PULL_ONLY,
-): Promise<{run: ModuleRun; links: TaskLink[]}> {
-  const result = await syncTasks(m.provider, m.store, links, policy);
-  return {run: tasksRun(now(), result), links: result.links};
+  listLinks: ListLink[] = [],
+): Promise<{run: ModuleRun; links: TaskLink[]; listLinks: ListLink[]}> {
+  const result = await syncTasks(m.provider, m.store, links, policy, listLinks);
+  return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks};
 }
 
 export interface BridgeModules {
@@ -221,6 +222,8 @@ export interface BridgeModules {
 export interface BridgeState {
   calendar: CalendarState;
   links: TaskLink[];
+  /** The to-do list pairs (#680); in memory like the task links. */
+  listLinks?: ListLink[];
   /**
    * Epoch ms of each module's first pass in this state's life: only tablet items changed after it
    * are sent. shortcut: the links live in memory (#40), so after a restart this restarts too and the
@@ -245,7 +248,7 @@ export async function runBridgeSync(
   now: () => number,
 ): Promise<{runs: Partial<Record<ModuleId, ModuleRun>>; state: BridgeState}> {
   const runs: Partial<Record<ModuleId, ModuleRun>> = {};
-  const next: BridgeState = {calendar: state.calendar, links: state.links, firstLinked: {...state.firstLinked}};
+  const next: BridgeState = {...state, firstLinked: {...state.firstLinked}};
   const policy = (id: TwoWayModule): TabletOnlyPolicy => ({firstLinked: state.firstLinked[id], sendTabletOnly: plan.sendTabletOnly[id]});
   const failed = (module: ModuleId, error: string): ModuleRun => ({module, at: now(), counts: {added: 0, changed: 0, removed: 0}, errors: [error], warnings: []});
   const notRun = (module: ModuleId, reason: string): ModuleRun => ({...failed(module, reason), notRun: true});
@@ -264,9 +267,10 @@ export async function runBridgeSync(
         const todo = modules.todo;
         if (!plan.providers.includes('todoist')) { runs.todo = notRun('todo', 'Todoist is not turned on'); continue; }
         if (!todo) { runs.todo = notRun('todo', "Todoist is not connected: connect it in Account Sync's Settings"); continue; }
-        const done = await runTodoModule(todo, state.links, now, policy('todo'));
+        const done = await runTodoModule(todo, state.links, now, policy('todo'), state.listLinks);
         runs.todo = done.run;
         next.links = done.links;
+        next.listLinks = done.listLinks;
         next.firstLinked.todo ??= done.run.at;
       }
       // digest has no sync yet (#39): it is never in a run.

@@ -29,10 +29,11 @@ import {
   todoTaskToRow,
   toTodoInsert,
 } from '@ink-tools/sn-adapter';
-import {content, fingerprint} from '@ink-tools/sync-core';
+import {content, fingerprint, listNameOf} from '@ink-tools/sync-core';
 import type {
   CalendarEvent,
   DeviceCalendarEditor,
+  DeviceList,
   DeviceTask,
   DeviceTaskStore,
   RemoteTask,
@@ -83,7 +84,7 @@ export const INBOX_LIST = 'Inbox';
 
 /** The tablet list name for a service list; null, an unfiled task, for the Inbox or no list (#212). */
 export function tabletListName(list: TaskList | undefined): string | null {
-  return !list || list.inbox || !list.name.trim() ? null : list.name.trim();
+  return listNameOf(list);
 }
 
 /** Every list and task id Account Sync makes starts with this, so its own rows are known. */
@@ -521,9 +522,61 @@ export function createDeviceTasks(
     modified: at,
     deleted: false,
   });
+  const listText = (g: Row) => String(g[LIST_TITLE] ?? '').trim();
+  const listOpen = (g: Row) => Number(g[DELETED]) !== 1;
+  /** One list row by its list id, changed as `row` says (#680). */
+  const setList = async (localId: string, row: Row, what: string) =>
+    one(
+      await rows.update(groups, {[LIST_ID]: localId}, {...row, [LIST_MODIFIED]: now(), [LIST_HAS_SYNC]: d.todo.rules.writeHasSync}),
+      what,
+    );
   return {
     async list() {
-      return (await rows.query(tasks, {})).map(row => rowToTodoTask(d, row));
+      // Each task names its list (#680): null for none, absent for a list the read did not find open.
+      const names = new Map<string, string>();
+      for (const g of await rows.query(groups, {})) {
+        if (listOpen(g) && !empty(g[LIST_ID])) names.set(String(g[LIST_ID]), listText(g));
+      }
+      return (await rows.query(tasks, {})).map(row => {
+        const task: DeviceTask = rowToTodoTask(d, row);
+        const listId = row[col('listId')];
+        if (empty(listId)) return {...task, list: null};
+        const name = names.get(String(listId));
+        return name === undefined ? task : {...task, list: name};
+      });
+    },
+    // The To-Do lists (#680). The old «Inbox» list of beta 15 to 17 is not a list: `repair` empties it.
+    async lists() {
+      return (await rows.query(groups, {}))
+        .filter(g => !empty(g[LIST_ID]) && listText(g) !== INBOX_LIST)
+        .map(
+          (g): DeviceList => ({
+            localId: String(g[LIST_ID]),
+            name: listText(g),
+            deleted: !listOpen(g),
+            modified: Number(g[LIST_MODIFIED]) || 0,
+          }),
+        );
+    },
+    async createList(name) {
+      const at = now();
+      return {localId: await listFor(name, at), name, deleted: false, modified: at};
+    },
+    renameList: (localId, name) => setList(localId, {[LIST_TITLE]: name}, `rename list ${localId}`),
+    // Soft delete, as a task's: the native sync uploads it.
+    removeList: localId => setList(localId, {[DELETED]: 1}, `remove list ${localId}`),
+    async move(localId, name) {
+      const row = await find(localId);
+      const at = now();
+      const listId = name === null ? null : await listFor(name, at);
+      one(
+        await rows.update(
+          tasks,
+          {[rowId]: row[rowId]},
+          {[col('listId')]: listId, [col('modified')]: at, [col('hasSync')]: d.todo.rules.writeHasSync},
+        ),
+        `move task ${localId}`,
+      );
     },
     async create(c, list, remoteId) {
       const at = now();

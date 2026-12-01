@@ -386,6 +386,36 @@ describe('the To-Do store', () => {
     ]);
   });
 
+  test('lists are read, made, renamed, removed and a task moved between them (#680)', async () => {
+    const {tables, rows} = provider({
+      [GROUPS]: [
+        {...list, id: '1', taskListId: 'h', title: 'Habits', lastModified: 5},
+        {...list, id: '2', taskListId: 'old', title: 'Inbox'},
+        {...list, id: '3', taskListId: 'gone', title: 'Old', deleted: 1},
+      ],
+    });
+    const tasks = createDeviceTasks(rows, () => NOW);
+    expect(await tasks.lists!()).toEqual([
+      {localId: 'h', name: 'Habits', deleted: false, modified: 5},
+      {localId: 'gone', name: 'Old', deleted: true, modified: 0},
+    ]);
+    const made = await tasks.createList!('Casa ❯ Cozinha');
+    expect(made).toMatchObject({name: 'Casa ❯ Cozinha', deleted: false});
+    await tasks.renameList!('h', 'Daily');
+    expect(tables[GROUPS].find(g => g.taskListId === 'h')).toMatchObject({title: 'Daily', lastModified: NOW, hasSync: 0});
+
+    const task = await tasks.create(open('stretch'), {name: 'Daily', inbox: false}, 'r1');
+    expect((await tasks.list()).find(t => t.localId === task.localId)?.list).toBe('Daily');
+    await tasks.move!(task.localId, 'Casa ❯ Cozinha');
+    expect((await tasks.list())[0].list).toBe('Casa ❯ Cozinha');
+    await tasks.move!(task.localId, null);
+    expect((await tasks.list())[0].list).toBeNull();
+
+    await tasks.removeList!('h');
+    expect(tables[GROUPS].find(g => g.taskListId === 'h')).toMatchObject({deleted: 1});
+    await expect(tasks.renameList!('missing', 'x')).rejects.toThrow('rename list missing changed 0 rows, not 1');
+  });
+
   test('a tablet with no list gets one list per project; Inbox tasks go to no list (#212)', async () => {
     const {tables, rows} = provider();
     const tasks = createDeviceTasks(rows, () => NOW);

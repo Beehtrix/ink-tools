@@ -1,0 +1,229 @@
+/** The Lists and projects rows of #680: lists and task moves both ways. */
+import {
+  DeviceList,
+  DeviceTask,
+  DeviceTaskStore,
+  ListLink,
+  RemoteList,
+  RemoteTask,
+  TaskContent,
+  TaskLink,
+  TaskProvider,
+  createTodoistProvider,
+  fingerprint,
+  syncTasks,
+} from '../src';
+import {projectLists} from '../src/todoist';
+
+const c = (title: string): TaskContent => ({title, detail: '', due: null, completed: false});
+const INBOX: RemoteList = {remoteId: 'in', name: 'Inbox', own: 'Inbox', inbox: true};
+const SEND = {sendTabletOnly: true};
+const PULL = {sendTabletOnly: false};
+
+function world(remoteLists: RemoteList[], deviceLists: DeviceList[], remote: RemoteTask[] = [], device: DeviceTask[] = []) {
+  const log: string[] = [];
+  let n = 1;
+  const listOf = (id: string) => [INBOX, ...remoteLists].find(l => l.remoteId === id)!;
+  const provider: TaskProvider = {
+    list: async () => remote,
+    get: async id => remote.find(t => t.remoteId === id) ?? null,
+    create: async x => {
+      const t = {...x, remoteId: `r${n++}`, modified: 1, list: INBOX};
+      remote.push(t);
+      log.push(`create remote ${x.title}`);
+      return t;
+    },
+    update: async (id, x) => Object.assign(remote.find(t => t.remoteId === id)!, x),
+    remove: async id => {
+      log.push(`remove remote ${id}`);
+    },
+    lists: async () => [INBOX, ...remoteLists],
+    createList: async name => {
+      const l = {remoteId: `made${n++}`, name, own: name, inbox: false};
+      remoteLists.push(l);
+      log.push(`create project ${name}`);
+      return l;
+    },
+    renameList: async (id, name) => {
+      log.push(`rename project ${id} ${name}`);
+    },
+    archiveList: async id => {
+      log.push(`archive project ${id}`);
+    },
+    move: async (id, listId) => {
+      remote.find(t => t.remoteId === id)!.list = listOf(listId);
+      log.push(`move remote ${id} ${listOf(listId).name}`);
+    },
+  };
+  const store: DeviceTaskStore = {
+    list: async () => device,
+    create: async (x, list) => {
+      const t = {...x, localId: `l${n++}`, modified: 1, deleted: false, list: list && !list.inbox ? list.name : null};
+      device.push(t);
+      return t;
+    },
+    update: async (id, x) => Object.assign(device.find(t => t.localId === id)!, x),
+    remove: async id => {
+      device.find(t => t.localId === id)!.deleted = true;
+      log.push(`remove local ${id}`);
+    },
+    lists: async () => deviceLists,
+    createList: async name => {
+      const l = {localId: `made${n++}`, name, deleted: false, modified: 1};
+      deviceLists.push(l);
+      log.push(`create list ${name}`);
+      return l;
+    },
+    renameList: async (id, name) => {
+      deviceLists.find(l => l.localId === id)!.name = name;
+      log.push(`rename list ${id} ${name}`);
+    },
+    removeList: async id => {
+      log.push(`remove list ${id}`);
+    },
+    move: async (id, list) => {
+      device.find(t => t.localId === id)!.list = list;
+      log.push(`move local ${id} ${list}`);
+    },
+  };
+  return {provider, store, log};
+}
+
+const P = (remoteId: string, own: string, parent?: string): RemoteList => ({
+  remoteId,
+  own,
+  inbox: false,
+  name: parent ? `${parent} ❯ ${own}` : own,
+  ...(parent ? {parent} : {}),
+});
+const G = (localId: string, name: string, deleted = false): DeviceList => ({localId, name, deleted, modified: 5});
+const pair = (remoteId: string, localId: string, name: string): ListLink => ({remoteId, localId, name});
+
+test('create: a project reaches the tablet and a tablet list reaches Todoist as a top-level project', async () => {
+  const w = world([P('p1', 'Casa')], [G('g1', 'Viagem')]);
+  const out = await syncTasks(w.provider, w.store, [], SEND, []);
+  expect(out.errors).toEqual([]);
+  expect(w.log).toEqual(['create list Casa', 'create project Viagem']);
+  expect(out.listLinks.map(l => l.name).sort()).toEqual(['Casa', 'Viagem']);
+});
+
+test('create: an unpaired list of the same name on both sides is paired, not made twice', async () => {
+  const w = world([P('p1', 'Casa')], [G('g1', 'Casa')]);
+  const out = await syncTasks(w.provider, w.store, [], SEND, []);
+  expect(w.log).toEqual([]);
+  expect(out.listLinks).toEqual([pair('p1', 'g1', 'Casa')]);
+});
+
+test('a project inside a project is one tablet list named with its parent', () => {
+  const lists = projectLists([
+    {id: '1', name: 'Casa'},
+    {id: '2', name: 'Cozinha', parent_id: '1'},
+    {id: '3', name: 'Old', is_archived: true},
+  ]);
+  expect(lists.map(l => l.name)).toEqual(['Casa', 'Casa ❯ Cozinha']);
+  expect(lists[1]).toMatchObject({own: 'Cozinha', parent: 'Casa'});
+});
+
+test('rename on Todoist renames the tablet list', async () => {
+  const w = world([P('p1', 'Lar')], [G('g1', 'Casa')]);
+  const out = await syncTasks(w.provider, w.store, [], PULL, [pair('p1', 'g1', 'Casa')]);
+  expect(w.log).toEqual(['rename list g1 Lar']);
+  expect(out.listLinks).toEqual([pair('p1', 'g1', 'Lar')]);
+});
+
+test('rename on the tablet renames the project; for a subproject only its last segment', async () => {
+  const w = world([P('p1', 'Casa'), P('p2', 'Cozinha', 'Casa')], [G('g1', 'Lar'), G('g2', 'Casa ❯ Copa')]);
+  const out = await syncTasks(w.provider, w.store, [], PULL, [pair('p1', 'g1', 'Casa'), pair('p2', 'g2', 'Casa ❯ Cozinha')]);
+  expect(w.log).toEqual(['rename project p1 Lar', 'rename project p2 Copa']);
+  expect(out.listLinks.map(l => l.name)).toEqual(['Lar', 'Casa ❯ Copa']);
+});
+
+test('a changed path prefix is ignored and restored', async () => {
+  const w = world([P('p2', 'Cozinha', 'Casa')], [G('g2', 'Lar ❯ Cozinha')]);
+  await syncTasks(w.provider, w.store, [], PULL, [pair('p2', 'g2', 'Casa ❯ Cozinha')]);
+  expect(w.log).toEqual(['rename list g2 Casa ❯ Cozinha']);
+});
+
+test('delete project: the list leaves the tablet, and its tasks with it', async () => {
+  const base = c('Lavar');
+  const w = world([], [G('g1', 'Casa')], [], [{...base, localId: 'l1', modified: 1, deleted: false, list: 'Casa'}]);
+  const links: TaskLink[] = [{remoteId: 'r1', localId: 'l1', fingerprint: fingerprint(base), list: 'Casa'}];
+  const out = await syncTasks(w.provider, w.store, links, PULL, [pair('p1', 'g1', 'Casa')]);
+  expect(w.log).toEqual(['remove list g1', 'remove local l1']);
+  expect(out.listLinks).toEqual([]);
+});
+
+test('delete list on the tablet: the project is archived and its tasks are never deleted', async () => {
+  const base = c('Lavar');
+  const casa = P('p1', 'Casa');
+  const remote = [{...base, remoteId: 'r1', modified: 1, list: casa}];
+  const device = [{...base, localId: 'l1', modified: 1, deleted: true}];
+  const w = world([casa], [G('g1', 'Casa', true)], remote, device);
+  const links: TaskLink[] = [{remoteId: 'r1', localId: 'l1', fingerprint: fingerprint(base), list: 'Casa'}];
+  const out = await syncTasks(w.provider, w.store, links, PULL, [pair('p1', 'g1', 'Casa')]);
+  expect(w.log).toEqual(['archive project p1']);
+  expect(out.links).toEqual([]);
+  expect(out.listLinks).toEqual([]);
+});
+
+test('move a task on either side moves it on the other; no list is the Inbox', async () => {
+  const base = c('Lavar');
+  const casa = P('p1', 'Casa');
+  const remote = [
+    {...base, remoteId: 'r1', modified: 1, list: INBOX},
+    {...base, remoteId: 'r2', modified: 1, list: casa},
+  ];
+  const device = [
+    {...base, localId: 'l1', modified: 1, deleted: false, list: 'Casa'},
+    {...base, localId: 'l2', modified: 1, deleted: false, list: null},
+  ];
+  const w = world([casa], [G('g1', 'Casa')], remote, device);
+  const links: TaskLink[] = [
+    {remoteId: 'r1', localId: 'l1', fingerprint: fingerprint(base), list: null}, // moved on the tablet
+    {remoteId: 'r2', localId: 'l2', fingerprint: fingerprint(base), list: null}, // moved on Todoist
+  ];
+  const out = await syncTasks(w.provider, w.store, links, PULL, [pair('p1', 'g1', 'Casa')]);
+  expect(w.log).toEqual(['move remote r1 Casa', 'move local l2 Casa']);
+  expect(out.links.map(l => l.list)).toEqual(['Casa', 'Casa']);
+
+  device[0].list = null;
+  const back = world([casa], [G('g1', 'Casa')], remote, device);
+  await syncTasks(back.provider, back.store, out.links, PULL, out.listLinks);
+  expect(back.log).toEqual(['move remote r1 Inbox']);
+});
+
+test('a new tablet task in a list goes to its project; a link made before #680 takes the list with no move', async () => {
+  const casa = P('p1', 'Casa');
+  const w = world([casa], [G('g1', 'Casa')], [{...c('old'), remoteId: 'r0', modified: 1, list: casa}], [
+    {...c('new'), localId: 'l1', modified: 1, deleted: false, list: 'Casa'},
+    {...c('old'), localId: 'l0', modified: 1, deleted: false, list: null},
+  ]);
+  const out = await syncTasks(w.provider, w.store, [{remoteId: 'r0', localId: 'l0', fingerprint: fingerprint(c('old'))}], SEND, [pair('p1', 'g1', 'Casa')]);
+  expect(w.log).toEqual(['create remote new', 'move remote r1 Casa']);
+  expect(out.links.map(l => l.list)).toEqual(['Casa', 'Casa']);
+});
+
+test('the Todoist calls: projects listed, made, renamed, archived, and a task moved', async () => {
+  const calls: string[] = [];
+  const provider = createTodoistProvider({
+    token: 't',
+    fetch: async (url, init) => {
+      calls.push(`${init.method} ${url.replace('https://api.todoist.com/api/v1', '')} ${init.body ?? ''}`.trim());
+      const body = url.endsWith('/projects') && init.method === 'GET' ? {results: [{id: 'in', name: 'Inbox', inbox_project: true}]} : {id: 'p9', name: 'Viagem'};
+      return {ok: true, status: 200, json: async () => body, text: async () => ''};
+    },
+  });
+  expect(await provider.lists!()).toEqual([{remoteId: 'in', name: 'Inbox', own: 'Inbox', inbox: true}]);
+  expect(await provider.createList!('Viagem')).toEqual({remoteId: 'p9', name: 'Viagem', own: 'Viagem', inbox: false});
+  await provider.renameList!('p9', 'Férias');
+  await provider.archiveList!('p9');
+  await provider.move!('7', 'p9');
+  expect(calls).toEqual([
+    'GET /projects',
+    'POST /projects {"name":"Viagem"}',
+    'POST /projects/p9 {"name":"Férias"}',
+    'POST /projects/p9/archive',
+    'POST /tasks/7/move {"project_id":"p9"}',
+  ]);
+});
+
