@@ -13,7 +13,7 @@ import { type Hand, type Orientation } from './page/look';
 import { encodePng } from './page/png';
 import { type Raster } from './page/raster';
 import { type Sudoku } from './sudoku';
-import { nextSudokuStep, type SudokuUnit, type Technique } from './sudoku-techniques';
+import { nextSudokuStep, type EliminationTechnique, type SingleTechnique, type SudokuUnit } from './sudoku-techniques';
 
 export interface SudokuPageOptions {
   orientation: Orientation;
@@ -97,13 +97,15 @@ export async function checkSudoku<E>(
 /**
  * What «Hint» found on a page (#661): the entries to fix first, the page already solved, no
  * technique that applies (the solver would have to guess), or one step about one cell. A step that
- * places a value names it; a step that only rules a value out of the cell says `placed: false`.
+ * places a value names it; a step that only rules a value out of the cell says `placed: false`
+ * and gives the `cells` its technique uses, which the page marks beside the target.
  */
 export type SudokuHint =
   | { readonly kind: 'mistakes'; readonly check: SudokuCheck }
   | { readonly kind: 'solved' }
   | { readonly kind: 'stuck' }
-  | { readonly kind: 'step'; readonly cell: number; readonly value: number; readonly placed: boolean; readonly technique: Technique; readonly unit?: SudokuUnit };
+  | { readonly kind: 'step'; readonly placed: true; readonly cell: number; readonly value: number; readonly technique: SingleTechnique; readonly unit?: SudokuUnit; readonly cells: readonly number[] }
+  | { readonly kind: 'step'; readonly placed: false; readonly cell: number; readonly value: number; readonly technique: EliminationTechnique; readonly unit?: SudokuUnit; readonly cells: readonly number[] };
 
 /**
  * «Hint»: reads the player's entries as «Check» does, and, when none is wrong or unread, finds the
@@ -125,6 +127,8 @@ export async function hintSudoku<E>(
   const step = nextSudokuStep(puzzle.shape, values);
   if (step === null) return { kind: 'stuck' };
   const [placed] = step.placements;
-  const { cell, value } = placed ?? step.eliminations[0];
-  return { kind: 'step', cell, value, placed: placed !== undefined, technique: step.technique, unit: step.unit };
+  const { unit } = step;
+  const cells = step.cells ?? [];
+  if (placed !== undefined) return { kind: 'step', placed: true, ...placed, technique: step.technique as SingleTechnique, unit, cells };
+  return { kind: 'step', placed: false, ...step.eliminations[0], technique: step.technique as EliminationTechnique, unit, cells };
 }

@@ -4,6 +4,7 @@ import {act} from 'react-test-renderer';
 import {MEDIA_FRAME_ID, PAGED_LIST_ID} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {
+  drawCellHint,
   drawCellCheck,
   drawSudokuPage,
   generateSudoku,
@@ -11,6 +12,7 @@ import {
   puzzleCode,
   sudokuExpected,
   sudokuFromCode,
+  type EliminationTechnique,
   type Sudoku,
 } from '@ink-tools/puzzle-core';
 import {GAMES, PUZZLE_GAMES} from '../src/games';
@@ -136,6 +138,35 @@ describe('the sudoku game (#383)', () => {
       // Compared as bytes: a page's pixels are millions, too many for a deep equality.
       expect(found?.kind).toBe('note');
       expect(found?.kind === 'note' && Buffer.from(found.picture.pixels).equals(Buffer.from(ringed.pixels))).toBe(true);
+    });
+
+    test('a step that rules a value out frames the technique\'s cells, circles the target and names the unit (#661)', async () => {
+      // The singles written one by one, until the next step only removes candidates.
+      const expert = generateSudoku('G1', 9, 'expert');
+      const expertCode = puzzleCode(expert.id);
+      const text = {...TEXT, difficulty: playCopy.bands.expert, rule: sudokuCopy.rule(9)};
+      const {raster, layout} = drawSudokuPage(expert, {...SHAPE, text});
+      const values = expert.givens.slice();
+      let step = nextSudokuStep(expert.shape, values);
+      while (step && step.placements.length > 0) {
+        for (const {cell, value} of step.placements) {values[cell] = value;}
+        step = nextSudokuStep(expert.shape, values);
+      }
+      const target = step?.eliminations[0];
+      expect(target).toBeDefined();
+      expect(step?.cells?.length).toBeGreaterThan(1);
+      const entries = [...sudokuExpected(expert)].filter(([cell]) => values[cell] !== 0);
+      const ink = writtenCells(layout.grid, entries);
+      const puzzle = SUDOKU.open?.(expertCode, SHAPE);
+      const found = await puzzle?.hint?.(ink, async elements => readDigits(elements));
+      const marked = drawCellHint(raster, layout.grid, ink, target?.cell ?? -1, step?.cells ?? []);
+      expect(found?.kind === 'note' && Buffer.from(found.picture.pixels).equals(Buffer.from(marked.pixels))).toBe(true);
+      // The cells are framed, not only the target ringed: the picture differs from the target's ring alone.
+      const ringOnly = drawCellCheck(raster, layout.grid, ink, [target?.cell ?? -1]);
+      expect(Buffer.from(marked.pixels).equals(Buffer.from(ringOnly.pixels))).toBe(false);
+      const line = sudokuCopy.ruledOut(step?.technique as EliminationTechnique, target?.value ?? 0, step?.unit);
+      expect(found?.kind === 'note' && found.note).toBe(line);
+      if (step?.unit) {expect(line).toContain(step.unit);}
     });
 
     test('with a wrong entry, says so first and gives no step', async () => {

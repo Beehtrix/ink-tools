@@ -70,7 +70,7 @@ and the view held on «Loading…» by that work showed no control to press
 
 «Hint» shows beside «Check» for a game whose `PuzzleGame` sets `hints`, whose `Puzzle` then has
 `hint` ([#661](https://github.com/martonpaulo/ink-tools/issues/661)): it reads the ink as «Check» does, shows the mistakes to fix first, else circles
-one cell with a line naming the technique, or says the page is solved or needs a guess. It reads
+one cell with a line naming the technique, the unit and, for a technique that rules a value out, a square frame on each cell it uses, or says the page is solved or needs a guess. It reads
 only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` over
 `nextSudokuStep`; the other games' solvers rate a puzzle whole and give no single named step yet.
 

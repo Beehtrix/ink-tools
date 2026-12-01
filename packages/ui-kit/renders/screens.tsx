@@ -78,7 +78,7 @@ import {GAMES as PUZZLES_LIST, PUZZLE_GAMES} from '../../../plugins/puzzles/src/
 import type {PuzzleGame} from '../../../plugins/puzzles/src/play/puzzle';
 import {GameView as PuzzlesGameView, puzzleEntry} from '../../../plugins/puzzles/src/play/GameView';
 import type {PagePorts as PuzzlesPages} from '../../../plugins/puzzles/src/play/pages';
-import {calcudokuFromCode, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
+import {calcudokuFromCode, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, nextSudokuStep, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
 
 export type ScreenRender = {
   name: string;
@@ -495,6 +495,43 @@ const sudokuRightInk = () => {
   const puzzle = sudokuFromCode(SUDOKU_CODE);
   return cellInk(sudokuLayout(puzzle, 'portrait', 'right').grid, [...sudokuExpected(puzzle)], 7, 9);
 };
+/** Every open cell of the sudoku written right, with no entry changed, so «Hint» says the page is solved (#661). */
+const sudokuSolvedInk = () => {
+  const puzzle = sudokuFromCode(SUDOKU_CODE);
+  const grid = sudokuLayout(puzzle, 'portrait', 'right').grid;
+  return [...sudokuExpected(puzzle)].map(([cell, digit]) => {
+    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit}};
+  });
+};
+/**
+ * The entries a player has after every single of the sudoku is written: the next step only rules a
+ * value out, so «Hint» frames the technique's cells, circles the target and names the unit (#661).
+ */
+const sudokuRuledOutInk = () => {
+  const puzzle = sudokuFromCode(SUDOKU_CODE);
+  const values = puzzle.givens.slice();
+  for (let step = nextSudokuStep(puzzle.shape, values); step && step.placements.length > 0; step = nextSudokuStep(puzzle.shape, values)) {
+    for (const {cell, value} of step.placements) {values[cell] = value;}
+  }
+  const written = [...sudokuExpected(puzzle)].filter(([cell]) => values[cell] !== 0);
+  const grid = sudokuLayout(puzzle, 'portrait', 'right').grid;
+  return written.map(([cell, digit]) => {
+    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit}};
+  });
+};
+/**
+ * The sudoku whose «Hint» finds no step, which the step solver reaches on no puzzle of the banks, so
+ * its note is the real one over the real page, answered by hand here.
+ */
+const SUDOKU_STUCK: PuzzleGame = {
+  ...SUDOKU,
+  open: (code, shape) => {
+    const puzzle = SUDOKU.open!(code, shape);
+    return {...puzzle, hint: async () => ({kind: 'note', picture: puzzle.page, note: playCopy['hint.stuck']})};
+  },
+};
 const puzzlesKiller = (code: string | null, steps: string[] = []) => puzzlesGame(KILLER, killerInk, code, steps);
 const puzzlesCalcudoku = (code: string | null, steps: string[] = []) => puzzlesGame(CALCUDOKU, calcudokuInk, code, steps);
 const puzzlesKakuro = (code: string | null, steps: string[] = []) => puzzlesGame(KAKURO, kakuroInk, code, steps);
@@ -618,6 +655,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-sudoku-check', render: () => puzzlesSudoku(SUDOKU_CODE, ['Check'])},
   {name: 'puzzles-sudoku-solution', render: () => puzzlesSudoku(SUDOKU_CODE, ['Show Solution'])},
   {name: 'puzzles-sudoku-hint', render: () => puzzlesGame(SUDOKU, sudokuRightInk, SUDOKU_CODE, ['Hint'])},
+  {name: 'puzzles-sudoku-hint-ruled-out', render: () => puzzlesGame(SUDOKU, sudokuRuledOutInk, SUDOKU_CODE, ['Hint'])},
+  {name: 'puzzles-sudoku-hint-solved', render: () => puzzlesGame(SUDOKU, sudokuSolvedInk, SUDOKU_CODE, ['Hint'])},
+  {name: 'puzzles-sudoku-hint-stuck', render: () => puzzlesGame(SUDOKU_STUCK, sudokuRightInk, SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-hint-mistakes', render: () => puzzlesSudoku(SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-16-solution', render: () => puzzlesSudoku(SUDOKU_16_CODE, ['Show Solution'])},
   {name: 'puzzles-killer', render: () => puzzlesKiller(null)},

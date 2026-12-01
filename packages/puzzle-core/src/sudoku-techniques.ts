@@ -14,9 +14,11 @@ export interface SudokuShape {
   boxCols: number;
 }
 
+/** The techniques that place a value. */
+export type SingleTechnique = 'naked single' | 'hidden single';
+
 export type Technique =
-  | 'naked single'
-  | 'hidden single'
+  | SingleTechnique
   | 'locked candidates'
   | 'naked pair'
   | 'hidden pair'
@@ -57,9 +59,18 @@ export interface SudokuStep {
   technique: Technique;
   placements: CellValue[];
   eliminations: CellValue[];
-  /** For a hidden single, the unit where its value has this one place, which a hint names (#661). */
+  /**
+   * The unit a hint names (#661): for a hidden single, where its value has this one place; for a
+   * subset or locked candidates, the unit it works in; for a fish, the kind of line it is made of.
+   * An xy-wing and a naked single have none.
+   */
   unit?: SudokuUnit;
+  /** The cells an elimination technique uses (its pair, triple, fish corners or wing), which a hint marks; a single has none. */
+  cells?: number[];
 }
+
+/** The techniques that only rule candidates out, so the ones a hint explains by their cells. */
+export type EliminationTechnique = Exclude<Technique, SingleTechnique>;
 
 /** The kind of the unit numbered `u` in a geometry's `units`: rows, then columns, then boxes. */
 const unitKind = (u: number, size: number): SudokuUnit => (u < size ? 'row' : u < 2 * size ? 'column' : 'box');
@@ -291,7 +302,10 @@ const lockedCandidates: Finder = board => {
           for (let i = 0; i < outside.length; i++) {
             if (candidates[outside[i]] & b) eliminations.push({ cell: outside[i], value: lowestValue(b) });
           }
-          if (eliminations.length) return { technique: 'locked candidates', placements: [], eliminations };
+          if (eliminations.length) {
+            const cells = crossing.cells.filter(cell => candidates[cell] & b);
+            return { technique: 'locked candidates', placements: [], eliminations, unit: unitKind(u, board.geo.shape.size), cells };
+          }
         }
       }
     }
@@ -317,7 +331,8 @@ function combinations(items: readonly number[], k: number): number[][] {
 }
 
 const nakedSubset = (k: number, technique: Technique): Finder => board => {
-  for (const unit of board.geo.units) {
+  for (let u = 0; u < board.geo.units.length; u++) {
+    const unit = board.geo.units[u];
     const open = unit.filter(cell => board.values[cell] === 0);
     if (open.length <= k) continue;
     const small = open.filter(cell => popcount(board.candidates[cell]) <= k);
@@ -329,7 +344,7 @@ const nakedSubset = (k: number, technique: Technique): Finder => board => {
         if (group.includes(cell)) continue;
         for (const value of valuesOf(board.candidates[cell] & union)) eliminations.push({ cell, value });
       }
-      if (eliminations.length) return { technique, placements: [], eliminations };
+      if (eliminations.length) return { technique, placements: [], eliminations, unit: unitKind(u, board.geo.shape.size), cells: group };
     }
   }
   return null;
@@ -337,7 +352,8 @@ const nakedSubset = (k: number, technique: Technique): Finder => board => {
 
 const hiddenSubset = (k: number, technique: Technique): Finder => board => {
   const n = board.geo.shape.size;
-  for (const unit of board.geo.units) {
+  for (let u = 0; u < board.geo.units.length; u++) {
+    const unit = board.geo.units[u];
     const open = unit.filter(cell => board.values[cell] === 0);
     if (open.length <= k) continue;
     const where = new Map<number, number[]>();
@@ -354,7 +370,7 @@ const hiddenSubset = (k: number, technique: Technique): Finder => board => {
       for (const cell of [...cells].sort((a, b) => a - b)) {
         for (const value of valuesOf(board.candidates[cell] & ~keep)) eliminations.push({ cell, value });
       }
-      if (eliminations.length) return { technique, placements: [], eliminations };
+      if (eliminations.length) return { technique, placements: [], eliminations, unit: unitKind(u, board.geo.shape.size), cells: [...cells].sort((a, b) => a - b) };
     }
   }
   return null;
@@ -384,7 +400,10 @@ const fish = (k: number, technique: Technique): Finder => board => {
             if (union & (1 << cross) && board.candidates[cellAt(line, cross)] & bit(v)) eliminations.push({ cell: cellAt(line, cross), value: v });
           }
         }
-        if (eliminations.length) return { technique, placements: [], eliminations };
+        if (eliminations.length) {
+          const cells = group.flatMap(line => Array.from({ length: n }, (_, cross) => cellAt(line, cross)).filter(cell => board.candidates[cell] & bit(v)));
+          return { technique, placements: [], eliminations, unit: byRow ? 'row' : 'column', cells };
+        }
       }
     }
   }
@@ -408,7 +427,7 @@ const xyWing: Finder = board => {
         const eliminations = peers[near[i]]
           .filter(cell => cell !== pivot && cell !== near[j] && peers[near[j]].includes(cell) && board.candidates[cell] & z)
           .map(cell => ({ cell, value }));
-        if (eliminations.length) return { technique: 'xy-wing', placements: [], eliminations };
+        if (eliminations.length) return { technique: 'xy-wing', placements: [], eliminations, cells: [pivot, near[i], near[j]] };
       }
     }
   }

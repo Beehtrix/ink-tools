@@ -11,6 +11,9 @@ import {
   createRaster,
   drawCage,
   drawCellFrameCheck,
+  drawCellHint,
+  VIEW_FRAME_INSET,
+  VIEW_MARK_SHARE,
   drawCellMarks,
   drawCellText,
   drawDotLattice,
@@ -256,6 +259,25 @@ describe('each primitive matches its golden image', () => {
     assertNativeGreys(checked);
     expect(Buffer.from(r.pixels).equals(Buffer.from(createSwatchLattice(grid).pixels))).toBe(true);
     expectGolden('cell-frames', unflagged(checked));
+  });
+
+  test('the «Hint» marks: a ring on the target cell, a square frame inside each cell its technique uses (#661)', () => {
+    const { r, grid } = latticeSwatch(4, 4);
+    const hint = drawCellHint(r, grid, [], 5, [1, 2, 5]);
+    assertNativeGreys(hint);
+    expect(Buffer.from(r.pixels).equals(Buffer.from(createSwatchLattice(grid).pixels))).toBe(true);
+    const blank = createSwatchLattice(grid);
+    const same = (cell: number, fx: number, fy: number): boolean => {
+      const at = Math.round(grid.y + Math.floor(cell / 4) * grid.cell + grid.cell * fy) * hint.width + Math.round(grid.x + (cell % 4) * grid.cell + grid.cell * fx);
+      return hint.pixels[at] === blank.pixels[at];
+    };
+    // A frame's top side runs through the cell's top, 8 % in; the ring is a circle round the centre and leaves that point clear.
+    expect(same(1, 0.2, VIEW_FRAME_INSET)).toBe(false);
+    expect(same(2, 0.2, VIEW_FRAME_INSET)).toBe(false);
+    expect(same(5, 0.2, VIEW_FRAME_INSET)).toBe(true);
+    expect(same(5, 0.5, 0.5 - VIEW_MARK_SHARE)).toBe(false);
+    expect(same(0, 0.5, 0.5 - VIEW_MARK_SHARE)).toBe(true);
+    expect(same(0, 0.2, VIEW_FRAME_INSET)).toBe(true);
   });
 
   test('a shaded run keeps the line between its cells, so it can be counted (#384)', () => {

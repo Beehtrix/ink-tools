@@ -125,6 +125,18 @@ export function drawCellCheck(
   return marked;
 }
 
+/**
+ * The page a step-by-step «Hint» shows (#661): the player's ink, a ring around the one `target`
+ * cell and a square frame inside each of the `uses` cells its technique works from, so the two
+ * marks never look alike (a ring is the target, a frame a cell it reads). The target is never framed too.
+ */
+export function drawCellHint(page: Raster, grid: Grid, strokes: readonly InkStroke[], target: number, uses: readonly number[]): Raster {
+  const marked = drawPointCheck(page, strokes, [], 0);
+  frameCells(marked, grid, uses.filter(cell => cell !== target), false);
+  ringCells(marked, grid, [target], new Set(), false);
+  return marked;
+}
+
 /** How far a «Check» frame sits inside its cell, as a share of the cell (#393). */
 export const VIEW_FRAME_INSET = 0.08;
 /** The sides a dashed frame's every side is cut into: drawn, left out, drawn. */

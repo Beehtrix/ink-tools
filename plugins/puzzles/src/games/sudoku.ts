@@ -6,6 +6,7 @@ import {
   checkSudoku,
   drawCellAnswers,
   drawCellCheck,
+  drawCellHint,
   drawSudokuPage,
   generateSudoku,
   hintSudoku,
@@ -19,7 +20,7 @@ import {
   type SudokuCheck,
   type SudokuHint,
   type SudokuUnit,
-  type Technique,
+  type EliminationTechnique,
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from '../play/puzzle';
@@ -36,22 +37,26 @@ export const sudokuCopy = {
    */
   placed: (value: number, unit?: SudokuUnit): string =>
     unit === undefined ? `Naked single: ${value} is the only number left for this cell.` : `Hidden single: ${value} can only go here in this ${unit}.`,
-  /** «Hint»'s line for a step that rules `value` out of the circled cell: the technique, what it saw, the result. */
-  ruledOut: (technique: Technique, value: number): string => `${TECHNIQUE_WHY[technique]} So ${value} cannot go in this cell.`,
+  /**
+   * «Hint»'s line for a step that rules `value` out of the circled cell: the technique, what it saw
+   * in the framed cells and the unit it works in, then the result. An xy-wing has no unit.
+   */
+  ruledOut: (technique: EliminationTechnique, value: number, unit?: SudokuUnit): string => `${TECHNIQUE_WHY[technique](unit ?? 'row')} So ${value} cannot go in this cell.`,
 } as const;
 
-/** Each technique that rules a value out, by its usual name and what it sees, in plain words. */
-const TECHNIQUE_WHY: Record<Technique, string> = {
-  'naked single': 'Naked single: this cell has one number left.',
-  'hidden single': 'Hidden single: a number has one place left in a row, column or box.',
-  'locked candidates': 'Locked candidates: in one box, row or column, a number can only go where it meets another one.',
-  'naked pair': 'Naked pair: two cells of a row, column or box can only hold the same two numbers.',
-  'hidden pair': 'Hidden pair: two numbers can only go in the same two cells of a row, column or box.',
-  'naked triple': 'Naked triple: three cells of a row, column or box can only hold the same three numbers.',
-  'hidden triple': 'Hidden triple: three numbers can only go in the same three cells of a row, column or box.',
-  'x-wing': 'X-Wing: in two rows (or columns), a number can only go in the same two columns (or rows).',
-  'xy-wing': 'XY-Wing: three cells with two numbers each force one number into one of two cells this cell sees.',
-  swordfish: 'Swordfish: in three rows (or columns), a number can only go in the same three columns (or rows).',
+/** The line across a fish's other direction: rows are crossed by columns. */
+const across = (unit: SudokuUnit): string => (unit === 'row' ? 'column' : 'row');
+
+/** Each technique that rules a value out, by its usual name and what it sees in the framed cells, in plain words. */
+const TECHNIQUE_WHY: Record<EliminationTechnique, (unit: SudokuUnit) => string> = {
+  'locked candidates': unit => `Locked candidates: in this ${unit}, a number can only go in the framed cells, which share another row, column or box.`,
+  'naked pair': unit => `Naked pair: the two framed cells of this ${unit} can only hold the same two numbers.`,
+  'hidden pair': unit => `Hidden pair: two numbers can only go in the same two framed cells of this ${unit}.`,
+  'naked triple': unit => `Naked triple: the three framed cells of this ${unit} can only hold the same three numbers.`,
+  'hidden triple': unit => `Hidden triple: three numbers can only go in the same three framed cells of this ${unit}.`,
+  'x-wing': unit => `X-Wing: in two ${unit}s, a number can only go in the framed cells, which share the same two ${across(unit)}s.`,
+  'xy-wing': () => 'XY-Wing: the three framed cells have two numbers each, and force one number into one of two cells this cell sees.',
+  swordfish: unit => `Swordfish: in three ${unit}s, a number can only go in the framed cells, which share the same three ${across(unit)}s.`,
 };
 
 const SIZES = Object.keys(SUDOKU_SIZES).map(Number);
@@ -80,9 +85,9 @@ function board(puzzle: Sudoku, shape: PageShape): Puzzle {
         case 'stuck':
           return {kind: 'note', picture: drawCellCheck(page, layout.grid, ink, []), note: playCopy['hint.stuck']};
         case 'step': {
-          const note = found.placed ? sudokuCopy.placed(found.value, found.unit) : sudokuCopy.ruledOut(found.technique, found.value);
-          // The one cell circled, as «Check» circles; its value is named in the note and never drawn (#661).
-          return {kind: 'note', picture: drawCellCheck(page, layout.grid, ink, [found.cell]), note};
+          const note = found.placed ? sudokuCopy.placed(found.value, found.unit) : sudokuCopy.ruledOut(found.technique, found.value, found.unit);
+          // The one cell circled, as «Check» circles, and the cells its technique uses framed; its value is named in the note and never drawn (#661).
+          return {kind: 'note', picture: drawCellHint(page, layout.grid, ink, found.cell, found.cells), note};
         }
       }
     },

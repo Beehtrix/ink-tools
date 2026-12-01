@@ -176,6 +176,7 @@ describe('«Hint» (#661)', () => {
       placed: true,
       technique: step?.technique,
       unit: step?.unit,
+      cells: [],
     });
   });
 
@@ -190,8 +191,31 @@ describe('«Hint» (#661)', () => {
     expect(step?.eliminations.length).toBeGreaterThan(0);
     const filled = open.filter(cell => values[cell] !== 0);
     const hint = await hintSudoku(puzzle, layout, writeCells(puzzle, layout, filled), fakeRecognizer().recognize);
-    expect(hint).toMatchObject({ kind: 'step', placed: false, cell: step?.eliminations[0].cell, value: step?.eliminations[0].value, technique: step?.technique });
+    expect(hint).toMatchObject({ kind: 'step', placed: false, cell: step?.eliminations[0].cell, value: step?.eliminations[0].value, technique: step?.technique, cells: step?.cells, unit: step?.unit });
   });
+
+  test('a step that rules a value out gives the cells its technique uses and its unit, never the target among them (#661)', () => {
+    const seen = new Set<string>();
+    for (const seed of ['G1', 'G2', 'G3', 'G4', 'G5', 'G6']) {
+      const made = generateSudoku(seed, 9, 'expert');
+      const values = made.givens.slice();
+      let step = nextSudokuStep(made.shape, values);
+      while (step && step.placements.length > 0) {
+        for (const { cell, value } of step.placements) values[cell] = value;
+        step = nextSudokuStep(made.shape, values);
+      }
+      if (!step) continue;
+      seen.add(step.technique);
+      const cells = step.cells ?? [];
+      expect(cells.length).toBeGreaterThanOrEqual(2);
+      expect(new Set(cells).size).toBe(cells.length);
+      expect(cells).not.toContain(step.eliminations[0].cell);
+      expect(cells.every(cell => values[cell] === 0)).toBe(true);
+      expect(step.unit !== undefined).toBe(step.technique !== 'xy-wing');
+    }
+    expect(seen.size).toBeGreaterThan(0);
+  });
+
 
   test('every hidden single names its unit, which holds its cell and not yet its value, and no other step names one', () => {
     const side = puzzle.shape.size;
