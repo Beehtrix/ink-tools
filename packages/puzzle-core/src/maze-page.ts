@@ -6,7 +6,7 @@
  */
 import { type Maze } from './maze';
 import { DIFFICULTY_LABELS, puzzleCode } from './code';
-import { densePoints, pathCells, innerCellAt, type InkStroke } from './check';
+import { cellAt, densePoints, innerCellAt, type InkPoint, type InkStroke } from './check';
 import { copyRaster, drawPointCheck, drawPolyline, VIEW_ANSWER_PX, VIEW_MARK_SHARE } from './page/view';
 import {
   createPage,
@@ -162,21 +162,22 @@ export function mazeSolutionLine(maze: Maze, layout: PageLayout): [number, numbe
   return maze.solution.map(cell => mazeCellCentre(maze, layout.grid, cell));
 }
 
-/** The cell a point is in, null near a wall line or off the maze. */
-export function mazeCellAt(maze: Maze, grid: Grid, x: number, y: number): number | null {
-  if (maze.size.shape === 'rectangle') return innerCellAt(grid, x, y);
+/** The cell a point is in, null near a wall line or off the maze; `inner` false counts a point up to the wall line. */
+export function mazeCellAt(maze: Maze, grid: Grid, x: number, y: number, inner = true): number | null {
+  if (maze.size.shape === 'rectangle') return inner ? innerCellAt(grid, x, y) : cellAt(grid, x, y);
+  const margin = inner ? CIRCLE_MARGIN : 0;
   const [cx, cy] = centreOf(grid);
   const radius = Math.hypot(x - cx, y - cy) / grid.cell;
   const ring = Math.floor(radius);
   if (ring >= maze.size.rings) return null;
   const across = radius - ring;
-  if (ring > 0 && across < CIRCLE_MARGIN) return null;
-  if (across > 1 - CIRCLE_MARGIN) return null;
+  if (ring > 0 && across < margin) return null;
+  if (across > 1 - margin) return null;
   if (ring === 0) return 0;
   const count = maze.ringCells[ring];
   const turn = (((Math.atan2(y - cy, x - cx) % FULL_TURN) + FULL_TURN) % FULL_TURN) / FULL_TURN;
   const along = turn * count - Math.floor(turn * count);
-  if (along < CIRCLE_MARGIN / (ring + MIDDLE) || along > 1 - CIRCLE_MARGIN / (ring + MIDDLE)) return null;
+  if (along < margin / (ring + MIDDLE) || along > 1 - margin / (ring + MIDDLE)) return null;
   return ringStarts(maze.ringCells)[ring] + Math.min(count - 1, Math.floor(turn * count));
 }
 
@@ -191,6 +192,35 @@ export interface MazeCheck {
   solved: boolean;
 }
 
+/**
+ * The cells one stroke visits, in order, a repeat of the last one dropped (#664). The pen enters a
+ * cell through an open passage as soon as it passes the wall line, so a line that hugs a wall, cuts a
+ * corner or wobbles in a corridor counts every cell it runs through; a corner cut past the lattice
+ * point counts the open cell between. It goes through a wall only once it is well inside the cell
+ * beyond (`PATH_MARGIN`, `CIRCLE_MARGIN`), so a wobble over a wall is no crossing.
+ */
+function strokeCells(maze: Maze, grid: Grid, points: readonly InkPoint[], neighbours: ReadonlySet<string>, closed: ReadonlySet<string>): number[] {
+  const open = (a: number, b: number): boolean => neighbours.has(pairKey(a, b)) && !closed.has(pairKey(a, b));
+  const cells: number[] = [];
+  for (const { x, y } of points) {
+    const at = mazeCellAt(maze, grid, x, y, false);
+    const current = cells[cells.length - 1];
+    if (at === null || at === current) continue;
+    if (current === undefined || open(current, at)) {
+      cells.push(at);
+      continue;
+    }
+    const via = neighbours.has(pairKey(current, at)) ? undefined : maze.walls.flat().find(m => open(current, m) && open(m, at));
+    if (via !== undefined) {
+      cells.push(via, at);
+      continue;
+    }
+    const deep = mazeCellAt(maze, grid, x, y);
+    if (deep !== null && deep !== current) cells.push(deep);
+  }
+  return cells;
+}
+
 /** Reads the player's strokes as a path and names its wrong cells and wall crossings. */
 export function checkMaze(maze: Maze, layout: PageLayout, strokes: readonly InkStroke[]): MazeCheck {
   const { grid } = layout;
@@ -202,7 +232,7 @@ export function checkMaze(maze: Maze, layout: PageLayout, strokes: readonly InkS
   const crossings = new Map<string, [number, number]>();
   const order: number[] = [];
   for (const stroke of strokes) {
-    const cells = pathCells(densePoints(stroke.points, grid.cell * PATH_STEP), (x, y) => mazeCellAt(maze, grid, x, y));
+    const cells = strokeCells(maze, grid, densePoints(stroke.points, grid.cell * PATH_STEP), neighbours, closed);
     cells.forEach((cell, i) => {
       if (!visited.has(cell)) order.push(cell);
       visited.add(cell);

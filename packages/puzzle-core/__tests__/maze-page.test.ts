@@ -74,6 +74,48 @@ test('a path through a wall names the wall', () => {
   expect(result.crossings).toEqual([[a, b]]);
 });
 
+/**
+ * A stroke along the solution `share` of a cell beside its middle line, to the pen's left (right when
+ * negative): it hugs one wall of each corridor and cuts each turn at its corner (#664).
+ */
+function huggingStroke(maze: Maze, grid: ReturnType<typeof mazeLayout>['grid'], share: number): InkStroke {
+  const { width } = maze.size as { width: number };
+  const at = (cell: number): [number, number] => [cell % width, Math.floor(cell / width)];
+  const left = (a: number, b: number): [number, number] => {
+    const [[ac, ar], [bc, br]] = [at(a), at(b)];
+    return [br - ar, -(bc - ac)];
+  };
+  const { solution } = maze;
+  const points = solution.map((cell, i) => {
+    const into = i > 0 ? left(solution[i - 1], cell) : null;
+    const out = i + 1 < solution.length ? left(cell, solution[i + 1]) : null;
+    const [nIn, nOut] = [into ?? out!, out ?? into!];
+    const turn = nIn[0] !== nOut[0] || nIn[1] !== nOut[1];
+    const [dc, dr] = turn ? [nIn[0] + nOut[0], nIn[1] + nOut[1]] : nIn;
+    const [c, r] = at(cell);
+    return { x: grid.x + (c + 0.5 + share * dc) * grid.cell, y: grid.y + (r + 0.5 + share * dr) * grid.cell };
+  });
+  return { points, element: null };
+}
+
+test('a rectangle maze solved with a line that hugs the walls is solved (#664)', () => {
+  const maze = generateMaze('7K2Q9X', RECT, 'medium');
+  const layout = mazeLayout(maze, 'portrait', 'right');
+  for (const share of [0.42, -0.42]) {
+    const result = checkMaze(maze, layout, [huggingStroke(maze, layout.grid, share)]);
+    expect([share, result]).toMatchObject([share, { wrong: [], crossings: [], solved: true }]);
+  }
+});
+
+test('a solved path with a stroke through a wall is not solved (#664)', () => {
+  const maze = generateMaze('7K2Q9X', RECT, 'medium');
+  const layout = mazeLayout(maze, 'portrait', 'right');
+  const i = maze.walls.findIndex(([a, b], k) => !maze.open[k] && maze.solution.includes(a) && maze.solution.includes(b));
+  const [a, b] = maze.walls[i];
+  const result = checkMaze(maze, layout, [huggingStroke(maze, layout.grid, 0.42), pathStroke(maze, [a, b], layout.grid)]);
+  expect(result).toMatchObject({ crossings: [[a, b]], solved: false });
+});
+
 test('the page of a fixed seed is pinned', () => {
   const rect = generateMaze('7K2Q9X', RECT, 'medium');
   const circle = generateMaze('7K2Q9X', CIRCLE, 'medium');
