@@ -10,7 +10,6 @@ tablet, and installs the other tools ([#373](https://github.com/martonpaulo/ink-
 - [Install a plugin](#install-a-plugin)
 - [Update a plugin](#update-a-plugin)
 - [Remove a plugin](#remove-a-plugin)
-- [Install the tablet app](#install-the-tablet-app)
 - [Install the Mac app](#install-the-mac-app)
 
 ## Before you install
@@ -60,10 +59,6 @@ Copy the new `.snplg` into `MyStyle` and install it the same way. Choose the fil
 ## Remove a plugin
 
 Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Uninstall**. Your notes stay as they are.
-
-## Install the tablet app
-
-Handwriting Language has no release yet: its first prerelease waits for its signing key, and then installs on the tablet with no computer; its [README](../apps/handwriting-language/README.md#install) shows the steps.
 
 ## Install the Mac app
 

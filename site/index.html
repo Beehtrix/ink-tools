@@ -254,14 +254,10 @@
         <h2 id="install-title">Install in a few minutes</h2>
         <p class="lead">Most people need only a plugin, so its guide comes first.</p>
         <!-- site-install:start: written by scripts/site_figures.py -->
-        <div class="install-grid flow">
+        <div class="install-grid flow flow-2">
           <article class="install">
             <h3>Install a plugin</h3>
             <ol class="steps"><li>Download the plugin&#x27;s <code>.snplg</code> file from <a href="#tools">inktools.martonpaulo.com</a>.</li><li>Copy the file into the tablet&#x27;s <code>MyStyle</code> folder, over a USB cable or Supernote Cloud.</li><li>On the tablet, open <strong>Settings</strong>&nbsp;› <strong>Apps</strong>&nbsp;› <strong>Plugins</strong>&nbsp;› <strong>Select Plugin Package</strong>, choose the file and tap <strong>Install</strong>.</li><li>The install opens the plugin&#x27;s own page, already turned on: there is nothing to switch on. The install itself asks nothing: the tablet asks for each permission the release notes list the first time you open the plugin&#x27;s Settings or press one of its buttons. Choose <strong>Always Allow</strong>, as a button that works with no screen of its own works only with Always Allow (<a href="https://github.com/martonpaulo/ink-tools/blob/main/docs/supernote.md#plugins" target="_blank" rel="noopener">Plugins</a>). A plugin that is refused a permission shows what it needs and how to give it.</li></ol>
-          </article>
-          <article class="install">
-            <h3>Install the tablet app</h3>
-            <p>Handwriting Language has no release yet: its first prerelease waits for its signing key, and then installs on the tablet with no computer; its <a href="https://github.com/martonpaulo/ink-tools/blob/main/apps/handwriting-language/README.md#install" target="_blank" rel="noopener">README</a> shows the steps.</p>
           </article>
           <article class="install">
             <h3>Install the Mac app</h3>
@@ -270,19 +266,6 @@
           </article>
         </div>
         <!-- site-install:end -->
-      </div>
-    </section>
-
-    <section class="section" id="risk" aria-labelledby="risk-title">
-      <div class="container">
-        <h2 id="risk-title">Before you install</h2>
-        <div class="notice">
-<!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->
-<p><strong>Ink Tools is unofficial.</strong> It is not made, affiliated with, endorsed or reviewed by Ratta. «Supernote» is a trademark of its owner and names the device only.</p>
-<p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until a fix ships. The <a href="https://github.com/martonpaulo/ink-tools/issues/293" target="_blank" rel="noopener">firmware watch</a> checks those parts after an update and reports what broke.</p>
-<p>No tool needs root or modified firmware. Use these tools at your own risk, and keep a backup of your notes before you install or update one.</p>
-<!-- risk-notice:end -->
-        </div>
       </div>
     </section>
 
@@ -304,6 +287,19 @@
         </ul>
         <p>Each project&#x27;s licence, and what Ink Tools took from it, is in the <code>NOTICE.md</code> of the part that uses it.</p>
         <!-- site-credits:end -->
+      </div>
+    </section>
+
+    <section class="section" id="unofficial" aria-labelledby="unofficial-title">
+      <div class="container">
+        <h2 id="unofficial-title">Unofficial project</h2>
+        <div class="notice">
+<!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->
+<p><strong>Ink Tools is unofficial.</strong> It is not made, affiliated with, endorsed or reviewed by Ratta. «Supernote» is a trademark of its owner and names the device only.</p>
+<p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until a fix ships. The <a href="https://github.com/martonpaulo/ink-tools/issues/293" target="_blank" rel="noopener">firmware watch</a> checks those parts after an update and reports what broke.</p>
+<p>No tool needs root or modified firmware. Use these tools at your own risk, and keep a backup of your notes before you install or update one.</p>
+<!-- risk-notice:end -->
+        </div>
       </div>
     </section>
 
