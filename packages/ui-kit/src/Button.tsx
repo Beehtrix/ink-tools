@@ -36,6 +36,8 @@ export type ButtonProps = {
   selected?: boolean;
   /** Its level in the hierarchy; `secondary` when left out. */
   kind?: ButtonKind;
+  /** What a screen reader says it is: `tab` for a tab of `Tabs` (#665); `button` when left out. */
+  role?: 'button' | 'tab';
 };
 
 export function Button({
@@ -45,11 +47,12 @@ export function Button({
   disabled = false,
   selected = false,
   kind = 'secondary',
+  role = 'button',
 }: ButtonProps): React.JSX.Element {
   const filled = kind === 'primary' && !disabled;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{disabled, selected}}
       disabled={disabled}

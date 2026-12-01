@@ -162,6 +162,8 @@ describe('the native controls (#273)', () => {
     expect(tree.root.findAll(n => n.props.testID === 'selection-border' && typeof n.type === 'string')).toHaveLength(1);
     expect(hostByLabel(tree, 'Words').props.accessibilityState).toMatchObject({selected: true});
     expect(hostByLabel(tree, 'Logic').props.accessibilityState).toMatchObject({selected: false});
+    expect(hostByLabel(tree, 'Words').props.accessibilityRole).toBe('tab');
+    expect(hostByLabel(tree, 'Logic').props.accessibilityRole).toBe('tab');
     expect(tree.root.findAll(n => n.props.accessibilityRole === 'tablist' && typeof n.type === 'string')).toHaveLength(1);
     press(tree, 'Logic');
     expect(onOpen).toHaveBeenCalledWith('logic');

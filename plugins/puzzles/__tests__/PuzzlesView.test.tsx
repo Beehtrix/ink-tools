@@ -129,7 +129,7 @@ test('the Error of a failed check has ‹, which returns to the game list (#543)
   expect(state(tree, 'error-view')).toHaveLength(1);
   await press(tree, BACK_LABEL);
   expect(state(tree, 'error-view')).toHaveLength(0);
-  expect(shownTexts(tree.root)).toContain(copy['games.caption']);
+  expect(shownTexts(tree.root)).toContain(copy.categories.logic);
 });
 
 test('while the check runs, the view shows Loading with Close', async () => {
@@ -216,13 +216,13 @@ describe('a page that holds a puzzle opens on its game (#601)', () => {
     expect(ports.asked).toEqual([]);
     // Its Back leads to the game list, for a new puzzle.
     await act(async () => tree.root.findByType(Text).props.onPress());
-    expect(shownTexts(tree.root)).toContain(copy['games.caption']);
+    expect(shownTexts(tree.root)).toContain(copy.categories.logic);
   });
 
   test('a page with none, or a page that cannot be read, shows the game list', async () => {
     for (const pages of [pageWith(null), pageWith('style_white'), pageWith(codeOf('sudoku'), {fail: true})]) {
       const tree = await mount({ports: fakePorts(new Set([READ, WRITE, DELETE])), games: [sudoku], pages});
-      expect(shownTexts(tree.root)).toContain(copy['games.caption']);
+      expect(shownTexts(tree.root)).toContain(copy.categories.logic);
       expect(shownTexts(tree.root)).not.toContain('Playing');
     }
   });

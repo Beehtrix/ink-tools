@@ -1,7 +1,8 @@
 /** The game list's tabs (#665): each game under one tab, each tab with exactly its games, the last tab kept. */
 import React from 'react';
+import type {ReactTestInstance} from 'react-test-renderer';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {ListRow} from '@ink-tools/ui-kit';
+import {ListRow, metrics} from '@ink-tools/ui-kit';
 import {pressables} from '@ink-tools/ui-kit/problemTest';
 import {THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
@@ -91,4 +92,28 @@ test('a tab with no game says so, under the tabs', async () => {
   });
   expect(rows(empty)).toEqual([]);
   expect(empty.root.findAll(node => node.props.children === copy['games.noneInTab'])).not.toHaveLength(0);
+});
+
+/** Gives every view with an onLayout the height `heightOf` names, as the device's layout would. */
+async function layOut(tree: ReactTestRenderer, heightOf: (node: ReactTestInstance) => number) {
+  for (let round = 0; round < 4; round++) {
+    const hosts = tree.root.findAll(node => typeof node.type === 'string' && typeof node.props.onLayout === 'function');
+    await act(async () => {
+      hosts.forEach(host => host.props.onLayout({nativeEvent: {layout: {x: 0, y: 0, width: 500, height: heightOf(host)}}}));
+    });
+  }
+}
+
+test('a tab change opens the list on page 1, never the page the last tab was on (#665)', async () => {
+  const tree = await mount(fakeKept());
+  const heightOf = (node: ReactTestInstance) =>
+    node.props.testID === 'paged-list' ? 3 * 100 + metrics.touchTarget + 5 : node.props.children?.type === ListRow ? 100 : 100 * 13;
+  await layOut(tree, heightOf);
+  expect(rows(tree)).toEqual(EXPECTED.logic.slice(0, 3));
+  await act(async () => tree.root.find(node => node.props.accessibilityLabel === 'Next page' && node.props.onPress).props.onPress());
+  expect(rows(tree)).toEqual(EXPECTED.logic.slice(3, 6));
+  await pressTab(tree, 'words');
+  await pressTab(tree, 'logic');
+  await layOut(tree, heightOf);
+  expect(rows(tree)).toEqual(EXPECTED.logic.slice(0, 3));
 });

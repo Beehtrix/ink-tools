@@ -61,7 +61,7 @@ function expectOnPuzzle(tree: ReactTestRenderer, game: PuzzleGame, name: string)
   expect(texts).toContain(pageCodeParts(name).code);
   expect(pressables(tree.root, playCopy['here.check'])).not.toHaveLength(0);
   expect(pressables(tree.root, playCopy['here.answer'])).not.toHaveLength(0);
-  expect(texts).not.toContain(copy['games.caption']);
+  expect(texts).not.toContain(copy.categories.logic);
 }
 
 /** The host views with `testID`: one per screen shown. */
@@ -72,7 +72,7 @@ const buttonsOf = (tree: ReactTestRenderer, kind: Parameters<typeof buttonId>[0]
   tree.root.findAll(node => typeof node.type === 'string' && node.props.nativeID === buttonId(kind));
 
 const expectList = (tree: ReactTestRenderer) => {
-  expect(shownTexts(tree.root)).toContain(copy['games.caption']);
+  expect(shownTexts(tree.root)).toContain(copy.categories.logic);
   expect(pressables(tree.root, playCopy['here.check'])).toHaveLength(0);
 };
 

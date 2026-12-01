@@ -344,7 +344,7 @@ function GameList({
             <RowGroup note={note(copy['games.noneInTab'])} />
           ) : (
             // Nothing scrolls: the games page with ui-kit's Pager (#548).
-            <PagedList caption={copy['games.caption']} note={spaceLine ?? undefined}>
+            <PagedList key={tab} note={spaceLine ?? undefined}>
               {shown.map(game => (
                 <ListRow key={game.id} title={game.title} subtitle={game.subtitle} trailing={<Chevron />} onPress={() => open(game)} />
               ))}

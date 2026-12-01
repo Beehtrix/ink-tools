@@ -21,7 +21,7 @@ export function Tabs<K extends string>({items, openKey, onOpen}: TabsProps<K>): 
   return (
     <View accessibilityRole="tablist" style={shared.buttons}>
       {items.map(item => (
-        <Button key={item.key} label={item.label} selected={item.key === openKey} onPress={() => onOpen(item.key)} />
+        <Button key={item.key} role="tab" label={item.label} selected={item.key === openKey} onPress={() => onOpen(item.key)} />
       ))}
     </View>
   );
