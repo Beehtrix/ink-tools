@@ -8,5 +8,6 @@
     "write": "https://www.googleapis.com/auth/calendar.events",
     "testCalendars": "https://www.googleapis.com/auth/calendar.app.created"
   },
-  "testObjectName": "teste ink-tools"
+  "testObjectName": "teste ink-tools",
+  "todoistNameMax": 500
 }

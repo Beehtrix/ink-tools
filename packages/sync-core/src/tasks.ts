@@ -286,6 +286,12 @@ async function syncLinked(
       return null;
     }
     result.counts.updatedRemote++;
+    // The service's own view differs, such as a title whose marks the tablet changed: the tablet
+    // takes it on the same pass, as the marks are never the tablet's to edit (#680).
+    if (fingerprint(updated) !== fingerprint(device)) {
+      await store.update(link.localId, content(updated));
+      return {...link, fingerprint: fingerprint(updated)};
+    }
     return {...link, fingerprint: fingerprint(device)};
   }
   return link;

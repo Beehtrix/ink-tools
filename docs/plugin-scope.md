@@ -318,6 +318,13 @@ Inbox, Upcoming, Habits and the project Mirror. Upcoming is Todoist's view of da
 project: the dated tasks of the other projects, never a second copy of one already shown under
 Inbox, Habits or Mirror.
 
+**To-Do titles** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): the tablet title shows what its To-Do cannot,
+as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`: priority as `!!!`, `!!` or `!` and a
+space at the start (P4 shows nothing), editable on the tablet; the parent task's name (whole words,
+8 to 16 characters) and ` ❯ `; ` 🔁` repeats, ` 💬N` comments, ` 📎N` attachments at the end. The
+parent and the end marks are never sent back: a changed one is restored on the same pass. A tablet
+name that is the start of the Todoist name changes nothing; an empty one goes as `(untitled)`. The comment and attachment counts are not shown yet.
+
 **To-Do runs on the tablet alone** ([#44](https://github.com/martonpaulo/ink-tools/issues/44)): Bridge never depends on the Mac being on. The
 community script that syncs Todoist through the Partner app on the Mac is not used (product audit,
 owner, [#141](https://github.com/martonpaulo/ink-tools/issues/141)).
