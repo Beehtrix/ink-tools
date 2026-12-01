@@ -1,4 +1,5 @@
 /** The settings' defaults have one owner and stay inside the choices the view offers (#253). */
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   DEFAULT_SETTINGS,
   MIN_SIZE_CHOICES_MM,
@@ -9,6 +10,10 @@ import {
 test('the default minimum size is one of the choices, about two handwriting lines', () => {
   expect(MIN_SIZE_CHOICES_MM).toContain(DEFAULT_SETTINGS.minSizeMm);
   expect(minSizePx(DEFAULT_SETTINGS)).toBeCloseTo(16 * PX_PER_MM);
+});
+
+test("the millimetre size reads the screen's pixels per inch from the registry (#295)", () => {
+  expect(PX_PER_MM * 25.4).toBeCloseTo(REGISTRY.systemScreen.pixelsPerInch);
 });
 
 test('every shape starts on', () => {

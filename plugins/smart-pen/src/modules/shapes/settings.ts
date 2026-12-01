@@ -3,6 +3,7 @@
  * (src/settings.ts, #305) and sets them here at start-up; the module's switch, not a field here,
  * turns it on and off.
  */
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import type {ShapeKind} from './recognize';
 
 export type Settings = {
@@ -20,8 +21,9 @@ export const DEFAULT_SETTINGS: Settings = {
   shapes: {triangle: true, circle: true, square: true, rect: true, arrow: true},
 };
 
-/** Both screens show about 300 ppi (docs/supernote.md › Screens). */
-export const PX_PER_MM = 300 / 25.4;
+const MM_PER_INCH = 25.4;
+/** Screen pixels per millimetre, from the pixels per inch of registry item system.screen (docs/supernote.md › Screens). */
+export const PX_PER_MM = REGISTRY.systemScreen.pixelsPerInch / MM_PER_INCH;
 /** The pen must stay still this long at the end of the stroke, as Snap's default. */
 export const HOLD_MS = 350;
 /** Jitter allowed during the hold, in screen pixels. */

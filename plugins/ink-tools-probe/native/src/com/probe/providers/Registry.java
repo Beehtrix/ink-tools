@@ -79,10 +79,11 @@ public final class Registry {
     private StorageHelperChannel() {}
   }
 
-  /** The Manta's screen and page size in pixels (system.screen). */
+  /** The Manta's screen: page size in pixels and pixels per inch (system.screen). */
   public static final class SystemScreen {
     public static final int PAGE_WIDTH = 1920;
     public static final int PAGE_HEIGHT = 2560;
+    public static final int PIXELS_PER_INCH = 299;
 
     private SystemScreen() {}
   }

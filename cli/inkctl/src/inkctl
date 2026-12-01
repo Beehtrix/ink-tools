@@ -320,6 +320,7 @@ REGISTRY = {
     "system.screen": {
         "pageWidth": 1920,
         "pageHeight": 2560,
+        "pixelsPerInch": 299,
     },
     "todo.provider": {
         "authority": "com.ratta.supernote.task.provider",

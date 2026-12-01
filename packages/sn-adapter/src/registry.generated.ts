@@ -122,6 +122,7 @@ export const REGISTRY = {
   systemScreen: {
     pageWidth: 1920,
     pageHeight: 2560,
+    pixelsPerInch: 299,
   },
   todoProvider: {
     authority: 'com.ratta.supernote.task.provider',

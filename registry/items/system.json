@@ -93,7 +93,7 @@
     },
     {
       "id": "system.screen",
-      "title": "The Manta's screen and page size in pixels",
+      "title": "The Manta's screen: page size in pixels and pixels per inch",
       "level": 1,
       "impact": "user",
       "owner": "sn-adapter",
@@ -101,10 +101,11 @@
         "sn-adapter",
         "device-link",
         "ink-tools-probe",
-        "inkctl"
+        "inkctl",
+        "smart-pen"
       ],
       "evidence": {
-        "source": "official Manta specs; measured on the tablet with wm size, and getPageSize answers the same size (docs/supernote.md › Screen and units)",
+        "source": "official Manta specs (10.7 inch, about 299 ppi); measured on the tablet with wm size, and getPageSize answers the same size (docs/supernote.md › Screen and units)",
         "date": "2026-11-14"
       },
       "upgradePath": "none: getPageSize answers a page's size in a plugin; this value bounds what a request or a check may name when no page is measured",
@@ -119,7 +120,8 @@
       ],
       "values": {
         "pageWidth": 1920,
-        "pageHeight": 2560
+        "pageHeight": 2560,
+        "pixelsPerInch": 299
       }
     }
   ]
