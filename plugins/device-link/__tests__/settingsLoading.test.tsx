@@ -36,3 +36,23 @@ test('the switch shows its default, disabled, while the settings are not read (#
   expect(searchAgain.length).toBeGreaterThan(0);
   expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
 });
+
+test('«Search again» waits for the settings after a send found no receiver (#528)', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SettingsForm
+        settings={null}
+        devices={[]}
+        nothingSent
+        onChoose={noop}
+        onSearch={noop}
+        onBackground={noop}
+        onClose={noop}
+      />,
+    );
+  });
+  const searchAgain = pressables(tree.root, copy.searchAgain);
+  expect(searchAgain.length).toBeGreaterThan(0);
+  expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
+});

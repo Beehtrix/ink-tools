@@ -179,7 +179,8 @@ export function SettingsForm({
       )}
       <Button
         label={copy.searchAgain}
-        disabled={devices === null}
+        // Not while the search runs, nor before the settings are read: the press needs them (#528).
+        disabled={devices === null || settings === null}
         onPress={onSearch}
       />
     </View>
