@@ -54,6 +54,7 @@ test('a dialog that cannot show asks in the row, with Cancel, and reports why', 
   await press(tree, CANCEL_TEXT);
   expect(onConfirm).not.toHaveBeenCalled();
   await press(tree, 'Remove Mac');
-  await press(tree, 'Remove');
+  // The in-row action keeps the accessibility label of the row's own button.
+  await press(tree, 'Remove Mac');
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });

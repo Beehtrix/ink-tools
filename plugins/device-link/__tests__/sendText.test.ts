@@ -180,12 +180,12 @@ describe('the view', () => {
     expect(d.send).toHaveBeenCalledWith(iphone, 'Buy milk');
   });
 
-  test('«Other devices…» that finds nothing shows Settings with «No LocalSend device found» (#670)', async () => {
+  test('«Other devices…» that finds nothing returns to the saved list with a line saying so (#670)', async () => {
     const d = deps({devices: jest.fn(async () => ({devices: [mac], saved: true}))});
     await startTextSend(d);
     await findOtherText(d);
-    expect(textState().phase).toBe('idle');
-    expect(d.none).toHaveBeenCalledTimes(1);
+    expect(textState()).toEqual({phase: 'ready', text: 'Buy milk', devices: [mac], saved: true, noOthers: true});
+    expect(d.none).not.toHaveBeenCalled();
   });
 
   test('«Cancel» after recognition sends nothing', async () => {

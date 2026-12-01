@@ -14,8 +14,11 @@ export type Capture = 'page' | 'selection' | 'note';
 
 export type PickState =
   | {phase: 'idle'}
-  /** `saved`: the list is the saved devices, and its last row is «Other devices…» (#670). */
-  | {phase: 'picking'; capture: Capture; devices: Device[]; saved: boolean}
+  /**
+   * `saved`: the list is the saved devices, and its last row is «Other devices…» (#670); `noOthers`:
+   * that search found no other device, and the list says so.
+   */
+  | {phase: 'picking'; capture: Capture; devices: Device[]; saved: boolean; noOthers?: boolean}
   /** «Other devices…» searches (#670); the view shows the search line. */
   | {phase: 'searching'; capture: Capture}
   /** The selection is read for the choice, after the tap on its receiver. */
@@ -118,14 +121,15 @@ export async function pickDevice(deps: PickDeps, device: Device): Promise<void> 
 
 /**
  * «Other devices…» under the saved devices (#670): one search, then the receivers it found that are
- * not saved; a tap on one sends and saves it. None found shows Settings with «No LocalSend device
- * found», as a send with no saved device does. Back or × during the search closes the view.
+ * not saved; a tap on one sends and saves it. None found returns to the saved list with a line that
+ * no other device was found. Back or × during the search closes the view.
  */
 export async function findOthers(deps: Pick<PickDeps, 'others' | 'log'>): Promise<void> {
   if (state.phase !== 'picking' || !state.saved) {
     return;
   }
-  const searching: PickState = {phase: 'searching', capture: state.capture};
+  const before = state;
+  const searching: PickState = {phase: 'searching', capture: before.capture};
   setState(searching);
   let found: Device[];
   try {
@@ -139,7 +143,7 @@ export async function findOthers(deps: Pick<PickDeps, 'others' | 'log'>): Promis
   }
   setState(
     found.length === 0
-      ? {phase: 'none'}
+      ? {phase: 'picking', capture: searching.capture, devices: before.devices, saved: true, noOthers: true}
       : {phase: 'picking', capture: searching.capture, devices: found, saved: false},
   );
 }

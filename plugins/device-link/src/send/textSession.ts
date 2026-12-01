@@ -12,7 +12,7 @@ export type TextState =
   | {phase: 'idle'}
   | {phase: 'reading'}
   /** `saved`: the saved devices, with «Other devices…» last (#670); `searching` while it searches. */
-  | {phase: 'ready'; text: string; devices: Device[]; saved: boolean; searching?: boolean}
+  | {phase: 'ready'; text: string; devices: Device[]; saved: boolean; searching?: boolean; noOthers?: boolean}
   | {phase: 'empty'}
   | {phase: 'sending'; text: string; devices: Device[]; saved: boolean; to: Device};
 
@@ -89,21 +89,21 @@ export async function startTextSend(deps: TextDeps): Promise<void> {
 
 /**
  * «Other devices…» under the saved devices (#670): one search, then the receivers found that are
- * not saved, under the same text; none found shows Settings with «No LocalSend device found».
+ * not saved, under the same text; none found returns to the saved list with a line saying so.
  */
-export async function findOtherText(deps: Pick<TextDeps, 'others' | 'none'>): Promise<void> {
+export async function findOtherText(deps: Pick<TextDeps, 'others'>): Promise<void> {
   if (state.phase !== 'ready' || !state.saved || state.searching) {
     return;
   }
-  const searching: TextState = {...state, devices: [], searching: true};
+  const before = state;
+  const searching: TextState = {...before, devices: [], searching: true, noOthers: undefined};
   setState(searching);
   const found = await deps.others().catch(() => []);
   if (textState() !== searching) {
     return;
   }
   if (found.length === 0) {
-    setState(IDLE);
-    deps.none();
+    setState({phase: 'ready', text: searching.text, devices: before.devices, saved: true, noOthers: true});
     return;
   }
   setState({phase: 'ready', text: searching.text, devices: found, saved: false});

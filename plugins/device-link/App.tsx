@@ -107,7 +107,7 @@ export default function App({
     const listed = picking.phase === 'picking' ? picking : null;
     // The saved devices end with «Other devices…», which searches in this view (#670).
     return (
-      <PickView title={PICK_TITLES[picking.capture]} devices={listed?.devices ?? []} searching={!listed}
+      <PickView title={PICK_TITLES[picking.capture]} devices={listed?.devices ?? []} searching={!listed} noOthers={listed?.noOthers}
         onPick={device => pickDevice(deps, device)} onOthers={listed?.saved ? () => findOthers(deps) : undefined}
         onClose={() => cancelPick(deps)} />
     );

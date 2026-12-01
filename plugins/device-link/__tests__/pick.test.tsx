@@ -14,7 +14,7 @@ import App, {TextView} from '../App';
 import {Device} from '../src/localsend/protocol';
 import {deviceSubtitle, PickView} from '../src/PickDevice';
 import {findForSend, otherReceivers, pinnedSend, sendFailedProblem} from '../src/run';
-import {SettingsView} from '../src/SettingsView';
+import {deviceLabel, labelPool, SettingsView} from '../src/SettingsView';
 import {
   cancelPick,
   findOthers,
@@ -491,10 +491,38 @@ describe('saved devices (#670)', () => {
     expect(native.discover).not.toHaveBeenCalled();
   });
 
-  test('«Other devices…» that finds nothing new shows Settings with «No LocalSend device found»', async () => {
+  test('«Other devices…» that finds nothing new returns to the saved list with a line saying so', async () => {
     startPick('page', [mac], true);
     await findOthers(pickDeps({others: jest.fn(async () => [])}));
-    expect(pickState()).toEqual({phase: 'none'});
+    expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [mac], saved: true, noOthers: true});
+    let view!: ReactTestRenderer;
+    await act(async () => {
+      view = renderer.create(<App native={network([], both).api} close={() => {}} />);
+    });
+    expect(view.root.findAllByType(ListRow).map(row => row.props.title)).toEqual(['Mac', copy.otherDevices]);
+    expect(shownTexts(view.root)).toContain(copy.noOtherDevices);
+    view.unmount();
+  });
+
+  test('a saved Mac and a found twin read the same in «Saved devices» and in «Show first when sending»', async () => {
+    const twin: Device = {...mac, ip: lan(192, 168, 1, 30), fingerprint: 'mac2-fp'};
+    const label = `Mac · ${mac.ip}`;
+    expect(deviceLabel(mac, labelPool([mac], [mac, twin]))).toBe(label);
+    // Saved alone, the Mac is unambiguous; the found twin makes it need its address.
+    expect(deviceLabel(mac, labelPool([mac], null))).toBe('Mac');
+    const {api} = network([mac, twin], both);
+    const ask = jest.fn(async () => ok(false));
+    let view!: ReactTestRenderer;
+    await act(async () => {
+      view = renderer.create(<SettingsView native={api} close={() => {}} ask={ask} />);
+    });
+    await act(async () => {});
+    const shown = shownTexts(view.root).filter(text => text === label);
+    expect(shown.length).toBeGreaterThanOrEqual(2);
+    expect(pressables(view.root, copy.removeLabel('Mac')).length).toBe(0);
+    await act(async () => pressables(view.root, copy.removeLabel(label))[0].props.onPress());
+    expect(ask).toHaveBeenCalledWith(copy.removeQuestion(label), copy.remove, copy.cancel);
+    view.unmount();
   });
 
   test('Back during the search of «Other devices…» closes the view and lists nothing', async () => {

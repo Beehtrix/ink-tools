@@ -43,6 +43,7 @@ export function TextView({
             onPick={ready ? onSend : undefined}
             onOthers={ready && state.saved ? onOthers : undefined}
             searching={state.phase === 'ready' && state.searching === true}
+            noOthers={state.phase === 'ready' && state.noOthers === true}
           />
         </>
       ) : state.phase === 'empty' ? (

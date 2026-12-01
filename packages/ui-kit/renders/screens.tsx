@@ -711,6 +711,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-pick', render: () => mount(<DeviceLinkPick title="Send Page" devices={TRANSFER_DEVICES} onPick={noop} onClose={noop} />)},
   // The saved devices at once, then «Other devices…», which searches (#670).
   {name: 'device-link-pick-saved', render: () => mount(<DeviceLinkPick title="Send Page" devices={SAVED_DEVICES} onPick={noop} onOthers={noop} onClose={noop} />)},
+  // «Other devices…» found no other device: back on the saved list, with the line (#670).
+  {name: 'device-link-pick-no-others', render: () => mount(<DeviceLinkPick title="Send Page" devices={SAVED_DEVICES} onPick={noop} onOthers={noop} noOthers onClose={noop} />)},
   {name: 'device-link-pick-searching', render: () => mount(<DeviceLinkPick title="Send Page" devices={[]} searching onPick={noop} onClose={noop} />)},
   {name: 'device-link-selection-text', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="text" text="Buy milk and bread" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-selection-image', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="image" text="" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},

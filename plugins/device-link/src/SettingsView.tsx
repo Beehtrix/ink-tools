@@ -28,6 +28,21 @@ export function deviceLabel(device: Device, all: Device[]): string {
 }
 
 /**
+ * The devices a label is judged against: the saved and the found, one entry per fingerprint, so one
+ * Mac reads the same in «Saved devices» and in «Show first when sending» (#670).
+ */
+export function labelPool(saved: Device[], found: Device[] | null): Device[] {
+  const seen = new Set<string>();
+  return [...saved, ...(found ?? [])].filter(device => {
+    if (seen.has(device.fingerprint)) {
+      return false;
+    }
+    seen.add(device.fingerprint);
+    return true;
+  });
+}
+
+/**
  * `afterEmptySend`: a send's own search found no receiver (#638, #639). The view says nothing was
  * sent and shows that result at once, with no second search; «Search again» still searches.
  */
@@ -165,6 +180,7 @@ export function SettingsForm({
   // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
   // moves on e-ink when the file is read and a press never writes over it (D101 A, D152 A).
   const chosen = settings?.last ?? null;
+  const pool = labelPool(settings === null ? [] : savedDevices(settings), devices);
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={onClose} />
@@ -177,7 +193,7 @@ export function SettingsForm({
           disabled={settings === null}
         />
       </RowGroup>
-      {settings !== null && <SavedDevices saved={savedDevices(settings)} onRemove={onRemove} ask={ask} />}
+      {settings !== null && <SavedDevices saved={savedDevices(settings)} pool={labelPool(savedDevices(settings), devices)} onRemove={onRemove} ask={ask} />}
       {devices === null ? (
         <RowGroup caption={copy.searchHeading}>
           <Text style={shared.text}>{copy.searching}</Text>
@@ -196,10 +212,10 @@ export function SettingsForm({
           title={copy.listedFirst}
           choices={devices.map(device => ({
             value: device.fingerprint,
-            label: deviceLabel(device, devices),
+            label: deviceLabel(device, pool),
           }))}
           value={chosen?.fingerprint ?? null}
-          note={chosen === null ? undefined : copy.chosen(deviceLabel(chosen, devices))}
+          note={chosen === null ? undefined : copy.chosen(deviceLabel(chosen, pool))}
           onChange={fingerprint => {
             const device = devices.find(
               each => each.fingerprint === fingerprint,
@@ -226,10 +242,13 @@ export function SettingsForm({
  */
 function SavedDevices({
   saved,
+  pool,
   onRemove,
   ask,
 }: {
   saved: Device[];
+  /** The saved and the found devices, which a row's label is judged against. */
+  pool: Device[];
   onRemove: (device: Device) => void;
   ask: ConfirmAsk;
 }) {
@@ -245,10 +264,10 @@ function SavedDevices({
       {saved.map(device => (
         <ConfirmedRow
           key={device.fingerprint}
-          title={deviceLabel(device, saved)}
+          title={deviceLabel(device, pool)}
           label={copy.remove}
-          accessibilityLabel={copy.removeLabel(device.alias)}
-          question={copy.removeQuestion(device.alias)}
+          accessibilityLabel={copy.removeLabel(deviceLabel(device, pool))}
+          question={copy.removeQuestion(deviceLabel(device, pool))}
           yes={copy.remove}
           onConfirm={() => onRemove(device)}
           ask={ask}

@@ -30,11 +30,13 @@ export const copy = {
   listedFirst: 'Show first when sending',
   /** Settings' saved devices, the ones a send lists (#670). */
   savedHeading: 'Saved devices',
+  /** «Other devices…» found only the saved ones: the line under the saved list (#670). */
+  noOtherDevices: 'No other device found',
   noSaved: 'None yet. A device is saved when you send to it.',
   remove: REMOVE_LABEL,
-  removeLabel: (alias: string) => `Remove ${alias}`,
-  removeQuestion: (alias: string) =>
-    `Remove ${alias}? It is no longer listed when you send. Other devices finds it again.`,
+  removeLabel: (label: string) => `Remove ${label}`,
+  removeQuestion: (label: string) =>
+    `Remove ${label}? Sends no longer list it until you send to it again from «Other devices…».`,
   /** The heading over the device search's result line (#608). */
   searchHeading: 'LocalSend devices',
   searching: 'Searching for LocalSend devices…',

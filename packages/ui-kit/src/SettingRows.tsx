@@ -229,6 +229,7 @@ export function ConfirmedRow({
       secondAction={{label: CANCEL_TEXT, onPress: () => setAsking(false)}}
       action={{
         label: yes,
+        accessibilityLabel,
         onPress: () => {
           setAsking(false);
           onConfirm();
