@@ -41,7 +41,19 @@ export type RequirementPorts = {
   has(permission: string): Promise<Answer<boolean>>;
   /** The file's text, null when it does not exist. */
   read(path: string): Promise<Answer<string | null>>;
+  /** With both, each host call is logged with its time, so a device round names a slow one (#686). */
+  now?(): number;
+  log?(line: string): void;
 };
+
+async function timed<T>(ports: RequirementPorts, what: string, call: () => Promise<T>): Promise<T> {
+  const started = ports.now?.() ?? 0;
+  const answer = await call();
+  if (ports.now && ports.log) {
+    ports.log(`${what} took ${ports.now() - started} ms`);
+  }
+  return answer;
+}
 
 export type GestureCheck =
   | {kind: 'met'}
@@ -55,7 +67,7 @@ export async function checkGestures(
   const missing: GestureRequirement[] = [];
   for (const requirement of requirements) {
     if (requirement.kind === 'permission') {
-      const held = await ports.has(requirement.permission);
+      const held = await timed(ports, `hasPermission ${requirement.permission}`, () => ports.has(requirement.permission));
       if (!held.ok) {
         return {kind: 'failed', reason: `hasPermission ${requirement.permission}: ${held.message}`};
       }
@@ -68,7 +80,7 @@ export async function checkGestures(
         missing.push(requirement);
         continue;
       }
-      const ready = await ports.read(requirement.readyFile);
+      const ready = await timed(ports, `read ${requirement.readyFile}`, () => ports.read(requirement.readyFile));
       if (!ready.ok) {
         return {kind: 'failed', reason: `read ${requirement.readyFile}: ${ready.message}`};
       }

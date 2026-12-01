@@ -184,6 +184,28 @@ test('a missing service makes Gestures unavailable, with no step the shipped bui
   expect(describeCheck(check).steps).toEqual([]);
 });
 
+test('each host call of the check is logged with its time (#686)', async () => {
+  let clock = 0;
+  const lines: string[] = [];
+  await checkGestures(requirements, {
+    has: async () => {
+      clock += 40;
+      return {ok: true, value: true};
+    },
+    read: async () => {
+      clock += 8800;
+      return {ok: true, value: null};
+    },
+    now: () => clock,
+    log: line => lines.push(line),
+  });
+  expect(lines).toEqual([
+    'hasPermission plugin.permission.FILE:READ took 40 ms',
+    'hasPermission plugin.permission.FILE:WRITE took 40 ms',
+    `read ${requirements[2].kind === 'service' ? requirements[2].readyFile : ''} took 8800 ms`,
+  ]);
+});
+
 test('a check the host cannot answer is failed, never met', async () => {
   const check = await checkGestures(requirements, {
     has: async () => ({ok: false, message: 'no answer'}),
