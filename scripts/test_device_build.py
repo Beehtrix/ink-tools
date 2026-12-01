@@ -11,9 +11,11 @@ import sys
 import tempfile
 import unittest
 import zipfile
+from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import device_build  # noqa: E402
+import gates  # noqa: E402
 
 CONFIG = {"pluginID": "fake0plugin0id00", "versionName": "0.1.0 beta 2", "versionCode": "7", "pluginKey": "Fake"}
 
@@ -127,6 +129,95 @@ class DeviceBuildTest(unittest.TestCase):
         code, _, err = self.run_script(runner, "plugins/fake")
         self.assertEqual(code, 1)
         self.assertIn("differs from the checkout", err)
+
+
+ISSUES = [
+    {"number": 12, "title": "Crop in Fake Tool", "body": "Checked on the tablet."},
+    {"number": 13, "title": "A heading", "body": "Seen in `plugins/fake/src/a.ts` on the device."},
+    {"number": 14, "title": "Lookup places an insert", "body": "Other words."},
+    {"number": 15, "title": "Something else", "body": None},
+]
+
+
+class FakeGitHub:
+    """Answers git's origin and gh's list of open issues labelled `status: needs-device-check`."""
+
+    def __init__(self, issues=ISSUES, gh_ok: bool = True):
+        self.issues, self.gh_ok = issues, gh_ok
+        self.calls: list[list[str]] = []
+
+    def __call__(self, words, **_):
+        self.calls.append(list(words))
+        if words[0] == "git" and words[3:5] == ["remote", "get-url"]:
+            return subprocess.CompletedProcess(words, 0, "http://proxy@127.0.0.1:1/git/owner/repo\n", "")
+        if words[0] == "gh":
+            if not self.gh_ok:
+                return subprocess.CompletedProcess(words, 1, "", "HTTP 401: Bad credentials")
+            return subprocess.CompletedProcess(words, 0, "".join(json.dumps(issue) + "\n" for issue in self.issues), "")
+        return subprocess.CompletedProcess(words, 0, "", "")
+
+
+class WaitingTest(unittest.TestCase):
+    """`waiting` names, per changed plugin, the open device checks that name it (#310)."""
+
+    def setUp(self):
+        self.root = pathlib.Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, self.root)
+        for folder, name, key in (("fake", "Fake Tool", "Fake"), ("other", "Other Tool", "Lookup")):
+            (self.root / "plugins" / folder).mkdir(parents=True)
+            (self.root / "plugins" / folder / "PluginConfig.json").write_text(json.dumps({"name": name}), encoding="utf-8")
+            (self.root / "plugins" / folder / "package.json").write_text(json.dumps({"name": key}), encoding="utf-8")
+        (self.root / "gates.json").write_text(json.dumps({
+            "gates": [{"name": "docs", "command": "true"}, {"name": "fake", "command": "true"}, {"name": "other", "command": "true"}],
+            "rules": [{"path": "plugins/fake/", "gates": ["fake"]}, {"path": "plugins/other/", "gates": ["other"]},
+                      {"path": "packages/shared/", "gates": ["fake"]}, {"path": "*.md", "gates": ["docs"]}]}), encoding="utf-8")
+
+    def test_names_the_open_checks_of_each_changed_plugin(self):
+        runner = FakeGitHub()
+        lines = device_build.waiting(self.root, ["plugins/fake/src/a.ts", "plugins/other/App.tsx"], runner)
+        self.assertEqual(lines[1:], ["  fake (Fake Tool): #12, #13", "  other (Other Tool): #14"])
+        gh = next(call for call in runner.calls if call[0] == "gh")
+        self.assertIn("repos/owner/repo/issues", gh)
+        self.assertIn("labels=status: needs-device-check", gh)
+
+    def test_a_shared_package_reaches_the_plugin_that_bundles_it(self):
+        lines = device_build.waiting(self.root, ["packages/shared/src/b.ts"], FakeGitHub())
+        self.assertEqual(lines[1:], ["  fake (Fake Tool): #12, #13"])
+
+    def test_a_plugin_no_check_names_says_none(self):
+        lines = device_build.waiting(self.root, ["plugins/other/App.tsx"], FakeGitHub(issues=ISSUES[:2]))
+        self.assertEqual(lines[1:], ["  other (Other Tool): none"])
+
+    def test_no_plugin_code_changed_reads_no_issue(self):
+        runner = FakeGitHub()
+        self.assertEqual(device_build.waiting(self.root, ["plugins/fake/README.md", "docs/a.md"], runner), [])
+        self.assertEqual(runner.calls, [])
+
+    def test_a_failed_read_is_a_failure_never_none(self):
+        with self.assertRaisesRegex(device_build.Refused, "Bad credentials"):
+            device_build.waiting(self.root, ["plugins/fake/src/a.ts"], FakeGitHub(gh_ok=False))
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            code = device_build.main(["waiting", "plugins/fake/src/a.ts"], run=FakeGitHub(gh_ok=False), root=self.root)
+        self.assertEqual(code, 1)
+        self.assertIn("gh api failed", err.getvalue())
+
+    def test_the_gate_summary_prints_them_on_standard_error_only(self):
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(device_build, "waiting", lambda root, paths: ["device checks waiting", "  fake (Fake Tool): #12"]), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = gates.main(["--root", str(self.root), "plugins/fake/src/a.ts"])
+        self.assertEqual((code, out.getvalue()), (0, "fake\ttrue\n"))
+        self.assertIn("  fake (Fake Tool): #12", err.getvalue())
+
+    def test_the_gate_summary_says_when_github_cannot_be_read(self):
+        def refuse(root, paths):
+            raise device_build.Refused(1, "gh api failed: offline")
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(device_build, "waiting", refuse), contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = gates.main(["--root", str(self.root), "plugins/fake/src/a.ts"])
+        self.assertEqual((code, out.getvalue()), (0, "fake\ttrue\n"))
+        self.assertIn("device checks waiting: unknown, gh api failed: offline", err.getvalue())
 
 
 if __name__ == "__main__":

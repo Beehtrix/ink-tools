@@ -40,7 +40,12 @@ no exact-path rule names that path: a folder's whole suite for a path no finer r
 deleted file. A gate with `"coveredBy": [names]` is left out when every gate it lists is selected
 too: one test file's gate beside the parts that run its whole folder.
 
-Exit 0 ok, 2 on a usage or data error. Python's standard library and Git only. Adapted from
+After the gate lines, on standard error, it names the device checks that wait for a build of each
+plugin the paths change (`device_build.py waiting`, #310), so a landing that reads this output says
+which tablet checks it adds; standard output keeps only the gate lines. A GitHub read that fails says
+so there and changes neither the gates nor the exit code.
+
+Exit 0 ok, 2 on a usage or data error. Python's standard library, Git and, for the device checks only, `gh`. Adapted from
 Panoram's tools/gates.py (the owner's own code); bench-setup `references/ci-pipelines.md` owns
 the rule.
 """
@@ -229,7 +234,20 @@ def main(argv: list[str] | None = None, loader=load) -> int:
         if args.why:
             for reason in dict.fromkeys(reasons):
                 print(f"  {reason}")
+    print_waiting(root, paths)
     return 0
+
+
+def print_waiting(root: pathlib.Path, paths: list[str]) -> None:
+    """Name, on standard error, the device checks the change now waits for (#310)."""
+    import device_build  # here, as device_build.py imports this file in turn
+
+    try:
+        lines = device_build.waiting(root, paths)
+    except device_build.Refused as refusal:
+        lines = [f"device checks waiting: unknown, {refusal}"]
+    for line in lines:
+        print(line, file=sys.stderr)
 
 
 if __name__ == "__main__":

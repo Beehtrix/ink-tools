@@ -402,6 +402,12 @@ suffix ([#155](https://github.com/martonpaulo/ink-tools/issues/155)). Only the f
 `<Plugin>-<version>-main-<commit>.snplg`. `inkctl plugin install --same-version` proves the update by
 PluginHost's own `installPlugin: success` line for that file.
 
+A change names the device checks that now wait for such a build: for each plugin whose code it
+changes, with the packages it bundles, `python3 scripts/device_build.py waiting --against <base>`
+lists the open issues labelled `status: needs-device-check` that name the plugin, and the gate
+selector `scripts/gates.py` prints the same lines on standard error after its gates
+([#310](https://github.com/martonpaulo/ink-tools/issues/310)).
+
 The build of a version is still the `.snplg` asset of a plugin's CI prerelease
 ([#203](https://github.com/martonpaulo/ink-tools/issues/203)). Each `prerelease-<plugin>.yml` runs the plugin's gate, builds the package (with its
 native `app.npk` where the plugin has one) and publishes `<Plugin>-<version>.snplg` under the tag
