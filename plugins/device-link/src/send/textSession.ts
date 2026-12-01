@@ -1,6 +1,7 @@
 /**
  * The «Send Text» view's state (#99): the lasso is read when the button is pressed, then the view
- * shows the recognised text with the receivers found, one tap each to send (#307), and «Cancel»,
+ * shows the recognised text with the saved devices, or the receivers found when none is saved, one
+ * tap each to send (#307, #670), and «Other devices…» under saved ones, and «Cancel»,
  * or «No text recognized» with «Close». With no receiver found, the view shows Settings and its
  * «No LocalSend device found».
  */
@@ -10,9 +11,10 @@ import {Device} from '../localsend/protocol';
 export type TextState =
   | {phase: 'idle'}
   | {phase: 'reading'}
-  | {phase: 'ready'; text: string; devices: Device[]}
+  /** `saved`: the saved devices, with «Other devices…» last (#670); `searching` while it searches. */
+  | {phase: 'ready'; text: string; devices: Device[]; saved: boolean; searching?: boolean}
   | {phase: 'empty'}
-  | {phase: 'sending'; text: string; devices: Device[]; to: Device};
+  | {phase: 'sending'; text: string; devices: Device[]; saved: boolean; to: Device};
 
 const IDLE: TextState = {phase: 'idle'};
 let state: TextState = IDLE;
@@ -42,8 +44,13 @@ export type TextDeps = {
   refused(permission: string): Problem;
   /** The lassoed handwriting as text; null when none was recognised or the call failed. */
   read(): Promise<string | null>;
-  /** The receivers one search finds, the last pick first (#307); empty when none answers. */
-  devices(): Promise<Device[]>;
+  /**
+   * The saved devices, the last used first, with no search; with none saved, the receivers one
+   * search finds (#307, #670); empty when none answers.
+   */
+  devices(): Promise<{devices: Device[]; saved: boolean}>;
+  /** «Other devices…» (#670): the receivers one search finds that are not saved. */
+  others(): Promise<Device[]>;
   /** Sends the text; answers the toast line. */
   send(device: Device, text: string): Promise<string>;
   closeView(): void;
@@ -67,7 +74,7 @@ export async function startTextSend(deps: TextDeps): Promise<void> {
     deps.needs(deps.refused(missing));
     return;
   }
-  const devices = await deps.devices();
+  const {devices, saved} = await deps.devices();
   if (devices.length === 0) {
     // The view shows Settings, with «No LocalSend device found», in front of any receive (#636).
     setState(IDLE);
@@ -76,17 +83,39 @@ export async function startTextSend(deps: TextDeps): Promise<void> {
   }
   const text = await deps.read();
   setState(
-    text === null || text.trim() === '' ? {phase: 'empty'} : {phase: 'ready', text, devices},
+    text === null || text.trim() === '' ? {phase: 'empty'} : {phase: 'ready', text, devices, saved},
   );
+}
+
+/**
+ * «Other devices…» under the saved devices (#670): one search, then the receivers found that are
+ * not saved, under the same text; none found shows Settings with «No LocalSend device found».
+ */
+export async function findOtherText(deps: Pick<TextDeps, 'others' | 'none'>): Promise<void> {
+  if (state.phase !== 'ready' || !state.saved || state.searching) {
+    return;
+  }
+  const searching: TextState = {...state, devices: [], searching: true};
+  setState(searching);
+  const found = await deps.others().catch(() => []);
+  if (textState() !== searching) {
+    return;
+  }
+  if (found.length === 0) {
+    setState(IDLE);
+    deps.none();
+    return;
+  }
+  setState({phase: 'ready', text: searching.text, devices: found, saved: false});
 }
 
 /** A tap on one receiver of the list: sends once to it, then closes the view with the toast. */
 export async function confirmTextSend(deps: TextDeps, device: Device): Promise<void> {
-  if (state.phase !== 'ready') {
+  if (state.phase !== 'ready' || state.searching) {
     return;
   }
-  const {text, devices} = state;
-  setState({phase: 'sending', text, devices, to: device});
+  const {text, devices, saved} = state;
+  setState({phase: 'sending', text, devices, saved, to: device});
   try {
     const line = await deps.send(device, text);
     deps.closeView();

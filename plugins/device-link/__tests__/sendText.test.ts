@@ -10,6 +10,7 @@ import {sendText} from '../src/send/sendText';
 import {
   cancelTextSend,
   confirmTextSend,
+  findOtherText,
   startTextSend,
   TextDeps,
   textState,
@@ -132,7 +133,8 @@ function deps(overrides: Partial<TextDeps> = {}): TextDeps {
     permissions: jest.fn(async () => null),
     refused: (permission: string) => ({what: `refused ${permission}`}),
     read: jest.fn(async () => 'Buy milk'),
-    devices: jest.fn(async () => [mac, iphone]),
+    devices: jest.fn(async () => ({devices: [mac, iphone], saved: false})),
+    others: jest.fn(async () => []),
     send: jest.fn(async () => 'Sent to Mac'),
     closeView: jest.fn(),
     toast: jest.fn(),
@@ -152,6 +154,7 @@ describe('the view', () => {
       phase: 'ready',
       text: 'Buy milk',
       devices: [mac, iphone],
+      saved: false,
     });
     expect(d.send).not.toHaveBeenCalled();
     await confirmTextSend(d, iphone);
@@ -161,6 +164,28 @@ describe('the view', () => {
     expect(d.toast).toHaveBeenCalledWith('Sent to Mac');
     expect(d.closeView).toHaveBeenCalled();
     expect(textState().phase).toBe('idle');
+  });
+
+  test('lists the saved devices, then «Other devices…» lists the ones not saved, and a tap sends (#670)', async () => {
+    const d = deps({
+      devices: jest.fn(async () => ({devices: [mac], saved: true})),
+      others: jest.fn(async () => [iphone]),
+    });
+    await startTextSend(d);
+    expect(textState()).toEqual({phase: 'ready', text: 'Buy milk', devices: [mac], saved: true});
+    expect(d.others).not.toHaveBeenCalled();
+    await findOtherText(d);
+    expect(textState()).toEqual({phase: 'ready', text: 'Buy milk', devices: [iphone], saved: false});
+    await confirmTextSend(d, iphone);
+    expect(d.send).toHaveBeenCalledWith(iphone, 'Buy milk');
+  });
+
+  test('«Other devices…» that finds nothing shows Settings with «No LocalSend device found» (#670)', async () => {
+    const d = deps({devices: jest.fn(async () => ({devices: [mac], saved: true}))});
+    await startTextSend(d);
+    await findOtherText(d);
+    expect(textState().phase).toBe('idle');
+    expect(d.none).toHaveBeenCalledTimes(1);
   });
 
   test('«Cancel» after recognition sends nothing', async () => {
@@ -184,7 +209,7 @@ describe('the view', () => {
   );
 
   test('with no receiver found, Settings shows «No LocalSend device found» and the lasso is not read', async () => {
-    const d = deps({devices: jest.fn(async () => [])});
+    const d = deps({devices: jest.fn(async () => ({devices: [], saved: false}))});
     await startTextSend(d);
     expect(textState().phase).toBe('idle');
     expect(d.none).toHaveBeenCalledTimes(1);

@@ -238,6 +238,16 @@ const TRANSFER_DEVICES: TransferDevice[] = [
   {alias: 'iPhone', deviceModel: 'iPhone', ip: '10.0.0.3', port: 53317, protocol: 'https', fingerprint: 'bbbbbb222222'},
   {alias: 'Mac', ip: '10.0.0.4', port: 53317, protocol: 'https', fingerprint: 'cccccc333333'},
 ];
+/** The two receivers saved by their first sends (#670): the Mac and the iPhone, the Mac used last. */
+const SAVED_DEVICES = TRANSFER_DEVICES.slice(0, 2);
+const SAVED_SETTINGS = {
+  fingerprint: 'self',
+  pins: {Mac: 'aaaaaa111111', iPhone: 'bbbbbb222222'},
+  last: TRANSFER_DEVICES[0],
+  saved: SAVED_DEVICES,
+  background: true,
+  deleteRefused: false,
+};
 
 /** A collection of three pieces for Lasso Actions' Collection view (#249). */
 const answer = async <T,>(value: T) => ({ok: true as const, value});
@@ -699,16 +709,19 @@ export const SCREENS: ScreenRender[] = [
   {name: 'image-editing-erase', render: () => imageEditor({draw: 'erase'})},
   {name: 'image-editing-erase-stroked', render: () => imageEditor({draw: 'erase', marks: [STROKE], strokes: ['/w/101-stroke.png']})},
   {name: 'device-link-pick', render: () => mount(<DeviceLinkPick title="Send Page" devices={TRANSFER_DEVICES} onPick={noop} onClose={noop} />)},
+  // The saved devices at once, then «Other devices…», which searches (#670).
+  {name: 'device-link-pick-saved', render: () => mount(<DeviceLinkPick title="Send Page" devices={SAVED_DEVICES} onPick={noop} onOthers={noop} onClose={noop} />)},
+  {name: 'device-link-pick-searching', render: () => mount(<DeviceLinkPick title="Send Page" devices={[]} searching onPick={noop} onClose={noop} />)},
   {name: 'device-link-selection-text', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="text" text="Buy milk and bread" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-selection-image', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="image" text="" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
-  {name: 'device-link-text', render: () => mount(<DeviceLinkText state={{phase: 'ready', text: 'Buy milk and bread', devices: TRANSFER_DEVICES.slice(0, 2)}} onSend={noop} onCancel={noop} />)},
+  {name: 'device-link-text', render: () => mount(<DeviceLinkText state={{phase: 'ready', text: 'Buy milk and bread', devices: SAVED_DEVICES, saved: true}} onSend={noop} onOthers={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
-  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: TRANSFER_DEVICES[0], background: true, deleteRefused: false}} devices={TRANSFER_DEVICES} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
-  {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, background: true, deleteRefused: false}} devices={[]} nothingSent onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
-  {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, background: false, deleteRefused: false}} devices={null} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   // The settings file not read yet: the switch with its default, grey (owner D152 A, #528).
-  {name: 'device-link-settings-loading', render: () => mount(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings-loading', render: () => mount(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   {name: 'device-link-needs-permission', render: () => mount(<Needs problem={deviceLinkRefused('plugin.permission.FILE:READ')} onClose={noop} />)},
   {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},

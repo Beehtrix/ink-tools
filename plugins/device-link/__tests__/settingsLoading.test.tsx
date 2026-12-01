@@ -21,6 +21,7 @@ test('the switch shows its default, disabled, while the settings are not read (#
         settings={null}
         devices={null}
         onChoose={noop}
+        onRemove={noop}
         onSearch={noop}
         onBackground={noop}
         onClose={noop}
@@ -46,6 +47,7 @@ test('«Search again» waits for the settings after a send found no receiver (#5
         devices={[]}
         nothingSent
         onChoose={noop}
+        onRemove={noop}
         onSearch={noop}
         onBackground={noop}
         onClose={noop}

@@ -354,7 +354,7 @@ test('Send Text keeps the title bar\'s Close while it waits, never while it read
   const closeOf = (tree: ReactTestRenderer) =>
     tree.root.findAll(n => n.props.accessibilityLabel === 'Close' && typeof n.props.onPress === 'function');
   type State = React.ComponentProps<typeof TextView>['state'];
-  const waiting: State[] = [{phase: 'ready', text: 'Buy milk', devices: [mac]}, {phase: 'empty'}];
+  const waiting: State[] = [{phase: 'ready', text: 'Buy milk', devices: [mac], saved: false}, {phase: 'empty'}];
   for (const state of waiting) {
     let tree!: ReactTestRenderer;
     await act(async () => {
@@ -363,7 +363,7 @@ test('Send Text keeps the title bar\'s Close while it waits, never while it read
     await act(async () => closeOf(tree)[0].props.onPress());
   }
   expect(onCancel).toHaveBeenCalledTimes(2);
-  const working: State[] = [{phase: 'reading'}, {phase: 'sending', text: 'Buy milk', devices: [mac], to: mac}];
+  const working: State[] = [{phase: 'reading'}, {phase: 'sending', text: 'Buy milk', devices: [mac], saved: false, to: mac}];
   for (const state of working) {
     let tree!: ReactTestRenderer;
     await act(async () => {
@@ -374,7 +374,7 @@ test('Send Text keeps the title bar\'s Close while it waits, never while it read
 });
 
 test('the send half announces the certificate fingerprint, the saved one only without it', async () => {
-  const settings = {fingerprint: 'saved', pins: {}, last: null, background: false, deleteRefused: false};
+  const settings = {fingerprint: 'saved', pins: {}, last: null, saved: [], background: false, deleteRefused: false};
   const {api} = fakeRelay();
   await expect(
     ownFingerprint(api, settings, async () => ok('/p')),
@@ -398,7 +398,7 @@ test('«Send Text» shows the text with one row per receiver and the title bar �
   await act(async () => {
     ready = renderer.create(
       <TextView
-        state={{phase: 'ready', text: 'Buy milk', devices: [device, iphone]}}
+        state={{phase: 'ready', text: 'Buy milk', devices: [device, iphone], saved: false}}
         onSend={onSend}
         onCancel={() => {}}
       />,

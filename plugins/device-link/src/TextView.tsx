@@ -7,19 +7,23 @@ import {PickDevice} from './PickDevice';
 import {TextState} from './send/textSession';
 
 /**
- * «Send Text» (#99): the recognised text, read before it is sent, with the receivers found, one
- * tap each to send (#307); an empty recognition shows only its line. The title bar's × is its one
+ * «Send Text» (#99): the recognised text, read before it is sent, with the saved devices and
+ * «Other devices…», or the receivers found when none is saved, one tap each to send (#307, #670); an empty recognition shows only its line. The title bar's × is its one
  * Cancel, except while the text is read or sent, which ends by itself (#256, #526).
  */
 export function TextView({
   state,
   onSend,
+  onOthers,
   onCancel,
 }: {
   state: TextState;
   onSend: (device: Device) => void;
+  /** «Other devices…» under the saved devices (#670). */
+  onOthers?: () => void;
   onCancel: () => void;
 }) {
+  const ready = state.phase === 'ready' && !state.searching;
   return (
     <View style={shared.screen}>
       <TitleBar
@@ -36,7 +40,9 @@ export function TextView({
           )}
           <PickDevice
             devices={state.devices}
-            onPick={state.phase === 'ready' ? onSend : undefined}
+            onPick={ready ? onSend : undefined}
+            onOthers={ready && state.saved ? onOthers : undefined}
+            searching={state.phase === 'ready' && state.searching === true}
           />
         </>
       ) : state.phase === 'empty' ? (

@@ -1,6 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 export const copy = {
@@ -22,10 +22,19 @@ export const copy = {
   textPreviewHint: 'Correct the text before you send it.',
   send: 'Send',
   devices: 'Send to',
+  /** The last row under the saved devices: it searches for the others (#670, #666's «…» rule). */
+  otherDevices: 'Other devices…',
   /** The second line of a receiver whose alias another one shares (#307). */
   twinDevice: (model: string | undefined, tail: string) =>
     model === undefined ? `ends ${tail}` : `${model} · ends ${tail}`,
   listedFirst: 'Show first when sending',
+  /** Settings' saved devices, the ones a send lists (#670). */
+  savedHeading: 'Saved devices',
+  noSaved: 'None yet. A device is saved when you send to it.',
+  remove: REMOVE_LABEL,
+  removeLabel: (alias: string) => `Remove ${alias}`,
+  removeQuestion: (alias: string) =>
+    `Remove ${alias}? It is no longer listed when you send. Other devices finds it again.`,
   /** The heading over the device search's result line (#608). */
   searchHeading: 'LocalSend devices',
   searching: 'Searching for LocalSend devices…',

@@ -4,9 +4,10 @@
  * with a trailing `Switch`, and one value out of several as a group with one `ListRow` per value,
  * each with its `Radio`.
  */
-import React from 'react';
+import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {Button} from './Button';
+import {CANCEL_TEXT} from './controlsCopy';
 import {ListRow} from './ListRow';
 import {metrics} from './metrics';
 import {shared} from './styles';
@@ -147,6 +148,92 @@ export function ActionRow({title, subtitle, action, secondAction, nearAction}: A
           />
         </View>
       }
+    />
+  );
+}
+
+/**
+ * Asks a destructive question in the host's confirm dialog: true for the action, false for Cancel,
+ * and a failure when the dialog could not be shown. sn-adapter's `confirm` fits it; ui-kit imports
+ * no adapter, so the plugin passes it in.
+ */
+export type ConfirmAsk = (
+  question: string,
+  action: string,
+  cancel: string,
+) => Promise<{ok: true; value: boolean} | {ok: false; code: number; message: string}>;
+
+export type ConfirmedRowProps = {
+  title: string;
+  subtitle?: string;
+  /** The row's action, such as «Remove». */
+  label: string;
+  accessibilityLabel?: string;
+  question: string;
+  /** The dialog's action, such as «Remove». */
+  yes: string;
+  onConfirm: () => void;
+  ask: ConfirmAsk;
+  /** Told when the dialog could not be shown, so the plugin logs it under its own prefix. */
+  onAskFailed?: (detail: string) => void;
+};
+
+/**
+ * A destructive row action (#89, #90, #296; Device Link's saved devices, #670): one press asks in
+ * the host's confirm dialog, and only its action does it; Cancel and Back do nothing. The row keeps
+ * no «asking» state of its own while the dialog shows: Back gives no answer, and sn-adapter's
+ * `confirm` settles that question as a Cancel at the next press, so the row stays pressable (#296).
+ * When the dialog cannot be shown, the row asks itself, with Cancel beside the action, so the
+ * action is never done unasked nor lost.
+ */
+export function ConfirmedRow({
+  title,
+  subtitle,
+  label,
+  accessibilityLabel,
+  question,
+  yes,
+  onConfirm,
+  ask,
+  onAskFailed,
+}: ConfirmedRowProps): React.JSX.Element {
+  const [asking, setAsking] = useState(false);
+  const press = async () => {
+    const answer = await ask(question, yes, CANCEL_TEXT);
+    if (!answer.ok) {
+      onAskFailed?.(`${answer.code} ${answer.message}`);
+      setAsking(true);
+    } else if (answer.value) {
+      onConfirm();
+    }
+  };
+  if (!asking) {
+    return (
+      <ActionRow
+        title={title}
+        subtitle={subtitle}
+        action={{
+          label,
+          accessibilityLabel,
+          onPress: () => {
+            press();
+          },
+        }}
+      />
+    );
+  }
+  return (
+    <ActionRow
+      title={title}
+      subtitle={question}
+      secondAction={{label: CANCEL_TEXT, onPress: () => setAsking(false)}}
+      action={{
+        label: yes,
+        onPress: () => {
+          setAsking(false);
+          onConfirm();
+        },
+      }}
     />
   );
 }

@@ -112,6 +112,7 @@ Settings live in the private folder's `settings.json`.
 | :--- | :--- | :--- | :--- |
 | Send Page | lists the device picked last first | Device Link › Show first when sending | `last` |
 | Send Selection | lists the device picked last first | Device Link › Show first when sending | - |
+| Send Page › Saved devices | each receiver that took an item, listed on each send with no search, the last used first; «Other devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Device Link › Saved devices › Remove | `saved` |
 | Send Page › Trusted receivers | each receiver pinned on the first send | Device Link › Show first when sending: picking the device again trusts a changed identity | `pins` |
 | Send Page › Own identity | random, made once | fixed: a receiver knows this tablet by it | `fingerprint` |
 | Send Page › Name shown to LocalSend | «Supernote» | fixed: no setting yet; the owner decides whether one is needed | - |

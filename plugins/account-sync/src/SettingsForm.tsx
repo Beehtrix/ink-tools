@@ -9,8 +9,8 @@
  * addresses follow its group (#30). A provider stays disabled while its module is off, and every
  * change goes through the sync-core rules.
  */
-import React, {useState} from 'react';
-import {ActionRow, ChoiceList, PagedColumn, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import React from 'react';
+import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -273,7 +273,7 @@ function AccountRow({
     case 'unreadable':
       // Sign out deletes the sign-in file here too, so it asks first, as when signed in (#296).
       return (
-        <Confirmed
+        <ConfirmedRow
           title={title}
           subtitle={format('signIn.unreadable', {reason: signIn.reason})}
           label={copy['signOut.button']}
@@ -282,11 +282,12 @@ function AccountRow({
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
+          onAskFailed={logAskFailed}
         />
       );
     case 'signedIn':
       return (
-        <Confirmed
+        <ConfirmedRow
           title={title}
           subtitle={
             signIn.account
@@ -299,9 +300,15 @@ function AccountRow({
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
+          onAskFailed={logAskFailed}
         />
       );
   }
+}
+
+/** A confirm dialog that could not be shown, in the log; the row then asks itself (#296). */
+function logAskFailed(detail: string): void {
+  console.log(`[Bridge] confirm: the dialog failed: ${detail}; asked in the view`);
 }
 
 /** «Remove what Account Sync wrote», offered while a module is off (#89). */
@@ -315,7 +322,7 @@ function RemoveRow({
   ask: Ask;
 }): React.JSX.Element {
   return (
-    <Confirmed
+    <ConfirmedRow
       title={copy['remove.title']}
       subtitle={copy['remove.about']}
       label={copy['remove.yes']}
@@ -323,73 +330,8 @@ function RemoveRow({
       yes={copy['remove.yes']}
       onConfirm={onConfirm}
       ask={ask}
+      onAskFailed={logAskFailed}
     />
   );
 }
 
-/**
- * A destructive row action (#89, #90, #296): one press asks in the host's confirm dialog, and only
- * its action does it; Cancel and Back do nothing. The row keeps no «asking» state of its own while
- * the dialog shows: Back gives no answer, and sn-adapter's `confirm` settles that question as a
- * Cancel at the next press, so the row stays pressable (#296). When the dialog cannot be shown, the
- * row asks itself, with Cancel beside the action, so the action is never done unasked nor lost.
- */
-function Confirmed({
-  title,
-  subtitle,
-  label,
-  accessibilityLabel,
-  question,
-  yes,
-  onConfirm,
-  ask,
-}: {
-  title: string;
-  subtitle: string;
-  label: string;
-  accessibilityLabel?: string;
-  question: string;
-  yes: string;
-  onConfirm: () => void;
-  ask: Ask;
-}): React.JSX.Element {
-  const [asking, setAsking] = useState(false);
-  const press = async () => {
-    const answer = await ask(question, yes, copy.cancel);
-    if (!answer.ok) {
-      console.log(`[Bridge] confirm: the dialog failed: ${answer.code} ${answer.message}; asked in the view`);
-      setAsking(true);
-    } else if (answer.value) {
-      onConfirm();
-    }
-  };
-  if (!asking) {
-    return (
-      <ActionRow
-        title={title}
-        subtitle={subtitle}
-        action={{
-          label,
-          accessibilityLabel,
-          onPress: () => {
-            press();
-          },
-        }}
-      />
-    );
-  }
-  return (
-    <ActionRow
-      title={title}
-      subtitle={question}
-      secondAction={{label: copy.cancel, onPress: () => setAsking(false)}}
-      action={{
-        label: yes,
-        onPress: () => {
-          setAsking(false);
-          onConfirm();
-        },
-      }}
-    />
-  );
-}

@@ -1,12 +1,14 @@
 /**
- * The receivers one send can go to (#307): one row per LocalSend device found, the last pick
- * first, and one tap sends, so a row has no chevron, which opens another view. Two receivers with one alias are told apart by their model and the
+ * The receivers one send can go to (#307, #670): one row per saved device, the last used first,
+ * then «Other devices…», with a chevron, since it opens the search's list; with none saved, one row
+ * per LocalSend device found. One tap on a device sends, so its row has no chevron. Two receivers with one alias are told apart by their model and the
  * end of their fingerprint (Plan › Review focus).
  */
 import React from 'react';
 import {StyleSheet, Text, TextInput, View} from 'react-native';
 import {
   Button,
+  Chevron,
   ListRow,
   metrics,
   PagedList,
@@ -37,11 +39,24 @@ export function deviceSubtitle(device: Device, all: Device[]): string | undefine
 export function PickDevice({
   devices,
   onPick,
+  onOthers,
+  searching = false,
 }: {
   devices: Device[];
   /** Absent while a send runs: the rows show, and a tap does nothing. */
   onPick?: (device: Device) => void;
+  /** «Other devices…», the last row under the saved devices (#670); absent for a search's list. */
+  onOthers?: () => void;
+  /** «Other devices…» searches: its line shows in place of the rows (#670). */
+  searching?: boolean;
 }) {
+  if (searching) {
+    return (
+      <Text accessibilityLiveRegion="polite" style={shared.text}>
+        {copy.searching}
+      </Text>
+    );
+  }
   // Any number of receivers: the rows page with the native pager, never run off the screen (#548).
   return (
     <PagedList caption={copy.devices}>
@@ -53,6 +68,9 @@ export function PickDevice({
           onPress={onPick ? () => onPick(device) : undefined}
         />
       ))}
+      {onOthers && (
+        <ListRow key="others" title={copy.otherDevices} trailing={<Chevron />} onPress={onOthers} />
+      )}
     </PagedList>
   );
 }
@@ -62,17 +80,21 @@ export function PickView({
   title,
   devices,
   onPick,
+  onOthers,
+  searching,
   onClose,
 }: {
   title: string;
   devices: Device[];
   onPick: (device: Device) => void;
+  onOthers?: () => void;
+  searching?: boolean;
   onClose: () => void;
 }) {
   return (
     <View style={shared.screen}>
       <TitleBar title={title} onClose={onClose} />
-      <PickDevice devices={devices} onPick={onPick} />
+      <PickDevice devices={devices} onPick={onPick} onOthers={onOthers} searching={searching} />
     </View>
   );
 }

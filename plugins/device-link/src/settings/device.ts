@@ -22,6 +22,11 @@ export type Settings = {
   pins: Record<string, string>;
   /** The receiver picked last, listed first on the next send; null before the first pick. */
   last: Device | null;
+  /**
+   * The saved devices (#670): each receiver that took an item, at the address it took it, the last
+   * used first. A send lists only these, with no search before it shows; Settings removes one.
+   */
+  saved: Device[];
   /** «Receive in the background» (#289): a receiver started at plugin start; off by default. */
   background: boolean;
   /** The person refused File delete, which only removes a long text's copy; not asked again (#593). */
@@ -46,15 +51,24 @@ export function checkPin(settings: Settings, device: Device): PinCheck {
 }
 
 /**
+ * The settings with `device` the last pick and the first saved device, at its current address
+ * (#670); an older entry of the same receiver, by fingerprint, is dropped.
+ */
+export function remember(settings: Settings, device: Device): Settings {
+  const saved = [device, ...settings.saved.filter(each => each.fingerprint !== device.fingerprint)];
+  return {...settings, saved, last: device};
+}
+
+/**
  * The settings once `device` took an item: its fingerprint pinned when its alias is new, and it is
- * the last pick. A changed fingerprint keeps the old pin (#307).
+ * the last pick and a saved device (#670). A changed fingerprint keeps the old pin (#307).
  */
 export function afterSent(settings: Settings, device: Device): Settings {
   const pins =
     checkPin(settings, device) === 'new'
       ? {...settings.pins, [device.alias]: device.fingerprint}
       : settings.pins;
-  return {...settings, pins, last: device};
+  return remember({...settings, pins}, device);
 }
 
 /**
@@ -62,11 +76,38 @@ export function afterSent(settings: Settings, device: Device): Settings {
  * pinned, so a receiver whose identity changed is trusted again only by this explicit pick (#307).
  */
 export function trusted(settings: Settings, device: Device): Settings {
+  return remember({...settings, pins: {...settings.pins, [device.alias]: device.fingerprint}}, device);
+}
+
+/**
+ * The saved devices a send lists (#670): each one still pinned to its own fingerprint, the last
+ * used first. A receiver whose pin was removed or changed is no saved device.
+ */
+export function savedDevices(settings: Settings): Device[] {
+  return settings.saved.filter(device => checkPin(settings, device) === 'same');
+}
+
+/**
+ * The settings once a saved device is removed in Settings (#670): its pin dropped, so its next send
+ * is a first send, and it is no longer saved nor the last pick.
+ */
+export function forget(settings: Settings, device: Device): Settings {
+  const pins = {...settings.pins};
+  if (checkPin(settings, device) === 'same') {
+    delete pins[device.alias];
+  }
   return {
     ...settings,
-    pins: {...settings.pins, [device.alias]: device.fingerprint},
-    last: device,
+    pins,
+    saved: settings.saved.filter(each => each.fingerprint !== device.fingerprint),
+    last: settings.last?.fingerprint === device.fingerprint ? null : settings.last,
   };
+}
+
+/** The found receivers that are not saved, for «Other devices…» (#670). */
+export function notSaved(found: Device[], settings: Settings): Device[] {
+  const saved = new Set(savedDevices(settings).map(device => device.fingerprint));
+  return found.filter(device => !saved.has(device.fingerprint));
 }
 
 /** The found receivers with the last pick first, the rest in answer order (#307). */
@@ -87,6 +128,24 @@ function readPins(value: unknown): Record<string, string> {
     }
   }
   return pins;
+}
+
+/**
+ * The saved devices in the file, one per fingerprint; a file from before #670 has none, and its
+ * last pick is the one saved device it holds an address for.
+ */
+function readSaved(value: unknown, last: Device | null): Device[] {
+  if (!Array.isArray(value)) {
+    return last === null ? [] : [last];
+  }
+  const saved: Device[] = [];
+  for (const each of value) {
+    const device = readDevice(each);
+    if (device !== null && !saved.some(other => other.fingerprint === device.fingerprint)) {
+      saved.push(device);
+    }
+  }
+  return saved;
 }
 
 function newFingerprint(random: () => number): string {
@@ -153,7 +212,7 @@ export function renamed(settings: Settings, found: Device[]): Settings | null {
   const device = readDevice(now);
   return device === null
     ? null
-    : {...settings, pins: {...settings.pins, [device.alias]: device.fingerprint}, last: device};
+    : remember({...settings, pins: {...settings.pins, [device.alias]: device.fingerprint}}, device);
 }
 
 /** True when two receivers are reached the same way: address, port and protocol. */
@@ -192,7 +251,7 @@ export async function loadSettings(
   if (last !== null && !('pins' in parsed)) {
     pins[last.alias] = last.fingerprint;
   }
-  return {fingerprint, pins, last, background: typeof parsed.background === 'boolean' ? parsed.background : BACKGROUND_DEFAULT, deleteRefused: parsed.deleteRefused === true};
+  return {fingerprint, pins, last, saved: readSaved(parsed.saved, last), background: typeof parsed.background === 'boolean' ? parsed.background : BACKGROUND_DEFAULT, deleteRefused: parsed.deleteRefused === true};
 }
 
 export async function saveSettings(

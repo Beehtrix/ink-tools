@@ -28,6 +28,7 @@ import {copy} from '../copy';
 import {
   loadSettings,
   movedDevice,
+  remember,
   sameAddress,
   saveSettings,
   Self,
@@ -126,8 +127,8 @@ export function targetLine(device: Device): string {
 export type Relocate = (device: Device) => Promise<Device | null>;
 
 /**
- * Looks for `device` again by its fingerprint and saves it as the last pick when it moved (#98,
- * #307): a Mac keeps its certificate across a DHCP lease, not its address, and a connect to the
+ * Looks for `device` again by its fingerprint and saves it as the last pick and saved device when
+ * it moved (#98, #307, #670): a Mac keeps its certificate across a DHCP lease, not its address, and a connect to the
  * saved one fails.
  */
 export function findAgain(
@@ -140,7 +141,7 @@ export function findAgain(
     const moved = found.ok ? movedDevice(device, found.value) : null;
     if (moved !== null) {
       const settings = await loadSettings(native, pluginDir);
-      await saveSettings(native, {...settings, last: moved}, pluginDir);
+      await saveSettings(native, remember(settings, moved), pluginDir);
     }
     return moved;
   };

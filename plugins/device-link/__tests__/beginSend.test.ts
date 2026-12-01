@@ -43,9 +43,9 @@ test.each(['page', 'selection'] as const)(
 
 test('receivers found set the list and leave the view open', async () => {
   const {working, events} = strip();
-  await beginSend('page', working, async () => ({kind: 'pick', devices: [DEVICE]}));
+  await beginSend('page', working, async () => ({kind: 'pick', devices: [DEVICE], saved: true}));
   expect(events).toEqual(['show']);
-  expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [DEVICE]});
+  expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [DEVICE], saved: true});
 });
 
 test('a refused permission holds the Needs state on the open view', async () => {
@@ -65,5 +65,5 @@ test('a press on Receive drops the no-receiver Settings, and only that state (#6
   expect(pickState()).toEqual({phase: 'idle'});
   startPick('page', [DEVICE]);
   clearNoReceiver();
-  expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [DEVICE]});
+  expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [DEVICE], saved: false});
 });

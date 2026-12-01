@@ -41,8 +41,8 @@ export {IconButton} from './IconButton';
 export {CODE_BLOCK_ID, CodeBlock, copyToClipboard} from './CodeBlock';
 export type {CodeBlockProps} from './CodeBlock';
 // The two setting shapes built from them (#274).
-export {ActionRow, ChoiceList, RADIO_LIST_ID, RowGroup, SwitchGroup, SwitchRow} from './SettingRows';
-export type {ActionRowProps, Choice, ChoiceListProps, RowGroupProps, SwitchRowProps} from './SettingRows';
+export {ActionRow, ChoiceList, ConfirmedRow, RADIO_LIST_ID, RowGroup, SwitchGroup, SwitchRow} from './SettingRows';
+export type {ActionRowProps, Choice, ChoiceListProps, ConfirmAsk, ConfirmedRowProps, RowGroupProps, SwitchRowProps} from './SettingRows';
 export type {IconButtonProps, IconKind} from './IconButton';
 export type {ErrorViewProps, NeedsProps} from './ProblemView';
 export {FIRMWARE_REASON, firmwareProblem, holdFirmwareNotice} from './firmwareProblem';

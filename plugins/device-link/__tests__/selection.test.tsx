@@ -51,6 +51,7 @@ function deps(read: SelectionRead = {text: 'Buy milk', kind: 'text'}, overrides:
   const toast = (text: string) => async () => ({kind: 'toast' as const, text});
   return {
     send: jest.fn(toast('Sent to Mac')),
+    others: jest.fn(async () => []),
     read: jest.fn(async () => read),
     sendText: jest.fn(toast('Sent to Mac')),
     run: jest.fn(task => task()),

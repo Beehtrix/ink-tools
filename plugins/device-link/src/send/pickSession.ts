@@ -1,6 +1,7 @@
 /**
- * The pick of «Send Page» and «Send Selection» (#307): after the search, the view lists the
- * receivers found, and one tap sends to that one under the «Loading…» strip, then the toast says
+ * The pick of «Send Page» and «Send Selection» (#307): the view lists the saved devices, read with
+ * no search, and «Other devices…», which searches and lists the receivers found that are not saved
+ * (#670); with none saved, the receivers one search finds. One tap sends to that one under the «Loading…» strip, then the toast says
  * how it went. A selection first asks how to send: as text, in an editable preview, or as an image,
  * preselected by `preselect`. Back or × closes the view, and nothing is sent.
  */
@@ -13,7 +14,10 @@ export type Capture = 'page' | 'selection' | 'note';
 
 export type PickState =
   | {phase: 'idle'}
-  | {phase: 'picking'; capture: Capture; devices: Device[]}
+  /** `saved`: the list is the saved devices, and its last row is «Other devices…» (#670). */
+  | {phase: 'picking'; capture: Capture; devices: Device[]; saved: boolean}
+  /** «Other devices…» searches (#670); the view shows the search line. */
+  | {phase: 'searching'; capture: Capture}
   /** The selection is read for the choice, after the tap on its receiver. */
   | {phase: 'reading'; device: Device}
   /** Text or image for the selection; `text` is the preview as the person edited it. */
@@ -45,9 +49,9 @@ export function onPickState(listener: (next: PickState) => void): () => void {
   };
 }
 
-/** The search found `devices` (never empty): the view lists them. */
-export function startPick(capture: Capture, devices: Device[]): void {
-  setState({phase: 'picking', capture, devices});
+/** The saved devices, or the ones a search found (never empty): the view lists them (#670). */
+export function startPick(capture: Capture, devices: Device[], saved: boolean = false): void {
+  setState({phase: 'picking', capture, devices, saved});
 }
 
 /** The search found no receiver (#636): Settings shows its «No LocalSend device found». */
@@ -68,6 +72,8 @@ export function clearNoReceiver(): void {
 export type PickDeps = {
   /** Sends the capture to the picked receiver; answers its toast line or its failure. */
   send(capture: Capture, device: Device): Promise<Outcome>;
+  /** «Other devices…» (#670): the receivers one search finds that are not saved. */
+  others(): Promise<Device[]>;
   /** Reads the lasso for the choice: its recognized text and the preselected kind. */
   read(): Promise<SelectionRead>;
   /** Sends the selection's text, as the person left it, to the picked receiver. */
@@ -108,6 +114,34 @@ export async function pickDevice(deps: PickDeps, device: Device): Promise<void> 
   if (pickState() === reading) {
     setState({phase: 'choosing', device, ...read});
   }
+}
+
+/**
+ * «Other devices…» under the saved devices (#670): one search, then the receivers it found that are
+ * not saved; a tap on one sends and saves it. None found shows Settings with «No LocalSend device
+ * found», as a send with no saved device does. Back or × during the search closes the view.
+ */
+export async function findOthers(deps: Pick<PickDeps, 'others' | 'log'>): Promise<void> {
+  if (state.phase !== 'picking' || !state.saved) {
+    return;
+  }
+  const searching: PickState = {phase: 'searching', capture: state.capture};
+  setState(searching);
+  let found: Device[];
+  try {
+    found = await deps.others();
+  } catch (error) {
+    deps.log(`search for other devices failed: ${String(error)}`);
+    found = [];
+  }
+  if (pickState() !== searching) {
+    return;
+  }
+  setState(
+    found.length === 0
+      ? {phase: 'none'}
+      : {phase: 'picking', capture: searching.capture, devices: found, saved: false},
+  );
 }
 
 /** The switch between text and image, at any time while the choice shows. */

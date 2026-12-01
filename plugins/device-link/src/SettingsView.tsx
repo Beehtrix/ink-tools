@@ -1,13 +1,25 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Text, ToastAndroid, View} from 'react-native';
-import {Button, ChoiceList, shared, RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {confirm} from '@ink-tools/sn-adapter/official';
+import {Button, ChoiceList, ConfirmedRow, shared, RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import type {ConfirmAsk} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
 import {Relay} from './native';
 import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {discoverDevices} from './send/sendPng';
-import {BACKGROUND_DEFAULT, ownFingerprint, loadSettings, renamed, trusted, saveSettings, Settings} from './settings/device';
+import {
+  BACKGROUND_DEFAULT,
+  forget,
+  ownFingerprint,
+  loadSettings,
+  renamed,
+  savedDevices,
+  trusted,
+  saveSettings,
+  Settings,
+} from './settings/device';
 
 /** Two receivers with one alias are told apart by their address (Plan › Review focus). */
 export function deviceLabel(device: Device, all: Device[]): string {
@@ -23,10 +35,13 @@ export function SettingsView({
   native,
   close,
   afterEmptySend = false,
+  ask = confirm,
 }: {
   native: Relay;
   close: () => void;
   afterEmptySend?: boolean;
+  /** The confirm dialog of «Remove»: the host's, unless a test passes its own (#670). */
+  ask?: ConfirmAsk;
 }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
@@ -77,6 +92,14 @@ export function SettingsView({
     saveSettings(native, next);
   };
 
+  // «Remove» on a saved device, once confirmed (#670): read again first, so a switch turned
+  // meanwhile is kept.
+  const remove = async (device: Device) => {
+    const next = forget(await loadSettings(native), device);
+    setSettings(shown => (shown === null ? shown : {...shown, pins: next.pins, saved: next.saved, last: next.last}));
+    saveSettings(native, next);
+  };
+
   // «Receive in the background» (#289): saved, then the receiver starts or stops at once.
   const switchBackground = (on: boolean) => {
     if (settings === null) {
@@ -98,6 +121,8 @@ export function SettingsView({
       devices={devices}
       nothingSent={afterEmptySend}
       onChoose={choose}
+      onRemove={remove}
+      ask={ask}
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
       onClose={close}
@@ -107,7 +132,8 @@ export function SettingsView({
 
 /**
  * Settings (#307, #289): «Receive in the background» first, in its own group with its note, so it
- * stays in place while the search below fills in; then the receivers found, the one listed first on
+ * stays in place while the search below fills in; then the saved devices a send lists, each with
+ * «Remove» behind a confirm (#670); then the receivers found, the one listed first on
  * the next send chosen, named as its row is, and «Search Again». Until the saved values are read
  * (`settings` null) the whole form shows, the switch at its default, off, grey and not acting, as
  * every plugin's settings do (owner D101 A, D152 A, #528); `devices` is null while the search runs.
@@ -117,6 +143,8 @@ export function SettingsForm({
   devices,
   nothingSent = false,
   onChoose,
+  onRemove,
+  ask = confirm,
   onSearch,
   onBackground,
   onClose,
@@ -126,6 +154,10 @@ export function SettingsForm({
   /** A send found no receiver: the empty result says that nothing was sent (#638). */
   nothingSent?: boolean;
   onChoose: (device: Device) => void;
+  /** A saved device's «Remove», once confirmed (#670). */
+  onRemove: (device: Device) => void;
+  /** The confirm dialog of «Remove»: the host's, unless a test passes its own (#670). */
+  ask?: ConfirmAsk;
   onSearch: () => void;
   onBackground: (on: boolean) => void;
   onClose: () => void;
@@ -145,6 +177,7 @@ export function SettingsForm({
           disabled={settings === null}
         />
       </RowGroup>
+      {settings !== null && <SavedDevices saved={savedDevices(settings)} onRemove={onRemove} ask={ask} />}
       {devices === null ? (
         <RowGroup caption={copy.searchHeading}>
           <Text style={shared.text}>{copy.searching}</Text>
@@ -184,5 +217,44 @@ export function SettingsForm({
         onPress={onSearch}
       />
     </View>
+  );
+}
+
+/**
+ * The saved devices a send lists (#670), each with «Remove» behind the host's confirm; removing one
+ * drops its pin, so its next send is a first send. With none, the line says how one is saved.
+ */
+function SavedDevices({
+  saved,
+  onRemove,
+  ask,
+}: {
+  saved: Device[];
+  onRemove: (device: Device) => void;
+  ask: ConfirmAsk;
+}) {
+  if (saved.length === 0) {
+    return (
+      <RowGroup caption={copy.savedHeading}>
+        <Text style={shared.text}>{copy.noSaved}</Text>
+      </RowGroup>
+    );
+  }
+  return (
+    <RowGroup caption={copy.savedHeading}>
+      {saved.map(device => (
+        <ConfirmedRow
+          key={device.fingerprint}
+          title={deviceLabel(device, saved)}
+          label={copy.remove}
+          accessibilityLabel={copy.removeLabel(device.alias)}
+          question={copy.removeQuestion(device.alias)}
+          yes={copy.remove}
+          onConfirm={() => onRemove(device)}
+          ask={ask}
+          onAskFailed={detail => console.log(`Relay: settings: confirm failed: ${detail}; asked in the view`)}
+        />
+      ))}
+    </RowGroup>
   );
 }

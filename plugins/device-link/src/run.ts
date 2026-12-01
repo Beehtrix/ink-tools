@@ -66,8 +66,10 @@ import {
   checkPin,
   lastFirst,
   loadSettings,
+  notSaved,
   ownIdentity,
   renamed,
+  savedDevices,
   saveSettings,
   Self,
 } from './settings/device';
@@ -97,12 +99,18 @@ async function currentPage(pngPath: string): Promise<Result<string>> {
 }
 
 /**
+ * The receivers a send lists (#670): the saved devices, the last used first, read with no search;
+ * `saved` false when none is saved and a search found `devices`.
+ */
+export type SendList = {devices: Device[]; saved: boolean};
+
+/**
  * What a send tap finds (#307): a refused permission's Needs state (#256), the receivers to pick
  * from, or none at all.
  */
 export type Found =
   | {kind: 'needs'; problem: Problem}
-  | {kind: 'pick'; devices: Device[]}
+  | ({kind: 'pick'} & SendList)
   | {kind: 'none'};
 
 /**
@@ -131,7 +139,36 @@ export async function findReceivers(
   return lastFirst(found.value, (fresh ?? settings).last);
 }
 
-/** The tap of «Send Page» or «Send Selection»: the permissions, then the search (#163, #307). */
+/**
+ * A send's list (#670): the saved devices at once, with no search; with none saved, the receivers
+ * one search finds, as before #670.
+ */
+export async function listForSend(
+  native: Relay,
+  pluginDir: () => Promise<Result<string>> = getPluginDirPath,
+): Promise<SendList> {
+  const saved = savedDevices(await loadSettings(native, pluginDir));
+  if (saved.length > 0) {
+    return {devices: saved, saved: true};
+  }
+  return {devices: await findReceivers(native, pluginDir), saved: false};
+}
+
+/** «Other devices…» (#670): the receivers one search finds that are not saved. */
+export async function otherReceivers(
+  native: Relay,
+  pluginDir: () => Promise<Result<string>> = getPluginDirPath,
+): Promise<Device[]> {
+  const found = await findReceivers(native, pluginDir);
+  const others = notSaved(found, await loadSettings(native, pluginDir));
+  sendLog(`found ${others.length} other receivers`);
+  return others;
+}
+
+/**
+ * The tap of «Send Page» or «Send Selection»: the permissions, then the saved devices, or the search
+ * when none is saved (#163, #307, #670).
+ */
 export async function findForSend(
   native: Relay = relay(),
   ensure: () => Promise<string | null> = ensurePermissions,
@@ -143,9 +180,9 @@ export async function findForSend(
     sendLog(`refused ${refused}`);
     return {kind: 'needs', problem: refusedProblem(refused)};
   }
-  const devices = await findReceivers(native, pluginDir);
-  sendLog(`found ${devices.length} receivers`);
-  return devices.length === 0 ? {kind: 'none'} : {kind: 'pick', devices};
+  const list = await listForSend(native, pluginDir);
+  sendLog(list.saved ? `listed ${list.devices.length} saved receivers` : `found ${list.devices.length} receivers`);
+  return list.devices.length === 0 ? {kind: 'none'} : {kind: 'pick', ...list};
 }
 
 /** The strip a send runs under: the one `working` of `src/working.ts`. */
@@ -165,7 +202,7 @@ export async function beginSend(
   capture: Capture,
   strip: SendStrip,
   find: () => Promise<Found> = () => findForSend(),
-  pick: (capture: Capture, devices: Device[]) => void = startPick,
+  pick: (capture: Capture, devices: Device[], saved: boolean) => void = startPick,
   none: () => void = showNoReceiver,
 ): Promise<void> {
   await strip.run(async () => {
@@ -175,7 +212,7 @@ export async function beginSend(
       strip.hold(result.problem, 'needs');
     } else {
       if (result.kind === 'pick') {
-        pick(capture, result.devices);
+        pick(capture, result.devices, result.saved);
       } else {
         none();
       }
@@ -406,6 +443,7 @@ export function pickDeps(
   return {
     send: (capture, device) => sendPicked(capture, device, native),
     read: () => readSelection(),
+    others: () => otherReceivers(native),
     sendText: async (device, text) => ({kind: 'toast', text: await sendTo(device, text, native)}),
     run: task => working.run(task),
     toast,
@@ -425,7 +463,8 @@ export function textDeps(
     permissions: ensurePermissions,
     refused: refusedProblem,
     read: readLassoText,
-    devices: () => findReceivers(native),
+    devices: () => listForSend(native),
+    others: () => otherReceivers(native),
     send: (device, text) => sendTo(device, text, native),
     closeView,
     toast,

@@ -9,17 +9,9 @@ import {PickView, SelectionView} from './src/PickDevice';
 import {ReceiveView} from './src/ReceiveView';
 import {SettingsView} from './src/SettingsView';
 import {TextView} from './src/TextView';
-import {
-  cancelPick,
-  chooseKind,
-  confirmChoice,
-  editText,
-  onPickState,
-  pickDevice,
-  pickState,
-  PickState,
-} from './src/send/pickSession';
-import {cancelTextSend, confirmTextSend, onTextState, TextState, textState} from './src/send/textSession';
+import {cancelPick, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
+import {onPickState, pickDevice, pickState, PickState} from './src/send/pickSession';
+import {cancelTextSend, confirmTextSend, findOtherText, onTextState, TextState, textState} from './src/send/textSession';
 import {working} from './src/working';
 import {
   onReceiveState,
@@ -105,19 +97,19 @@ export default function App({
       <TextView
         state={texting}
         onSend={device => confirmTextSend(deps, device)}
+        onOthers={() => findOtherText(deps)}
         onCancel={() => cancelTextSend(deps)}
       />
     );
   }
-  if (picking.phase === 'picking') {
+  if (picking.phase === 'picking' || picking.phase === 'searching') {
     const deps = pickDeps(close, toast, native);
+    const listed = picking.phase === 'picking' ? picking : null;
+    // The saved devices end with «Other devices…», which searches in this view (#670).
     return (
-      <PickView
-        title={PICK_TITLES[picking.capture]}
-        devices={picking.devices}
-        onPick={device => pickDevice(deps, device)}
-        onClose={() => cancelPick(deps)}
-      />
+      <PickView title={PICK_TITLES[picking.capture]} devices={listed?.devices ?? []} searching={!listed}
+        onPick={device => pickDevice(deps, device)} onOthers={listed?.saved ? () => findOthers(deps) : undefined}
+        onClose={() => cancelPick(deps)} />
     );
   }
   if (picking.phase === 'reading' || picking.phase === 'choosing') {

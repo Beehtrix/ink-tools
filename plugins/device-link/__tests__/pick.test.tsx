@@ -13,9 +13,11 @@ import {ok} from '@ink-tools/sn-adapter/official';
 import App, {TextView} from '../App';
 import {Device} from '../src/localsend/protocol';
 import {deviceSubtitle, PickView} from '../src/PickDevice';
-import {findForSend, pinnedSend, sendFailedProblem} from '../src/run';
+import {findForSend, otherReceivers, pinnedSend, sendFailedProblem} from '../src/run';
+import {SettingsView} from '../src/SettingsView';
 import {
   cancelPick,
+  findOthers,
   pickDevice,
   PickDeps,
   pickState,
@@ -25,9 +27,11 @@ import {sendText} from '../src/send/sendText';
 import {
   afterSent,
   checkPin,
+  forget,
   lastFirst,
   loadSettings,
   renamed,
+  savedDevices,
   Settings,
   trusted,
 } from '../src/settings/device';
@@ -51,7 +55,7 @@ const iphone: Device = {
   fingerprint: 'iphone-fp',
 };
 
-const fresh: Settings = {fingerprint: 'self', pins: {}, last: null, background: false, deleteRefused: false};
+const fresh: Settings = {fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false};
 
 /** One receiver's answer to the announce. */
 const register = (device: Device) => ({
@@ -123,6 +127,7 @@ describe('pins by alias', () => {
       fingerprint: 'f',
       pins: {Mac: 'mac-fp'},
       last: mac,
+      saved: [mac],
       background: false,
       deleteRefused: false,
     });
@@ -154,6 +159,7 @@ describe('the list', () => {
     await expect(findForSend(api, async () => null, pluginDir)).resolves.toEqual({
       kind: 'pick',
       devices: [mac],
+      saved: false,
     });
   });
 
@@ -162,6 +168,7 @@ describe('the list', () => {
     await expect(findForSend(api, async () => null, pluginDir)).resolves.toEqual({
       kind: 'pick',
       devices: [iphone, mac],
+      saved: false,
     });
   });
 
@@ -187,6 +194,7 @@ describe('a renamed receiver (#98)', () => {
       ...pinned,
       pins: {Mac: 'mac-fp', 'Studio Mac': 'mac-fp'},
       last: studio,
+      saved: [studio],
     });
   });
 
@@ -206,6 +214,7 @@ describe('a renamed receiver (#98)', () => {
     await expect(findForSend(api, async () => null, pluginDir)).resolves.toEqual({
       kind: 'pick',
       devices: [studio],
+      saved: false,
     });
     expect(file().last).toEqual(studio);
     expect(file().pins).toEqual({Mac: 'mac-fp', 'Studio Mac': 'mac-fp'});
@@ -290,6 +299,7 @@ function pickDeps(overrides: Partial<PickDeps> = {}): PickDeps {
       kind: 'toast' as const,
       text: `Sent to ${device.alias}`,
     })),
+    others: jest.fn(async () => []),
     read: jest.fn(async () => ({text: 'Buy milk', kind: 'text' as const})),
     sendText: jest.fn(async (device: Device) => ({
       kind: 'toast' as const,
@@ -426,11 +436,143 @@ test('Send Text says where it sends while the send runs (#307)', async () => {
   await act(async () => {
     tree = renderer.create(
       <TextView
-        state={{phase: 'sending', text: 'Buy milk', devices: [mac], to: mac}}
+        state={{phase: 'sending', text: 'Buy milk', devices: [mac], saved: false, to: mac}}
         onSend={() => {}}
         onCancel={() => {}}
       />,
     );
   });
   expect(tree.root.findAllByProps({children: 'Sending to Mac…'}).length).toBeGreaterThan(0);
+});
+
+describe('saved devices (#670)', () => {
+  const sent = {status: 204, body: ''};
+  /** The Mac and the iPhone, each saved by a first send; the iPhone used last. */
+  const both: Settings = afterSent(afterSent(fresh, mac), iphone);
+
+  test('two saved devices are listed at once, the last used first, with «Other devices…» and no search', async () => {
+    const {api, native} = network([mac, iphone], both);
+    const found = await findForSend(api, async () => null, pluginDir);
+    expect(found).toEqual({kind: 'pick', devices: [iphone, mac], saved: true});
+    expect(native.discover).not.toHaveBeenCalled();
+    startPick('page', [iphone, mac], true);
+    let view!: ReactTestRenderer;
+    await act(async () => {
+      view = renderer.create(<App native={api} close={() => {}} />);
+    });
+    const titles = view.root.findAllByType(ListRow).map(row => row.props.title);
+    expect(titles).toEqual(['iPhone', 'Mac', copy.otherDevices]);
+    expect(native.discover).not.toHaveBeenCalled();
+    view.unmount();
+  });
+
+  test('a device picked from «Other devices…» is saved, and listed on the next send', async () => {
+    const pinnedMac = afterSent(fresh, mac);
+    const {api, native, file} = network([mac, iphone], pinnedMac);
+    const d = pickDeps({others: () => otherReceivers(api, pluginDir)});
+    startPick('page', [mac], true);
+    await findOthers(d);
+    // Only the receivers that are not saved: the Mac is listed under the saved ones already.
+    expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [iphone], saved: false});
+    (native.post as jest.Mock).mockResolvedValueOnce(sent);
+    await pinnedSend(
+      api,
+      iphone,
+      (self, delivered) => sendText(api, self, iphone, 'Buy milk', undefined, delivered),
+      pluginDir,
+    );
+    expect(savedDevices(file())).toEqual([iphone, mac]);
+    (native.discover as jest.Mock).mockClear();
+    await expect(findForSend(api, async () => null, pluginDir)).resolves.toEqual({
+      kind: 'pick',
+      devices: [iphone, mac],
+      saved: true,
+    });
+    expect(native.discover).not.toHaveBeenCalled();
+  });
+
+  test('«Other devices…» that finds nothing new shows Settings with «No LocalSend device found»', async () => {
+    startPick('page', [mac], true);
+    await findOthers(pickDeps({others: jest.fn(async () => [])}));
+    expect(pickState()).toEqual({phase: 'none'});
+  });
+
+  test('Back during the search of «Other devices…» closes the view and lists nothing', async () => {
+    let answer: (found: Device[]) => void = () => {};
+    const d = pickDeps({others: () => new Promise(resolve => (answer = resolve))});
+    startPick('page', [mac], true);
+    const searching = findOthers(d);
+    expect(pickState()).toEqual({phase: 'searching', capture: 'page'});
+    cancelPick(d);
+    answer([iphone]);
+    await searching;
+    expect(pickState().phase).toBe('idle');
+  });
+
+  test('removing a device drops its pin, so its next send is a first send', () => {
+    const removed = forget(both, mac);
+    expect(removed.pins).toEqual({iPhone: 'iphone-fp'});
+    expect(savedDevices(removed)).toEqual([iphone]);
+    expect(checkPin(removed, mac)).toBe('new');
+    expect(forget(both, iphone).last).toBeNull();
+  });
+
+  test('«Remove» in Settings asks first, then drops the pin and the saved device', async () => {
+    const {api, file} = network([], both);
+    const ask = jest.fn(async () => ok(true));
+    let view!: ReactTestRenderer;
+    await act(async () => {
+      view = renderer.create(<SettingsView native={api} close={() => {}} ask={ask} />);
+    });
+    await act(async () => {});
+    const remove = pressables(view.root, copy.removeLabel('Mac'));
+    expect(remove.length).toBeGreaterThan(0);
+    await act(async () => remove[0].props.onPress());
+    await act(async () => {});
+    expect(ask).toHaveBeenCalledWith(copy.removeQuestion('Mac'), copy.remove, copy.cancel);
+    expect(file().pins).toEqual({iPhone: 'iphone-fp'});
+    expect(savedDevices(file())).toEqual([iphone]);
+    expect(pressables(view.root, copy.removeLabel('Mac'))).toHaveLength(0);
+    view.unmount();
+  });
+
+  test('«Remove» answered Cancel keeps the device', async () => {
+    const {api, file} = network([], both);
+    let view!: ReactTestRenderer;
+    await act(async () => {
+      view = renderer.create(<SettingsView native={api} close={() => {}} ask={async () => ok(false)} />);
+    });
+    await act(async () => {});
+    await act(async () => pressables(view.root, copy.removeLabel('Mac'))[0].props.onPress());
+    expect(file().pins).toEqual({Mac: 'mac-fp', iPhone: 'iphone-fp'});
+    view.unmount();
+  });
+
+  test('a saved device whose certificate changed is refused, with no offer (#307)', async () => {
+    const {api, native} = network([], both);
+    const changed = {...mac, fingerprint: 'new-fp'};
+    // Found by «Other devices…» as a new receiver, since its fingerprint is not the saved one.
+    expect(savedDevices(both).some(each => each.fingerprint === changed.fingerprint)).toBe(false);
+    const line = await pinnedSend(
+      api,
+      changed,
+      (self, delivered) => sendText(api, self, changed, 'x', undefined, delivered),
+      pluginDir,
+    );
+    expect(line).toBe(copy.identityChanged('Mac'));
+    expect(native.post).not.toHaveBeenCalled();
+  });
+
+  test('a saved device that does not answer fails the send and stays saved', async () => {
+    const {api, native, file} = network([], both);
+    (native.post as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('refused'), {code: 'IO'}));
+    const line = await pinnedSend(
+      api,
+      mac,
+      (self, delivered) => sendText(api, self, mac, 'x', undefined, delivered),
+      pluginDir,
+    );
+    expect(line).toBe(copy.unreachable('Mac'));
+    expect(file()).toEqual(JSON.parse(JSON.stringify(both)));
+  });
 });

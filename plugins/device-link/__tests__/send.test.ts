@@ -173,6 +173,7 @@ describe('a receiver that moved (#98)', () => {
       fingerprint: 'self',
       pins: {Mac: mac.fingerprint},
       last: moved,
+      saved: [moved],
       background: false,
       deleteRefused: false,
     });
@@ -249,7 +250,7 @@ describe('a receiver that moved (#98)', () => {
 });
 
 test('a send presents the certificate it announces, and none without the identity (#98)', async () => {
-  const settings = {fingerprint: 'saved', pins: {}, last: null, background: false, deleteRefused: false};
+  const settings = {fingerprint: 'saved', pins: {}, last: null, saved: [], background: false, deleteRefused: false};
   const {api} = fakeRelay();
   await expect(ownIdentity(api, settings, async () => ok('/p'))).resolves.toEqual({
     fingerprint: 'cert-fp',
@@ -390,18 +391,19 @@ describe('settings', () => {
   test('a missing or unreadable file starts fresh with a new fingerprint', async () => {
     const {api} = fakeRelay({readText: jest.fn(async () => '{oops')});
     const settings = await loadSettings(api, pluginDir, () => 0.5);
-    expect(settings).toEqual({fingerprint: '8'.repeat(32), pins: {}, last: null, background: false, deleteRefused: false});
+    expect(settings).toEqual({fingerprint: '8'.repeat(32), pins: {}, last: null, saved: [], background: false, deleteRefused: false});
   });
 
   test('the pins and the last pick survive a save and a load (#307)', async () => {
     const {api, calls} = fakeRelay();
-    await saveSettings(api, {fingerprint: 'f', pins: {Mac: mac.fingerprint}, last: mac, background: true, deleteRefused: false}, pluginDir);
+    await saveSettings(api, {fingerprint: 'f', pins: {Mac: mac.fingerprint}, last: mac, saved: [mac], background: true, deleteRefused: false}, pluginDir);
     const read = jest.fn(async (_path: string) => calls.written[0]);
     const {api: again} = fakeRelay({readText: read});
     await expect(loadSettings(again, pluginDir)).resolves.toEqual({
       fingerprint: 'f',
       pins: {Mac: mac.fingerprint},
       last: mac,
+      saved: [mac],
       background: true,
       deleteRefused: false,
     });
