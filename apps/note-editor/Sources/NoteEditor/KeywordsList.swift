@@ -77,9 +77,8 @@ struct KeywordsList: View {
                 guard let place else { return }
                 // A lassoed keyword shows its box too, as a zoomed page may not (#346).
                 if let box = place.box {
-                    viewer.reveal(
-                        CGRect(x: box.x, y: box.y, width: box.width, height: box.height), on: place.page,
-                        from: navigator.index)
+                    let rect = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+                    viewer.reveal(rect, on: place.page, turning: place.page != navigator.index)
                 }
                 navigator.show(place.page)
             })
@@ -242,8 +241,8 @@ extension NoteEditor {
     }
 }
 
-/// The scroll's least move that shows a chosen keyword's box on its page (#346); a page that shows
-/// it already does not move. Nothing is drawn and nothing is hit.
+/// The scroll's least move that shows a chosen keyword's box on its page (#346); on another page,
+/// from that page's top, where choosing the keyword turned the scroll. A box in view does not move.
 struct KeywordReveal: View {
     /// The page's index and size in pixels, and its drawn size in points.
     let page: PageImages.PageSize
@@ -253,13 +252,9 @@ struct KeywordReveal: View {
     var body: some View {
         if let reveal = viewer.reveal, reveal.page == page.index, page.pixels.width > 0 {
             let box = Self.points(reveal.box, scale: size.width / page.pixels.width)
-            RevealInScroll(key: reveal.serial, first: CGRect(origin: .zero, size: box.size)) {
+            RevealInScroll.over(box, key: reveal.serial, first: CGRect(origin: .zero, size: box.size)) {
                 viewer.scrollTarget = $0
             }
-            .frame(width: box.width, height: box.height)
-            .offset(x: box.minX, y: box.minY)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
         }
     }
 

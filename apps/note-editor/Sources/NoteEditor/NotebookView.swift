@@ -651,9 +651,8 @@ struct PageScroll: View {
             .onChange(of: navigator.index) { _, page in
                 guard let page, page != inView else { return }
                 inView = page
-                // A keyword's box brings its page by its own least move; a page scroll would undo it (#346).
-                if viewer.revealTakesTurn(to: page) { return }
                 scroller.scroll(to: .page(page))
+                viewer.turned(to: page)
             }
             // The viewer outlives the scroll (the grid replaces it), so the next scroll starts
             // from the current page, not from the pages this one last showed.

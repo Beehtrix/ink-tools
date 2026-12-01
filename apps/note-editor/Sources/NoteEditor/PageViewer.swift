@@ -21,6 +21,9 @@ final class PageViewer {
     var layout: Layout {
         didSet {
             if layout != .scroll {
+                // The grid shows whole pages; a new scroll must not show an old keyword's box again.
+                reveal = nil
+                waitingReveal = nil
                 shapeTool = nil
                 endText()
                 commitPicture()
@@ -106,8 +109,8 @@ final class PageViewer {
         let serial: Int
     }
     var reveal: Reveal?
-    /// Whether the reveal's page is not the one in view, so the page scroll leaves the move to it.
-    @ObservationIgnored var revealTurnsPage = false
+    /// A reveal on another page, waiting for the scroll to turn there first.
+    @ObservationIgnored private var waitingReveal: Reveal?
     /// The scroll's content offset, visible size and content size, as the scroll reports them.
     var offset: CGPoint = .zero
     var visible: CGSize = .zero
@@ -287,19 +290,19 @@ final class PageViewer {
         pictureDraft = nil
     }
 
-    /// Shows `box`, in page pixels, on `page` at the scroll's least move (#346); `current` is the
-    /// page in view. The grid shows whole pages, so there it does nothing.
-    func reveal(_ box: CGRect, on page: Int, from current: Int?) {
+    /// Shows `box`, in page pixels, on `page` at the scroll's least move (#346). With `turning`, the
+    /// page is not the one in view, so the box waits until the scroll has turned there (`turned`), and
+    /// the move starts from that page's top. The grid shows whole pages, so there it does nothing.
+    func reveal(_ box: CGRect, on page: Int, turning: Bool) {
         guard layout == .scroll else { return }
-        revealTurnsPage = page != current
-        reveal = Reveal(page: page, box: box, serial: (reveal?.serial ?? 0) + 1)
+        let next = Reveal(page: page, box: box, serial: max(reveal?.serial ?? 0, waitingReveal?.serial ?? 0) + 1)
+        if turning { waitingReveal = next } else { reveal = next }
     }
 
-    /// Whether the scroll's turn to `page` is the reveal's to make, once.
-    func revealTakesTurn(to page: Int) -> Bool {
-        guard revealTurnsPage, reveal?.page == page else { return false }
-        revealTurnsPage = false
-        return true
+    /// The scroll turned to `page`: a box waiting for that page shows now, and any other is dropped.
+    func turned(to page: Int) {
+        if let waiting = waitingReveal, waiting.page == page { reveal = waiting }
+        waitingReveal = nil
     }
 
     /// Sets `zoom` from the View menu, which shows the pages if the grid is in front.

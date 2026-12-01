@@ -16,8 +16,8 @@ extension RenderTests {
         await tagged.loadPage(lassoed.page)
         try await render("keywords-reveal", Self.sizes) {
             let viewer = PageViewer(zoom: .magnification(2))
-            viewer.reveal(
-                CGRect(x: box.x, y: box.y, width: box.width, height: box.height), on: lassoed.page, from: lassoed.page)
+            let rect = CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
+            viewer.reveal(rect, on: lassoed.page, turning: false)
             return NotebookView(pages: tagged, page: lassoed.page, viewer: viewer, sidebar: .keywords)
         }
     }

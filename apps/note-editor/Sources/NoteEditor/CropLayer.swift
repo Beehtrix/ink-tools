@@ -70,13 +70,9 @@ struct CropLayer: View {
                 // On a window shorter than both, the bar shows first.
                 let barBox = CGRect(origin: barPlace, size: CGSize(width: barWidth, height: Self.barHeight))
                 let shown = kept.insetBy(dx: -SelectionLayer.handle, dy: -SelectionLayer.handle).union(barBox)
-                RevealInScroll(key: [crop.page, crop.id], first: barBox.offsetBy(dx: -shown.minX, dy: -shown.minY)) {
-                    viewer.scrollTarget = $0
-                }
-                .frame(width: shown.width, height: shown.height)
-                .offset(x: shown.minX, y: shown.minY)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                RevealInScroll.over(
+                    shown, key: [crop.page, crop.id], first: barBox.offsetBy(dx: -shown.minX, dy: -shown.minY)
+                ) { viewer.scrollTarget = $0 }
                 bar(crop)
                     .offset(x: barPlace.x, y: barPlace.y)
             }

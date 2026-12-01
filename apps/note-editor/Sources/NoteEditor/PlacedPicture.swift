@@ -91,13 +91,9 @@ struct PlacedPicture: View {
                 // The picture, its handles and the bar scroll into view when it is placed (#651).
                 let barBox = CGRect(origin: barPlace, size: CGSize(width: barWidth, height: CropLayer.barHeight))
                 let shown = box.insetBy(dx: -SelectionLayer.handle, dy: -SelectionLayer.handle).union(barBox)
-                RevealInScroll(key: [draft.page], first: barBox.offsetBy(dx: -shown.minX, dy: -shown.minY)) {
-                    viewer.scrollTarget = $0
-                }
-                .frame(width: shown.width, height: shown.height)
-                .offset(x: shown.minX, y: shown.minY)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+                RevealInScroll.over(
+                    shown, key: [draft.page], first: barBox.offsetBy(dx: -shown.minX, dy: -shown.minY)
+                ) { viewer.scrollTarget = $0 }
                 bar(draft)
                     .offset(x: barPlace.x, y: barPlace.y)
             }

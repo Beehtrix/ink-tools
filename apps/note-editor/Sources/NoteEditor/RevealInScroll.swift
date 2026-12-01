@@ -72,3 +72,17 @@ struct RevealInScroll<Key: Equatable>: NSViewRepresentable {
         }
     }
 }
+
+extension RevealInScroll {
+    /// The reveal laid over `frame`, in its parent's coordinates, with `first` in the frame's own:
+    /// it draws nothing and takes no click or VoiceOver focus.
+    static func over(
+        _ frame: CGRect, key: Key, first: CGRect, reveal: @escaping (CGPoint) -> Void
+    ) -> some View {
+        RevealInScroll(key: key, first: first, reveal: reveal)
+            .frame(width: frame.width, height: frame.height)
+            .offset(x: frame.minX, y: frame.minY)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
