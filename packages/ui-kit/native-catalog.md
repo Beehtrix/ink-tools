@@ -140,7 +140,9 @@ Crops: Language & Region, `553, 133, 1367, 410`; Keyboard, `553, 133, 1367, 920`
   control end 51 px before the other edge (`dp_px_44`, `sideMargin`). A list of radio rows,
   Handwriting Recognition Language, ends them 79 px before it (`radioListTrailingMargin`), as
   device round 9's look check measured again; ui-kit's `ChoiceList` ends there and a render rule
-  checks it ([#299](https://github.com/martonpaulo/ink-tools/issues/299)).
+  checks it ([#299](https://github.com/martonpaulo/ink-tools/issues/299)). The native font size
+  list ends its radios at the 51 px edge instead; `ChoiceList` follows Handwriting Recognition
+  Language, the owner's choice ([#546](https://github.com/martonpaulo/ink-tools/issues/546)).
 - A value at the trailing edge, «English ›»: `subtitle`, black, 26 px before the › (`markGap`).
 - A two-line title (Handwriting Recognition Language) keeps the 162 px height.
 
