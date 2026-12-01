@@ -14,7 +14,7 @@ import {
   openChoose,
   resetChooseForTests,
 } from '../src/choose';
-import {copy, pictureCopy} from '../src/copy';
+import {copy} from '../src/copy';
 import {UNDER_BAR, UNPLACED} from '../src/textBox';
 import {pickedFor, resetPicksForTests} from '../src/picks';
 import {MODES} from '../src/modes';
@@ -124,7 +124,8 @@ test('a word with no photo says so, never shows a drawing', async () => {
     'apple',
     deps({flow: () => flow([])}),
   );
-  expect(list).toEqual({tiles: [], text: pictureCopy.photo['search.empty']});
+  // The empty list names the words searched, which the screen lets one edit (#673).
+  expect(list).toEqual({tiles: [], text: 'No photo found for «apple».'});
 });
 
 test('each tile shows its stored thumbnail, or the contour drawing that is inserted', async () => {

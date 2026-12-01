@@ -171,7 +171,11 @@ export const copy = {
   'choose.title': (word: string) => `Images for «${word}»`,
   'choose.illustration': 'Illustrations',
   'choose.photo': 'Photos',
-  'choose.more': 'More',
+  'choose.search': 'Search images',
+  /** An empty list names the words searched, which may be edited (#673). */
+  'choose.empty.illustration': (query: string) =>
+    `No illustration found for «${query}».`,
+  'choose.empty.photo': (query: string) => `No photo found for «${query}».`,
   'choose.inserting': 'Putting the image in your note.',
   'choose.tile': (title: string, source: string) => `${title}, from ${source}`,
   'choose.noWord': 'Lasso a handwritten word first, then press Choose Image.',

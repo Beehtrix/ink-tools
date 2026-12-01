@@ -1,15 +1,24 @@
 /**
- * «Choose picture»'s screen (#156): the word, a switch between «Illustrations» and «Photos», one
- * status line and a page of large tiles for e-ink, as Ink2Pic's grid shows them: two per row,
- * no scrolling, no animation, a white tile behind a transparent picture. A tap inserts the picture
- * at the lassoed word and closes the view; «More» shows the next page; the title bar's × inserts
- * nothing, and so does Back, except while an insert runs (#204, #256).
+ * «Choose picture»'s screen (#156): the search words, prefilled with the lassoed word and editable
+ * (#673), a switch between «Illustrations» and «Photos», one status line and a page of large tiles
+ * for e-ink, as Ink2Pic's grid shows them: two per row, no scrolling, no animation, a white tile
+ * behind a transparent picture. A tap inserts the picture at the lassoed word and closes the view;
+ * the native pager turns the pages and never wraps (#673); the title bar's × inserts nothing, and
+ * so does Back, except while an insert runs (#204, #256).
  * Sizes and colours come from ui-kit (#93).
  */
 import React, {useEffect, useState} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {PAGE_SIZE} from '@ink-tools/picture-search';
-import {Button, metrics, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
+import {
+  Button,
+  metrics,
+  Pager,
+  SearchField,
+  shared,
+  TitleBar,
+  useBackKey,
+} from '@ink-tools/ui-kit';
 import {
   Choice,
   ChooseList,
@@ -19,7 +28,7 @@ import {
   Tile,
 } from '../choose';
 import {copy, pictureCopy} from '../copy';
-import {MODES} from '../modes';
+import {MODES, type Mode} from '../modes';
 import {LOOKUP_PROFILE} from '../profile';
 
 /** Two tiles per row; the rows follow from PAGE_SIZE: three for six. */
@@ -31,10 +40,22 @@ const ROWS = Array.from(
 const COLUMN_SLOTS = Array.from({length: COLUMNS}, (_, column) => column);
 const WEB_HEADERS = {'User-Agent': LOOKUP_PROFILE.userAgent};
 
-export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
+export type ChooseScreenProps = {
+  choice: Choice;
+  /** The mode's list for the search words; the renders pass a fixed one. */
+  load?: (mode: Mode, query: string) => Promise<ChooseList | null>;
+};
+
+export function ChooseScreen({
+  choice,
+  load = chooseResults,
+}: ChooseScreenProps): React.JSX.Element {
   const [modeIndex, setModeIndex] = useState(0);
   const [list, setList] = useState<ChooseList | null>(null);
-  const [page, setPage] = useState(0);
+  // The words searched, and the field's text, which runs only once submitted (#673).
+  const [query, setQuery] = useState(choice.word);
+  const [draft, setDraft] = useState(choice.word);
+  const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const mode = MODES[modeIndex];
@@ -46,11 +67,16 @@ export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
   useBackKey(close);
 
   useEffect(() => {
+    setQuery(choice.word);
+    setDraft(choice.word);
+  }, [choice.word]);
+
+  useEffect(() => {
     let open = true;
     setList(null);
-    setPage(0);
+    setPage(1);
     setStatus(null);
-    chooseResults(mode, choice.word).then(next => {
+    load(mode, query).then(next => {
       // Null: a newer list was asked for; that one sets the screen.
       if (open && next) {
         setList(next);
@@ -59,14 +85,21 @@ export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
     return () => {
       open = false;
     };
-  }, [mode, choice.word]);
+  }, [mode, query, load]);
 
   const tiles = list?.tiles ?? [];
   const pages = Math.max(1, Math.ceil(tiles.length / PAGE_SIZE));
-  const shown = tiles.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const shown = tiles.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const line =
     status ??
     (list === null ? pictureCopy[mode.kind]['search.running'] : list.text);
+
+  const search = () => {
+    const words = draft.trim();
+    if (!busy && words.length > 0) {
+      setQuery(words);
+    }
+  };
 
   const pick = (tile: Tile) => {
     setBusy(true);
@@ -82,8 +115,14 @@ export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
 
   return (
     <View style={shared.screen}>
-      <TitleBar title={copy['choose.title'](choice.word)} onClose={busy ? undefined : close} />
-      <View style={shared.row}>
+      <TitleBar title={copy['choose.title'](query)} onClose={busy ? undefined : close} />
+      <SearchField
+        value={draft}
+        onChangeText={setDraft}
+        placeholder={copy['choose.search']}
+        onSubmit={search}
+      />
+      <View style={[shared.row, styles.modes]}>
         {MODES.map((each, index) => (
           <Button
             key={each.kind}
@@ -101,7 +140,7 @@ export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
       </Text>
       {/*
         The grid takes the height the title, tabs and buttons leave, and its rows share it, so
-        «More» always sits below the last tile, never over it (#169), as Ink2Pic's grid
+        the pager always sits below the last tile, never over it (#169), as Ink2Pic's grid
         does since its build 0.1.0 (6). Square tiles at half the width overflowed 1920 x 2560.
       */}
       <View testID="grid" style={styles.grid}>
@@ -146,13 +185,9 @@ export function ChooseScreen({choice}: {choice: Choice}): React.JSX.Element {
           </View>
         ))}
       </View>
-      <View style={[shared.row, styles.nav]}>
+      <View style={styles.nav}>
         {pages > 1 ? (
-          <Button
-            label={copy['choose.more']}
-            disabled={busy}
-            onPress={() => setPage((page + 1) % pages)}
-          />
+          <Pager page={page} total={pages} onPage={setPage} />
         ) : null}
       </View>
     </View>
@@ -169,6 +204,7 @@ const styles = StyleSheet.create({
   row: {flex: 1, flexDirection: 'row', gap: metrics.tileGap},
   tile: {flex: 1, backgroundColor: metrics.paper},
   empty: {flex: 1},
+  modes: {marginTop: metrics.sectionGap},
   nav: {marginTop: metrics.sectionGap},
   image: {
     flex: 1,

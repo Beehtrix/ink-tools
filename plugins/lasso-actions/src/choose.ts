@@ -208,10 +208,13 @@ export async function chooseResults(
     return null;
   }
   const modeCopy = pictureCopy[mode.kind];
+  // The shared empty state, in the screen's own sentence that names the words searched (#673).
+  const state = searchState(outcome);
   const text =
     tiles.length > 0
       ? null
-      : stateText(searchState(outcome), modeCopy) ?? modeCopy['search.empty'];
+      : (state.kind === 'empty' ? null : stateText(state, modeCopy)) ??
+        copy[`choose.empty.${mode.kind}`](word);
   const list = {tiles, text};
   // Only a whole list is kept: each measured tile of the answer is in it or out by the mode rule.
   // A tile whose download or measure failed would keep the grid short until a restart (#219),

@@ -28,6 +28,9 @@ import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
 import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
 import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
+import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
+import type {ChooseList as LassoChooseList} from '../../../plugins/lasso-actions/src/choose';
+import type {SearchResult} from '@ink-tools/picture-search';
 import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
@@ -248,6 +251,23 @@ const SAVED_SETTINGS = {
   background: true,
   deleteRefused: false,
 };
+
+/**
+ * Choose Image's list (#673): 14 synthetic tiles, so the pager shows 1 / 3, each a drawn shape
+ * inline, as no picture is fetched here.
+ */
+const CHOOSE_SHAPES = ['<circle cx="50" cy="50" r="34"/>', '<rect x="18" y="18" width="64" height="64"/>', '<path d="M50 12 88 86H12z"/>'];
+const CHOOSE_LIST: LassoChooseList = {
+  text: null,
+  tiles: Array.from({length: 14}, (_, i) => ({
+    result: {id: `tile-${i}`, title: `Apple ${i + 1}`, source: 'commons'} as SearchResult,
+    uri: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="black" stroke-width="4">${CHOOSE_SHAPES[i % 3]}</svg>`)}`,
+    contour: false,
+  })),
+};
+const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: 'No illustration found for «green apple».'};
+const lassoChoose = (list: LassoChooseList, word: string) =>
+  mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
 
 /** A collection of three pieces for Lasso Actions' Collection view (#249). */
 const answer = async <T,>(value: T) => ({ok: true as const, value});
@@ -726,6 +746,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} />)},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
+  {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
+  {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
   {name: 'ink-tools-probe', render: () => mount(<PluginDiagnostics close={noop} run={async () => ({lines: [], status: 'done'})} />)},
   {name: 'ink-tools-probe-done', render: () => diagnostics({lines: PROBE_LINES, status: 'done'}), raw: PROBE_LINES},
   {name: 'ink-tools-probe-needs', render: () => diagnostics({lines: [], status: 'needs', need: diagnosticsCopy['needs.native']}), raw: [diagnosticsCopy['needs.native'].command]},
