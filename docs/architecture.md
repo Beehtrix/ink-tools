@@ -288,8 +288,10 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
     config button and no NOTE buttons, so it appears only in the plugin settings, never in notes.
     (API-confirmed from the first note plugin; to confirm on device via Ink Tools Probe.)
   - **A change made on both sides between two syncs** ([#87](https://github.com/martonpaulo/ink-tools/issues/87), owner D14 A): on both
-    modules the later change wins, and a tie goes to the service. To-Do compares the two
-    `modified` times (`packages/sync-core/src/tasks.ts`). Calendar compares the tablet row's
+    modules the later change wins, and a tie goes to the service. To-Do merges field by field
+    ([#680](https://github.com/martonpaulo/ink-tools/issues/680)): each of title, notes, date and done state comes from the side that changed it, and
+    only a field changed on both sides compares the two `modified` times
+    (`packages/sync-core/src/tasks.ts`); a delete on either side wins, with a warning naming the task. Calendar compares the tablet row's
     `lastModifiedTime` with the source's change time (Google's `updated`); a source that has none,
     such as ICS, wins (`pushCalendarEdits` in `packages/sync-core/src/push.ts`). The losing
     version goes into the module run's warnings, which Settings and the log show: a task's title, an

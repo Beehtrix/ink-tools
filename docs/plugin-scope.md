@@ -323,7 +323,13 @@ as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`: priority as 
 space at the start (P4 shows nothing), editable on the tablet; the parent task's name (whole words,
 8 to 16 characters) and ` ❯ `; ` 🔁` repeats, ` 💬N` comments, ` 📎N` attachments at the end. The
 parent and the end marks are never sent back: a changed one is restored on the same pass. A tablet
-name that is the start of the Todoist name changes nothing; an empty one goes as `(untitled)`. The comment and attachment counts are not shown yet.
+name that is the start of the Todoist name changes nothing; an empty one goes as `(untitled)`. A comment
+with text counts in `💬N` and one with a file in `📎N`, read only for a task that has comments.
+
+**To-Do scope and dates** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): only tasks with no assignee or assigned
+to the account's own user sync; one assigned to someone else leaves the tablet. A task with a
+deadline and no due shows the deadline's day; a new day on the tablet sets the due and keeps the
+deadline. A time in another zone shows the device's own day for that instant.
 
 **To-Do runs on the tablet alone** ([#44](https://github.com/martonpaulo/ink-tools/issues/44)): Bridge never depends on the Mac being on. The
 community script that syncs Todoist through the Partner app on the Mac is not used (product audit,

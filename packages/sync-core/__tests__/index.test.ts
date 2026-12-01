@@ -60,7 +60,7 @@ function fakes(remote: RemoteTask[], device: DeviceTask[]) {
       log.push(`remove local ${id}`);
     },
   };
-  return {provider, store, log, gone};
+  return {provider, store, log, gone, device: () => device[0]};
 }
 const R = (id: string, x: TaskContent, modified = 1): RemoteTask => ({...x, remoteId: id, modified});
 const D = (id: string, x: TaskContent, modified = 1): DeviceTask => ({...x, localId: id, modified, deleted: false});
@@ -119,11 +119,59 @@ test('both sides changed: the later change wins and a tie goes to the service', 
   const won = await syncTasks(tablet.provider, tablet.store, [link('r1', 'l1', base)]);
   expect(tablet.log).toEqual(['update remote device']);
   // The losing version's title reaches the run's warnings (#87).
-  expect(won.warnings).toEqual([`Changed on both sides: kept the tablet's version; the service's was "remote"`]);
+  expect(won.warnings).toEqual([`Changed on both sides: kept the tablet's title; the service's was "remote"`]);
   const tie = fakes([R('r1', c('remote'), 5)], [D('l1', c('device'), 5)]);
   const lost = await syncTasks(tie.provider, tie.store, [link('r1', 'l1', base)]);
   expect(tie.log).toEqual(['update local remote']);
-  expect(lost.warnings).toEqual([`Changed on both sides: kept the service's version; the tablet's was "device"`]);
+  expect(lost.warnings).toEqual([`Changed on both sides: kept the service's title; the tablet's was "device"`]);
+});
+
+describe('field-by-field merge (#680)', () => {
+  test('each field comes from the side that changed it', async () => {
+    const base = c('a', {due: 1000});
+    const f = fakes([R('r1', c('a', {due: 2000}), 5)], [D('l1', c('renamed', {due: 1000}), 3)]);
+    const out = await syncTasks(f.provider, f.store, [link('r1', 'l1', base)]);
+    const merged = c('renamed', {due: 2000});
+    expect(f.log).toEqual(['update remote renamed', 'update local renamed']);
+    expect(f.device()).toMatchObject(merged);
+    expect(out.links[0].fingerprint).toBe(fingerprint(merged));
+    expect(out.warnings).toEqual([]);
+  });
+
+  test('the same field changed on both sides: the later wins and the warning names the task', async () => {
+    const base = c('a', {due: 1000});
+    const f = fakes([R('r1', c('a', {due: 2000, detail: 'note'}), 5)], [D('l1', c('a', {due: 3000}), 9)]);
+    const out = await syncTasks(f.provider, f.store, [link('r1', 'l1', base)]);
+    expect(f.device()).toMatchObject(c('a', {due: 3000, detail: 'note'}));
+    expect(out.warnings).toEqual([`Changed on both sides: kept the tablet's date of "a"`]);
+  });
+
+  test('both sides made the same change: nothing is written, the link takes it', async () => {
+    const f = fakes([R('r1', c('b'), 5)], [D('l1', c('b'), 9)]);
+    const out = await syncTasks(f.provider, f.store, [link('r1', 'l1', c('a'))]);
+    expect(f.log).toEqual([]);
+    expect(out.links[0].fingerprint).toBe(fingerprint(c('b')));
+  });
+
+  test('a link whose fingerprint is not the field list still syncs, the later side winning', async () => {
+    const f = fakes([R('r1', c('remote'), 5)], [D('l1', c('device'), 9)]);
+    await syncTasks(f.provider, f.store, [{remoteId: 'r1', localId: 'l1', fingerprint: 'older form'}]);
+    expect(f.log).toEqual(['update remote device']);
+  });
+
+  test('a delete wins over a change on the other side, with a warning naming the title', async () => {
+    const base = c('a');
+    const dev = D('l1', base);
+    dev.deleted = true;
+    const f = fakes([R('r1', c('edited'))], [dev]);
+    const out = await syncTasks(f.provider, f.store, [link('r1', 'l1', base)]);
+    expect(f.log).toEqual(['remove remote r1']);
+    expect(out.warnings).toEqual(['Deleted on the tablet though changed on the service: "edited"']);
+    const g = fakes([], [D('l1', c('edited'))]);
+    const gone = await syncTasks(g.provider, g.store, [link('r1', 'l1', base)]);
+    expect(g.log).toEqual(['remove local l1']);
+    expect(gone.warnings).toEqual(['Deleted on the service though changed on the tablet: "edited"']);
+  });
 });
 
 test('a deletion on either side propagates, and a completed remote task is not a deletion', async () => {

@@ -134,9 +134,10 @@ export interface SyncResult {
  * Run one sync pass. Rules:
  * - a service task missing on the tablet is created there; a tablet task missing on the service is
  *   created there only when `policy` allows it (`maySend`), so a first pass never floods the account;
- * - a linked task changed on one side is copied to the other;
- * - changed on both sides, the later `modified` wins, a tie goes to the service;
- * - deleted (soft-delete flag on the tablet, gone on the service) removes it from the other; a tablet
+ * - a linked task is merged field by field: each field from the side that changed it; the same field
+ *   changed on both sides takes the later `modified`, a tie the service's (#680);
+ * - deleted (soft-delete flag on the tablet, gone on the service) removes it from the other, even
+ *   when the other side changed it, with a warning naming the task (#680); a tablet
  *   row that is merely absent from the list is an error and removes nothing.
  */
 export async function syncTasks(
@@ -245,39 +246,45 @@ async function syncLinked(
   // A row missing from the list is not a delete: only the soft-delete flag is. An empty or failed
   // read must never remove real service tasks, so fail closed and keep the link (#69).
   if (!device) throw new Error('device row missing from the list; nothing removed, link kept');
+  // A delete wins over a change on the other side, and the warning names the task (#680).
   if (device.deleted) {
     if (remote) {
+      if (fingerprint(remote) !== link.fingerprint) result.warnings.push(`Deleted on the tablet though changed on the service: "${remote.title}"`);
       await provider.remove(link.remoteId);
       result.counts.removedRemote++;
     }
     return null;
   }
   if (!remote) {
+    if (fingerprint(device) !== link.fingerprint) result.warnings.push(`Deleted on the service though changed on the tablet: "${device.title}"`);
     await store.remove(link.localId);
     result.counts.removedLocal++;
     return null;
   }
 
-  const remoteChanged = fingerprint(remote) !== link.fingerprint;
-  const deviceChanged = fingerprint(device) !== link.fingerprint;
-  const direction = !remoteChanged && !deviceChanged
-    ? 'none'
-    : remoteChanged && deviceChanged
-      ? (device.modified > remote.modified ? 'toRemote' : 'toLocal')
-      : remoteChanged ? 'toLocal' : 'toRemote';
+  // Field by field (#680): each field comes from the side that changed it; a field changed on both
+  // sides to different values takes the later `modified`, a tie the service's.
+  const base = baseFields(link.fingerprint);
+  const tabletWins = device.modified > remote.modified;
+  const merged = {...content(remote)} as TaskContent;
+  for (const [i, field] of FIELDS.entries()) {
+    const deviceChanged = !same(device[field], base[i]);
+    const remoteChanged = !same(remote[field], base[i]);
+    if (!deviceChanged) continue;
+    if (remoteChanged && !same(device[field], remote[field])) {
+      const [kept, other, lost] = tabletWins ? ["the tablet's", "the service's", remote] : ["the service's", "the tablet's", device];
+      result.warnings.push(
+        field === 'title'
+          ? `Changed on both sides: kept ${kept} title; ${other} was "${lost.title}"`
+          : `Changed on both sides: kept ${kept} ${FIELD_NAMES[field]} of "${remote.title}"`,
+      );
+      if (!tabletWins) continue;
+    }
+    (merged as unknown as Record<string, unknown>)[field] = device[field];
+  }
 
-  if (remoteChanged && deviceChanged) {
-    const [kept, lost] = direction === 'toRemote' ? ["the tablet's", remote] : ["the service's", device];
-    const other = direction === 'toRemote' ? "the service's" : "the tablet's";
-    result.warnings.push(`Changed on both sides: kept ${kept} version; ${other} was "${lost.title}"`);
-  }
-  if (direction === 'toLocal') {
-    await store.update(link.localId, content(remote));
-    result.counts.updatedLocal++;
-    return {...link, fingerprint: fingerprint(remote)};
-  }
-  if (direction === 'toRemote') {
-    const updated = await provider.update(link.remoteId, content(device));
+  if (fingerprint(merged) !== fingerprint(remote)) {
+    const updated = await provider.update(link.remoteId, merged);
     if (!updated) {
       // Gone on the service, though its list still showed it: the same rule as a task gone from
       // the list, the tablet row is removed (#370).
@@ -286,13 +293,40 @@ async function syncLinked(
       return null;
     }
     result.counts.updatedRemote++;
-    // The service's own view differs, such as a title whose marks the tablet changed: the tablet
-    // takes it on the same pass, as the marks are never the tablet's to edit (#680).
+    // The service's own view differs from the tablet's, such as a field the service changed or a
+    // title whose marks the tablet changed: the tablet takes it on the same pass, as the marks are
+    // never the tablet's to edit (#680).
     if (fingerprint(updated) !== fingerprint(device)) {
       await store.update(link.localId, content(updated));
-      return {...link, fingerprint: fingerprint(updated)};
+      result.counts.updatedLocal++;
     }
-    return {...link, fingerprint: fingerprint(device)};
+    return {...link, fingerprint: fingerprint(updated)};
   }
-  return link;
+  if (fingerprint(remote) !== fingerprint(device)) {
+    await store.update(link.localId, content(remote));
+    result.counts.updatedLocal++;
+    return {...link, fingerprint: fingerprint(remote)};
+  }
+  return fingerprint(remote) === link.fingerprint ? link : {...link, fingerprint: fingerprint(remote)};
+}
+
+const FIELDS = ['title', 'detail', 'due', 'completed'] as const;
+const FIELD_NAMES: Record<(typeof FIELDS)[number], string> = {title: 'title', detail: 'notes', due: 'date', completed: 'done state'};
+/** Equal to no field value, as its JSON `{}` is none of a string, a number, a boolean or null. */
+const UNKNOWN = {};
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The fields both sides held at the last pass, read from the link's fingerprint, so a link stored
+ * before the field merge keeps working (#680). An unreadable one reads as no field known, so every
+ * field counts as changed on both sides and the later change wins, the rule before the merge.
+ */
+function baseFields(fp: string): unknown[] {
+  try {
+    const parsed: unknown = JSON.parse(fp);
+    if (Array.isArray(parsed) && parsed.length === FIELDS.length) return parsed;
+  } catch {
+    // fall through
+  }
+  return FIELDS.map(() => UNKNOWN);
 }
