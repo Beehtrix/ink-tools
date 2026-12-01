@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Write and check the tool pictures and videos of the site's home page (#414).
 
-design/site-media/shots.json owns every shot: its tool card (slot), size, text alternative,
-caption and the steps scripts/site_capture.py takes it with. Each slot is one block of
+design/site-media/shots.json owns every shot: its tool card (slot), text alternative, caption,
+crop and the steps scripts/site_capture.py takes it with. Every shot has the one size `art`, the
+art box (#689), and a `crop`: the region of the screen that shows the feature, as `left`, `top`
+and `width`, each a fraction of the source's width; its height follows from the art box's ratio.
+A caption says only what the card's bullets do not, so a picture may have none; a video keeps one,
+its text description. Each slot is one block of
 site/index.html between `<!-- media:SLOT ... -->` and `<!-- /media:SLOT -->`, inside its tool
 card. A block holds the shots whose files are all in site/media/, so a shot not taken yet shows
 nothing and the page never links a missing file:
@@ -75,6 +79,7 @@ class Shot:
     alt: str
     caption: str
     seconds: int | None
+    crop: dict
 
     def files(self) -> list[str]:
         return files_of(self.id, self.kind)
@@ -91,6 +96,7 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
     data = json.loads((root / SHOTS).read_text(encoding="utf-8"))
     slots = data["slots"]
     budget = data["budget"]
+    art = data["art"]
     shots: list[Shot] = []
     seen: set[str] = set()
     for raw in data["shots"]:
@@ -107,8 +113,11 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
         if raw["kind"] not in KINDS or raw.get("source") not in SOURCES:
             raise MediaError(f"shot {shot_id} needs a kind in {KINDS} and a source in {SOURCES}")
         alt, caption = raw.get("alt", "").strip(), raw.get("caption", "").strip()
-        if not alt or not caption:
-            raise MediaError(f"shot {shot_id} needs an alt text and a caption")
+        if not alt or (raw["kind"] == "video" and not caption):
+            raise MediaError(f"shot {shot_id} needs an alt text, and a video a caption")
+        if "width" in raw or "height" in raw:
+            raise MediaError(f"shot {shot_id} names its own size: every shot takes the art box of {SHOTS}")
+        crop = check_crop(shot_id, raw.get("crop"))
         # A screen reader reads an alt text whole, so it stays one sentence.
         if len(alt) > budget["altCharacters"]:
             raise MediaError(f"shot {shot_id}'s alt text is longer than {budget['altCharacters']} characters")
@@ -120,8 +129,22 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
                 raise MediaError(f"video {shot_id} needs a posterAt second inside its length")
         if raw["source"] == "mac-render" and not raw.get("render"):
             raise MediaError(f"shot {shot_id} comes from a Mac render and needs its render file name")
-        shots.append(Shot(shot_id, raw["slot"], raw["kind"], raw["width"], raw["height"], alt, caption, seconds))
+        shots.append(Shot(shot_id, raw["slot"], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
     return budget, slots, shots
+
+
+CROP_KEYS = ("left", "top", "width")
+
+
+def check_crop(shot_id: str, crop) -> dict:
+    """A shot's crop (#689): `left`, `top` and `width`, fractions of the source's width, inside it."""
+    if not isinstance(crop, dict) or set(crop) != set(CROP_KEYS):
+        raise MediaError(f"shot {shot_id} needs a crop with {', '.join(CROP_KEYS)}: the region that shows the feature")
+    if not all(isinstance(crop[key], (int, float)) and crop[key] >= 0 for key in CROP_KEYS) or crop["width"] <= 0:
+        raise MediaError(f"shot {shot_id}'s crop takes numbers of at least 0 and a width over 0")
+    if crop["left"] + crop["width"] > 1:
+        raise MediaError(f"shot {shot_id}'s crop ends past the right edge of the screen")
+    return crop
 
 
 def jpeg_size(data: bytes) -> tuple[int, int]:
@@ -209,7 +232,7 @@ def check_files(root: Path, budget: dict, shot: Shot) -> list[str]:
             problems.append(f"{MEDIA}/{name} {error}")
             continue
         if size != (shot.width, shot.height):
-            problems.append(f"{MEDIA}/{name} is {size[0]}x{size[1]}, not the {shot.width}x{shot.height} its shot names")
+            problems.append(f"{MEDIA}/{name} is {size[0]}x{size[1]}, not the {shot.width}x{shot.height} art box")
     return problems
 
 
@@ -219,8 +242,8 @@ def figure(shot: Shot) -> str:
         return (
             '<figure class="shot">\n'
             f'  <img src="{MEDIA_URL}{shot.id}.jpg" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async">\n'
-            f"  <figcaption>{caption}</figcaption>\n"
-            "</figure>"
+            + (f"  <figcaption>{caption}</figcaption>\n" if caption else "")
+            + "</figure>"
         )
     return (
         '<figure class="shot">\n'

@@ -15,7 +15,8 @@ import site_capture  # noqa: E402
 import site_media  # noqa: E402
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
-WIDTH, HEIGHT = 720, 960
+WIDTH, HEIGHT = 720, 540  # the art box (#689)
+CROP = {"left": 0.1, "top": 0.2, "width": 0.5}
 SECONDS = 6
 MARKER = f"written by scripts/site_media.py from {site_media.SHOTS}"
 PAGE = (
@@ -54,10 +55,10 @@ class Fixture(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.root = pathlib.Path(self.temp.name)
         self.shots = [
-            {"id": "pen-still", "slot": "pen", "kind": "picture", "source": "tablet", "width": WIDTH, "height": HEIGHT,
+            {"id": "pen-still", "slot": "pen", "kind": "picture", "source": "tablet", "crop": CROP,
              "alt": "A test page with a clean triangle.", "caption": "A held stroke becomes a shape.",
              "steps": [{"inkctl": ["fixture", "blank"]}, {"hand": "Draw a triangle, then press Enter."}]},
-            {"id": "pen-motion", "slot": "pen", "kind": "video", "source": "tablet", "width": WIDTH, "height": HEIGHT,
+            {"id": "pen-motion", "slot": "pen", "kind": "video", "source": "tablet", "crop": CROP,
              "seconds": SECONDS, "posterAt": 2, "alt": "Video: a word becomes text.", "caption": "The word becomes typed text.",
              "steps": [{"inkctl": ["fixture", "blank"]}], "record": [{"inkctl": ["lasso", "press", "Insert Image"]}]},
         ]
@@ -68,7 +69,7 @@ class Fixture(unittest.TestCase):
         self.temp.cleanup()
 
     def save(self) -> None:
-        data = {"budget": {"pictureBytes": 4000, "videoBytes": 8000, "videoSeconds": 8, "altCharacters": 150}, "slots": ["pen"], "shots": self.shots}
+        data = {"art": {"width": WIDTH, "height": HEIGHT}, "budget": {"pictureBytes": 4000, "videoBytes": 8000, "videoSeconds": 8, "altCharacters": 150}, "slots": ["pen"], "shots": self.shots}
         self.write(str(site_media.SHOTS), json.dumps(data))
 
     def write(self, path: str, content: str | bytes) -> None:
@@ -133,7 +134,7 @@ class SiteMediaTest(Fixture):
     def test_picture_of_another_size_fails(self) -> None:
         self.media("pen-still.jpg", jpeg(WIDTH * 2, HEIGHT * 2))
         site_media.run(self.root, write=True)
-        self.assertIn("not the 720x960", site_media.run(self.root, write=False)[0])
+        self.assertIn(f"not the {WIDTH}x{HEIGHT}", site_media.run(self.root, write=False)[0])
 
     def test_picture_over_the_budget_fails(self) -> None:
         self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT, padding=5000))
@@ -159,8 +160,35 @@ class SiteMediaTest(Fixture):
     def test_shot_without_alt_text_fails(self) -> None:
         self.shots[0]["alt"] = " "
         self.save()
-        with self.assertRaisesRegex(site_media.MediaError, "alt text and a caption"):
+        with self.assertRaisesRegex(site_media.MediaError, "alt text, and a video a caption"):
             site_media.run(self.root, write=False)
+
+    def test_a_picture_may_have_no_caption_but_a_video_needs_one(self) -> None:
+        """#689: a caption says only what the bullets do not, so a picture may drop it."""
+        del self.shots[0]["caption"]
+        self.save()
+        self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT))
+        self.assertEqual(site_media.run(self.root, write=True), [])
+        self.assertNotIn("<figcaption>", self.page())
+        self.shots[1]["caption"] = ""
+        self.save()
+        with self.assertRaisesRegex(site_media.MediaError, "a video a caption"):
+            site_media.run(self.root, write=False)
+
+    def test_every_shot_takes_the_art_box_and_a_crop(self) -> None:
+        """#689: one art box for every shot, and a crop inside the screen."""
+        for change, message in (({"width": 720}, "names its own size"), ({"crop": None}, "needs a crop"),
+                                ({"crop": {"left": 0.6, "top": 0, "width": 0.5}}, "past the right edge"),
+                                ({"crop": {"left": 0, "top": 0, "width": 0}}, "width over 0")):
+            with self.subTest(message):
+                self.shots[0] = {**self.shots[0], **change}
+                if change.get("crop", "") is None:
+                    del self.shots[0]["crop"]
+                self.save()
+                with self.assertRaisesRegex(site_media.MediaError, message):
+                    site_media.run(self.root, write=False)
+                self.tearDown()
+                self.setUp()
 
     def test_alt_text_over_the_budget_fails(self) -> None:
         self.shots[0]["alt"] = "a" * 151
@@ -210,7 +238,8 @@ class SiteCaptureTest(Fixture):
         self.assertTrue(lines[1].endswith("inkctl fixture blank"))
         self.assertEqual(lines[2], "owner: Draw a triangle, then press Enter.")
         self.assertRegex(lines[3], r"inkctl screen \S+screen\.png$")
-        self.assertRegex(lines[4], r"^run magick .* -resize 720x960\^ -gravity NorthWest -extent 720x960 \+repage -strip -colorspace Gray ")
+        # #689: the crop region is scaled to the art box's width, then cut out at its corner.
+        self.assertRegex(lines[4], r"^run magick .* -resize 1440x -crop 720x540\+144\+288 \+repage -strip -colorspace Gray ")
         self.assertEqual(lines[5], "taken\tpen-still")
 
     def test_video_captures_frames_while_its_record_steps_run_and_is_muted(self) -> None:
@@ -224,7 +253,7 @@ class SiteCaptureTest(Fixture):
         encode = next(line for line in lines if line.startswith("run ffmpeg") and " -an " in line)
         self.assertIn(f"-f concat -safe 0 -i ", encode)
         self.assertIn(f"/frames/{site_capture.CONCAT_LIST} -t {SECONDS} ", encode)
-        self.assertIn("scale=720:960:force_original_aspect_ratio=increase,crop=720:960:0:0", encode)
+        self.assertIn("scale=1440:-2,crop=720:540:144:288", encode)
         # screenrecord's MP4 output fails on the Manta (tablet shift 35): no route uses it.
         self.assertNotIn("screenrecord", out)
 
@@ -264,16 +293,15 @@ class SiteCaptureTest(Fixture):
         with self.assertRaisesRegex(site_capture.CaptureError, "screen capture failed"):
             failing.join()
 
-    def test_a_picture_is_cropped_to_the_shot_size_never_shrunk_inside_it(self) -> None:
-        # The 1000 x 772 render resized to fit 1000 x 720 came out 933 x 720, which the gate refuses.
+    def test_a_render_is_cropped_to_the_art_box(self) -> None:
         self.shots.append({"id": "editor", "slot": "pen", "kind": "picture", "source": "mac-render",
-                           "render": "notebook-light-default.png", "width": 1000, "height": 720,
-                           "alt": "The editor window.", "caption": "The editor."})
+                           "render": "notebook-light-default.png", "crop": {"left": 0, "top": 0, "width": 0.96},
+                           "alt": "The editor window."})
         self.save()
         code, out = self.dry_run("--only", "editor")
         self.assertEqual(code, 0, out)
         magick = next(line for line in out.splitlines() if line.startswith("run magick"))
-        self.assertIn(" -resize 1000x720^ -gravity NorthWest -extent 1000x720 +repage ", magick)
+        self.assertIn(" -resize 750x -crop 720x540+0+0 +repage ", magick)
 
     def test_network_send_needs_the_tablet_address(self) -> None:
         self.shots[1]["record"] = [{"inkctl": ["localsend", "send", "a.png", "--ip", site_capture.TABLET_IP]}]

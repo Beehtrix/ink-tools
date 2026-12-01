@@ -7,8 +7,8 @@ Run it after a design change or a release, on the Mac with the tablet attached:
 
 Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
 
-- a tablet picture is `inkctl screen`, scaled to cover the shot's size, cropped to it from the top
-  left and saved as site/media/ID.jpg;
+- a tablet picture is `inkctl screen`, cropped to the shot's `crop` region of the full-resolution
+  screen, then scaled to the art box (#689), so the crop stays sharp, and saved as site/media/ID.jpg;
 - a tablet video is a run of `inkctl screen` captures taken one after another for the shot's
   seconds while its `record` steps run, each frame shown until the next one was taken (ffmpeg's
   concat input with each frame's measured duration), scaled and cropped the same way, muted and
@@ -16,8 +16,8 @@ Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
   screenrecord`: on the Manta its MP4 output fails (the muxer crashes, exit 240 or 134) and its
   raw H.264 output has no timing (tablet shift 35). A capture takes about 1.4 s, so a video shows
   the screen's states, not smooth motion, which suits e-ink;
-- a Mac render is the Note Editor's off-screen render (`make renders`), scaled and cropped the
-  same way: the 1000 x 772 default render loses its bottom rows, never its width.
+- a Mac render is the Note Editor's off-screen render (`make renders`), cropped and scaled the
+  same way.
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
 the pen and the taps no command reaches. Privacy: every shot runs on test notes under
@@ -66,7 +66,8 @@ class CaptureError(Exception):
 
 def load_shots(root: Path) -> list[dict]:
     site_media.load(root)  # the same validation the site gate runs
-    shots = json.loads((root / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]
+    data = json.loads((root / site_media.SHOTS).read_text(encoding="utf-8"))
+    shots = [{**shot, **data["art"]} for shot in data["shots"]]  # every shot takes the art box (#689)
     for shot in shots:
         for step in shot.get("steps", []) + shot.get("record", []):
             refuse_private(shot["id"], step)
@@ -122,16 +123,20 @@ class Runner:
                 self.tool(*step["inkctl"])
 
 
-def fit(shot: dict) -> tuple[str, str]:
-    """The shot's exact size, as ImageMagick's geometry and ffmpeg's filter: scale to cover it,
-    then crop from the top left, so a source of another aspect loses rows or columns, never size."""
-    width, height = shot["width"], shot["height"]
-    return (f"{width}x{height}", f"scale={width}:{height}:force_original_aspect_ratio=increase,crop={width}:{height}:0:0")
+def fit(shot: dict) -> tuple[list[str], str]:
+    """The shot's crop at the art box's exact size (#689), as ImageMagick arguments and an ffmpeg
+    filter: scale the source so its crop region is the art box's width, then cut the art box out at
+    the region's corner. The crop is in fractions of the source's width, so the source's own size is
+    never needed and a full-resolution screen gives a sharp crop."""
+    width, height, crop = shot["width"], shot["height"], shot["crop"]
+    scaled = round(width / crop["width"])
+    left, top = round(crop["left"] * scaled), round(crop["top"] * scaled)
+    return (["-resize", f"{scaled}x", "-crop", f"{width}x{height}+{left}+{top}"],
+            f"scale={scaled}:-2,crop={width}:{height}:{left}:{top}")
 
 
 def picture(runner: Runner, raw: Path, out: Path, shot: dict, gray: bool) -> None:
-    size = fit(shot)[0]
-    command = ["magick", str(raw), "-resize", f"{size}^", "-gravity", "NorthWest", "-extent", size, "+repage", "-strip"]
+    command = ["magick", str(raw), *fit(shot)[0], "+repage", "-strip"]
     if gray:
         command += ["-colorspace", "Gray"]
     runner.run([*command, "-quality", JPEG_QUALITY, "-interlace", "Plane", str(out)])

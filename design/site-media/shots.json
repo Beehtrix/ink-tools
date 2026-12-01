@@ -1,30 +1,29 @@
 {
-  "about": "The one owner of the site's tool images and videos (#414): each shot's slot (a tool card of site/index.html), size, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes each card's media block from the files present in site/media/ and checks them in the site gate.",
+  "about": "The one owner of the site's tool images and videos (#414): each shot's slot (a tool card of site/index.html), crop, text alternative, caption and the steps that take it again. scripts/site_capture.py takes the shots on the Mac with the tablet over inkctl, on test notes under Note/Tests/ with synthetic content only; scripts/site_media.py writes each card's media block from the files present in site/media/ and checks them in the site gate. Every shot takes the one art box, 4:3 (#689); its crop is the region of the screen that shows the feature: left, top and width, fractions of the screen's width.",
+  "art": {"width": 720, "height": 540},
   "budget": {"pictureBytes": 250000, "videoBytes": 2000000, "videoSeconds": 8, "altCharacters": 150},
   "slots": ["smart-pen", "lasso-actions", "image-editing", "device-link", "account-sync", "handwriting-language", "note-editor"],
   "shots": [
     {
-      "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
+      "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
       "alt": "A Supernote test page with a hand-drawn triangle, circle and arrow turned into clean shapes.",
-      "caption": "Smart Shapes: hold the pen still at the end of a stroke and it becomes a clean shape.",
       "steps": [
         {"inkctl": ["fixture", "blank"]},
         {"hand": "Draw a triangle, a circle and an arrow, holding the pen still at the end of each, then press Enter."}
       ]
     },
     {
-      "id": "smart-pen-text", "slot": "smart-pen", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 6,
+      "id": "smart-pen-text", "slot": "smart-pen", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 6, "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
       "alt": "Video: a handwritten word on a Supernote test page becomes typed text right after it is written.",
-      "caption": "Real-Time Text: the word «casa» is written by hand and becomes typed text at its place, with no lasso.",
+      "caption": "The word «casa» is written by hand and becomes typed text in its place. Waits are shortened.",
       "steps": [
         {"inkctl": ["fixture", "blank"]},
         {"hand": "Turn Real-Time Text on, then press Enter; the recording starts and you write «casa» on the page."}
       ]
     },
     {
-      "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
-      "alt": "A Supernote test page with the handwritten word «apple» and a photo of apple trees that Insert Image placed below it.",
-      "caption": "Insert Image: lasso a handwritten word and an image of it lands on the page.",
+      "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.2778, "width": 0.4167},
+      "alt": "The handwritten word «apple» on a Supernote page, with the photo of apple trees that Insert Image placed below it.",
       "steps": [
         {"inkctl": ["fixture", "apple", "--lasso", "word"]},
         {"inkctl": ["lasso", "press", "Insert Image"]},
@@ -32,9 +31,9 @@
       ]
     },
     {
-      "id": "lasso-actions-video", "slot": "lasso-actions", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 7,
-      "alt": "Video: the handwritten word «apple» is lassoed and Insert Image places a photo of apple trees on the page.",
-      "caption": "The word «apple» is lassoed, Insert Image is pressed in the lasso menu, and a photo of apple trees appears below the word. Waits are shortened.",
+      "id": "lasso-actions-video", "slot": "lasso-actions", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 2, "crop": {"left": 0.0556, "top": 0.2361, "width": 0.8139},
+      "alt": "Video: the word «apple» is lassoed, Insert Image is pressed and a photo of apple trees appears below it.",
+      "caption": "Lasso the word, press Insert Image in the lasso menu, and a photo lands below the word. Waits are shortened.",
       "steps": [
         {"inkctl": ["fixture", "apple", "--lasso", "word"]}
       ],
@@ -43,18 +42,17 @@
       ]
     },
     {
-      "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
-      "alt": "The Image Editing window on a Supernote, showing a lassoed photo of an apple with its editing buttons.",
-      "caption": "Image Editing: lasso an image to make it readable on e-ink, crop it or remove its background.",
+      "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.6, "width": 0.5},
+      "alt": "The Image Editing buttons on a Supernote: Enhance, Lighter, Darker, Remove background, Make sticker, Crop and Erase.",
       "steps": [
         {"inkctl": ["fixture", "photo"]},
         {"hand": "Lasso the apple photo, press Image Editing in the lasso menu, then press Enter."}
       ]
     },
     {
-      "id": "device-link-send", "slot": "device-link", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
-      "alt": "The Device Link window on a Supernote, ready to send the open test page to a nearby device.",
-      "caption": "Send Page: the open page goes to an iPhone or a Mac on the same network.",
+      "id": "device-link-send", "slot": "device-link", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 0.3889},
+      "alt": "The Send Page window on a Supernote, with a Mac listed under «Send to».",
+      "caption": "The iPhone or the Mac must be on the same Wi-Fi network as the tablet.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["fixture", "apple"]},
@@ -62,9 +60,9 @@
       ]
     },
     {
-      "id": "device-link-video", "slot": "device-link", "kind": "video", "source": "tablet", "width": 720, "height": 960, "seconds": 8, "posterAt": 4,
+      "id": "device-link-video", "slot": "device-link", "kind": "video", "source": "tablet", "seconds": 8, "posterAt": 4, "crop": {"left": 0, "top": 0, "width": 0.8889},
       "alt": "Video: a Supernote test page is sent to a Mac, then an image sent from the Mac lands in the open note.",
-      "caption": "The open test page is sent to the Mac, then an image sent from the Mac is received into the same note. Waits are shortened.",
+      "caption": "The page goes to the Mac, then a picture sent from the Mac lands in the same note. Waits are shortened.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["fixture", "apple"]},
@@ -75,7 +73,7 @@
       ]
     },
     {
-      "id": "account-sync-settings", "slot": "account-sync", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
+      "id": "account-sync-settings", "slot": "account-sync", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0, "width": 1},
       "alt": "Account Sync's settings on a Supernote, with every account off and a Connect button on each row.",
       "caption": "Account Sync: every account stays off until you connect it.",
       "steps": [
@@ -83,17 +81,15 @@
       ]
     },
     {
-      "id": "handwriting-language-switch", "slot": "handwriting-language", "kind": "picture", "source": "tablet", "width": 720, "height": 960,
+      "id": "handwriting-language-switch", "slot": "handwriting-language", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.0556, "width": 1},
       "alt": "The Handwriting Language app on a Supernote, listing the installed recognition languages with one selected.",
-      "caption": "Handwriting Language: one tap switches the recognition language of the whole tablet.",
       "steps": [
         {"hand": "Open Handwriting Language from the app list, then press Enter."}
       ]
     },
     {
-      "id": "note-editor-notebook", "slot": "note-editor", "kind": "picture", "source": "mac-render", "render": "notebook-light-default.png", "width": 1000, "height": 720,
-      "alt": "The Note Editor window on a Mac, showing a grid page of a test notebook beside its page thumbnails.",
-      "caption": "Note Editor: a Supernote notebook opened on the Mac."
+      "id": "note-editor-notebook", "slot": "note-editor", "kind": "picture", "source": "mac-render", "render": "notebook-light-default.png", "crop": {"left": 0, "top": 0, "width": 0.96},
+      "alt": "The Note Editor window on a Mac, showing a grid page of a test notebook beside its page thumbnails."
     }
   ]
 }
