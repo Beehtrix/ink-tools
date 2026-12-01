@@ -1350,10 +1350,13 @@ printf '5\n' > "$files/size"
 cp "$work/tree-saved" "$files/tree.xml"
 cp "$work/rows-saved" "$files/rows"
 output=$(run logs --tag Sync --lines 5)
-check "logs read without clearing" "$(last_call)" "-s $serial logcat -d -v time -t 5 -s Sync"
+check "logs read without clearing, and a tag read has no -t window (#293)" "$(last_call)" "-s $serial logcat -d -v time -s Sync"
 check "logs mask a credential" "$(printf '%s' "$output" | grep -c 'abcdef')" "0"
 check "logs keep the other fields" "$(printf '%s' "$output" | grep -c 'next=1')" "1"
 cp "$files/log" "$work/log.saved"
+printf '11-10 00:14:2%s.000 I/Sync( 1218): line %s\n' 1 1 2 2 3 3 4 4 5 5 6 6 7 7 > "$files/log"
+output=$(run logs --tag Sync --lines 5)
+check "logs --tag keeps only the last --lines itself (#293)" "$(printf '%s\n' "$output" | grep -c 'I/Sync')/$(printf '%s\n' "$output" | tail -1 | grep -c 'line 7')" "5/1"
 cat > "$files/log" <<'LOG'
 11-10 00:14:27.376 I/A( 1): {"token":"abc1"} access_token='abc2' Authorization: Bearer abc3
 LOG
@@ -2144,9 +2147,9 @@ rm -f "$files/lang-missing"
 # The device log's filters.
 : > "$files/pids"
 run logs --level W >/dev/null
-check "logs --level filters on the device" "$(last_call)" "-s $serial logcat -d -v time -t 100 *:W"
+check "logs --level filters on the device" "$(last_call)" "-s $serial logcat -d -v time *:W"
 run logs --tag Sync --level E >/dev/null
-check "logs --level joins --tag" "$(last_call)" "-s $serial logcat -d -v time -t 100 -s Sync:E"
+check "logs --level joins --tag" "$(last_call)" "-s $serial logcat -d -v time -s Sync:E"
 run logs --package com.example.one >/dev/null 2>&1
 check "logs --package on a process that is not running stops with its own code" "$?" "4"
 echo 4242 > "$files/pids"

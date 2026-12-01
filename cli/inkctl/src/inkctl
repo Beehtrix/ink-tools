@@ -4259,8 +4259,11 @@ def logcat_call(device: Device, args: argparse.Namespace, mark: str) -> list[str
     start = mark or (log_start(device, args.since) if args.since else "")
     if start:
         call += ["-T", start]
-    else:
+    elif not (args.tag or args.level):
         call += ["-t", str(PLUGIN_LOG_WINDOW if args.plugin else args.lines)]
+    # With a tag or a level, no `-t`: logcat keeps the last N lines of the whole buffer before its
+    # `-s` filter, so a tag that logs rarely was never in the window (device round 11, #293);
+    # command_logs keeps the last --lines itself.
     if args.package:
         pids = device.shell(f"pidof {shlex.quote(args.package)} || true").split()
         if not pids:
@@ -4344,7 +4347,7 @@ def command_logs(device: Device, args: argparse.Namespace):
     every = CREDENTIAL.sub(CREDENTIAL_MASK, done.stdout.decode(errors="replace")).splitlines()
     lines = [line for line in every if keeps(line)]
     if not (mark or args.since):
-        lines = lines[-args.lines:]  # `logcat -t` counts per buffer, so it can return more than asked
+        lines = lines[-args.lines:]  # `logcat -t` counts per buffer, and a tag or level read has no -t
     if args.since_last:
         save_log_mark(every)
     if args.tag and not lines and find_plugins(plugin_rows(device), args.tag):
