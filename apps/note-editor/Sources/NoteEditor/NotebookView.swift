@@ -151,7 +151,9 @@ struct NotebookView: View {
                 case .pages: pageList
                 case .headings: HeadingsList(note: pages.note, navigator: $navigator) { pageFocused = true }
                 case .keywords:
-                    KeywordsList(note: pages.note, editor: editor, navigator: $navigator) { pageFocused = true }
+                    KeywordsList(note: pages.note, editor: editor, navigator: $navigator, viewer: viewer) {
+                        pageFocused = true
+                    }
                 }
             }
             // Pages or Headings, as Preview's sidebar shows thumbnails or a Table of Contents (#331).
@@ -649,6 +651,8 @@ struct PageScroll: View {
             .onChange(of: navigator.index) { _, page in
                 guard let page, page != inView else { return }
                 inView = page
+                // A keyword's box brings its page by its own least move; a page scroll would undo it (#346).
+                if viewer.revealTakesTurn(to: page) { return }
                 scroller.scroll(to: .page(page))
             }
             // The viewer outlives the scroll (the grid replaces it), so the next scroll starts
@@ -932,6 +936,8 @@ struct PageView: View {
             }
         }
         .frame(width: size.width, height: size.height)
+        // On every page, drawn or not: a page out of view draws only once the reveal brings it.
+        .overlay(alignment: .topLeading) { KeywordReveal(page: page, size: size, viewer: viewer) }
     }
 
     /// The page drawn from a raster resampled to its drawn pixels; at Actual Size or larger the

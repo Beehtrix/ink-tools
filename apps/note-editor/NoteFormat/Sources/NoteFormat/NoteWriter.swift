@@ -5,7 +5,7 @@ import CoreText
 import Foundation
 
 /// A rectangle on the page, in page pixels from the top left.
-public struct PageRect: Sendable, Equatable {
+public struct PageRect: Sendable, Hashable {
     public let x: Int, y: Int, width: Int, height: Int
 
     public init(x: Int, y: Int, width: Int, height: Int) {

@@ -98,6 +98,16 @@ final class PageViewer {
     /// A content offset the page keys ask the scroll to move to, when a page is larger than the
     /// window; the scroll takes it and sets it back to `nil`.
     var scrollTarget: CGPoint?
+    /// A chosen keyword's lassoed box that the scroll shows, in page pixels (#346); `serial` counts
+    /// the choices, so choosing the same keyword again shows it again.
+    struct Reveal: Equatable {
+        let page: Int
+        let box: CGRect
+        let serial: Int
+    }
+    var reveal: Reveal?
+    /// Whether the reveal's page is not the one in view, so the page scroll leaves the move to it.
+    @ObservationIgnored var revealTurnsPage = false
     /// The scroll's content offset, visible size and content size, as the scroll reports them.
     var offset: CGPoint = .zero
     var visible: CGSize = .zero
@@ -275,6 +285,21 @@ final class PageViewer {
     /// Drops the placed picture and sends nothing.
     func cancelPicture() {
         pictureDraft = nil
+    }
+
+    /// Shows `box`, in page pixels, on `page` at the scroll's least move (#346); `current` is the
+    /// page in view. The grid shows whole pages, so there it does nothing.
+    func reveal(_ box: CGRect, on page: Int, from current: Int?) {
+        guard layout == .scroll else { return }
+        revealTurnsPage = page != current
+        reveal = Reveal(page: page, box: box, serial: (reveal?.serial ?? 0) + 1)
+    }
+
+    /// Whether the scroll's turn to `page` is the reveal's to make, once.
+    func revealTakesTurn(to page: Int) -> Bool {
+        guard revealTurnsPage, reveal?.page == page else { return false }
+        revealTurnsPage = false
+        return true
     }
 
     /// Sets `zoom` from the View menu, which shows the pages if the grid is in front.

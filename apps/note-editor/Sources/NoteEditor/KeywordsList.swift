@@ -13,6 +13,8 @@ struct KeywordsList: View {
     /// The edits of a note opened from the tablet; nil lists the keywords read-only.
     let editor: NoteEditor?
     @Binding var navigator: PageNavigator
+    /// Shows a chosen keyword's lassoed box on a zoomed page.
+    let viewer: PageViewer
     /// Gives the keyboard focus back to the pages after an add. Choosing a keyword keeps the focus
     /// on the list, so Delete removes that keyword, never the page's selection.
     let chosen: () -> Void
@@ -72,7 +74,14 @@ struct KeywordsList: View {
             get: { selected },
             set: { place in
                 selected = place
-                if let place { navigator.show(place.page) }
+                guard let place else { return }
+                // A lassoed keyword shows its box too, as a zoomed page may not (#346).
+                if let box = place.box {
+                    viewer.reveal(
+                        CGRect(x: box.x, y: box.y, width: box.width, height: box.height), on: place.page,
+                        from: navigator.index)
+                }
+                navigator.show(place.page)
             })
     }
 
@@ -175,6 +184,8 @@ nonisolated struct KeywordPlace: Hashable, Identifiable {
     let index: Int
     let text: String
     let onItsWay: Bool
+    /// The lassoed ink's box in page pixels; nil for a keyword typed with no place.
+    let box: PageRect?
 
     var id: Self { self }
 
@@ -184,7 +195,8 @@ nonisolated struct KeywordPlace: Hashable, Identifiable {
             let page = shown.keyword.page
             let index = counts[page, default: 0]
             counts[page] = index + 1
-            return KeywordPlace(page: page, index: index, text: shown.keyword.text, onItsWay: shown.onItsWay)
+            return KeywordPlace(
+                page: page, index: index, text: shown.keyword.text, onItsWay: shown.onItsWay, box: shown.keyword.box)
         }
     }
 }
@@ -227,5 +239,32 @@ extension NoteEditor {
             }
             return changed
         }
+    }
+}
+
+/// The scroll's least move that shows a chosen keyword's box on its page (#346); a page that shows
+/// it already does not move. Nothing is drawn and nothing is hit.
+struct KeywordReveal: View {
+    /// The page's index and size in pixels, and its drawn size in points.
+    let page: PageImages.PageSize
+    let size: CGSize
+    let viewer: PageViewer
+
+    var body: some View {
+        if let reveal = viewer.reveal, reveal.page == page.index, page.pixels.width > 0 {
+            let box = Self.points(reveal.box, scale: size.width / page.pixels.width)
+            RevealInScroll(key: reveal.serial, first: CGRect(origin: .zero, size: box.size)) {
+                viewer.scrollTarget = $0
+            }
+            .frame(width: box.width, height: box.height)
+            .offset(x: box.minX, y: box.minY)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// A box in page pixels, in the points of a page drawn at `scale` points a pixel.
+    static func points(_ box: CGRect, scale: CGFloat) -> CGRect {
+        CGRect(x: box.minX * scale, y: box.minY * scale, width: box.width * scale, height: box.height * scale)
     }
 }
