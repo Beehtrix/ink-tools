@@ -100,6 +100,10 @@ export interface HelperApi {
   insertNotePage(notePath: string, page: number, template: string): Promise<void>;
   insertNoteElements(notePath: string, page: number, elements: unknown[]): Promise<void>;
   removeNotePage(notePath: string, page: number): Promise<void>;
+  /** The keywords of a page of that note, in their order on the page (#330). */
+  notePageKeywords(notePath: string, page: number): Promise<string[]>;
+  /** Adds a keyword to a page of that note; the host writes its page with it (#330). */
+  insertNoteKeyword(notePath: string, page: number, keyword: string): Promise<void>;
   /** The path of the note open on screen (#286). */
   openNotePath(): Promise<string>;
 }
@@ -387,6 +391,11 @@ async function folderOf(where: Where, api: HelperApi): Promise<string> {
  * Move page `from` of a note to index `to` (both from 0), through the file API, which has no move
  * call (#263): copy the page's elements to a new page at the target, then remove the old page.
  * The new page goes in before the old one is removed, so the note never holds fewer pages.
+ *
+ * Keywords are no elements, and the old page's go with it (#330, device round 2026-12-01): each is
+ * added again to the new page, which writes it with its new page. A keyword added this way has no
+ * lassoed rect, as one typed in the keyword dialog. When a copy step fails, the new page is removed
+ * again, so a failed move leaves the note as it was.
  */
 async function movePage(command: Extract<Command, {op: 'movePage'}>, api: HelperApi): Promise<Record<string, unknown>> {
   const {path, from, to} = command;
@@ -400,15 +409,27 @@ async function movePage(command: Extract<Command, {op: 'movePage'}>, api: Helper
   const stored = await api.notePageTemplate(path, from);
   const template = command.template ?? stored.replace(SCREEN_SUFFIX, '');
   const elements = await api.notePageElements(path, from);
+  const keywords = await api.notePageKeywords(path, from);
   // Moving down, the new page goes after the target, since the old page above it still counts.
   const inserted = to > from ? to + 1 : to;
   const old = to > from ? from : from + 1;
   await api.insertNotePage(path, inserted, template);
-  if (elements.length) {
-    await api.insertNoteElements(path, inserted, elements);
+  try {
+    if (elements.length) {
+      await api.insertNoteElements(path, inserted, elements);
+    }
+    for (const keyword of keywords) {
+      await api.insertNoteKeyword(path, inserted, keyword);
+    }
+  } catch (error) {
+    await api.removeNotePage(path, inserted);
+    throw error;
   }
   await api.removeNotePage(path, old);
-  return {path, from, to, pages: await api.notePageCount(path), template, storedTemplate: stored, elements: elements.length};
+  return {
+    path, from, to, pages: await api.notePageCount(path), template, storedTemplate: stored,
+    elements: elements.length, keywords: keywords.length,
+  };
 }
 
 /** A batch step that failed: the steps before it ran, and their answers stay in the batch's answer. */
