@@ -8,12 +8,13 @@
  * history [community, Snap v0.9.0]. The page is never changed while the pen writes the next stroke.
  */
 import type {Rect, Size} from '@ink-tools/ink-core';
-import type {
-  EmrRange,
-  PenInfo,
-  PenPoint,
-  Result,
-  SavedStroke,
+import {
+  edgeDistance,
+  type EmrRange,
+  type PenInfo,
+  type PenPoint,
+  type Result,
+  type SavedStroke,
 } from '@ink-tools/sn-adapter/official';
 import {isInk} from './guard';
 import {geometryFor, type Pen} from './geometry';
@@ -97,32 +98,46 @@ function bounds(points: readonly PenPoint[]): Rect {
   };
 }
 
-const same = (a: PenPoint, b: PenPoint) =>
-  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+/**
+ * How far, in page pixels, a page stroke's rect may lie from the pen-up stroke's: Real-Time Text's
+ * match tolerance, which finds the same strokes on the tablet (#206).
+ */
+const MATCH_PX = 4;
 
-/** True when `element` is an ink stroke with the same first and last point as `raw`. */
+/** Page pixels from points in either unit: a page read gives pixels, a pen-up element EMR (#206). */
+type ToPage = (points: readonly PenPoint[]) => Promise<PenPoint[] | null>;
+
+/**
+ * True when `element` is an ink stroke whose rect in page pixels lies within MATCH_PX of the held
+ * stroke's. The pen-up element gives EMR units and a page read gives pixels, so the points never
+ * compared equal on the Manta and every held shape stayed ink (log 2026-12-01 22:39:32, #253).
+ */
 async function isTheStroke(
   host: SnapHost,
   element: object,
-  raw: readonly PenPoint[],
+  pagePoints: readonly PenPoint[],
+  toPage: ToPage,
 ): Promise<boolean> {
   if (!isInk((element as StrokeFields).stroke?.penType)) {
     return false;
   }
-  const points = await host.strokePoints(element);
-  return (
-    points.ok &&
-    points.value.length === raw.length &&
-    same(points.value[0], raw[0]) &&
-    same(points.value[points.value.length - 1], raw[raw.length - 1])
-  );
+  const read = await host.strokePoints(element);
+  const points = read.ok && read.value.length > 0 ? await toPage(read.value) : null;
+  if (!points) {
+    return false;
+  }
+  const distance = edgeDistance(bounds(points), bounds(pagePoints));
+  if (distance > MATCH_PX) {
+    host.log(`not the held stroke: its rect lies ${Math.round(distance)} px from it`);
+  }
+  return distance <= MATCH_PX;
 }
 
 /** Deletes the stroke through the lasso, which keeps the undo history; false when it cannot. */
 async function removeByLasso(
   host: SnapHost,
-  raw: readonly PenPoint[],
   pagePoints: PenPoint[],
+  toPage: ToPage,
 ): Promise<boolean> {
   const lassoed = await host.lassoElements(bounds(pagePoints));
   if (!lassoed.ok || !lassoed.value) {
@@ -132,7 +147,7 @@ async function removeByLasso(
   const alone =
     inside.ok &&
     inside.value.length === 1 &&
-    (await isTheStroke(host, inside.value[0], raw));
+    (await isTheStroke(host, inside.value[0], pagePoints, toPage));
   if (inside.ok) {
     await Promise.all(
       inside.value.map(element => host.recycleElement(element)),
@@ -154,7 +169,8 @@ type ByNumber = 'deleted' | 'absent' | 'unread' | 'refused';
 /** Deletes the stroke by its number, found as the page's last element; this clears the undo history. */
 async function removeByNumber(
   host: SnapHost,
-  raw: readonly PenPoint[],
+  pagePoints: PenPoint[],
+  toPage: ToPage,
   page: number,
 ): Promise<ByNumber> {
   const last = await host.getLastElement();
@@ -166,7 +182,7 @@ async function removeByNumber(
   }
   try {
     const num = (last.value as StrokeFields).numInPage ?? 0;
-    if (num < 1 || !(await isTheStroke(host, last.value, raw))) {
+    if (num < 1 || !(await isTheStroke(host, last.value, pagePoints, toPage))) {
       return 'absent';
     }
     const deleted = await host.deletePageElements([num], page);
@@ -184,12 +200,12 @@ async function removeByNumber(
  */
 async function removeStroke(
   host: SnapHost,
-  raw: readonly PenPoint[],
   pagePoints: PenPoint[],
+  toPage: ToPage,
   page: number,
 ): Promise<'lasso' | 'number' | null> {
-  const lassoed = await removeByLasso(host, raw, pagePoints);
-  const byNumber = await removeByNumber(host, raw, page);
+  const lassoed = await removeByLasso(host, pagePoints, toPage);
+  const byNumber = await removeByNumber(host, pagePoints, toPage, page);
   if (byNumber === 'deleted') {
     if (lassoed) {
       host.log('the lasso delete left the stroke: deleted by its number');
@@ -233,14 +249,21 @@ export async function handleStroke(
     host.log(`page size: ${size.message}`);
     return 'failed';
   }
-  let points = raw.value;
-  if (host.offPage(points, size.value)) {
-    const range = await host.readEmrRange();
+  let range: Result<EmrRange> | null = null;
+  const toPage: ToPage = async read => {
+    if (!host.offPage(read, size.value)) {
+      return [...read];
+    }
+    range = range ?? (await host.readEmrRange());
     if (!range.ok) {
       host.log(`EMR range: ${range.message}`);
-      return 'failed';
+      return null;
     }
-    points = host.emrToPage(points, size.value, range.value);
+    return host.emrToPage(read, size.value, range.value);
+  };
+  const points = await toPage(raw.value);
+  if (!points) {
+    return 'failed';
   }
   const found = recognize(points, {
     tolerance: TOLERANCE,
@@ -267,7 +290,7 @@ export async function handleStroke(
     host.log(`save: ${saved.message}`);
     return 'failed';
   }
-  const how = await removeStroke(host, raw.value, points, page.value);
+  const how = await removeStroke(host, points, toPage, page.value);
   if (!how) {
     host.log('kept as ink: the stroke was not found on the page');
     return 'failed';

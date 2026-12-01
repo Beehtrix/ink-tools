@@ -170,17 +170,33 @@ test('an open lasso, a lasso path or refused access change nothing', async () =>
   expect(host.insertGeometry).not.toHaveBeenCalled();
 });
 
-test('EMR points from the pen-up event are turned into page pixels first', async () => {
+test('a pen-up stroke in EMR units finds its page stroke in pixels, and becomes a circle (#253)', async () => {
+  // On the Manta the pen-up element gives EMR units and the page read gives pixels, so the held
+  // circle was never found on the page and stayed ink (log 2026-12-01 22:39:32).
   const host = fakeHost();
-  host.offPage.mockReturnValue(true);
+  const emr = CIRCLE.map(({x, y}) => ({x: x * 11, y: y * 11 + 3000}));
+  const isEmr = (points: readonly PenPoint[]) => points === emr;
+  host.offPage.mockImplementation(isEmr as () => boolean);
   host.readEmrRange.mockResolvedValue(
     ok({maxX: 1, maxY: 1, display: {width: 1920, height: 2560}}),
   );
-  host.emrToPage.mockReturnValue(CIRCLE);
-  expect(await handleStroke(host, strokeOf(CIRCLE), held)).toBe(
-    'circle (lasso)',
+  host.emrToPage.mockImplementation((points: readonly PenPoint[]) =>
+    points.map(({x, y}) => ({x: x / 11 + 0.4, y: (y - 3000) / 11 - 0.4})),
   );
-  expect(host.emrToPage).toHaveBeenCalledTimes(1);
+  expect(await handleStroke(host, strokeOf(emr), held)).toBe('circle (lasso)');
+  expect(host.readEmrRange).toHaveBeenCalledTimes(1);
+  expect(host.deletePageElements).not.toHaveBeenCalled();
+});
+
+test('a page stroke whose rect lies farther than the match tolerance is not the held stroke', async () => {
+  const host = fakeHost(0, true);
+  const shifted = CIRCLE.map(({x, y}) => ({x: x + 20, y}));
+  expect(await handleStroke(host, strokeOf(shifted), held)).toBe('failed');
+  expect(host.deleteLassoElements).not.toHaveBeenCalled();
+  expect(host.deletePageElements).not.toHaveBeenCalled();
+  expect(host.log).toHaveBeenCalledWith(
+    'not the held stroke: its rect lies 20 px from it',
+  );
 });
 
 test('the runner reads the hold from the motion listener, even when the lift comes after the pen-up', async () => {
