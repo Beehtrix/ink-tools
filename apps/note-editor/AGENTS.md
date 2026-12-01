@@ -122,7 +122,7 @@ by page id). A failure leaves the Mac's copy and keeps the backup.
   - Revert to Backup: the backup's own bytes, pushed, pulled back and compared byte for byte.
   - a template change: a scratch page added last stores a template no other page has; the Mac points the pages
     at it, leaves it out (or the helper removes it on a failure) and pushes, keeping `PAGEID` ([#337](https://github.com/martonpaulo/ink-tools/issues/337), [`docs/supernote.md`](../../docs/supernote.md#note-file-format)).
-  Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318).
+  Firmware watch: [#318](https://github.com/martonpaulo/ink-tools/issues/318). The tablet's caches follow a pushed note at its next open, a push to an open note asks to reopen it, and the tablet never restores a pushed file from its backup, so `NoteBackups` is the way back ([#441](https://github.com/martonpaulo/ink-tools/issues/441), [`docs/supernote.md`](../../docs/supernote.md#files-and-sync)).
 - Edit without waiting ([#314](https://github.com/martonpaulo/ink-tools/issues/314)): `BackgroundSender` queues each drawn edit and sends it in the
   background, one at a time; a run of nudges on the same elements is one request when it ends; a
   refusal gives back the editor's undo and a plain message; after a send only the edited page is
