@@ -284,4 +284,19 @@ export const noteApi: HelperApi = {
   async removeNotePage(notePath, page) {
     unwrap('removeNotePage', await PluginFileAPI.removeNotePage(notePath, page));
   },
+
+  async notePageKeywords(notePath, page) {
+    const keywords = unwrap<{keyword?: string; index?: number}[]>('getKeyWords', await PluginFileAPI.getKeyWords(notePath, [page]));
+    if (!Array.isArray(keywords)) {
+      throw new HelperError(1, `getKeyWords: page ${page} gave no keyword list`);
+    }
+    return [...keywords]
+      .sort((left, right) => (left.index ?? 0) - (right.index ?? 0))
+      .map(entry => entry.keyword ?? '')
+      .filter(keyword => keyword.length > 0);
+  },
+
+  async insertNoteKeyword(notePath, page, keyword) {
+    unwrap('insertKeyWord', await PluginFileAPI.insertKeyWord(notePath, page, keyword));
+  },
 };

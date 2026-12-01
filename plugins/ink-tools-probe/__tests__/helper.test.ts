@@ -45,6 +45,8 @@ function api(overrides: Partial<HelperApi> = {}): HelperApi & Record<string, jes
     insertNotePage: jest.fn().mockResolvedValue(undefined),
     insertNoteElements: jest.fn().mockResolvedValue(undefined),
     removeNotePage: jest.fn().mockResolvedValue(undefined),
+    notePageKeywords: jest.fn().mockResolvedValue([]),
+    insertNoteKeyword: jest.fn().mockResolvedValue(undefined),
     openNotePath: jest.fn().mockResolvedValue('/storage/emulated/0/Note/Tests/A.note'),
     ...overrides,
   } as HelperApi & Record<string, jest.Mock>;
@@ -216,7 +218,7 @@ const NOTE = `${NOTES_FOLDER}Tests/Move.note`;
 
 /** The file API calls of one move, in the order the helper made them (#263). */
 function moveCalls(note: Record<string, jest.Mock>): string[] {
-  const names = ['notePageElements', 'insertNotePage', 'insertNoteElements', 'removeNotePage'];
+  const names = ['notePageElements', 'insertNotePage', 'insertNoteElements', 'insertNoteKeyword', 'removeNotePage'];
   return names
     .flatMap(name => note[name].mock.calls.map((args, index) => ({name, args, order: note[name].mock.invocationCallOrder[index]})))
     .sort((left, right) => left.order - right.order)
@@ -253,6 +255,22 @@ test('movePage of a blank page inserts no elements (#263)', async () => {
   expect(moveCalls(note)).toEqual(['notePageElements(1)', 'insertNotePage(4, "style_5mm_grid")', 'removeNotePage(1)']);
 });
 
+test('movePage adds the page\'s keywords to the new page, before the old page goes (#330)', async () => {
+  // Device round 2026-12-01: after a move the moved page's keyword was gone, as the old page took it.
+  const note = api({notePageKeywords: jest.fn().mockResolvedValue(['page2kw', 'second'])});
+  const {answer} = await runCommand(command({op: 'movePage', path: NOTE, from: 1, to: 0}), note);
+  expect(note.notePageKeywords).toHaveBeenCalledWith(NOTE, 1);
+  expect(moveCalls(note)).toEqual([
+    'notePageElements(1)',
+    'insertNotePage(0, "style_5mm_grid")',
+    'insertNoteElements(0, [{"type":0},{"type":500}])',
+    'insertNoteKeyword(0, "page2kw")',
+    'insertNoteKeyword(0, "second")',
+    'removeNotePage(2)',
+  ]);
+  expect(answer).toMatchObject({ok: true, op: 'movePage', elements: 2, keywords: 2});
+});
+
 test('movePage refuses a one-page note, a page outside the note and a bad command before any change (#263)', async () => {
   const one = api({notePageCount: jest.fn().mockResolvedValue(1)});
   expect((await runCommand(command({op: 'movePage', path: NOTE, from: 0, to: 1}), one)).answer).toMatchObject({ok: false, code: 2});
@@ -274,11 +292,17 @@ test('movePage refuses a one-page note, a page outside the note and a bad comman
   }
 });
 
-test('movePage keeps the old page when the copy fails (#263)', async () => {
-  const note = api({insertNoteElements: jest.fn().mockRejectedValue(new HelperError(1501, 'insertElements: no permission'))});
+test('movePage keeps the old page when the copy fails, and removes the new one again (#263, #330)', async () => {
+  // Device round 2026-12-01: a refused insert of the elements (code 1211) left the note one page longer.
+  const note = api({insertNoteElements: jest.fn().mockRejectedValue(new HelperError(1211, 'insertElements: PNG file does not exist'))});
   const {answer} = await runCommand(command({op: 'movePage', path: NOTE, from: 0, to: 2}), note);
-  expect(answer).toEqual({ok: false, code: 1501, message: 'insertElements: no permission'});
-  expect(note.removeNotePage).not.toHaveBeenCalled();
+  expect(answer).toEqual({ok: false, code: 1211, message: 'insertElements: PNG file does not exist'});
+  expect(moveCalls(note)).toEqual([
+    'notePageElements(0)',
+    'insertNotePage(3, "style_5mm_grid")',
+    'insertNoteElements(3, [{"type":0},{"type":500}])',
+    'removeNotePage(3)',
+  ]);
 });
 
 test('a note call that fails in renderPage is an answer with its code (#261)', async () => {
