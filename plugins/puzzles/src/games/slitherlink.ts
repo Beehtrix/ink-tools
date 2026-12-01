@@ -47,6 +47,7 @@ export const SLITHERLINK: PuzzleGame = {
   id: 'slitherlink',
   title: slitherlinkCopy.title,
   subtitle: slitherlinkCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'size',

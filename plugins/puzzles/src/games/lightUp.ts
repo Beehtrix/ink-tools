@@ -45,6 +45,7 @@ export const LIGHT_UP: PuzzleGame = {
   id: 'light-up',
   title: lightUpCopy.title,
   subtitle: lightUpCopy.subtitle,
+  category: 'logic',
   wrong: playCopy['verdict.wrongFramed'],
   options: [
     {

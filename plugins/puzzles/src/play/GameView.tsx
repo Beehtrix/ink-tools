@@ -452,6 +452,7 @@ export function puzzleEntry(game: PuzzleGame, deps: GameViewDeps = {}): Game {
     id: game.id,
     title: game.title,
     subtitle: game.subtitle,
+    category: game.category,
     View: props => <GameView game={game} {...deps} {...props} />,
   };
 }

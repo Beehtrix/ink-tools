@@ -47,6 +47,7 @@ export const BRIDGES: PuzzleGame = {
   id: 'bridges',
   title: bridgesCopy.title,
   subtitle: bridgesCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'size',

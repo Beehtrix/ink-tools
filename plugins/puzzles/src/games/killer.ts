@@ -47,6 +47,7 @@ export const KILLER: PuzzleGame = {
   id: 'killer-sudoku',
   title: killerCopy.title,
   subtitle: killerCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'band',

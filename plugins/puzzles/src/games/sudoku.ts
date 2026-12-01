@@ -94,6 +94,7 @@ export const SUDOKU: PuzzleGame = {
   id: 'sudoku',
   title: sudokuCopy.title,
   subtitle: sudokuCopy.subtitle,
+  category: 'logic',
   hints: true,
   options: [
     {

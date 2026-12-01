@@ -47,6 +47,7 @@ export const HITORI: PuzzleGame = {
   id: 'hitori',
   title: hitoriCopy.title,
   subtitle: hitoriCopy.subtitle,
+  category: 'logic',
   wrong: playCopy['verdict.wrongFramed'],
   options: [
     {

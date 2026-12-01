@@ -54,6 +54,7 @@ export const FILL_IN: PuzzleGame = {
   id: 'fill-in',
   title: fillInCopy.title,
   subtitle: fillInCopy.subtitle,
+  category: 'words',
   options: [
     languageOption(),
     {

@@ -25,7 +25,7 @@ import {STAR_BATTLE} from './games/starBattle';
 import {SUDOKU} from './games/sudoku';
 import {WORD_SEARCH} from './games/wordSearch';
 import {puzzleEntry} from './play/GameView';
-import type {PuzzleGame} from './play/puzzle';
+import type {Category, PuzzleGame} from './play/puzzle';
 
 /** The page the Puzzles view read as it opened, and its background's name (#601). */
 export type OpenedPage = {here: Here; name: string};
@@ -49,12 +49,14 @@ export type Game = {
   title: string;
   /** One line under the name: what the player does. */
   subtitle?: string;
+  /** The game list's tab it is under (#665). */
+  category: Category;
   /** What this game needs beyond the plugin's own requirements, checked before its view opens. */
   requires?: readonly Requirement[];
   View: React.ComponentType<GameViewProps>;
 };
 
-/** Every game of the list, in its order: the puzzles, then the pass-and-play boards. */
+/** Every game of the list, in its order: the puzzles, then the pass-and-play boards; each tab lists its own in this order (#665). */
 export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, FILL_IN, ...BOARDS];
 
 export const GAMES: readonly Game[] = PUZZLE_GAMES.map(game => puzzleEntry(game));

@@ -52,6 +52,7 @@ export const MAZE: PuzzleGame = {
     id: 'maze',
     title: mazeCopy.title,
     subtitle: mazeCopy.subtitle,
+    category: 'mazes',
     options: [
       {
         id: 'shape',

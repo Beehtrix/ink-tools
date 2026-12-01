@@ -44,6 +44,7 @@ export const FUTOSHIKI: PuzzleGame = {
   id: 'futoshiki',
   title: futoshikiCopy.title,
   subtitle: futoshikiCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'size',

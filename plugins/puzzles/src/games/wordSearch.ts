@@ -55,6 +55,7 @@ export const WORD_SEARCH: PuzzleGame = {
   id: 'word-search',
   title: wordSearchCopy.title,
   subtitle: wordSearchCopy.subtitle,
+  category: 'words',
   wrong: wordSearchCopy.wrong,
   options: [
     languageOption(),

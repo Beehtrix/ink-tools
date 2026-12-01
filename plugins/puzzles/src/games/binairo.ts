@@ -50,6 +50,7 @@ export const BINAIRO: PuzzleGame = {
   id: 'binairo',
   title: binairoCopy.title,
   subtitle: binairoCopy.subtitle,
+  category: 'logic',
   unread: playCopy['verdict.unreadFramed'],
   wrong: playCopy['verdict.wrongFramed'],
   options: [

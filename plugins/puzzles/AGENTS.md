@@ -20,7 +20,11 @@ data folder. Log lines start `Puzzles:`.
 
 - `index.js` registers one note toolbar button, «Puzzles», whose press shows the full view.
 - `src/PuzzlesView.tsx` shows the game list, with the space Puzzles' files use in one line at its
-  foot (`src/play/space.ts`, [#541](https://github.com/martonpaulo/ink-tools/issues/541)). Opening a game first checks what it needs
+  foot (`src/play/space.ts`, [#541](https://github.com/martonpaulo/ink-tools/issues/541)). The list
+  shows one tab at a time, Logic, Words, Mazes or Two players (`CATEGORIES` in `src/play/puzzle.ts`),
+  as a row of ui-kit `Button` toggles, the open one selected, the pattern Lasso Actions' picture
+  tabs use; it opens on the last tab chosen, kept in `choices.json` under `@list`
+  ([#665](https://github.com/martonpaulo/ink-tools/issues/665)). Opening a game first checks what it needs
   (`src/requirements.ts`): ui-kit's Loading while that runs, Needs with «Allow» for a permission not
   granted, then the steps in Settings once the host refused it, and Error with Retry when the host
   cannot answer. Nothing is asked before a game is opened, so the empty list asks for nothing.
@@ -87,7 +91,9 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    puzzle-core; a pass-and-play board has no `open` ([#402](https://github.com/martonpaulo/ink-tools/issues/402)). A game
    with a size choice gives its `Puzzle` the `size` label its list shows, which «This page» names
    ([#545](https://github.com/martonpaulo/ink-tools/issues/545)). Its
-   strings are its own, the shared ones in `src/play/copy.ts`. Add it to `GAMES` in `src/games.ts`,
+   strings are its own, the shared ones in `src/play/copy.ts`. Its `category` names its tab: a word
+   game, Crossword, Arrowword and Codeword too, is `words`
+   ([#665](https://github.com/martonpaulo/ink-tools/issues/665)). Add it to `GAMES` in `src/games.ts`,
    with in `requires` what it needs beyond the plugin's permissions, which the view checks before
    the game opens. A game whose play the shared view cannot hold gives its own view, which takes
    `onBack` and `onClose` and shows ui-kit's `TitleBar` with Close. Its Jest test drives the view

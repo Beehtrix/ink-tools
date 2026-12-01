@@ -45,6 +45,7 @@ export const JIGSAW: PuzzleGame = {
   id: 'jigsaw-sudoku',
   title: jigsawCopy.title,
   subtitle: jigsawCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'band',

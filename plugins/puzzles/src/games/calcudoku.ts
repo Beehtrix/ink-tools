@@ -48,6 +48,7 @@ export const CALCUDOKU: PuzzleGame = {
   id: 'calcudoku',
   title: calcudokuCopy.title,
   subtitle: calcudokuCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'size',

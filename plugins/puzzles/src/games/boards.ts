@@ -22,6 +22,7 @@ const boardGame = (game: BoardGame): PuzzleGame => ({
   title: boardsCopy.titles[game],
   // The page's rule is a sentence; the game list's subtitles carry no full stop, as the puzzles' do.
   subtitle: boardRule(game).replace(/\.$/, ''),
+  category: 'two-players',
   options: [],
   create: (_choices, seed, shape) => drawn(game, made => ({code: `${game}-${seed}`, page: renderBoardPage(made, shape)})),
 });

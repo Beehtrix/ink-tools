@@ -5,6 +5,7 @@
  * A game never used has no entry and opens on its defaults. A file that cannot be read, or holds
  * another shape, is logged and the defaults are used; a failed write is logged and never stops the
  * page, so the choices are a convenience, never a reason an Add Page fails.
+ * The game list keeps its last tab there too, under `LIST_KEY`, which no game id can be (#665).
  */
 import {NativeModules} from 'react-native';
 import {fail, ok, pluginDataFolder, THROWN_CODE, type Result} from '@ink-tools/sn-adapter/official';
@@ -13,6 +14,9 @@ import type {Choices} from './puzzle';
 
 /** The file of every game's last choices. */
 export const CHOICES_FILE = `${pluginDataFolder('inktools-puzzles')}/choices.json`;
+
+/** The entry of the game list's last tab, `{"tab": "words"}`: a game id never starts with `@` (#665). */
+export const LIST_KEY = '@list';
 
 export type KeptChoices = {
   /** The game's last choices, or null for a game never used. */

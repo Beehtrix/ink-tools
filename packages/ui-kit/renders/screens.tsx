@@ -287,8 +287,8 @@ const PUZZLES_BLANK_PAGE = {
 };
 /** Two synthetic games, so the list shows rows as a game issue adds them. */
 const PUZZLES_GAMES: PuzzlesGame[] = [
-  {id: 'sample-grid', title: 'Sample grid', subtitle: 'Fill every row and column once', View: () => <View />},
-  {id: 'sample-words', title: 'Sample words', subtitle: 'Find the hidden words', View: () => <View />},
+  {id: 'sample-grid', title: 'Sample grid', subtitle: 'Fill every row and column once', category: 'logic', View: () => <View />},
+  {id: 'sample-words', title: 'Sample words', subtitle: 'Find the hidden words', category: 'words', View: () => <View />},
 ];
 /** Presses the control named `label`, as the person would. */
 const pressIn = (tree: ReactTestRenderer, label: string) =>
@@ -594,6 +594,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-maze-solution', render: () => puzzlesMaze(MAZE_CODE, ['Show Solution'])},
   {name: 'puzzles-maze-error', render: () => puzzlesMaze(null, [], true)},
   {name: 'puzzles-list', render: () => puzzles('granted', [...PUZZLES_LIST])},
+  {name: 'puzzles-list-words', render: () => puzzles('granted', [...PUZZLES_LIST], ['Words'])},
+  {name: 'puzzles-list-mazes', render: () => puzzles('granted', [...PUZZLES_LIST], ['Mazes'])},
+  {name: 'puzzles-list-two-players', render: () => puzzles('granted', [...PUZZLES_LIST], ['Two players'])},
   {name: 'puzzles-open-sudoku-page', render: () => puzzlesOnPage(SUDOKU_CODE, sudokuInk(SUDOKU_CODE))},
   {name: 'puzzles-open-futoshiki-page', render: () => puzzlesOnPage(FUTOSHIKI_CODE, futoshikiInk)},
   {name: 'puzzles-jigsaw', render: () => puzzlesJigsaw(null)},

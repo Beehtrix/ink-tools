@@ -49,6 +49,7 @@ export const NONOGRAM: PuzzleGame = {
   id: 'nonogram',
   title: nonogramCopy.title,
   subtitle: nonogramCopy.subtitle,
+  category: 'logic',
   unread: playCopy['verdict.unreadMark'],
   options: [
     {

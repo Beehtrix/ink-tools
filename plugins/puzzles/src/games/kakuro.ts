@@ -45,6 +45,7 @@ export const KAKURO: PuzzleGame = {
   id: 'kakuro',
   title: kakuroCopy.title,
   subtitle: kakuroCopy.subtitle,
+  category: 'logic',
   options: [
     {
       id: 'size',

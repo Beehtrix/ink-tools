@@ -49,6 +49,7 @@ const game = (requires: Game['requires'] = undefined): Game => ({
   id: 'test-game',
   title: 'Test game',
   subtitle: 'A synthetic game',
+  category: 'logic',
   requires,
   View: ({onBack}) => <Text onPress={onBack}>Playing</Text>,
 });

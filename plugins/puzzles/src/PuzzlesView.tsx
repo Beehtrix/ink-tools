@@ -5,7 +5,8 @@
  * state with its fix; a check the host could not answer, the Error state with Retry (#245).
  * Each press of the button first reads the page on screen: a page a puzzle game made opens straight
  * on that game's view, whose «Check» and «Show Solution» come first; any other page, or one that
- * cannot be read, opens on the game list (#601).
+ * cannot be read, opens on the game list (#601). The list shows one tab of games at a time, Logic,
+ * Words, Mazes or Two players, and opens on the tab last chosen, kept across a restart (#665).
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {View} from 'react-native';
@@ -21,6 +22,7 @@ import {
   type RegistryItem,
 } from '@ink-tools/sn-adapter/registry';
 import {
+  Button,
   Chevron,
   ErrorView,
   ListRow,
@@ -39,6 +41,8 @@ import {copy} from './copy';
 import {STILL_WORKS, WATCH} from './firmware';
 import {GAMES, type Game, type OpenedPage} from './games';
 import {Opening} from './play/GameView';
+import {deviceKept, LIST_KEY, type KeptChoices} from './play/kept';
+import {CATEGORIES, type Category} from './play/puzzle';
 import {devicePages, type PagePorts} from './play/pages';
 import {deviceSpace, spaceText, type SpaceReader} from './play/space';
 import {
@@ -72,7 +76,27 @@ export type PuzzlesViewProps = {
   items?: readonly RegistryItem[];
   /** The space Puzzles' files use, shown at the list's foot (#541); tests pass a fake. */
   space?: SpaceReader;
+  /** Where the list's last tab is kept (#665); tests pass a fake. */
+  kept?: KeptChoices;
 };
+
+/**
+ * The game list's last tab, or the first for a list never opened, a tab no longer offered or a
+ * file that cannot be read, which is logged (#665).
+ */
+export async function lastTab(kept: KeptChoices): Promise<Category> {
+  let last: Awaited<ReturnType<KeptChoices['recall']>>;
+  try {
+    last = await kept.recall(LIST_KEY);
+  } catch (error) {
+    last = {ok: false, code: 0, message: String(error)};
+  }
+  if (!last.ok) {
+    console.log(`Puzzles: the last tab was not read, so the first shows: ${last.message}`);
+    return CATEGORIES[0];
+  }
+  return CATEGORIES.find(category => category === last.value?.tab) ?? CATEGORIES[0];
+}
 
 /**
  * The game of `games` that made the page whose background is named `name`, or null for a page no
@@ -128,8 +152,27 @@ export function PuzzlesView({
   pages: given,
   items = REGISTRY_ITEMS,
   space: givenSpace,
+  kept: givenKept,
 }: PuzzlesViewProps): React.JSX.Element {
   const space = useMemo(() => givenSpace ?? deviceSpace(), [givenSpace]);
+  const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
+  const [tab, setTab] = useState<Category>(CATEGORIES[0]);
+  /** Whether `tab` holds the kept one or the player's pick, so a later press reads no file. */
+  const tabKnown = useRef(false);
+  /** Shows `chosen` and keeps it; a failed write is logged and changes nothing shown (#665). */
+  const choose = useCallback(
+    (chosen: Category) => {
+      tabKnown.current = true;
+      setTab(chosen);
+      kept.keep(LIST_KEY, {tab: chosen}).then(
+        done => {
+          if (!done.ok) {console.log(`Puzzles: the tab was not kept: ${done.message}`);}
+        },
+        error => console.log(`Puzzles: the tab was not kept: ${String(error)}`),
+      );
+    },
+    [kept],
+  );
   const pages = useMemo(() => given ?? devicePages(), [given]);
   // The title bar alone while the page is read, so the list never shows and then turns into a game (#601).
   const [screen, setScreen] = useState<Screen>({kind: 'opening'});
@@ -182,6 +225,8 @@ export function PuzzlesView({
         return null;
       },
     );
+    // Read while the page is, so the list never shows one tab and then turns to another (#665).
+    const recalled = tabKnown.current ? null : lastTab(kept);
     let found: Awaited<ReturnType<typeof pageGame>> = null;
     try {
       found = await pageGame(pages, games);
@@ -189,7 +234,12 @@ export function PuzzlesView({
       pages.log(`the page was not read, so the game list shows: ${String(error)}`);
     }
     const problem = await firmware;
+    const last = await recalled;
     if (read !== reads.current) {return;}
+    if (last !== null && !tabKnown.current) {
+      tabKnown.current = true;
+      setTab(last);
+    }
     const go = found ? () => open(found.game, found.opened) : list;
     if (problem !== null) {
       // The games still work (STILL_WORKS): the notice is read once, then the press goes on.
@@ -197,7 +247,7 @@ export function PuzzlesView({
     } else {
       go();
     }
-  }, [games, items, list, open, pages]);
+  }, [games, items, kept, list, open, pages]);
 
   useEffect(() => {
     start();
@@ -227,7 +277,7 @@ export function PuzzlesView({
       return <GameView onBack={list} onClose={close} opened={screen.opened} />;
     }
     case 'list':
-      return <GameList games={games} close={close} open={open} space={space} />;
+      return <GameList games={games} tab={tab} onTab={choose} close={close} open={open} space={space} />;
   }
 }
 
@@ -255,16 +305,21 @@ function useSpaceLine(space: SpaceReader): string | null {
 }
 
 /**
- * The game list; with no game, one line that says so, with no caption over an empty group. Its
- * foot shows the space Puzzles' files use (#541, owner D113 A).
+ * The game list; with no game, one line that says so, with no caption over an empty group. Else
+ * the tabs, as a row of ui-kit's toggles, the open one selected, and the open tab's games, or a line
+ * for a tab with none (#665). Its foot shows the space Puzzles' files use (#541, owner D113 A).
  */
 function GameList({
   games,
+  tab,
+  onTab,
   close,
   open,
   space,
 }: {
   games: readonly Game[];
+  tab: Category;
+  onTab: (tab: Category) => void;
   close: () => void;
   open: (game: Game) => void;
   space: SpaceReader;
@@ -272,18 +327,31 @@ function GameList({
   // Back closes the view and never reaches the note behind it (#204, #300).
   useBackKey(close);
   const spaceLine = useSpaceLine(space);
+  const shown = games.filter(game => game.category === tab);
+  const note = (line: string) => (spaceLine === null ? line : [line, spaceLine]);
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={close} />
       {games.length === 0 ? (
-        <RowGroup note={spaceLine === null ? copy['games.none'] : [copy['games.none'], spaceLine]} />
+        <RowGroup note={note(copy['games.none'])} />
       ) : (
-        // Nothing scrolls: the games page with ui-kit's Pager (#548).
-        <PagedList caption={copy['games.caption']} note={spaceLine ?? undefined}>
-          {games.map(game => (
-            <ListRow key={game.id} title={game.title} subtitle={game.subtitle} trailing={<Chevron />} onPress={() => open(game)} />
-          ))}
-        </PagedList>
+        <>
+          <View accessibilityRole="tablist" style={shared.buttons}>
+            {CATEGORIES.map(category => (
+              <Button key={category} label={copy.categories[category]} selected={category === tab} onPress={() => onTab(category)} />
+            ))}
+          </View>
+          {shown.length === 0 ? (
+            <RowGroup note={note(copy['games.noneInTab'])} />
+          ) : (
+            // Nothing scrolls: the games page with ui-kit's Pager (#548).
+            <PagedList caption={copy['games.caption']} note={spaceLine ?? undefined}>
+              {shown.map(game => (
+                <ListRow key={game.id} title={game.title} subtitle={game.subtitle} trailing={<Chevron />} onPress={() => open(game)} />
+              ))}
+            </PagedList>
+          )}
+        </>
       )}
     </View>
   );

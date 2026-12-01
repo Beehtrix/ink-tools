@@ -1,10 +1,19 @@
 import {PERMISSION_FILE_DELETE, PERMISSION_FILE_READ, PERMISSION_FILE_WRITE} from '@ink-tools/sn-adapter/official';
+import type {Category} from './play/puzzle';
 
 /** Puzzles' own strings; each game keeps its own beside its view. English only (#93). */
 export const copy = {
   title: 'Puzzles',
   'games.caption': 'Games',
   'games.none': 'No games yet. A newer version of Puzzles adds them.',
+  /** The game list's tabs (#665), in Supernote's sentence case. */
+  categories: {
+    logic: 'Logic',
+    words: 'Words',
+    mazes: 'Mazes',
+    'two-players': 'Two players',
+  } as Record<Category, string>,
+  'games.noneInTab': 'No games in this tab yet. A newer version of Puzzles adds them.',
   /** The line at the foot of the game list (#541, owner D113 A): the space Puzzles' files use. */
   'space.used': (size: string) => `Puzzles' files use ${size} on this tablet.`,
   'space.failed': 'Puzzles could not measure the space its files use.',

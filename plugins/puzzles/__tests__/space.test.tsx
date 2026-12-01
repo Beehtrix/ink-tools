@@ -21,6 +21,7 @@ const GAME: Game = {
   id: 'test-game',
   title: 'Test game',
   subtitle: 'A synthetic game',
+  category: 'logic',
   View: () => <Text>Playing</Text>,
 };
 

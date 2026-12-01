@@ -112,11 +112,18 @@ export type Puzzle = GamePage & {
   answer: () => Raster;
 };
 
+/** The game list's tabs, in their order; the first is the one a first opening shows (#665). */
+export const CATEGORIES = ['logic', 'words', 'mazes', 'two-players'] as const;
+/** The tab a game is listed under (#665). */
+export type Category = (typeof CATEGORIES)[number];
+
 export type PuzzleGame = {
   /** `@ink-tools/puzzle-core`'s game id, which its codes name: `maze`; a board's own: `gomoku`. */
   id: string;
   title: string;
   subtitle: string;
+  /** The game list's tab it is under: a word game under `words` (#665). */
+  category: Category;
   options: readonly PuzzleOption[];
   /** The note for entries «Check» could not read, when the shared one, «Write it again», does not fit the game. */
   unread?: (count: number) => string;
