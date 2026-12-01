@@ -4,7 +4,7 @@
  * runs only while the plugin is alive (#39).
  */
 import type {ModuleRun, ModuleStatus, SyncStep} from '@ink-tools/sync-core';
-import {copy, format, plural} from './copy';
+import {copy, CopyKey, format, plural} from './copy';
 import type {LastError, StepPlace} from './progress';
 
 /** The reasons a blocked status names; the log keeps every one. */
@@ -120,22 +120,29 @@ export function logBlocked(
 }
 
 /** The words of a step's place: «Reading Google», «Writing to the tablet Calendar» (#675). */
-function placeText(place: StepPlace, kind: 'progress' | 'lastError'): string {
+function placeText(place: StepPlace, kind: 'progress' | 'lastError', count?: string): string {
   const values = {
     app: copy[`app.${place.module}`],
     provider: place.provider ? copy[`provider.${place.provider}`] : '',
   };
   const action = place.action === 'read' && !place.provider ? 'readTablet' : place.action;
-  return format(`${kind}.${action}`, values);
+  return format(`${kind}.${action}${count === undefined ? '' : '.count'}` as CopyKey, {...values, count: count ?? ''});
 }
 
-/** The step a pass runs now, as the view shows it: «Sending to Google, 12 of 40» (#675). */
+/** The step in words with no count, such as «Sending to Google»: what the screen reader names (#675). */
+export function stepWords(step: StepPlace): string {
+  return placeText(step, 'progress');
+}
+
+/** The step a pass runs now, as the view shows it: «Sending 12 of 40 events to Google» (#675). */
 export function stepLine(step: SyncStep): string {
-  const text = placeText(step, 'progress');
+  const item = ITEM[step.module];
   if (step.total !== undefined) {
-    return format('progress.count', {step: text, done: String(step.done), total: String(step.total)});
+    const count = format('progress.of', {done: String(step.done), items: plural(item, step.total)});
+    return placeText(step, 'progress', count);
   }
-  return step.done ? format('progress.done', {step: text, done: String(step.done)}) : text;
+  const text = placeText(step, 'progress');
+  return step.done ? format('progress.done', {step: text, items: plural(item, step.done)}) : text;
 }
 
 /** The last pass's failure as one plain sentence with its time; the details stay in the log (#417, #675). */
@@ -143,5 +150,11 @@ export function lastErrorLine(error: LastError, now: number = Date.now()): strin
   const what = error.place
     ? placeText(error.place, 'lastError')
     : format('lastError.module', {app: copy[`app.${error.module}`]});
-  return format('lastError.line', {time: shownTime(error.at, now), what});
+  // A service the person signs in to (not an ICS feed) is the next place to look when the error repeats.
+  const provider = error.place?.provider;
+  const next =
+    provider && provider !== 'ics'
+      ? format('lastError.signIn', {provider: copy[`provider.${provider}`]})
+      : copy['lastError.tryAgain'];
+  return format('lastError.line', {time: shownTime(error.at, now), what, next});
 }

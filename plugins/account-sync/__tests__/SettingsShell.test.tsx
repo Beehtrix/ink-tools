@@ -59,8 +59,8 @@ const STATES: Record<string, ShellState> = {
   notice: {kind: 'ready', notice: 'The change was not saved: disk full'},
   syncing: {kind: 'ready', sync: {running: true, onSyncNow: () => {}}},
   syncProblem: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, problem: 'storage did not answer'}},
-  progress: {kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending to Google, 12 of 40', done: 12, total: 40}}},
-  lastError: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, lastProblem: 'Last error, at 14:05: could not read Google.'}},
+  progress: {kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending 12 of 40 events to Google', step: 'Sending to Google', done: 12, total: 40}}},
+  lastError: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, lastProblem: 'Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.'}},
 };
 
 const ON = setModule(setModule(defaultSettings(), 'calendar', true), 'todo', true);
@@ -347,22 +347,30 @@ describe('the progress and the last error (#675)', () => {
   it('reads the step and its count from a label and a value, never from the bar alone', () => {
     const tree = render(STATES.progress);
     const bar = tree.root.find(n => n.props.accessibilityRole === 'progressbar' && n.props.testID === 'progress-bar');
-    expect(bar.props.accessibilityLabel).toBe('Sending to Google, 12 of 40');
+    expect(bar.props.accessibilityLabel).toBe('Sending to Google');
+    expect(bar.props.accessibilityLiveRegion).toBeUndefined();
     expect(bar.props.accessibilityValue).toEqual({min: 0, max: 40, now: 12});
-    expect(texts(tree)).toContain('Sending to Google, 12 of 40');
+    expect(texts(tree)).toContain('Sending 12 of 40 events to Google');
     expect(tree.root.findByProps({testID: 'progress-fill'}).props.style).toContainEqual({width: '30%'});
   });
 
   it('shows a step with no total in words alone, with no bar', () => {
-    const tree = render({kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending to Todoist, 3 done', done: 3}}});
-    expect(texts(tree)).toContain('Sending to Todoist, 3 done');
+    const tree = render({kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending to Todoist, 3 tasks done', step: 'Sending to Todoist', done: 3}}});
+    expect(texts(tree)).toContain('Sending to Todoist, 3 tasks done');
     expect(tree.root.findAllByProps({testID: 'progress-track'})).toEqual([]);
+  });
+
+  it('holds the same place for the progress area running and idle, so the form never moves', () => {
+    const slot = (state: ShellState) => render(state).root.findByProps({testID: 'progress-slot'}).props.style;
+    expect(slot(STATES.progress)).toEqual(slot(STATES.syncing));
+    expect(slot(STATES.progress)).toEqual(slot(STATES.lastError));
+    expect(slot(STATES.progress).height).toBeGreaterThan(0);
   });
 
   it('shows the last error as an alert, and no bar when no pass runs', () => {
     const tree = render(STATES.lastError);
     const alert = tree.root.findAll(n => n.props.accessibilityRole === 'alert' && n.type === Text);
-    expect(alert.map(n => n.props.children)).toEqual(['Last error, at 14:05: could not read Google.']);
+    expect(alert.map(n => n.props.children)).toEqual(['Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.']);
     expect(tree.root.findAllByProps({testID: 'progress-bar'})).toEqual([]);
   });
 });

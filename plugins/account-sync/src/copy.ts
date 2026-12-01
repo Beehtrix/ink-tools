@@ -47,10 +47,19 @@ export const copy = {
   'progress.readTablet': 'Reading the tablet {app}',
   'progress.send': 'Sending to {provider}',
   'progress.write': 'Writing to the tablet {app}',
-  'progress.count': '{step}, {done} of {total}',
-  'progress.done': '{step}, {done} done',
+  /** The same steps with their count and its unit, such as «Sending 12 of 40 events to Google» (#675). */
+  'progress.repair.count': 'Checking {count} in the tablet {app}',
+  'progress.read.count': 'Reading {count} from {provider}',
+  'progress.readTablet.count': 'Reading {count} from the tablet {app}',
+  'progress.send.count': 'Sending {count} to {provider}',
+  'progress.write.count': 'Writing {count} to the tablet {app}',
+  'progress.of': '{done} of {items}',
+  'progress.done': '{step}, {items} done',
   /** The last pass's failure in one plain sentence, until a pass ends with no error; the details stay in the log (#417, #675). */
-  'lastError.line': 'Last error, at {time}: {what}.',
+  'lastError.line': 'Last error, at {time}: {what}. {next}',
+  /** The next step: try again; a failure that repeats at a service points at its sign-in (#675). */
+  'lastError.tryAgain': 'Try Sync now.',
+  'lastError.signIn': 'Try Sync now; if it fails again, sign in to {provider} again.',
   'lastError.repair': 'could not check the tablet {app}',
   'lastError.read': 'could not read {provider}',
   'lastError.readTablet': 'could not read the tablet {app}',

@@ -9,6 +9,7 @@ import {
   SHOWN_MESSAGES,
   statusLine,
   stepLine,
+  stepWords,
 } from '../src/statusText';
 
 const run = (extra: Partial<ModuleRun> = {}): ModuleRun => ({
@@ -114,22 +115,27 @@ describe('the log record (#88)', () => {
 
 describe('the step and the last error in plain words (#675)', () => {
   it('names each step, with its count when it has one', () => {
-    expect(stepLine({module: 'calendar', action: 'send', provider: 'google', done: 12, total: 40})).toBe('Sending to Google, 12 of 40');
-    expect(stepLine({module: 'calendar', action: 'read', provider: 'icloud', done: 0, total: 3})).toBe('Reading iCloud, 0 of 3');
-    expect(stepLine({module: 'calendar', action: 'write', provider: 'ics', done: 4, total: 9})).toBe('Writing to the tablet Calendar, 4 of 9');
+    expect(stepLine({module: 'calendar', action: 'send', provider: 'google', done: 12, total: 40})).toBe('Sending 12 of 40 events to Google');
+    expect(stepLine({module: 'calendar', action: 'read', provider: 'icloud', done: 0, total: 3})).toBe('Reading 0 of 3 events from iCloud');
+    expect(stepLine({module: 'calendar', action: 'write', provider: 'ics', done: 4, total: 9})).toBe('Writing 4 of 9 events to the tablet Calendar');
     expect(stepLine({module: 'calendar', action: 'repair', done: 0})).toBe('Checking the tablet Calendar');
     expect(stepLine({module: 'todo', action: 'read', done: 0})).toBe('Reading the tablet To-Do');
-    expect(stepLine({module: 'todo', action: 'send', provider: 'todoist', done: 3})).toBe('Sending to Todoist, 3 done');
+    expect(stepLine({module: 'todo', action: 'send', provider: 'todoist', done: 1, total: 1})).toBe('Sending 1 of 1 task to Todoist');
+    expect(stepWords({module: 'calendar', action: 'send', provider: 'google'})).toBe('Sending to Google');
+    expect(stepLine({module: 'todo', action: 'send', provider: 'todoist', done: 3})).toBe('Sending to Todoist, 3 tasks done');
   });
 
   it('says where the last error happened and when, never the provider details', () => {
     const at = new Date(2026, 10, 14, 14, 5).getTime();
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}}, at)).toBe(
-      'Last error, at 14:05: could not read Google.',
+      'Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.',
     );
     expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'write', provider: 'todoist'}}, at)).toBe(
-      'Last error, at 14:05: could not write to the tablet To-Do.',
+      'Last error, at 14:05: could not write to the tablet To-Do. Try Sync now; if it fails again, sign in to Todoist again.',
     );
-    expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything.');
+    expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything. Try Sync now.');
+    expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'write', provider: 'ics'}}, at)).toBe(
+      'Last error, at 14:05: could not write to the tablet Calendar. Try Sync now.',
+    );
   });
 });

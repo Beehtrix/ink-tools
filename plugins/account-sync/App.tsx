@@ -29,7 +29,7 @@ import {
   signInState,
 } from '@ink-tools/sync-core/secrets';
 import {copy, format} from './src/copy';
-import {lastErrorLine, stepLine} from './src/statusText';
+import {lastErrorLine, stepLine, stepWords} from './src/statusText';
 import {SettingsForm} from './src/SettingsForm';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore} from './src/secretStore';
@@ -237,7 +237,7 @@ export default function App({
             sync.syncNow();
           },
           problem: synced.problem,
-          progress: synced.step && {label: stepLine(synced.step), done: synced.step.done, total: synced.step.total},
+          progress: synced.step && {label: stepLine(synced.step), step: stepWords(synced.step), done: synced.step.done, total: synced.step.total},
           lastProblem: synced.lastError && lastErrorLine(synced.lastError),
         },
       }

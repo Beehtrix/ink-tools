@@ -9,7 +9,7 @@
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {ErrorView, metrics, Needs, ProgressBar, shared, TitleBar} from '@ink-tools/ui-kit';
+import {ErrorView, metrics, Needs, ProgressSlot, shared, TitleBar} from '@ink-tools/ui-kit';
 import type {Problem} from '@ink-tools/ui-kit';
 import type {Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleStatus, SignIn} from '@ink-tools/sync-core';
@@ -48,7 +48,7 @@ export type SyncControl = {
   onSyncNow: () => void;
   problem?: string;
   /** The step a running pass shows, in words, with its count. */
-  progress?: {label: string; done: number; total?: number};
+  progress?: {label: string; step: string; done: number; total?: number};
   /**
    * The last pass's error in one sentence with its time (`lastErrorLine`): a status line beside a
    * usable screen, as `problem` is, never the Error state.
@@ -133,7 +133,6 @@ export function SettingsShell({
             {state.notice}
           </Text>
         )}
-        {sync?.running && sync.progress && <ProgressBar {...sync.progress} />}
         {sync?.lastProblem && (
           <Text accessibilityRole="alert" style={shared.text}>
             {sync.lastProblem}
@@ -146,6 +145,8 @@ export function SettingsShell({
         )}
         {renderForm?.(setConnecting)}
       </View>
+      {/* Below the form, so a pass's step never moves the paged groups above it (#675). */}
+      {sync && <ProgressSlot progress={sync.running ? sync.progress : undefined} />}
     </View>
   );
 }
