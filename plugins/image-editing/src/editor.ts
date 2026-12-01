@@ -145,6 +145,13 @@ export type EditorDeps = {
   where: () => Promise<Where | null>;
   workDir: () => Promise<Result<string>>;
   preview: (pngPath: string) => Promise<Result<string>>;
+  /**
+   * Cuts the lasso preview at `path`, in place, to the picture's own `picture` size: the host pads
+   * a preview to at least 180 x 180 px with a small picture centred at 1:1, and a large one by about
+   * 6 px a side (measured on the Manta, 2026-11-27, #132), so the uncut file showed a cropped
+   * picture small inside its frame.
+   */
+  cut: (path: string, picture: Rect) => Promise<Result<unknown>>;
   remove: (path: string) => Promise<void>;
   /** One tap's press, as a lasso row ran it, with `message` in place of the toast. */
   press: (
@@ -211,6 +218,11 @@ export const EDITOR_DEVICE: EditorDeps = {
   },
   workDir: EDIT_DEVICE.workDir,
   preview: lassoImage,
+  // The page edit's own Java crop, to the whole picture: it keeps the centre at the picture's size.
+  cut: (path, picture) => {
+    const {width, height} = sizeOf(picture);
+    return EDIT_DEVICE.native.crop(path, '', path, width, height, 0, 0, width, height);
+  },
   remove: path => removeFile(path, EDIT_DEVICE),
   press: (edit, run, message) => {
     const deps: PressDeps = {
@@ -313,8 +325,12 @@ async function readLasso(
   }
 }
 
-/** Writes the lassoed picture's preview into the working folder; null, logged, on a failure. */
-async function readPreview(deps: EditorDeps): Promise<string | null> {
+/**
+ * Writes the lassoed picture's preview into the working folder, cut to the picture at `picture`, so
+ * it fills the view's frame (#132); null, logged, on a failure. A failed cut keeps the padded
+ * preview, logged: the picture still shows, only smaller.
+ */
+async function readPreview(deps: EditorDeps, picture: Rect): Promise<string | null> {
   const work = await deps.workDir();
   if (!work.ok) {
     deps.log(describe('editor: getPluginDirPath', work));
@@ -324,6 +340,10 @@ async function readPreview(deps: EditorDeps): Promise<string | null> {
   if (!preview.ok) {
     deps.log(describe('editor: generateLassoPreview', preview));
     return null;
+  }
+  const cut = await deps.cut(preview.value, picture);
+  if (!cut.ok) {
+    deps.log(describe('editor: cut the preview to the picture', cut));
   }
   return preview.value;
 }
@@ -372,7 +392,7 @@ export async function openEditor(
     setState({phase: 'failed', message: read});
     return;
   }
-  const preview = await readPreview(deps);
+  const preview = await readPreview(deps, read.rect);
   if (preview === null) {
     setState({phase: 'failed', message: copy['editor.noPreview']});
     return;
@@ -568,7 +588,7 @@ async function showAfter(
   let {preview, previewKept} = at;
   const found = edited ? await relasso({...at, rect}, deps) : null;
   if (edited && found !== null && typeof found !== 'string') {
-    const fresh = found.alone ? await readPreview(deps) : edited.path ?? null;
+    const fresh = found.alone ? await readPreview(deps, found.rect) : edited.path ?? null;
     if (fresh !== null) {
       await dropPreview(at, deps);
       preview = fresh;

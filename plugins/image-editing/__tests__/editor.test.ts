@@ -49,6 +49,8 @@ function fakeDeps(
   const toasts: string[] = [];
   /** Each view erase: its source, destination and marks, in call order (#278). */
   const erased: {src: string; dest: string; marks: edit.Marks}[] = [];
+  /** Each preview cut: its file and the picture size it was cut to, in call order (#132). */
+  const cuts: {path: string; width: number; height: number}[] = [];
   const deps: EditorDeps = {
     missing: jest.fn(async () => []),
     ask: jest.fn(async () => undefined),
@@ -63,6 +65,10 @@ function fakeDeps(
     preview: jest.fn(async path => {
       previews += 1;
       return ok(path);
+    }),
+    cut: jest.fn(async (path, rect) => {
+      cuts.push({path, width: rect.right - rect.left, height: rect.bottom - rect.top});
+      return ok(null);
     }),
     remove: jest.fn(async path => {
       removed.push(path);
@@ -91,7 +97,7 @@ function fakeDeps(
     now: () => previews,
     log: () => undefined,
   };
-  return {deps, lassoes, removed, presses, toasts, erased};
+  return {deps, lassoes, removed, presses, toasts, erased, cuts};
 }
 
 const close = jest.fn();
@@ -490,6 +496,38 @@ test('Crop draws with the pen in the view, then runs with the marks', async () =
   ]);
   expect(f.presses).toEqual(['crop']);
   expect(editorState()).toMatchObject({draw: null, marks: [], rect: MOVED});
+});
+
+test('after Crop the preview is cut to the new picture, so it fills its frame (#132)', async () => {
+  // The host pads a small picture's lasso preview to 180 x 180 px; the cut keeps the picture alone.
+  const cropped: Rect = {left: 150, top: 250, right: 196, bottom: 277};
+  const f = fakeDeps([picture()], {kind: 'edited', edit: 'crop', ms: 5, rect: cropped});
+  await openEditor(f.deps);
+  expect(f.cuts).toEqual([{path: '/w/editor-0.png', width: 200, height: 200}]);
+  (f.deps.lassoed as jest.Mock).mockResolvedValue(ok([picture(cropped)]));
+  await runEditorEdit(editOf('crop'), close, f.deps);
+  await addMark([{x: 150, y: 250}, {x: 196, y: 277}], f.deps);
+  await applyDrawing(editOf('crop'), close, f.deps);
+  expect(editorState()).toMatchObject({rect: cropped, preview: '/w/editor-1.png'});
+  expect(f.cuts[f.cuts.length - 1]).toEqual({path: '/w/editor-1.png', width: 46, height: 27});
+});
+
+test('a failed cut still shows the padded preview, logged (#132)', async () => {
+  const f = fakeDeps();
+  const lines: string[] = [];
+  f.deps.log = line => lines.push(line);
+  f.deps.cut = jest.fn(async () => fail(7, 'no room'));
+  await openEditor(f.deps);
+  expect(editorState()).toMatchObject({phase: 'ready', preview: '/w/editor-0.png'});
+  expect(lines).toContain('editor: cut the preview to the picture: 7 no room');
+});
+
+test('the device cuts the preview in place with the page edit\'s own Java crop, to the whole picture', async () => {
+  const native = jest
+    .spyOn(edit.DEVICE.native, 'crop')
+    .mockResolvedValue(ok({width: 200, height: 200, left: 0, top: 0, ms: 1}));
+  await EDITOR_DEVICE.cut('/w/a.png', RECT);
+  expect(native).toHaveBeenCalledWith('/w/a.png', '', '/w/a.png', 200, 200, 0, 0, 200, 200);
 });
 
 /** An editor in Erase mode, its stroke images named by a counter. */
