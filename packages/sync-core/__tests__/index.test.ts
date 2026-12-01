@@ -189,8 +189,8 @@ describe('todoist', () => {
 
   test('maps a task and builds the body', () => {
     expect(fromTodoist(task)).toEqual({remoteId: '7', title: 'Buy milk', detail: 'two', due: Date.parse('2026-11-20T10:00:00Z'), completed: false, modified: Date.parse('2026-11-14T00:00:00Z')});
-    expect(fromTodoist({id: '8', content: 'x', due: {date: '2026-11-20'}}).due).toBe(Date.parse('2026-11-20T00:00:00Z'));
-    expect(toTodoistBody(c('x', {due: Date.parse('2026-11-20T10:00:00Z')}))).toMatchObject({due_datetime: '2026-11-20T10:00:00Z'});
+    expect(fromTodoist({id: '8', content: 'x', due: {date: '2026-11-20'}}).due).toBe(new Date(2026, 10, 20, 12).getTime());
+    expect(toTodoistBody(c('x', {due: new Date(2026, 10, 20, 10).getTime()}))).toEqual({content: 'x', description: '', due_date: '2026-11-20'});
     expect(toTodoistBody(c('x'))).toMatchObject({due_string: 'no date'});
     // a date-only task read from Todoist stays date-only when written back (#66)
     const back = toTodoistBody(c('x', {due: fromTodoist({id: '8', content: 'x', due: {date: '2026-11-20'}}).due}));

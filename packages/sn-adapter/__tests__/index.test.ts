@@ -233,6 +233,11 @@ test('a To-Do row round-trips through the task shape and keeps the insert rules'
   expect(toTodoInsert(D, {...row, taskId: 'abc', taskListId: 'L'}, {existingListIds: ['L'], now: 5}).hasSync).toBe(0);
 });
 
+test('a task reopened on the tablet reads as open, though its row keeps the old completedTime (#679)', () => {
+  const open = todoTaskToRow(D, {title: 'Pay rent', detail: '', due: null, completed: false}, 9);
+  expect(rowToTodoTask(D, {...open, completedTime: 9, taskId: 'abc', deleted: 0}).completed).toBe(false);
+});
+
 import {calendarLink, eventToRow, legacyRowRepair, readCalendarLink, rowToDeviceEdit, rowToEvent} from '../src';
 
 test('an event row carries the tag and round-trips', () => {

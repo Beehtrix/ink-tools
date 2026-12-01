@@ -2,6 +2,10 @@
 const snAdapter = require('./sn-adapter/plugin-config');
 const uiKit = require('./ui-kit/plugin-config');
 
+// West of UTC, where a date read as UTC midnight shows the day before: the tests see the zone bugs
+// a UTC runner hides (#679). Workers inherit it, as the config loads before they start.
+process.env.TZ = 'America/Sao_Paulo';
+
 module.exports = {
   // The load-scaled time limit every plugin's suite uses too (#422).
   testTimeout: uiKit.testTimeout(),

@@ -34,7 +34,8 @@ export function rowToTodoTask(d: Descriptor, row: Row): TodoTask {
     title: String(get('title') ?? ''),
     detail: String(get('detail') ?? ''),
     due: asNumber(get('due') ?? null),
-    completed: get('status') === done || asNumber(get('completedAt') ?? null) !== null,
+    // The status alone: the tablet keeps `completedTime` when a task is reopened (#679).
+    completed: get('status') === done,
     modified: asNumber(get('modified') ?? null) ?? 0,
     deleted: deleted === 1 || deleted === '1' || deleted === true,
   };

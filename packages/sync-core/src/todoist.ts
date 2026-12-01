@@ -19,7 +19,7 @@ interface TodoistTask {
   content: string;
   description?: string;
   checked?: boolean;
-  due?: {date?: string; datetime?: string} | null;
+  due?: {date?: string; datetime?: string; is_recurring?: boolean} | null;
   updated_at?: string | null;
   project_id?: string | null;
 }
@@ -37,29 +37,76 @@ export function projectList(p: TodoistProject): TaskList {
   return {name: p.name, inbox: p.inbox_project === true || p.is_inbox_project === true};
 }
 
-/** shortcut: due keeps whole seconds and a date-only due reads as UTC midnight; revisit with time zones. */
+/** `YYYY-MM-DD` of the epoch ms in the device's own zone, the day the tablet shows (#679). */
+export function localDate(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/** The due's time of day, when it has one: REST v2's `datetime`, or API v1's `date` with a time. */
+function dueTime(due: TodoistTask['due']): string | null {
+  return due?.datetime ?? (due?.date?.includes('T') ? due.date : null);
+}
+
+/** The due as epoch ms: a time as given, a date-only due as local noon of that day (#679). */
+function dueMs(due: TodoistTask['due']): number | null {
+  const time = dueTime(due);
+  if (time) {
+    const ms = Date.parse(time);
+    return Number.isNaN(ms) ? null : ms;
+  }
+  const day = due?.date ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(due.date) : null;
+  // Noon keeps the same local day in every zone from UTC-12 to UTC+11; midnight UTC was the day before west of UTC.
+  return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), 12).getTime() : null;
+}
+
 export function fromTodoist(t: TodoistTask): RemoteTask {
-  const stamp = t.due?.datetime ?? (t.due?.date ? `${t.due.date}T00:00:00Z` : null);
-  const due = stamp ? Date.parse(stamp) : NaN;
   const modified = t.updated_at ? Date.parse(t.updated_at) : NaN;
   return {
     remoteId: String(t.id),
     title: t.content,
     detail: t.description ?? '',
-    due: Number.isNaN(due) ? null : due,
+    due: dueMs(t.due),
     completed: t.checked === true,
     modified: Number.isNaN(modified) ? 0 : modified,
   };
 }
 
-/** The create/update body. A null due clears the date (`due_string: "no date"`). */
+/**
+ * The create body. The tablet keeps a date only, so a due goes as the local `due_date`, never with
+ * the time of day the tablet's date picker happened to store (#679). A null due clears the date.
+ */
 export function toTodoistBody(c: TaskContent): Record<string, unknown> {
   const body: Record<string, unknown> = {content: c.title, description: c.detail};
   if (c.due === null) body.due_string = 'no date';
-  // shortcut: a due at exactly UTC midnight is how a date-only due reads back (#66), so it is
-  // written as `due_date`; a task genuinely timed at 00:00 UTC turns date-only. Upgrade with an all-day flag.
-  else if (c.due % 86400000 === 0) body.due_date = new Date(c.due).toISOString().slice(0, 10);
-  else body.due_datetime = new Date(c.due).toISOString().replace(/\.\d{3}Z$/, 'Z');
+  else body.due_date = localDate(c.due);
+  return body;
+}
+
+/**
+ * The update body: only what the tablet changed (#679). The due goes only when its local day
+ * changed and never for a recurring task, whose `due.string` a new date would replace and end; a
+ * Todoist time of day is kept on the new day. An empty body means nothing to write.
+ */
+export function updateBody(before: TodoistTask, c: TaskContent): Record<string, unknown> {
+  const body: Record<string, unknown> = {};
+  if (c.title !== before.content) body.content = c.title;
+  if (c.detail !== (before.description ?? '')) body.description = c.detail;
+  if (before.due?.is_recurring) return body;
+  const was = dueMs(before.due);
+  if (c.due === null) {
+    if (was !== null) body.due_string = 'no date';
+  } else if (was === null || localDate(c.due) !== localDate(was)) {
+    if (was !== null && dueTime(before.due)) {
+      const time = new Date(was);
+      const day = new Date(c.due);
+      day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0);
+      body.due_datetime = day.toISOString().replace(/\.\d{3}Z$/, 'Z');
+    } else {
+      body.due_date = localDate(c.due);
+    }
+  }
   return body;
 }
 
@@ -91,6 +138,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     if (!res.ok) throw new Error(`Todoist ${method} ${path} failed with HTTP ${res.status}`);
     return res.status === 204 ? null : ((await res.json()) as unknown);
   };
+  const getRaw = async (id: string) => (await call('GET', `/tasks/${enc(id)}`, undefined, true)) as TodoistTask | null;
   const setChecked = async (id: string, completed: boolean, wasCompleted: boolean) => {
     if (completed !== wasCompleted) await call('POST', `/tasks/${enc(id)}/${completed ? 'close' : 'reopen'}`);
   };
@@ -119,7 +167,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       });
     },
     async get(remoteId) {
-      const t = (await call('GET', `/tasks/${enc(remoteId)}`, undefined, true)) as TodoistTask | null;
+      const t = await getRaw(remoteId);
       return t ? fromTodoist(t) : null;
     },
     async create(c) {
@@ -128,11 +176,15 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       return {...fromTodoist(t), completed: c.completed};
     },
     async update(remoteId, c) {
-      const before = await this.get(remoteId);
+      const before = await getRaw(remoteId);
       if (!before) return null;
-      const t = (await call('POST', `/tasks/${enc(remoteId)}`, toTodoistBody(c), true)) as TodoistTask | null;
+      const body = updateBody(before, c);
+      // Nothing but the done state changed, such as a recurring task ticked: `close` alone (#679).
+      const t = Object.keys(body).length
+        ? ((await call('POST', `/tasks/${enc(remoteId)}`, body, true)) as TodoistTask | null)
+        : before;
       if (!t) return null;
-      await setChecked(remoteId, c.completed, before.completed);
+      await setChecked(remoteId, c.completed, before.checked === true);
       return {...fromTodoist(t), completed: c.completed};
     },
     async remove(remoteId) {
