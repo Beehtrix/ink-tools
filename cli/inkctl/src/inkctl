@@ -88,7 +88,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
   wifi off                       turn Wi-Fi ADB off, over the cable; --leave-unreachable with none
   secret set PROVIDER            leave a sign-in secret for Account Sync to take, from standard input, never argv
   secret remove PROVIDER         take back a secret Account Sync has not taken yet
-  secret status                  which providers have a secret waiting, with only its last 4 characters
+  secret status                  which providers have a secret waiting, never any part of it
   google login                   sign Account Sync in to Google Calendar in this Mac's browser and
                                  keep the refresh token in the login Keychain; prints only its length
   shell COMMAND...               run a command on the device
