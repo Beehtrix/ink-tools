@@ -46,11 +46,7 @@ prerelease for testing.
 1. Download the plugin's `.snplg` file from [inktools.martonpaulo.com](https://inktools.martonpaulo.com/#tools).
 2. Copy the file into the tablet's `MyStyle` folder, over a USB cable or Supernote Cloud.
 3. On the tablet, open **Settings** › **Apps** › **Plugins** › **Select Plugin Package**, choose the file and tap **Install**.
-4. The install opens the plugin's own page, already turned on: there is nothing to switch on. The
-   install itself asks nothing: the tablet asks for each permission the release notes list the first time you open the plugin's
-   Settings or press one of its buttons. Choose **Always Allow**, as a button that works with no
-   screen of its own works only with Always Allow ([Plugins](supernote.md#plugins)). A plugin that
-   is refused a permission shows what it needs and how to give it.
+4. Open the plugin. When the tablet asks for a permission, choose **Always Allow**.
 
 ## Update a plugin
 
@@ -62,8 +58,8 @@ Open **Settings** › **Apps** › **Plugins**, tap the plugin, then tap **Unins
 
 ## Install the Mac app
 
-Note Editor ships as a beta, notarized by Apple, for a Mac with Apple silicon on macOS 27 or later.
+Note Editor is in beta. It needs a Mac with Apple silicon and macOS 27 or later.
 
-1. Download `Note-Editor-<version>.zip` with the **Download** button of Note Editor's card at inktools.martonpaulo.com.
+1. Download the ZIP from the Note Editor card at inktools.martonpaulo.com.
 2. Open the ZIP and move **Note Editor** to the Applications folder.
 3. Open Note Editor from the Applications folder.

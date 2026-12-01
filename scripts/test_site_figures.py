@@ -1,6 +1,7 @@
 """Tests of site_figures.py (#437, #439, #443): the home page follows docs/tools.json, the releases and the install guide,
 says each fact once and keeps one width."""
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -200,6 +201,9 @@ class Layout(unittest.TestCase):
         body = text.split("## Install a plugin", 1)[1].split("\n## ", 1)[0]
         steps = [line for line in body.splitlines() if line[:1].isdigit()]
         self.assertLessEqual(len(steps), 4)
+        full = re.split(r"\n(?=\d+\. )", body.strip())  # each step with its continuation lines
+        for step in full:  # #690: a short step each, never a paragraph
+            self.assertLessEqual(len(step.split()), 22, step)
         self.assertIn("**Settings** › **Apps** › **Plugins**", body)
         self.assertIn("`MyStyle`", body)
         self.assertNotIn("10 plugins", text)
