@@ -296,3 +296,62 @@ test('one page of tiles shows no pager', async () => {
     tree.root.findAll(node => node.props.testID === 'current-page'),
   ).toEqual([]);
 });
+
+test('the Search button runs the edited words without the keyboard submit (#673)', async () => {
+  chooseResults.mockResolvedValue({tiles: [tile('a')], text: null});
+  const tree = await open();
+  const field = tree.root.find(
+    node =>
+      node.props.accessibilityLabel === 'Search images' &&
+      typeof node.props.onChangeText === 'function',
+  );
+  await act(async () => field.props.onChangeText('pear'));
+  const button = tree.root.find(
+    node =>
+      node.props.accessibilityLabel === 'Search' &&
+      typeof node.props.onPress === 'function',
+  );
+  await act(async () => button.props.onPress());
+  expect(chooseResults.mock.calls[1][1]).toBe('pear');
+});
+
+test('the pager, the field, its button and the tabs are off while an insert runs (#673)', async () => {
+  const thirteen = Array.from({length: 13}, (_, i) => tile(`t${i}`));
+  chooseResults.mockResolvedValue({tiles: thirteen, text: null});
+  insertChosen.mockReturnValue(new Promise(() => {}));
+  const tree = await open();
+  await act(async () => {
+    tree.root
+      .find(
+        node =>
+          node.props.accessibilityLabel === 't0, from commons' &&
+          node.props.onPress,
+      )
+      .props.onPress();
+  });
+  expect(turn(tree, 'Next page').props.disabled).toBe(true);
+  expect(turn(tree, 'Last page').props.disabled).toBe(true);
+  expect(
+    tree.root.find(
+      node =>
+        node.props.accessibilityLabel === 'Search images' &&
+        typeof node.props.onChangeText === 'function',
+    ).props.editable,
+  ).toBe(false);
+  expect(turn(tree, 'Search').props.disabled).toBe(true);
+  expect(
+    tree.root.findAll(
+      node => node.props.accessibilityRole === 'tab' && node.props.disabled === true,
+    ),
+  ).not.toEqual([]);
+});
+
+test('the modes are tabs, the open one selected (#673)', async () => {
+  chooseResults.mockResolvedValue({tiles: [], text: null});
+  const tree = await open();
+  const tabs = tree.root.findAll(
+    node => typeof node.type === 'string' && node.props.accessibilityRole === 'tab',
+  );
+  expect(tabs.map(node => node.props.accessibilityLabel)).toEqual(['Illustrations', 'Photos']);
+  expect(tabs.map(node => node.props.accessibilityState.selected)).toEqual([true, false]);
+});

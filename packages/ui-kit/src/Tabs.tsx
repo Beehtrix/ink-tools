@@ -15,13 +15,15 @@ export type TabsProps<K extends string> = {
   items: readonly TabItem<K>[];
   openKey: K;
   onOpen: (key: K) => void;
+  /** Every tab off, as while the screen's own action runs (#673). */
+  disabled?: boolean;
 };
 
-export function Tabs<K extends string>({items, openKey, onOpen}: TabsProps<K>): React.JSX.Element {
+export function Tabs<K extends string>({items, openKey, onOpen, disabled = false}: TabsProps<K>): React.JSX.Element {
   return (
     <View accessibilityRole="tablist" style={shared.buttons}>
       {items.map(item => (
-        <Button key={item.key} role="tab" label={item.label} selected={item.key === openKey} onPress={() => onOpen(item.key)} />
+        <Button key={item.key} role="tab" disabled={disabled} label={item.label} selected={item.key === openKey} onPress={() => onOpen(item.key)} />
       ))}
     </View>
   );

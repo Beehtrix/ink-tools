@@ -266,7 +266,7 @@ const CHOOSE_LIST: LassoChooseList = {
     contour: false,
   })),
 };
-const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: 'No illustration found for «green apple».'};
+const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: 'No illustration found for «green apple». Change the words or try Photos.'};
 const lassoChoose = (list: LassoChooseList, word: string) =>
   mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
 

@@ -125,7 +125,7 @@ test('a word with no photo says so, never shows a drawing', async () => {
     deps({flow: () => flow([])}),
   );
   // The empty list names the words searched, which the screen lets one edit (#673).
-  expect(list).toEqual({tiles: [], text: 'No photo found for «apple».'});
+  expect(list).toEqual({tiles: [], text: 'No photo found for «apple». Change the words or try Illustrations.'});
 });
 
 test('each tile shows its stored thumbnail, or the contour drawing that is inserted', async () => {

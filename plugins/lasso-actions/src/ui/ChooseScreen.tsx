@@ -1,6 +1,6 @@
 /**
  * «Choose picture»'s screen (#156): the search words, prefilled with the lassoed word and editable
- * (#673), a switch between «Illustrations» and «Photos», one status line and a page of large tiles
+ * (#673), Tabs between «Illustrations» and «Photos», one status line and a page of large tiles
  * for e-ink, as Ink2Pic's grid shows them: two per row, no scrolling, no animation, a white tile
  * behind a transparent picture. A tap inserts the picture at the lassoed word and closes the view;
  * the native pager turns the pages and never wraps (#673); the title bar's × inserts nothing, and
@@ -11,11 +11,11 @@ import React, {useEffect, useState} from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {PAGE_SIZE} from '@ink-tools/picture-search';
 import {
-  Button,
   metrics,
   Pager,
   SearchField,
   shared,
+  Tabs,
   TitleBar,
   useBackKey,
 } from '@ink-tools/ui-kit';
@@ -121,17 +121,19 @@ export function ChooseScreen({
         onChangeText={setDraft}
         placeholder={copy['choose.search']}
         onSubmit={search}
+        disabled={busy}
+        submitLabel={copy['choose.searchButton']}
       />
-      <View style={[shared.row, styles.modes]}>
-        {MODES.map((each, index) => (
-          <Button
-            key={each.kind}
-            label={copy[`choose.${each.kind}`]}
-            selected={index === modeIndex}
-            disabled={busy}
-            onPress={() => setModeIndex(index)}
-          />
-        ))}
+      <View style={styles.modes}>
+        <Tabs
+          items={MODES.map(each => ({
+            key: each.kind,
+            label: copy[`choose.${each.kind}`],
+          }))}
+          openKey={mode.kind}
+          onOpen={key => setModeIndex(MODES.findIndex(each => each.kind === key))}
+          disabled={busy}
+        />
       </View>
       <Text
         accessibilityLiveRegion="polite"
@@ -187,7 +189,7 @@ export function ChooseScreen({
       </View>
       <View style={styles.nav}>
         {pages > 1 ? (
-          <Pager page={page} total={pages} onPage={setPage} />
+          <Pager page={page} total={pages} onPage={setPage} disabled={busy} />
         ) : null}
       </View>
     </View>

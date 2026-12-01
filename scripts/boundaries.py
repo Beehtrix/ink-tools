@@ -139,9 +139,7 @@ OWN_CONTROLS = (
     (re.compile(r"""(['"`])[^'"`]*[‹›◀▶×✕][^'"`]*\1"""), "its own title bar, pager or chevron glyph; take TitleBar, Pager or Chevron"),
 )
 # The plugin files that drew their own controls when the kit's components landed (#273); #274 moves each.
-PENDING_CONTROLS = frozenset({
-    "plugins/lasso-actions/src/ui/ChooseScreen.tsx",
-})
+PENDING_CONTROLS: frozenset[str] = frozenset()
 # A plugin's own copy of an SDK button value (#295): sn-adapter's buttonValues.ts owns each one.
 OWN_BUTTON_VALUE = re.compile(
     r"\b(?:const|let|var)\s+(?:BUTTON_TYPE_\w+|SHOW_\w*VIEW|EDIT_DATA_\w+|SIDEBAR|LASSO|NO_VIEW|ANY_LASSO_DATA)\s*=")

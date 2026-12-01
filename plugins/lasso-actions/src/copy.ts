@@ -172,10 +172,12 @@ export const copy = {
   'choose.illustration': 'Illustrations',
   'choose.photo': 'Photos',
   'choose.search': 'Search images',
+  /** The button beside the field, so an edited search always runs (#673). */
+  'choose.searchButton': 'Search',
   /** An empty list names the words searched, which may be edited (#673). */
   'choose.empty.illustration': (query: string) =>
-    `No illustration found for «${query}».`,
-  'choose.empty.photo': (query: string) => `No photo found for «${query}».`,
+    `No illustration found for «${query}». Change the words or try Photos.`,
+  'choose.empty.photo': (query: string) => `No photo found for «${query}». Change the words or try Illustrations.`,
   'choose.inserting': 'Putting the image in your note.',
   'choose.tile': (title: string, source: string) => `${title}, from ${source}`,
   'choose.noWord': 'Lasso a handwritten word first, then press Choose Image.',

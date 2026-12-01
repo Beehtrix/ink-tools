@@ -22,6 +22,8 @@ export type PagerProps = {
   /** The number of pages; none or one shows 1 / 1. */
   total: number;
   onPage: (page: number) => void;
+  /** All four buttons off, as while the screen's own action runs (#673); the page still shows. */
+  disabled?: boolean;
 };
 
 type TurnProps = {
@@ -46,23 +48,23 @@ function Turn({label, toward, edge, disabled, onPress}: TurnProps): React.JSX.El
   );
 }
 
-export function Pager({page, total, onPage}: PagerProps): React.JSX.Element {
+export function Pager({page, total, onPage, disabled = false}: PagerProps): React.JSX.Element {
   const last = Math.max(1, Math.floor(total));
   const current = Math.min(Math.max(1, Math.floor(page)), last);
   const atStart = current === 1;
   const atEnd = current === last;
   return (
     <View style={styles.pager}>
-      <Turn label={FIRST_PAGE_LABEL} toward="left" edge disabled={atStart} onPress={() => onPage(1)} />
-      <Turn label={PREVIOUS_PAGE_LABEL} toward="left" disabled={atStart} onPress={() => onPage(current - 1)} />
+      <Turn label={FIRST_PAGE_LABEL} toward="left" edge disabled={disabled || atStart} onPress={() => onPage(1)} />
+      <Turn label={PREVIOUS_PAGE_LABEL} toward="left" disabled={disabled || atStart} onPress={() => onPage(current - 1)} />
       <Text accessibilityLabel={pageOfLabel(current, last)} style={[shared.subtitle, styles.number]}>
         <Text testID="current-page" style={styles.current}>
           {current}
         </Text>
         {` / ${last}`}
       </Text>
-      <Turn label={NEXT_PAGE_LABEL} toward="right" disabled={atEnd} onPress={() => onPage(current + 1)} />
-      <Turn label={LAST_PAGE_LABEL} toward="right" edge disabled={atEnd} onPress={() => onPage(last)} />
+      <Turn label={NEXT_PAGE_LABEL} toward="right" disabled={disabled || atEnd} onPress={() => onPage(current + 1)} />
+      <Turn label={LAST_PAGE_LABEL} toward="right" edge disabled={disabled || atEnd} onPress={() => onPage(last)} />
     </View>
   );
 }

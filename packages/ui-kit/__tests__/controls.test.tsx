@@ -225,6 +225,27 @@ describe('the native controls (#273)', () => {
     expect(bars).toHaveLength(4);
   });
 
+  it('disables all four turns while the screen is busy, the page still shown (#673)', () => {
+    const tree = render(<Pager page={2} total={3} onPage={noop} disabled />);
+    const off = tree.root
+      .findAll(n => typeof n.type === 'string' && n.props.accessibilityState?.disabled === true)
+      .map(n => n.props.accessibilityLabel);
+    expect(off).toEqual(['First page', 'Previous page', 'Next page', 'Last page']);
+    expect(tree.root.find(n => n.props.testID === 'current-page' && typeof n.type === 'string').props.children).toBe(2);
+  });
+
+  it('stops the search field and its button while disabled, and runs the button otherwise (#673)', () => {
+    const onSubmit = jest.fn();
+    const tree = render(<SearchField value="tea" placeholder="Search" onChangeText={noop} onSubmit={onSubmit} submitLabel="Go" />);
+    expect(byLabel(tree, 'Search').props.editable).toBe(true);
+    press(tree, 'Go');
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    act(() => tree.update(<SearchField value="tea" placeholder="Search" onChangeText={noop} onSubmit={onSubmit} submitLabel="Go" disabled />));
+    expect(byLabel(tree, 'Search').props.editable).toBe(false);
+    expect(hostByLabel(tree, 'Go').props.accessibilityState.disabled).toBe(true);
+    expect(tree.root.findAll(n => n.props.accessibilityLabel === 'Clear')).toHaveLength(0);
+  });
+
   it('shows page / total with the current page in bold, as the native pager, and pages within range (#287)', () => {
     const onPage = jest.fn();
     const tree = render(<Pager page={2} total={3} onPage={onPage} />);
