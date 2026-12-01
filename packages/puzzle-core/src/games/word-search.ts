@@ -184,8 +184,11 @@ export function wordSearchLayout(game: WordSearchGame, page: WordSearchPageChoic
   return wordSearchPage(game, page).layout;
 }
 
-/** The puzzle's page: the letters in the grid, the theme and its words beside it, the footer. Never the answer. */
-export function drawWordSearchPage(game: WordSearchGame, page: WordSearchPageChoice): { layout: PageLayout; raster: Raster } {
+/**
+ * The puzzle's page: the letters in the grid, the theme and its words beside it, the footer. Never the answer.
+ * `title` is the theme's lines as drawn: one, or two when one does not fit (`titleSplit`).
+ */
+export function drawWordSearchPage(game: WordSearchGame, page: WordSearchPageChoice): { layout: PageLayout; raster: Raster; title: string[] } {
   const { layout, title } = wordSearchPage(game, page);
   const raster = createPage(layout);
   const { grid, sidePanel } = layout;
@@ -201,7 +204,7 @@ export function drawWordSearchPage(game: WordSearchGame, page: WordSearchPageCho
     );
   }
   drawFooter(raster, layout, { game: 'Word search', difficulty: BAND_NAMES[game.band], code: game.code, rule: RULES[game.band] });
-  return { layout, raster };
+  return { layout, raster, title };
 }
 
 export interface WrongStrike {
