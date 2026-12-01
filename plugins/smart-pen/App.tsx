@@ -109,15 +109,22 @@ function Settings({
   const [settings, setLocal] = useState<PenSettings | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [gestureCheck, setGestureCheck] = useState<GestureCheck | null>(null);
+  // One log line per open once the settings read and the Gestures check have both settled, timed
+  // from the view's mount, with each step's own time, so a device round names the slow one (#686).
+  const mounted = useRef(Date.now());
+  const readyLogged = useRef(false);
+  const stepMs = useRef<{load?: number; check?: number}>({});
   useEffect(() => {
     let live = true;
     check().then(
       answer => {
+        stepMs.current.check = Date.now() - mounted.current;
         if (live) {
           setGestureCheck(answer);
         }
       },
       error => {
+        stepMs.current.check = Date.now() - mounted.current;
         if (live) {
           setGestureCheck({kind: 'failed', reason: String(error)});
         }
@@ -128,25 +135,27 @@ function Settings({
     };
   }, [check]);
   const gestureNeeds = describeCheck(gestureCheck);
-  // One log line per open once the settings read and the Gestures check have both settled, timed
-  // from the view's mount, so a device round measures the open from the log (#686).
-  const mounted = useRef(Date.now());
-  const readyLogged = useRef(false);
   useEffect(() => {
     if (settings !== null && gestureCheck !== null && !readyLogged.current) {
       readyLogged.current = true;
-      console.log(`SmartPen: settings ready in ${Date.now() - mounted.current} ms`);
+      const {load: loadMs, check: checkMs} = stepMs.current;
+      console.log(
+        `SmartPen: settings ready in ${Date.now() - mounted.current} ms ` +
+          `(settings read ${loadMs} ms, Gestures check ${checkMs} ms)`,
+      );
     }
   }, [settings, gestureCheck]);
   useEffect(() => {
     let live = true;
     load().then(
       loaded => {
+        stepMs.current.load = Date.now() - mounted.current;
         if (live) {
           setLocal(loaded);
         }
       },
       error => {
+        stepMs.current.load = Date.now() - mounted.current;
         console.log(`SmartPen: load: ${String(error)}`);
         if (live) {
           setLocal(DEFAULT_PEN_SETTINGS);

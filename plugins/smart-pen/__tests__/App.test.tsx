@@ -239,7 +239,7 @@ test('the view logs once when its settings and the Gestures check are ready, wit
     const {tree} = await mount();
     const ready = log.mock.calls.map(call => String(call[0])).filter(line => line.startsWith('SmartPen: settings ready in '));
     expect(ready).toHaveLength(1);
-    expect(ready[0]).toMatch(/^SmartPen: settings ready in \d+ ms$/);
+    expect(ready[0]).toMatch(/^SmartPen: settings ready in \d+ ms \(settings read \d+ ms, Gestures check \d+ ms\)$/);
     await act(async () => {
       await control(tree, 'Smart Shapes').props.onPress();
     });
