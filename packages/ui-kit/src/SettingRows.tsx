@@ -120,6 +120,8 @@ export type ActionRowProps = {
   action: {label: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean};
   /** A second action before it, such as Cancel while the row asks to confirm. */
   secondAction?: {label: string; onPress: () => void};
+  /** An action between the second and the main one, such as Puzzles' «Hint» beside «Check» (#661). */
+  nearAction?: {label: string; onPress: () => void};
 };
 
 /**
@@ -127,7 +129,7 @@ export type ActionRowProps = {
  * `ListRow` whose trailing control is a `row` button, so the actions of every row share a column
  * and no action stands apart from the row it belongs to.
  */
-export function ActionRow({title, subtitle, action, secondAction}: ActionRowProps): React.JSX.Element {
+export function ActionRow({title, subtitle, action, secondAction, nearAction}: ActionRowProps): React.JSX.Element {
   return (
     <ListRow
       title={title}
@@ -135,6 +137,7 @@ export function ActionRow({title, subtitle, action, secondAction}: ActionRowProp
       trailing={
         <View style={shared.row}>
           {secondAction && <Button kind="row" label={secondAction.label} onPress={secondAction.onPress} />}
+          {nearAction && <Button kind="row" label={nearAction.label} onPress={nearAction.onPress} />}
           <Button
             kind="row"
             label={action.label}

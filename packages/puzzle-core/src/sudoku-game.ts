@@ -13,6 +13,7 @@ import { type Hand, type Orientation } from './page/look';
 import { encodePng } from './page/png';
 import { type Raster } from './page/raster';
 import { type Sudoku } from './sudoku';
+import { nextSudokuStep, type SudokuUnit, type Technique } from './sudoku-techniques';
 
 export interface SudokuPageOptions {
   orientation: Orientation;
@@ -91,4 +92,39 @@ export async function checkSudoku<E>(
   const alphabet = sudokuAlphabet(puzzle);
   const reads = await readCells(layout.grid, strokes, [...expected.keys()], recognize, alphabet);
   return { ...checkCells(expected, reads, alphabet), reads };
+}
+
+/**
+ * What «Hint» found on a page (#661): the entries to fix first, the page already solved, no
+ * technique that applies (the solver would have to guess), or one step about one cell. A step that
+ * places a value names it; a step that only rules a value out of the cell says `placed: false`.
+ */
+export type SudokuHint =
+  | { readonly kind: 'mistakes'; readonly check: SudokuCheck }
+  | { readonly kind: 'solved' }
+  | { readonly kind: 'stuck' }
+  | { readonly kind: 'step'; readonly cell: number; readonly value: number; readonly placed: boolean; readonly technique: Technique; readonly unit?: SudokuUnit };
+
+/**
+ * «Hint»: reads the player's entries as «Check» does, and, when none is wrong or unread, finds the
+ * next logical step from the givens and those entries. It names one cell and never its answer on
+ * the page; it reads only, so the note never changes. A wrong entry comes first, as a step built on
+ * it could be wrong too (`nextSudokuStep`).
+ */
+export async function hintSudoku<E>(
+  puzzle: Sudoku,
+  layout: PageLayout,
+  strokes: readonly InkStroke<E>[],
+  recognize: Recognize<E>,
+): Promise<SudokuHint> {
+  const check = await checkSudoku(puzzle, layout, strokes, recognize);
+  if (check.wrong.length > 0 || check.unread.length > 0) return { kind: 'mistakes', check };
+  if (check.empty.length === 0) return { kind: 'solved' };
+  const values = puzzle.givens.slice();
+  for (const cell of check.right) values[cell] = puzzle.solution[cell];
+  const step = nextSudokuStep(puzzle.shape, values);
+  if (step === null) return { kind: 'stuck' };
+  const [placed] = step.placements;
+  const { cell, value } = placed ?? step.eliminations[0];
+  return { kind: 'step', cell, value, placed: placed !== undefined, technique: step.technique, unit: step.unit };
 }

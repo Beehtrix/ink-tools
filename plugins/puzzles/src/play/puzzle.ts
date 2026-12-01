@@ -97,9 +97,17 @@ export function drawn<P, G extends GamePage>(made: P, draw: (made: P) => G): G &
   return {...page, drawMs: clock() - start};
 }
 
-/** One puzzle on its page: its check and its answer. */
+/**
+ * What «Hint» found (#661): the entries to fix first, as «Check» marks them; or a note, with the
+ * page and one cell circled when the note is about a cell.
+ */
+export type Hint = {kind: 'mistakes'; verdict: Verdict} | {kind: 'note'; picture: Raster; note: string};
+
+/** One puzzle on its page: its check and its answer, and its hint in a game with a step solver. */
 export type Puzzle = GamePage & {
   check: (ink: readonly InkStroke<object>[], read: Recognize<object>) => Promise<Verdict>;
+  /** Present exactly when the game's `hints` is set; it reads only, so the note never changes. */
+  hint?: (ink: readonly InkStroke<object>[], read: Recognize<object>) => Promise<Hint>;
   /** The page with the answer on it, which the view shows and the note never gets. */
   answer: () => Raster;
 };
@@ -116,6 +124,11 @@ export type PuzzleGame = {
   wrong?: (count: number) => string;
   /** What «This page» adds after the size, read from the code's size token, when the size alone does not name the puzzle: Star Battle's stars per line. */
   sizeExtra?: (token: string) => string | undefined;
+  /**
+   * Set for a game whose solver gives one step with a named rule, whose `Puzzle` then has `hint`:
+   * the view shows «Hint» before the puzzle is made (#595, #661).
+   */
+  hints?: true;
   /** A new page from the choices and a fresh seed: a puzzle, or an empty board. */
   create: (choices: Choices, seed: string, shape: PageShape) => GamePage;
   /**

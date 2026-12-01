@@ -49,12 +49,20 @@ export interface CellValue {
   value: number;
 }
 
+/** A row, a column or a box: the three kinds of unit a value appears once in. */
+export type SudokuUnit = 'row' | 'column' | 'box';
+
 /** One logical step: the technique, the values it places and the candidates it removes. */
 export interface SudokuStep {
   technique: Technique;
   placements: CellValue[];
   eliminations: CellValue[];
+  /** For a hidden single, the unit where its value has this one place, which a hint names (#661). */
+  unit?: SudokuUnit;
 }
+
+/** The kind of the unit numbered `u` in a geometry's `units`: rows, then columns, then boxes. */
+const unitKind = (u: number, size: number): SudokuUnit => (u < size ? 'row' : u < 2 * size ? 'column' : 'box');
 
 export interface SudokuRating {
   /** The band of the hardest technique needed, or null when these techniques cannot finish it. */
@@ -225,7 +233,7 @@ const hiddenSingle: Finder = board => {
     const b = bit(value);
     for (let i = 0; i < unit.length; i++) {
       if (candidates[unit[i]] & b) {
-        return { technique: 'hidden single', placements: [{ cell: unit[i], value }], eliminations: [] };
+        return { technique: 'hidden single', placements: [{ cell: unit[i], value }], eliminations: [], unit: unitKind(u, board.geo.shape.size) };
       }
     }
   }

@@ -480,6 +480,11 @@ const puzzlesMaze = (code: string | null, steps: string[] = [], failing = false)
 const puzzlesJigsaw = (code: string | null, steps: string[] = []) => puzzlesGame(JIGSAW, jigsawInk, code, steps);
 const puzzlesFutoshiki = (code: string | null, steps: string[] = []) => puzzlesGame(FUTOSHIKI, futoshikiInk, code, steps);
 const puzzlesSudoku = (code: string | null, steps: string[] = []) => puzzlesGame(SUDOKU, sudokuInk(code ?? SUDOKU_CODE), code, steps);
+/** The first seven entries of the sudoku, all right, so «Hint» finds a step to circle (#661). */
+const sudokuRightInk = () => {
+  const puzzle = sudokuFromCode(SUDOKU_CODE);
+  return cellInk(sudokuLayout(puzzle, 'portrait', 'right').grid, [...sudokuExpected(puzzle)], 7, 9);
+};
 const puzzlesKiller = (code: string | null, steps: string[] = []) => puzzlesGame(KILLER, killerInk, code, steps);
 const puzzlesCalcudoku = (code: string | null, steps: string[] = []) => puzzlesGame(CALCUDOKU, calcudokuInk, code, steps);
 const puzzlesKakuro = (code: string | null, steps: string[] = []) => puzzlesGame(KAKURO, kakuroInk, code, steps);
@@ -599,6 +604,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-sudoku-page', render: () => puzzlesSudoku(SUDOKU_CODE)},
   {name: 'puzzles-sudoku-check', render: () => puzzlesSudoku(SUDOKU_CODE, ['Check'])},
   {name: 'puzzles-sudoku-solution', render: () => puzzlesSudoku(SUDOKU_CODE, ['Show Solution'])},
+  {name: 'puzzles-sudoku-hint', render: () => puzzlesGame(SUDOKU, sudokuRightInk, SUDOKU_CODE, ['Hint'])},
+  {name: 'puzzles-sudoku-hint-mistakes', render: () => puzzlesSudoku(SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-16-solution', render: () => puzzlesSudoku(SUDOKU_16_CODE, ['Show Solution'])},
   {name: 'puzzles-killer', render: () => puzzlesKiller(null)},
   {name: 'puzzles-killer-page', render: () => puzzlesKiller(KILLER_CODE)},

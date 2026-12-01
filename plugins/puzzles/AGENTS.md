@@ -65,6 +65,12 @@ it. A code no seed bank holds is made again live, 15 s for a 7 x 7 hard Futoshik
 and the view held on «Loading…» by that work showed no control to press
 ([#595](https://github.com/martonpaulo/ink-tools/issues/595)).
 
+«Hint» shows beside «Check» for a game whose `PuzzleGame` sets `hints`, whose `Puzzle` then has
+`hint` ([#661](https://github.com/martonpaulo/ink-tools/issues/661)): it reads the ink as «Check» does, shows the mistakes to fix first, else circles
+one cell with a line naming the technique, or says the page is solved or needs a guess. It reads
+only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` over
+`nextSudokuStep`; the other games' solvers rate a puzzle whole and give no single named step yet.
+
 ## Adding a game
 
 1. The game's logic, page, check and view pictures live in `packages/puzzle-core`, never here

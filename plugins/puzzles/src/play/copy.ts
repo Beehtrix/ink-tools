@@ -22,6 +22,16 @@ export const playCopy = {
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */
   'here.others': 'Other Games',
   'here.answer': 'Show Solution',
+  /** The press beside «Check» that circles one cell and names the reasoning for it (#661). */
+  'here.hint': 'Hint',
+  'hint.title': 'Hint',
+  /** Added after «Check»'s words when «Hint» found entries to fix first: a step built on them could be wrong. */
+  'hint.fixFirst': 'Fix these first, then press Hint again.',
+  /** «Hint»'s words for entries it could not read, which ask for «Hint» again, not «Check». */
+  'hint.unread': (count: number) =>
+    count === 1 ? 'Puzzles could not read 1 entry, which has a dashed circle.' : `Puzzles could not read ${count} entries, which have dashed circles.`,
+  'hint.solved': 'Solved. There is nothing left to find.',
+  'hint.stuck': 'No step can be found from here without guessing. Show Solution shows the answer.',
   /** The wait while a press makes the page's puzzle again from its code, seconds for a large one on the tablet (#595). */
   'here.preparing': 'Preparing the puzzle…',
   /** The titles of the two pictures the view shows. */

@@ -10,6 +10,9 @@
  * puzzle again from its code only when «Check» or «Show Solution» needs it, under «Preparing the
  * puzzle…», and keeps it: a code no seed bank holds takes seconds on the tablet, and a view held by
  * that work showed no control to press (#595).
+ * A game whose solver gives one named step adds «Hint» beside «Check» (#661): it reads the ink as
+ * «Check» does and circles one cell with a line naming the reasoning, or shows the mistakes to fix
+ * first; like «Show Solution», it shows here only and never changes the note.
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
@@ -35,7 +38,7 @@ import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
 import {deviceKept, type KeptChoices} from './kept';
-import {clock, offered, recalled, settle, type Choices, type GamePage, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from './puzzle';
+import {clock, offered, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from './puzzle';
 
 /** A fresh seed for each new puzzle: 40 bits, eight characters of the code's alphabet. */
 const SEED_RANGE = 2 ** 40;
@@ -63,6 +66,7 @@ type Screen =
   | {kind: 'working'; text?: string}
   | {kind: 'verdict'; board: PageBoard; verdict: Verdict}
   | {kind: 'answer'; board: PageBoard; picture: Raster}
+  | {kind: 'hint'; board: PageBoard; picture: Raster; note: string}
   | {kind: 'error'; problem: Problem; retry: () => void};
 
 const shapeOf = (here: Here): PageShape => ({orientation: here.orientation, hand: HAND});
@@ -101,6 +105,28 @@ function sizeOf(game: PuzzleGame, name: string): string | undefined {
   const label = height === undefined || height === width ? playCopy.sizeLabel(Number(width)) : playCopy.gridLabel(Number(width), Number(height));
   const extra = game.sizeExtra?.(token);
   return extra === undefined ? label : `${label}, ${extra}`;
+}
+
+/** «Check»'s words for a verdict: solved, nothing wrong so far, or the mistakes, then the entries it could not read in `unread`'s words. */
+function verdictLine(game: PuzzleGame, verdict: Verdict, unread = game.unread ?? playCopy['verdict.unread']): string {
+  const found = verdict.solved
+    ? playCopy['verdict.solved']
+    : verdict.wrong === 0
+      ? playCopy['verdict.open']
+      : (game.wrong ?? playCopy['verdict.wrong'])(verdict.wrong);
+  return verdict.unread === 0 ? found : `${found} ${unread(verdict.unread)}`;
+}
+
+/**
+ * The hint screen's picture and line: the mistakes «Check» marks, to fix before pressing «Hint»
+ * again, with no word that sends the player to «Check»; or the hint's own note (#661).
+ */
+function hintShown(game: PuzzleGame, hint: Hint): {picture: Raster; note: string} {
+  if (hint.kind === 'note') {return {picture: hint.picture, note: hint.note};}
+  const {verdict} = hint;
+  // The marks alone, as «Nothing is wrong so far.» would contradict them when only unread entries are marked.
+  const marks = verdict.wrong === 0 ? playCopy['hint.unread'](verdict.unread) : verdictLine(game, verdict, playCopy['hint.unread']);
+  return {picture: verdict.picture, note: `${marks} ${playCopy['hint.fixFirst']}`};
 }
 
 /** Lets the Loading view draw before a long synchronous step, such as drawing a page. */
@@ -303,32 +329,65 @@ export function GameView({
     [choices, failed, game, kept, onBack, pages, seed],
   );
 
-  const check = useCallback(
-    async (shown: PageBoard) => {
-      const retry = () => {
-        check(shown);
-      };
+  /**
+   * The page on screen, its puzzle and its ink, read for a press of «Check» or «Hint» named `press`,
+   * then `use` of them; a failure shows its Error with `retry`.
+   */
+  const readInk = useCallback(
+    async <T,>(
+      shown: PageBoard,
+      press: string,
+      retry: () => void,
+      use: (puzzle: Puzzle, ink: Parameters<Puzzle['check']>[0], read: Parameters<Puzzle['check']>[1]) => Promise<T>,
+    ): Promise<{board: PageBoard; found: T} | null> => {
       // One wait screen per press: «Preparing the puzzle…» at once when its puzzle is still to make.
       setScreen({kind: 'working', text: shown.made() ? undefined : playCopy['here.preparing']});
-      pages.log(`${game.id}: check pressed on ${shown.code}`);
+      pages.log(`${game.id}: ${press} pressed on ${shown.code}`);
       const now = await onScreen(shown, retry);
-      if (!now) {return;}
+      if (!now) {return null;}
       const {here, board} = now;
       const puzzle = await prepared(board);
-      if (!puzzle) {return;}
+      if (!puzzle) {return null;}
       const ink = await pages.ink(here);
-      if (!ink.ok) {return failed(playCopy['error.check'], retry, ink.message);}
-      let verdict: Verdict;
-      try {
-        verdict = await puzzle.check(ink.value, elements => pages.read(here, elements));
-      } catch (error) {
-        return failed(playCopy['error.check'], retry, String(error));
+      if (!ink.ok) {
+        failed(playCopy['error.check'], retry, ink.message);
+        return null;
       }
+      try {
+        return {board, found: await use(puzzle, ink.value, elements => pages.read(here, elements))};
+      } catch (error) {
+        failed(playCopy['error.check'], retry, String(error));
+        return null;
+      }
+    },
+    [failed, game.id, onScreen, pages, prepared],
+  );
+
+  const check = useCallback(
+    async (shown: PageBoard) => {
+      const done = await readInk(shown, 'check', () => check(shown), (puzzle, ink, recognize) => puzzle.check(ink, recognize));
+      if (!done) {return;}
+      const {board, found: verdict} = done;
       pages.log(`${game.id}: checked ${board.code}: ${verdict.wrong} wrong, solved ${verdict.solved}`);
       for (const line of verdict.why ?? []) {pages.log(`${game.id}: unread ${line}`);}
       setScreen({kind: 'verdict', board, verdict});
     },
-    [failed, game.id, onScreen, pages, prepared],
+    [game.id, pages, readInk],
+  );
+
+  const hint = useCallback(
+    async (shown: PageBoard) => {
+      const done = await readInk(shown, 'hint', () => hint(shown), (puzzle, ink, recognize) => {
+        if (!puzzle.hint) {throw new Error(`${game.id} sets hints but its puzzle gives none`);}
+        return puzzle.hint(ink, recognize);
+      });
+      if (!done) {return;}
+      const {board, found} = done;
+      // The kind only: the note names a value, and the log keeps no answer.
+      pages.log(`${game.id}: hint on ${board.code}: ${found.kind === 'mistakes' ? `${found.verdict.wrong} wrong, ${found.verdict.unread} unread` : 'note'}`);
+      setScreen({kind: 'hint', board, ...hintShown(game, found)});
+    },
+    [game, pages, readInk],
   );
 
   const answer = useCallback(
@@ -355,15 +414,12 @@ export function GameView({
     case 'error':
       return <ErrorView title={game.title} problem={screen.problem} onRetry={screen.retry} onBack={onBack} onClose={onClose} />;
     case 'verdict': {
-      const {verdict} = screen;
-      const found = verdict.solved
-        ? playCopy['verdict.solved']
-        : verdict.wrong === 0
-          ? playCopy['verdict.open']
-          : (game.wrong ?? playCopy['verdict.wrong'])(verdict.wrong);
-      const line = verdict.unread === 0 ? found : `${found} ${(game.unread ?? playCopy['verdict.unread'])(verdict.unread)}`;
       const back = () => setScreen({kind: 'ready', board: screen.board});
-      return <Picture title={playCopy['verdict.title']} note={line} raster={verdict.picture} onBack={back} onClose={onClose} />;
+      return <Picture title={playCopy['verdict.title']} note={verdictLine(game, screen.verdict)} raster={screen.verdict.picture} onBack={back} onClose={onClose} />;
+    }
+    case 'hint': {
+      const back = () => setScreen({kind: 'ready', board: screen.board});
+      return <Picture title={playCopy['hint.title']} note={screen.note} raster={screen.picture} onBack={back} onClose={onClose} />;
     }
     case 'answer': {
       const back = () => setScreen({kind: 'ready', board: screen.board});
@@ -380,6 +436,7 @@ export function GameView({
           onChoose={(id, value) => setChoices(current => settle(game.options, {...current, [id]: value}))}
           onAdd={add}
           onCheck={check}
+          onHint={hint}
           onAnswer={answer}
           onOthers={opened ? onBack : undefined}
           onBack={onBack}
@@ -406,6 +463,7 @@ function Ready({
   onChoose,
   onAdd,
   onCheck,
+  onHint,
   onAnswer,
   onOthers,
   onBack,
@@ -419,6 +477,7 @@ function Ready({
   onChoose: (id: string, value: string) => void;
   onAdd: () => void;
   onCheck: (board: PageBoard) => void;
+  onHint: (board: PageBoard) => void;
   onAnswer: (board: PageBoard) => void;
 }): React.JSX.Element {
   useBackKey(onBack);
@@ -431,6 +490,7 @@ function Ready({
         subtitle={pageCodeParts(board.code).code}
         action={{label: playCopy['here.check'], onPress: () => onCheck(board)}}
         secondAction={{label: playCopy['here.answer'], onPress: () => onAnswer(board)}}
+        nearAction={game.hints ? {label: playCopy['here.hint'], onPress: () => onHint(board)} : undefined}
       />
     </RowGroup>
   ) : (

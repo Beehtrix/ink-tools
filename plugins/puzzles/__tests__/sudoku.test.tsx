@@ -4,14 +4,17 @@ import {act} from 'react-test-renderer';
 import {MEDIA_FRAME_ID, PAGED_LIST_ID} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {
+  drawCellCheck,
   drawSudokuPage,
   generateSudoku,
+  nextSudokuStep,
   puzzleCode,
   sudokuExpected,
   sudokuFromCode,
   type Sudoku,
 } from '@ink-tools/puzzle-core';
-import {GAMES} from '../src/games';
+import {GAMES, PUZZLE_GAMES} from '../src/games';
+import {JIGSAW} from '../src/games/jigsaw';
 import {SUDOKU, sudokuCopy} from '../src/games/sudoku';
 import {playCopy} from '../src/play/copy';
 import {expectAdded, expectSolved, fakePages, HERE, mount, press, readDigits, SEED, writtenCells} from '../testing/gameView';
@@ -103,5 +106,68 @@ describe('the sudoku game (#383)', () => {
     const picture = tree.root.findByType(Image);
     expect(picture.props.resizeMode).toBe('contain');
     expect(picture.props.style).toEqual({width: 750, height: 1000});
+  });
+
+  describe('«Hint» (#661)', () => {
+    // A 9 x 9 with a third of its open cells written right: the next step is past the first singles.
+    const hard = generateSudoku(SEED, 9, 'hard');
+    const hardCode = puzzleCode(hard.id);
+    const hardGrid = drawSudokuPage(hard, {...SHAPE, text: {...TEXT, rule: sudokuCopy.rule(9)}}).layout.grid;
+    const hardOpen = [...sudokuExpected(hard)];
+    const filled = hardOpen.slice(0, Math.floor(hardOpen.length / 3));
+
+    test('names the cell and technique the step solver gives, and the note keeps its bytes', async () => {
+      const values = hard.givens.slice();
+      for (const [cell, value] of filled) {values[cell] = Number(value);}
+      const step = nextSudokuStep(hard.shape, values);
+      const placed = step?.placements[0];
+      expect(placed).toBeDefined();
+      const fake = fakePages({code: hardCode, ink: writtenCells(hardGrid, filled), read: readDigits});
+      const tree = await mount(SUDOKU, fake.pages);
+      await press(tree, playCopy['here.hint']);
+      expect(shownTexts(tree.root)).toContain(sudokuCopy.placed(placed?.value ?? 0, step?.unit));
+      // It only reads: nothing is inserted or written, so the note keeps its bytes.
+      expect(fake.inserted).toEqual([]);
+      expect(new Set(fake.calls)).toEqual(new Set(['clear', 'here', 'codeOf', 'ink', 'read']));
+      // The picture is the page with the ink and one ring, around the step's cell, and no answer drawn.
+      const puzzle = SUDOKU.open?.(hardCode, SHAPE);
+      const found = await puzzle?.hint?.(writtenCells(hardGrid, filled), async elements => readDigits(elements));
+      const ringed = drawCellCheck(drawSudokuPage(hard, {...SHAPE, text: {...TEXT, difficulty: playCopy.bands.hard, rule: sudokuCopy.rule(9)}}).raster, hardGrid, writtenCells(hardGrid, filled), [placed?.cell ?? -1]);
+      // Compared as bytes: a page's pixels are millions, too many for a deep equality.
+      expect(found?.kind).toBe('note');
+      expect(found?.kind === 'note' && Buffer.from(found.picture.pixels).equals(Buffer.from(ringed.pixels))).toBe(true);
+    });
+
+    test('with a wrong entry, says so first and gives no step', async () => {
+      const [wrong] = openCells;
+      const fake = fakePages({code: CODE, ink: written((cell, value) => (cell === wrong ? String((Number(value) % 4) + 1) : value)), read: readDigits});
+      const tree = await mount(SUDOKU, fake.pages);
+      await press(tree, playCopy['here.hint']);
+      expect(shownTexts(tree.root)).toContain(`${playCopy['verdict.wrong'](1)} ${playCopy['hint.fixFirst']}`);
+      expect(fake.inserted).toEqual([]);
+    });
+
+    test('an unread entry is named first, and the line never sends the player to «Check»', async () => {
+      const [unread] = openCells;
+      const tree = await mount(SUDOKU, fakePages({code: CODE, ink: written((cell, value) => (cell === unread ? 'x' : value)), read: readDigits}).pages);
+      await press(tree, playCopy['here.hint']);
+      expect(shownTexts(tree.root)).toContain(`${playCopy['hint.unread'](1)} ${playCopy['hint.fixFirst']}`);
+    });
+
+    test('a page filled right says it is solved', async () => {
+      const tree = await mount(SUDOKU, fakePages({code: CODE, ink: written(), read: readDigits}).pages);
+      await press(tree, playCopy['here.hint']);
+      expect(shownTexts(tree.root)).toContain(playCopy['hint.solved']);
+    });
+
+    test('only a game whose puzzle gives a hint shows «Hint»: Sudoku, and no other game yet', async () => {
+      expect(PUZZLE_GAMES.filter(game => game.hints).map(game => game.id)).toEqual(['sudoku']);
+      expect(SUDOKU.open?.(CODE, SHAPE).hint).toBeDefined();
+      const sudoku = await mount(SUDOKU, fakePages({code: CODE}).pages);
+      expect(pressables(sudoku.root, playCopy['here.hint']).length).toBeGreaterThan(0);
+      const jigsaw = await mount(JIGSAW, fakePages({code: 'JS-9-E-7K2Q9X'}).pages);
+      expect(pressables(jigsaw.root, playCopy['here.check']).length).toBeGreaterThan(0);
+      expect(pressables(jigsaw.root, playCopy['here.hint'])).toHaveLength(0);
+    });
   });
 });

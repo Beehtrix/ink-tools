@@ -7,6 +7,8 @@ import {
   drawSudokuPage,
   encodeSudoku,
   generateSudoku,
+  hintSudoku,
+  nextSudokuStep,
   sudokuAlphabet,
   sudokuExpected,
   sudokuPagePng,
@@ -146,5 +148,84 @@ describe('«Check» on a page solved in inkctl ink', () => {
   test('a cell holds a digit up to 9 x 9 and a number beyond', () => {
     expect(sudokuAlphabet(generateSudoku('G1', 9, 'easy'))).toBe('digit');
     expect(sudokuAlphabet(generateSudoku('G1', 12, 'easy'))).toBe('number');
+  });
+});
+
+/** Writes `cells` of the solution as a player would, in inkctl ink. */
+function writeCells(puzzle: Sudoku, layout: ReturnType<typeof drawSudokuPage>['layout'], cells: Iterable<number>) {
+  const side = puzzle.shape.size;
+  return [...cells].flatMap(i => write(layout.grid, i % side, Math.floor(i / side), String(puzzle.solution[i])));
+}
+
+describe('«Hint» (#661)', () => {
+  const puzzle = generateSudoku('G1', 9, 'expert');
+  const { layout } = drawSudokuPage(puzzle, OPTIONS);
+  const open = [...sudokuExpected(puzzle).keys()];
+
+  test('names the cell and technique of the next step from the givens and the right entries', async () => {
+    const filled = open.slice(0, Math.floor(open.length / 3));
+    const values = puzzle.givens.slice();
+    for (const cell of filled) values[cell] = puzzle.solution[cell];
+    const step = nextSudokuStep(puzzle.shape, values);
+    expect(step).not.toBeNull();
+    const hint = await hintSudoku(puzzle, layout, writeCells(puzzle, layout, filled), fakeRecognizer().recognize);
+    expect(hint).toEqual({
+      kind: 'step',
+      cell: step?.placements[0].cell,
+      value: step?.placements[0].value,
+      placed: true,
+      technique: step?.technique,
+      unit: step?.unit,
+    });
+  });
+
+  test('a step that only rules a value out names the cell it leaves, and says it places nothing', async () => {
+    // The singles placed one by one until the next step is a harder technique, which only removes candidates.
+    const values = puzzle.givens.slice();
+    let step = nextSudokuStep(puzzle.shape, values);
+    while (step && step.placements.length > 0) {
+      for (const { cell, value } of step.placements) values[cell] = value;
+      step = nextSudokuStep(puzzle.shape, values);
+    }
+    expect(step?.eliminations.length).toBeGreaterThan(0);
+    const filled = open.filter(cell => values[cell] !== 0);
+    const hint = await hintSudoku(puzzle, layout, writeCells(puzzle, layout, filled), fakeRecognizer().recognize);
+    expect(hint).toMatchObject({ kind: 'step', placed: false, cell: step?.eliminations[0].cell, value: step?.eliminations[0].value, technique: step?.technique });
+  });
+
+  test('every hidden single names its unit, which holds its cell and not yet its value, and no other step names one', () => {
+    const side = puzzle.shape.size;
+    const inUnit = (unit: string, a: number, b: number) =>
+      unit === 'row' ? Math.floor(a / side) === Math.floor(b / side) : unit === 'column' ? a % side === b % side : boxOf(a) === boxOf(b);
+    const boxOf = (i: number) =>
+      Math.floor(Math.floor(i / side) / puzzle.shape.boxRows) * (side / puzzle.shape.boxCols) + Math.floor((i % side) / puzzle.shape.boxCols);
+    // The placing steps from the givens, until the first that only removes candidates.
+    const values = puzzle.givens.slice();
+    let hidden = 0;
+    for (let step = nextSudokuStep(puzzle.shape, values); step && step.placements.length > 0; step = nextSudokuStep(puzzle.shape, values)) {
+      expect(step.unit !== undefined).toBe(step.technique === 'hidden single');
+      const { cell, value } = step.placements[0];
+      const unit = step.unit;
+      if (unit) {
+        hidden++;
+        expect(values.some((v, i) => v === value && inUnit(unit, i, cell))).toBe(false);
+      }
+      values[cell] = value;
+    }
+    expect(hidden).toBeGreaterThan(0);
+  });
+
+  test('a wrong entry comes first, with no step', async () => {
+    const wrongCell = open[0];
+    const hint = await hintSudoku(puzzle, layout, solve(puzzle, layout, new Set([wrongCell])), fakeRecognizer().recognize);
+    expect(hint.kind).toBe('mistakes');
+    expect(hint.kind === 'mistakes' && hint.check.wrong).toEqual([wrongCell]);
+  });
+
+  test('a page filled right is solved, and a grid the techniques cannot start says so', async () => {
+    expect(await hintSudoku(puzzle, layout, solve(puzzle, layout, new Set()), fakeRecognizer().recognize)).toEqual({ kind: 'solved' });
+    const empty: Sudoku = { ...generateSudoku('G1', 4, 'easy'), givens: new Array(16).fill(0) };
+    const blank = drawSudokuPage(empty, OPTIONS).layout;
+    expect(await hintSudoku(empty, blank, [], fakeRecognizer().recognize)).toEqual({ kind: 'stuck' });
   });
 });
