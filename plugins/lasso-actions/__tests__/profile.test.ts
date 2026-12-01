@@ -2,8 +2,9 @@
  * Lookup's profile (#142): its own folder and native module names, the names its Java package
  * registers, and its settings file read with defaults and written back.
  */
-import {readFileSync} from 'fs';
+import {readdirSync, readFileSync} from 'fs';
 import {join} from 'path';
+import {USER_AGENT} from '../src/dictionaries';
 import {OLD_FOLDERS} from '../src/library';
 import {LOOKUP_PROFILE, settingsPath} from '../src/profile';
 import {
@@ -20,9 +21,19 @@ test('Lookup keeps its own folder and module names', () => {
   expect(LOOKUP_PROFILE.filesModule).toBe('LookupFiles');
   expect(LOOKUP_PROFILE.imageModule).toBe('LookupImage');
   expect(LOOKUP_PROFILE.userAgent).toMatch(/^Lookup\/\S+ \(\+https:\/\//);
+  // The dictionaries send the profile's User-Agent, never a copy of their own (#295).
+  expect(USER_AGENT).toBe(LOOKUP_PROFILE.userAgent);
   // The search cache keeps only this build's answers (#210).
   expect(LOOKUP_PROFILE.build).toBe(require('../PluginConfig.json').versionCode);
   expect(settingsPath('/sdcard')).toBe('/sdcard/MyStyle/Lookup/settings.json');
+});
+
+test('the repository URL has one owner in Lookup, its profile (#295)', () => {
+  const src = join(__dirname, '../src');
+  const holders = readdirSync(src, {recursive: true, encoding: 'utf8'})
+    .filter(file => /\.tsx?$/.test(file))
+    .filter(file => readFileSync(join(src, file), 'utf8').includes('github.com/martonpaulo/ink-tools'));
+  expect(holders).toEqual(['profile.ts']);
 });
 
 test('LookupFilesPackage registers the module names and the folder the profile uses', () => {
