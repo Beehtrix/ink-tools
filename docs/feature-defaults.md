@@ -80,7 +80,7 @@ Settings live in the private folder's `settings.json`, version 2.
 | Word Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
-| Collection | on | Lasso Actions › Modules › Collection | `modules.collection` |
+| Collection | left out of the default build ([#671](https://github.com/martonpaulo/ink-tools/issues/671)); in the build that has it, on | fixed: a build flag brings it back; then Lasso Actions › Modules › Collection | `modules.collection` |
 | Collection › Keep After Paste | off | Paste Collection › Keep After Paste | `collection.keepAfterPaste` |
 
 ## Image Editing
@@ -181,8 +181,8 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Switch Language | cycles Português (Brasil), English (US) and Español, each only when installed | Handwriting Language › Languages in the Cycle; one stays at least | `cycle` |
 | Switch Language › Cycle order | the default order, then the rest alphabetically | fixed: no setting yet; the owner decides whether one is needed | - |
 | Switch Language › Writing screens | keyboard, notes, Digest, To-Do and Email | fixed: from the registry of device facts | - |
-| Floating button (off) | left out of the default build ([#617](https://github.com/martonpaulo/ink-tools/issues/617)); in the build that has it, Where You Write | fixed: a build flag brings it back; then Handwriting Language › Floating Button | `button` |
-| Floating button (off) › Position | low on the trailing edge, clear of the note toolbar ([#587](https://github.com/martonpaulo/ink-tools/issues/587)) | drag the button; Handwriting Language › Reset Button Position | `place_x`, `place_y` |
+| Floating button | left out of the default build ([#617](https://github.com/martonpaulo/ink-tools/issues/617)); in the build that has it, Where You Write | fixed: a build flag brings it back; then Handwriting Language › Floating Button | `button` |
+| Floating button › Position | low on the trailing edge, clear of the note toolbar ([#587](https://github.com/martonpaulo/ink-tools/issues/587)) | drag the button; Handwriting Language › Reset Button Position | `place_x`, `place_y` |
 
 ## Note Editor
 

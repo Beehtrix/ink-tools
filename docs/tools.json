@@ -32,7 +32,7 @@
       "features": [
         {"name": "Word Lookup", "text": "lasso a handwritten word, then Insert Sticker (a clean illustration), Insert Image (a photo), Choose Image (pick from the results), Insert Definition, Insert Summary (three sentences from Wikipedia) or Translate, one button per language pair, such as «Translate Español → Português»."},
         {"name": "Headings", "text": "Heading 1 to Heading 4 turn a lassoed line into a heading of that level at the left margin, across the page."},
-        {"name": "Collection", "text": "Add to Collection and Cut to Collection gather lasso selections; Paste Collection puts them together on another page."}
+        {"name": "Collection", "text": "Add to Collection and Cut to Collection gather lasso selections; Paste Collection puts them together on another page.", "hidden": {"flag": "`bash buildPlugin.sh --collection` or `LASSO_COLLECTION=1`", "issue": 671}}
       ],
       "map": {
         "sources": [
@@ -134,7 +134,7 @@
       "link": "apps/handwriting-language/",
       "features": [
         {"name": "Switch Language", "text": "switch the handwriting recognition language of the whole tablet with one tap."},
-        {"name": "Floating button (off)", "text": "a small button where you write; it is left out of the build for now, and a build flag brings it back."}
+        {"name": "Floating button", "text": "a small button where you write.", "hidden": {"flag": "`node scripts/build.cjs --floating-button` or `LINGO_FLOATING_BUTTON=1`", "issue": 617}}
       ],
       "map": {
         "sources": [],

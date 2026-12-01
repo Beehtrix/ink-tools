@@ -739,4 +739,9 @@ main() {
     write_color_output "Build process completed" "Blue"
 }
 
+# Collection is left out of the default build (#671); --collection builds it in (metro.config.js).
+for arg in "$@"; do
+    if [[ "$arg" == "--collection" ]]; then export LASSO_COLLECTION=1; fi
+done
+
 main "$@"

@@ -15,6 +15,7 @@ import {
   type PluginButton,
 } from './buttons';
 import {copy} from './copy';
+import {COLLECTION_BUILT} from './collection/built';
 import {COLLECTION_BUTTONS} from './collection/buttons';
 import {HEADING_BUTTONS} from './headings/buttons';
 import {SWITCH_KEYS, type LassoSettings, type LookupSettings} from './settings';
@@ -51,6 +52,17 @@ export const MODULES: readonly ModuleRow[] = [
   },
 ];
 
+/** Whether this build has the module: Collection only in a build with it (#671), every other always. */
+const isBuilt = (id: ModuleId, collectionBuilt: boolean): boolean =>
+  id !== 'collection' || collectionBuilt;
+
+/** The modules this build has, one Settings switch each (#671). */
+export function builtModules(
+  collectionBuilt: boolean = COLLECTION_BUILT,
+): readonly ModuleRow[] {
+  return MODULES.filter(row => isBuilt(row.id, collectionBuilt));
+}
+
 /**
  * Lookup's settings as its buttons should follow them: as saved while the module is on, and with
  * every switch off while it is off, so turning the module off removes every one of its buttons and
@@ -74,13 +86,20 @@ export function activeLookup(
 
 /**
  * Every module's buttons and whether each should be registered: Lookup's follow their own switches
- * while the module is on; every other module's buttons follow the module's switch alone.
+ * while the module is on; every other module's buttons follow the module's switch alone. A module
+ * this build leaves out registers none, and removes the ones an earlier build registered (#671).
  */
-export function moduleStates(settings: LassoSettings): ButtonState[] {
+export function moduleStates(
+  settings: LassoSettings,
+  collectionBuilt: boolean = COLLECTION_BUILT,
+): ButtonState[] {
   return MODULES.flatMap(row =>
     row.id === 'lookup'
       ? lookupStates(activeLookup(settings.modules, settings.lookup))
-      : row.buttons.map(button => ({button, on: settings.modules[row.id]})),
+      : row.buttons.map(button => ({
+          button,
+          on: settings.modules[row.id] && isBuilt(row.id, collectionBuilt),
+        })),
   );
 }
 

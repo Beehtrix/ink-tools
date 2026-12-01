@@ -67,6 +67,12 @@ class Drift(unittest.TestCase):
         self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="In progress"))
         self.assert_fails("README.md: differs")
 
+    def test_a_hidden_feature_change_without_regeneration_fails(self):
+        def hide(data):
+            data["tools"][0]["features"][0]["hidden"] = {"flag": "`X=1`", "issue": 1}
+        self.edit_json("docs/tools.json", hide)
+        self.assert_fails("README.md: differs")
+
     def test_a_registry_change_without_regeneration_fails(self):
         self.edit_json("registry/items/pen.json",
                        lambda data: data["items"].append(dict(data["items"][0], id="pen.extra", level=4)))
@@ -113,6 +119,19 @@ class Pieces(unittest.TestCase):
         self.assertEqual(readme_figures.row_levels(tool, {"a": {5, 2}}), [1, 2, 5])
         tool = {"map": {"registry": ["a"], "supernote": "java"}}
         self.assertEqual(readme_figures.row_levels(tool, {"a": {3}}), [3])
+
+    def test_a_hidden_feature_leaves_the_tools_table_for_the_hidden_features_section(self):
+        hidden = {"name": "Collection", "text": "gathers selections.", "hidden": {"flag": "`LASSO_COLLECTION=1`", "issue": 671}}
+        tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "plugin", "link": "x",
+                "features": [{"name": "Lookup", "text": "looks up."}, hidden]}
+        data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
+        table = readme_figures.readme_block(data, ["🟡 Beta"])
+        self.assertIn("<b>Lookup</b>", table)
+        self.assertNotIn("Collection", table)
+        section = readme_figures.hidden_block([tool])
+        self.assertIn("| A | Collection: gathers selections. | `LASSO_COLLECTION=1` | "
+                      "[#671](https://github.com/martonpaulo/ink-tools/issues/671) |", section)
+        self.assertNotIn("Lookup", section)
 
     def test_an_unknown_status_stops_the_generation(self):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],

@@ -39,6 +39,8 @@ TOOLS_START = "<!-- tools:start: written by scripts/readme_figures.py from docs/
 TOOLS_END = "<!-- tools:end -->"
 MAP_START = "<!-- tool-map:start: written by scripts/readme_figures.py from docs/tools.json and registry/items -->"
 MAP_END = "<!-- tool-map:end -->"
+HIDDEN_START = "<!-- hidden:start: written by scripts/readme_figures.py from docs/tools.json -->"
+HIDDEN_END = "<!-- hidden:end -->"
 LEVELS_START = "<!-- levels:start: written by scripts/readme_figures.py from docs/architecture.md and registry/items -->"
 LEVELS_END = "<!-- levels:end -->"
 
@@ -157,6 +159,27 @@ def plain(text):
 # ---------------------------------------------------------------- README block
 
 
+def shown(tool):
+    """A tool's features a person can install today: a `hidden` one is left out of the default build (#671)."""
+    return [f for f in tool["features"] if not f.get("hidden")]
+
+
+def hidden_block(tools):
+    """The Hidden features section (#671): each feature that exists in code but is left out of the default
+    build, with the build flag that brings it back and its issue."""
+    rows = [(tool, f) for tool in tools for f in tool["features"] if f.get("hidden")]
+    out = [HIDDEN_START, "", "## Hidden features", "",
+           "These features exist in the code but are left out of the default build, so the tables above do not list "
+           "them. A build flag brings each one back.", ""]
+    if not rows:
+        return "\n".join(out + ["None.", "", HIDDEN_END])
+    out += ["| Tool | Feature | Build flag | Issue |", "| --- | --- | --- | --- |"]
+    for tool, f in rows:
+        number = f["hidden"]["issue"]
+        out.append(f"| {tool['name']} | {f['name']}: {f['text']} | {f['hidden']['flag']} | [#{number}]({ISSUES}{number}) |")
+    return "\n".join(out + ["", HIDDEN_END])
+
+
 def readme_block(data, values, broken=None):
     """The Tools tables; a tool in `broken` shows the Broken dot and its reason, linked to its issue (#436)."""
     broken = broken or {}
@@ -185,7 +208,7 @@ def readme_block(data, values, broken=None):
                     f'<b>{esc(tool["name"])}</b><br><a href="{esc(tool["link"])}">{esc(tool["kind"])}</a>{note}<br><br></td>')
             items = "".join(
                 f"<li><b>{esc(f['name'])}</b>: {code(f['text'])}{' (planned)' if f.get('planned') else ''}</li>"
-                for f in tool["features"])
+                for f in shown(tool))
             out.append(f"  <tr>{name}<td><br><ul>{items}</ul><br></td></tr>")
         out += ["</table>", ""]
         if section is data["sections"][0]:
@@ -452,6 +475,7 @@ def generate(root):
     facts = json.loads((root / FACTS).read_text(encoding="utf-8"))
     broken = broken_tools(data["tools"], facts, load_off(root))
     readme = with_block(readme, readme_block(data, values, broken), TOOLS_START, TOOLS_END)
+    readme = with_block(readme, hidden_block(data["tools"]), HIDDEN_START, HIDDEN_END)
     readme = with_block(readme, map_block(data, registry_tools), MAP_START, MAP_END)
     readme = with_block(readme, levels_block(levels, rule, counts), LEVELS_START, LEVELS_END)
     return {"README.md": readme}

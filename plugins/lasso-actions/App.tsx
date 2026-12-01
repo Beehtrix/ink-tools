@@ -23,7 +23,7 @@ import {collectionOpen, onCollection} from './src/collection/view';
 import {working} from './src/working';
 import {getSettings, saveSettings} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
-import {MODULES, moduleStates, modulesChanged} from './src/modules';
+import {builtModules, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
 import {
   defaultLassoSettings,
@@ -127,7 +127,7 @@ function SettingsScreen({close}: {close: () => void}) {
           the settings file is read, so the view never shrinks after it opens.
         */}
         <RowGroup caption={copy['settings.modules']}>
-          {MODULES.map(row => (
+          {builtModules().map(row => (
             <SwitchRow
               key={row.id}
               title={row.title}

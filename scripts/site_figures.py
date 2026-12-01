@@ -224,7 +224,7 @@ def card(tool, releases, media, classes="card", broken=None):
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
     status = readme_figures.BROKEN if broken else tool["status"]
     items = "".join(f"<li><strong>{esc(f['name'])}</strong>: {inline(f['text'])}"
-                    f"{' <em>(planned)</em>' if f.get('planned') else ''}</li>" for f in tool["features"])
+                    f"{' <em>(planned)</em>' if f.get('planned') else ''}</li>" for f in readme_figures.shown(tool))
     out = [f'    <li class="{classes}">',
            '      <p class="card-head">',
            f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',

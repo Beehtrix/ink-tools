@@ -2,12 +2,14 @@
 import {ok} from '@ink-tools/sn-adapter/official';
 import {
   activeLookup,
+  builtModules,
   MODULE_IDS,
   MODULES,
   moduleStates,
   syncModules,
 } from '../src/modules';
 import {HEADING_BUTTONS} from '../src/headings/buttons';
+import * as built from '../src/collection/built';
 import {COLLECTION_BUTTONS, PASTE_ID} from '../src/collection/buttons';
 import {
   defaultSettings,
@@ -29,6 +31,13 @@ import {
 } from '../src/buttons';
 
 const ALL_ON = {lookup: true, headings: true, collection: true};
+
+/** Undoes what one test changed, once it ends, passed or failed. */
+let afterThis = () => {};
+afterEach(() => {
+  afterThis();
+  afterThis = () => {};
+});
 
 test('every module id has one row', () => {
   expect(MODULES.map(row => row.id)).toEqual([...MODULE_IDS]);
@@ -152,6 +161,9 @@ test('Headings registers its four lasso buttons while it is on, and none while i
 });
 
 test('Collection registers two lasso rows and one toolbar button with a view, and keeps its setting (#249)', async () => {
+  // In a build with Collection: the default build leaves it out (#671).
+  const withCollection = jest.replaceProperty(built, 'COLLECTION_BUILT', true);
+  afterThis = () => withCollection.restore();
   resetButtonsForTests();
   const deps = {
     register: jest.fn(async () => ok(true as const)),
@@ -216,4 +228,46 @@ test('the move-first flag is read from the file, kept on a write, and a wrong va
   const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 99999}}));
   expect(wrong.settings.headings).toEqual({size: 'own'});
   expect(wrong.problems).toHaveLength(1);
+});
+
+test('a default build registers no Collection button and shows no Collection switch; a build with it registers all three (#671)', () => {
+  const settings = {...parseLassoSettings(null).settings, modules: ALL_ON};
+  const collection = (collectionBuilt?: boolean) =>
+    moduleStates(settings, collectionBuilt)
+      .filter(state => COLLECTION_BUTTONS.includes(state.button))
+      .map(state => [state.button.id, state.on]);
+  const ids = COLLECTION_BUTTONS.map(button => button.id);
+  expect(ids).toHaveLength(3);
+  expect(collection()).toEqual(ids.map(id => [id, false]));
+  expect(collection(true)).toEqual(ids.map(id => [id, true]));
+  expect(builtModules().map(row => row.id)).toEqual(['lookup', 'headings']);
+  expect(builtModules(true).map(row => row.id)).toEqual([...MODULE_IDS]);
+});
+
+describe("metro.config.js's Collection flag (#671)", () => {
+  const resolved = (flag: string | undefined, name: string): string => {
+    const saved = process.env.LASSO_COLLECTION;
+    const setFlag = (value: string | undefined) => {
+      if (value === undefined) {
+        delete process.env.LASSO_COLLECTION;
+      } else {
+        process.env.LASSO_COLLECTION = value;
+      }
+    };
+    setFlag(flag);
+    let out = '';
+    jest.isolateModules(() => {
+      const config = require('../metro.config.js');
+      const context = {resolveRequest: (_c: unknown, n: string) => n};
+      out = config.resolver.resolveRequest(context, name, 'android');
+    });
+    setFlag(saved);
+    return out;
+  };
+
+  test('bundles built.ts by default and built.on.ts with LASSO_COLLECTION=1', () => {
+    expect(resolved(undefined, './collection/built')).toBe('./collection/built');
+    expect(resolved('1', './collection/built')).toBe('./collection/built.on');
+    expect(resolved('1', './collection/buttons')).toBe('./collection/buttons');
+  });
 });
