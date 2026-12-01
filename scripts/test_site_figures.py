@@ -148,29 +148,26 @@ class PageChecks(unittest.TestCase):
 
 
 class Layout(unittest.TestCase):
-    """#443: a lone last card spans its row, boxes keep one padding and no title margin, the hero counts."""
+    """#443 and #687: boxes flow in balanced columns, keep one padding and no title margin; the hero counts."""
 
-    def test_a_lone_last_card_is_marked_for_each_column_count(self):
-        expected = {1: {0: "lone-3 lone-2"}, 2: {}, 3: {2: "lone-2"}, 4: {3: "lone-3"}}
-        for count, marks in expected.items():
+    def test_a_flow_shows_no_more_columns_than_boxes(self):
+        expected = {1: "cards flow flow-1", 2: "cards flow flow-2", 3: "cards flow", 8: "cards flow"}
+        for count, classes in expected.items():
             with self.subTest(count=count):
-                self.assertEqual(site_figures.lone_classes(count), marks)
-
-    def test_the_install_guide_counts_after_its_full_width_first_box(self):
-        expected = {1: {}, 2: {1: "lone-3 lone-2"}, 3: {}, 4: {3: "lone-2"}}
-        for count, marks in expected.items():
-            with self.subTest(count=count):
-                self.assertEqual(site_figures.lone_classes(count, first_spans=True), marks)
+                self.assertEqual(site_figures.flow_class(count, "cards"), classes)
 
     def test_box_rules(self):
         good = (".card { padding: var(--box-padding); } .install { padding: var(--box-padding); }"
-                ".card h3 { margin: 0 0 1rem; } @media (min-width: 1px) { .grid-3 > .lone-3 { grid-column: 1 / -1; } }"
-                ".grid-3 > .lone-2 { grid-column: 1 / -1; }")
+                ".card h3 { margin: 0 0 1rem; } .flow { columns: 3; } .flow > * { break-inside: avoid; }"
+                ".flow-1 { columns: 1; } .flow-2 { columns: 2; }")
         self.assertEqual(site_figures.box_problems(good), [])
         for bad in (good + ".section h3 { margin: 2rem 0 0.5rem; }",
                     good.replace(".install { padding: var(--box-padding); }", ".install { padding: 2rem; }"),
                     good.replace(".card { padding: var(--box-padding); }", ".card { padding: 2rem 1rem 1rem; }"),
-                    good.replace(".grid-3 > .lone-2 { grid-column: 1 / -1; }", "")):
+                    good.replace(".flow { columns: 3; }", ".flow { display: grid; grid-template-columns: repeat(3, 1fr); }"),
+                    good.replace(".flow { columns: 3; }", ".flow { columns: 3; display: grid; }"),
+                    good.replace(".flow > * { break-inside: avoid; }", ""),
+                    good.replace(".flow-2 { columns: 2; }", "")):
             with self.subTest(bad):
                 self.assertTrue(site_figures.box_problems(bad))
 

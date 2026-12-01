@@ -33,8 +33,10 @@ It also fails on a repeated fact or a narrowed section (#439):
 - a card or install box whose title sits lower than its padding: `.card` and `.install` share one
   padding, and no rule gives a heading inside a section a top margin (#443).
 
-A grid's last card alone on its row spans the row (#443): the generator marks it `lone-3` when the
-grid shows three columns and `lone-2` when it shows two, and the stylesheet spans each at its width.
+Cards and install boxes flow in balanced columns, each box as tall as its content (#687): the
+generator marks a list `flow` and, with fewer boxes than the widest column count, `flow-N`, so no
+column stays empty; `.flow` is CSS multi-column, never a grid, whose rows stretch a box to the
+tallest one beside it and leave an empty slot in a short last row.
 """
 import argparse
 import html
@@ -60,7 +62,7 @@ PAGES = ("site/index.html", "site/privacy/index.html", "site/404.html")
 CSS = "site/styles/main.css"
 MIN_WORDS = 4  # a shorter run, such as «Download» or «Version 0.1.0», is a label, not a sentence
 BLOCKS = ("stats", "tools", "install", "credits")
-COLUMNS = (3, 2)  # the card grids' column counts, desktop then tablet; a phone shows one column
+MAX_COLUMNS = 3  # a flow's widest column count, on a desktop; the stylesheet narrows it on a tablet and a phone
 KIND_LABELS = {"plugin": "Plugin", "app": "Tablet app", "Mac app": "Mac app", "CLI": "Mac command line"}
 INSTALL_HEADING = re.compile(r"^## (Install .+)$", re.M)
 STEP_HEADING = re.compile(r"^## ((?:Install|Update|Remove) .+)$", re.M)
@@ -188,19 +190,10 @@ def stats_block(counts):
     return ["", f'<p class="hero-stats"><a href="{REPO_URL}/stargazers" {EXTERNAL}>{esc(text)}</a></p>', ""]
 
 
-def lone_classes(count, first_spans=False):
-    """{index: class} for a grid of `count` cards whose last card is alone on its row, per column count
-    of COLUMNS; `first_spans` when the first card already takes a whole row (the install guide)."""
-    marks = {}
-    for columns in COLUMNS:
-        rest = count - 1 if first_spans else count
-        if rest > 0 and rest % columns == 1:
-            marks.setdefault(count - 1, []).append(f"lone-{columns}")
-    return {index: " ".join(names) for index, names in marks.items()}
-
-
-def with_lone(classes, index, lone):
-    return " ".join([classes] + ([lone[index]] if index in lone else []))
+def flow_class(count, extra):
+    """The classes of a list of `count` boxes in balanced columns (#687): `flow`, and `flow-N` when it
+    holds fewer boxes than MAX_COLUMNS, so it shows only as many columns as it has boxes."""
+    return " ".join([extra, "flow"] + ([f"flow-{count}"] if count < MAX_COLUMNS else []))
 
 
 def download(tool, releases):
@@ -252,11 +245,10 @@ def tools_block(data, releases, media, broken=None):
                 '  <div class="container">', f'  <h2 id="{section["id"]}-title">{esc(section["title"])}</h2>']
         if section["intro"]:
             out.append(f'  <p class="lead">{esc(section["intro"])}</p>')
-        out.append('  <ul class="grid-3 cards">')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
-        lone = lone_classes(len(tools))
-        for index, tool in enumerate(tools):
-            out += card(tool, releases, media, with_lone("card", index, lone), broken.get(tool["name"]))
+        out.append(f'  <ul class="{flow_class(len(tools), "cards")}">')
+        for tool in tools:
+            out += card(tool, releases, media, "card", broken.get(tool["name"]))
         out += ["  </ul>", "  </div>", "</section>"]
     return out + [""]
 
@@ -298,10 +290,9 @@ def install_block(text):
     heads = md_sections(text, INSTALL_HEADING)
     if not heads or not heads[0][0].lower().endswith("plugin"):
         raise SystemExit("docs/install.md: the first «## Install ...» section must be the plugin's")
-    out = ["", '<div class="grid-3 install-grid">']
-    lone = lone_classes(len(heads), first_spans=True)
-    for index, (title, body) in enumerate(heads):
-        out += [f'  <article class="{with_lone("install", index, lone)}">', f"    <h3>{esc(title)}</h3>"]
+    out = ["", f'<div class="{flow_class(len(heads), "install-grid")}">']
+    for title, body in heads:
+        out += ['  <article class="install">', f"    <h3>{esc(title)}</h3>"]
         out += ["    " + line for line in markdown_steps(body, "docs/install.md")]
         out.append("  </article>")
     return out + ["</div>", ""]
@@ -437,9 +428,6 @@ RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
 SMALL_LENGTH = re.compile(r"^-?[\d.]+(px|em)$|^100%$")  # an icon, a dot, a hidden label, a full-width picture
 
 
-SPAN = ("lone-3", "lone-2")
-
-
 def width_problems(css):
     """A width declaration the layout does not own (#439): only `.container` takes `var(--page-width)`,
     the header's width; no text takes a width cap of its own (#444): no `max-width` or
@@ -516,9 +504,9 @@ def install_problems(text, source="docs/install.md"):
 
 
 def box_problems(css):
-    """A box whose title sits lower than its padding, and a lone last card that does not span (#443):
-    `.card` and `.install` share one `padding`, no rule gives a section heading a top margin, and each
-    `lone-N` class spans its row."""
+    """A box whose title sits lower than its padding (#443), and a box stretched to its neighbour (#687):
+    `.card` and `.install` share one `padding`, no rule gives a section heading a top margin, `.flow`
+    is multi-column (`columns`), never a grid, each box in it stays whole, and each `flow-N` sets N columns."""
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     problems, paddings = [], {}
     for selectors, body in RULE.findall(css):
@@ -536,9 +524,16 @@ def box_problems(css):
                     paddings[sel] = pad.group(1).strip()
     if len(set(paddings.values())) != 1 or len(paddings) != 2 or len(paddings[".card"].split()) != 1:
         problems.append(f"{CSS}: .card and .install share one even padding (one value), found {paddings}")
-    for lone in SPAN:
-        if not re.search(rf"\.{lone}\s*\{{[^}}]*grid-column:\s*1\s*/\s*-1", css):
-            problems.append(f"{CSS}: no rule makes .{lone} span its row (grid-column: 1 / -1)")
+    flow = [body for selectors, body in RULE.findall(css) if selectors.strip() == ".flow"]
+    if not flow or not any(re.search(r"(?:^|;|\{)\s*columns\s*:", body) for body in flow):
+        problems.append(f"{CSS}: .flow {{ columns: ... }}: cards and install boxes flow in balanced columns (#687)")
+    if any(re.search(r"display\s*:\s*(inline-)?grid", body) for body in flow):
+        problems.append(f"{CSS}: .flow is never a grid, whose rows stretch a box to its neighbour (#687)")
+    if not re.search(r"\.flow\s*>\s*\*\s*\{[^}]*break-inside:\s*avoid", css):
+        problems.append(f"{CSS}: .flow > * {{ break-inside: avoid }}: a box never splits across columns (#687)")
+    for count in range(1, MAX_COLUMNS):
+        if not re.search(rf"\.flow-{count}\s*\{{[^}}]*columns:\s*{count}\b", css):
+            problems.append(f"{CSS}: no rule gives .flow-{count} {count} column{'s' if count > 1 else ''}")
     return problems
 
 
