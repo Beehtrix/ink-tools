@@ -535,12 +535,16 @@ export function createDeviceTasks(
       // Each task names its list (#680): null for none, absent for a list the read did not find open.
       const names = new Map<string, string>();
       for (const g of await rows.query(groups, {})) {
-        if (listOpen(g) && !empty(g[LIST_ID])) names.set(String(g[LIST_ID]), listText(g));
+        if (listOpen(g) && !empty(g[LIST_ID])) {
+          names.set(String(g[LIST_ID]), listText(g));
+        }
       }
       return (await rows.query(tasks, {})).map(row => {
         const task: DeviceTask = rowToTodoTask(d, row);
         const listId = row[col('listId')];
-        if (empty(listId)) return {...task, list: null};
+        if (empty(listId)) {
+          return {...task, list: null};
+        }
         const name = names.get(String(listId));
         return name === undefined ? task : {...task, list: name};
       });
