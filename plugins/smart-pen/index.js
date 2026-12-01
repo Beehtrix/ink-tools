@@ -37,6 +37,7 @@ import {applySettings, setModuleHost} from './src/runtime';
 import {penActions, readActionFile, TICKS_MODULE} from './src/actions';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {working} from './src/working';
+import {nativeSleep} from './src/ticks';
 
 AppRegistry.registerComponent(appName, () => App);
 
@@ -75,7 +76,8 @@ const runner = createRunner(
   new HoldTracker(() => STILL_RADIUS_PX),
   {
     now: () => Date.now(),
-    sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+    // The shapes clock waits while the pen writes, with no view open: on the native ticks (#298).
+    sleep: nativeSleep,
   },
 );
 let stopMotion = null;
