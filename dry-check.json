@@ -14,7 +14,7 @@
    "scripts/lib/cli.sh",
    "packages/sn-adapter/src/registry.generated.ts",
    "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java",
-   "packages/picture-search/native/com/inktools/files/Registry.java",
+   "packages/plugin-files/native/com/inktools/files/Registry.java",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Registry.java",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/InternalFailure.java",
    "apps/handwriting-language/src/com/supernotetools/lingo/InternalFailure.java",
@@ -356,13 +356,13 @@
    "packages/picture-search/__tests__/search.test.ts": {
     "Ink2Pic": 1
    },
-   "packages/picture-search/native/com/inktools/files/FileWrites.java": {
+   "packages/plugin-files/native/com/inktools/files/FileWrites.java": {
     "Ink2Pic": 1
    },
-   "packages/picture-search/native/com/inktools/files/Ink2PicFilesModule.java": {
+   "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
     "Ink2Pic": 1
    },
-   "packages/picture-search/native/com/inktools/files/ModuleWork.java": {
+   "packages/plugin-files/native/com/inktools/files/ModuleWork.java": {
     "Ink2Pic": 1
    },
    "packages/picture-search/src/README.md": {
@@ -551,10 +551,10 @@
     "packages/picture-search/native/com/inktools/files/Decolor.java": {
      "number": 31
     },
-    "packages/picture-search/native/com/inktools/files/FileWrites.java": {
+    "packages/plugin-files/native/com/inktools/files/FileWrites.java": {
      "repeated": 2
     },
-    "packages/picture-search/native/com/inktools/files/Ink2PicFilesModule.java": {
+    "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
      "number": 2
     },
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": {
@@ -613,7 +613,7 @@
     "packages/picture-search/native/com/inktools/files/Contour.java": 3,
     "packages/picture-search/native/com/inktools/files/Decolor.java": 1,
     "packages/picture-search/native/com/inktools/files/EinkPixels.java": 5,
-    "packages/picture-search/native/com/inktools/files/Ink2PicFilesModule.java": 2,
+    "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": 2,
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,

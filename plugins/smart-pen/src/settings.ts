@@ -8,7 +8,7 @@
  * is and written back, and ignored here. A value of the wrong type is a logged problem, and its
  * default is used.
  */
-import type {SettingsCodec} from '@ink-tools/picture-search/storage';
+import type {SettingsCodec} from '@ink-tools/plugin-files';
 import {MODULE_IDS, type ModuleId} from './modules';
 import {
   DEFAULT_SETTINGS as TEXT_DEFAULTS,

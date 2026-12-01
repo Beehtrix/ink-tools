@@ -22,6 +22,12 @@ The rules are `docs/architecture.md` › Layer rules:
   through `@ink-tools/pack-store` (#503). Read in every language this script reads; tests may name one.
 - `layer`: `packages/sn-adapter` imports no other `@ink-tools/` package, so no cycle joins it to
   `ink-core`; `packages/ui-kit` imports no plugin outside `renders/`, its dev harness (#491).
+- `purpose`: a plugin imports a shared package only for the purpose it serves (#623): only the
+  plugins that insert pictures, `PICTURE_PLUGINS`, import `@ink-tools/picture-search` or require a
+  path in `packages/picture-search/` (its plugin config, its Java); every other plugin takes its
+  files and settings from `@ink-tools/plugin-files`. Read in every script of the plugin, its tests
+  and build scripts too. shortcut: the purpose is a list, not inferred from the code; a new picture
+  plugin adds itself.
 - `dictionary`: no code outside `packages/ink-core/src/` names a dictionary host (`wiktionary.org`):
   a plugin takes the provider-neutral `DictionaryProvider` of `@ink-tools/ink-core` (#115).
 - `url`: no code that runs on the tablet (a plugin's or package's `src/`, a plugin's `index.js`)
@@ -181,6 +187,10 @@ PYTHON = ".py"
 PENDING_HOST = {}
 
 
+# The plugins that insert pictures, the only ones that import picture-search (#623).
+PICTURE_PLUGINS = ("lasso-actions", "image-editing")
+PICTURE_SEARCH = re.compile(r"^@ink-tools/picture-search(?:/|$)|(?:^|/)packages/picture-search(?:/|$)")
+PLUGIN_NAME = re.compile(r"^plugins/([^/]+)/")
 PACK_CONFIG = "packages/pack-store/src/values.json"
 PACK_OWNER = "packages/pack-store/src/"
 SHARED_FOLDER_ITEMS = "registry/items/storage.json"
@@ -551,6 +561,9 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                         found.append((rel, number, "layer", "sn-adapter sits below every package and imports none of them; move the shared shape into sn-adapter (#491)"))
                     if rel.startswith("packages/ui-kit/") and not rel.startswith("packages/ui-kit/renders/") and re.search(r"(^|/)plugins/", target):
                         found.append((rel, number, "layer", "ui-kit imports no plugin; only its renders harness does (#491)"))
+                    plugin = PLUGIN_NAME.match(rel)
+                    if plugin and plugin.group(1) not in PICTURE_PLUGINS and PICTURE_SEARCH.search(target):
+                        found.append((rel, number, "purpose", "imports picture-search but inserts no picture; take files and settings from @ink-tools/plugin-files (#623)"))
                     if CLIENT.search(target) and not rel.startswith("packages/sync-core/"):
                         found.append((rel, number, "service", "imports the service client %s; take @ink-tools/sync-core" % target))
                 if HOST.search(line) and not test and not rel.startswith("packages/sync-core/src/"):

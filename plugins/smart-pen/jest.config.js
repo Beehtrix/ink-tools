@@ -1,7 +1,7 @@
 const uiKit = require('../../packages/ui-kit/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
-const pictureSearch = require('../../packages/picture-search/plugin-config');
+const pluginFiles = require('../../packages/plugin-files/plugin-config');
 
 module.exports = {
   preset: 'react-native',
@@ -13,8 +13,8 @@ module.exports = {
     // packages gate.
     ...inkCore.jestModuleNameMapper,
     ...snAdapter.jestModuleNameMapper,
-    // picture-search's settings store, for the module switches (#305).
-    ...pictureSearch.jestModuleNameMapper,
+    // plugin-files' settings store, for the module switches (#305, #623).
+    ...pluginFiles.jestModuleNameMapper,
   },
   roots: ['<rootDir>'],
   // The fake tablet checks page writes with sn-plugin-lib's own TypeScript schema (#206).

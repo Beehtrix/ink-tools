@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Account Sync's native code: picture-search's file and image modules with its own
- * `BridgeFilesPackage`, which registers them as `BridgeFiles` and `BridgeImage`; Account Sync uses
+ * Account Sync's native code: plugin-files' file module with its own `BridgeFilesPackage`, which
+ * registers it as `BridgeFiles`, and no picture-search class (#623); Account Sync uses
  * only the small text reads and writes, for its Settings file. Their JVM tests run in the packages
  * gate (#254), built by the shared light native build,
  * packages/native-build/native-build.cjs (#231), which documents the commands.
@@ -9,7 +9,7 @@
 const path = require('node:path');
 const {defineBuild} = require('../../../packages/native-build/native-build.cjs');
 const hostTools = require('./host-tools.cjs');
-const {nativeSources} = require('../../../packages/picture-search/plugin-config');
+const {nativeSources} = require('../../../packages/plugin-files/plugin-config');
 // The insert answer check (ResolverTable, InsertAnswer) lives in sn-adapter, shared with the Probe (#213, #217).
 const adapter = require('../../../packages/sn-adapter/plugin-config');
 

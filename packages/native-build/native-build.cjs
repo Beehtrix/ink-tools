@@ -241,13 +241,16 @@ function runCommandLine(builder, hostTools, argv = process.argv) {
   }
 }
 
-/** One plugin's build: run as its command line when `isMain`, and returned for its tests. */
+/**
+ * One plugin's build: run as its command line when `isMain`, and returned for its tests, with the
+ * source folders it compiles, so a test can check which shared packages a plugin carries (#623).
+ */
 function defineBuild(options, isMain) {
   const builder = nativeBuild(options);
   if (isMain) {
     runCommandLine(builder, options.hostTools);
   }
-  return {...builder, javaSources};
+  return {...builder, javaSources, sources: options.sources};
 }
 
 module.exports = {defineBuild, javaSources, jvmTests, nativeBuild};

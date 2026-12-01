@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Smart Pen's native code: picture-search's file and image modules with its own
- * `SmartPenFilesPackage`, which registers them as `SmartPenFiles` and `SmartPenImage`; Smart Pen
- * uses only the small text reads and writes, for its settings file (#305) and the pen replay's
+ * Smart Pen's native code: plugin-files' file module with its own `SmartPenFilesPackage`, which
+ * registers it as `SmartPenFiles`, and no picture-search class (#623); Smart Pen uses only the
+ * small text reads and writes, for its settings file (#305) and the pen replay's
  * request file (#298), and sn-adapter's `TickModule` as `SmartPenTicks`. Their JVM tests run in
  * the packages gate (#254), built by the shared light native build,
  * packages/native-build/native-build.cjs (#231), which documents the commands.
@@ -10,7 +10,7 @@
 const path = require('node:path');
 const {defineBuild} = require('../../../packages/native-build/native-build.cjs');
 const hostTools = require('./host-tools.cjs');
-const {nativeSources} = require('../../../packages/picture-search/plugin-config');
+const {nativeSources} = require('../../../packages/plugin-files/plugin-config');
 
 const root = path.resolve(__dirname, '..');
 

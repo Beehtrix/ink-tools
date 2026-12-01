@@ -2,8 +2,8 @@ const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
 const uiKit = require('../../packages/ui-kit/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
-// picture-search's settings store, for the module switches (#305).
-const pictureSearch = require('../../packages/picture-search/plugin-config');
+// plugin-files' settings store, for the module switches (#305), with no picture code (#623).
+const pluginFiles = require('../../packages/plugin-files/plugin-config');
 
 /**
  * Metro configuration
@@ -19,6 +19,6 @@ const config = {
 
 module.exports = mergeConfig(
   getDefaultConfig(__dirname),
-  pictureSearch.metro(snAdapter.metro(inkCore.metro(uiKit.metro(__dirname)))),
+  pluginFiles.metro(snAdapter.metro(inkCore.metro(uiKit.metro(__dirname)))),
   config,
 );

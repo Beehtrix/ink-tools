@@ -21,7 +21,7 @@ import {
   stopPenRecording,
   type Action,
 } from '@ink-tools/sn-adapter/official';
-import {readText} from '@ink-tools/picture-search/storage';
+import {readText} from '@ink-tools/plugin-files';
 import {armConvertFailure} from './faults';
 
 /** Smart Pen's own folder in the hidden `.data/plugin/`; SmartPenFilesPackage.java `ACTION_HOME`. */

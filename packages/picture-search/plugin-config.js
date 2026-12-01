@@ -3,10 +3,10 @@
  * `ink-core/plugin-config.js` does: Metro bundles the package's TypeScript from this folder into
  * the .snplg, and Jest maps the name, and a deep path such as `/rank`, to its source. The plugin's
  * tsconfig.json maps the same names by `paths`. The Java in `native/` (the pixel measures and the
- * native file module, #142) is compiled by the plugin's `scripts/native-build.cjs`; the JVM tests
- * of `native-tests/` run in the packages gate (`jvmTests` below, #254). The search core's tests, the measures and the device tier's
- * image module, file store and memory log run in the packages gate (#142), and so do the insert
- * flow's tests (#288).
+ * image module, #142) is compiled by the plugin's `scripts/native-build.cjs`, beside plugin-files'
+ * Java, which it builds on (#623); the JVM tests of `native-tests/` run in the packages gate
+ * (`jvmTests` below, #254). The search core's tests, the measures and the device tier's image
+ * calls run in the packages gate (#142), and so do the insert flow's tests (#288).
  */
 const path = require('path');
 // picture-search builds on plugin-files' files, settings and log (#623): a plugin that maps this
@@ -16,7 +16,10 @@ const pluginFiles = require('../plugin-files/plugin-config');
 const NAME = '@ink-tools/picture-search';
 const SOURCE = path.join(__dirname, 'src');
 
-/** The Java a plugin's native build compiles: the pixel measures and the file module (#142). */
+/**
+ * The Java a plugin's native build compiles: the pixel measures, the image module and
+ * `Ink2PicFilesPackage` (#142); a plugin compiles `pluginFiles.nativeSources` beside it (#623).
+ */
 exports.nativeSources = path.join(__dirname, 'native');
 
 /** The JVM tests of that Java, which need only a JDK. */
@@ -28,14 +31,11 @@ exports.nativeTests = path.join(__dirname, 'native-tests');
  */
 exports.jvmTests = {
   prefix: 'picture-search',
-  files: [
-    'Registry', 'SafePaths', 'EinkPixels', 'ThumbGate', 'ThumbMeasures', 'Contour', 'Decolor', 'PerceptualHash',
-    'PngTail', 'Workers', 'FileWrites', 'StickerCollection',
-  ].map(name => path.join(exports.nativeSources, `com/inktools/files/${name}.java`)),
+  files: ['EinkPixels', 'ThumbMeasures', 'Contour', 'Decolor', 'PerceptualHash'].map(name =>
+    path.join(exports.nativeSources, `com/inktools/files/${name}.java`),
+  ),
   mains: [
-    'SafePathsTest', 'EinkPixelsTest', 'ThumbGateTest', 'ThumbMeasuresTest', 'ContourTest',
-    'DecolorTest', 'PerceptualHashTest', 'PngTailTest', 'WorkersTest', 'TwinsTest', 'FileWritesTest',
-    'StickerCollectionTest',
+    'EinkPixelsTest', 'ThumbMeasuresTest', 'ContourTest', 'DecolorTest', 'PerceptualHashTest', 'TwinsTest',
   ].map(name => `com.inktools.files.${name}`),
 };
 

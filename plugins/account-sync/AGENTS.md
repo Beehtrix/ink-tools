@@ -42,7 +42,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
     `FILE:READ`), and Bridge writes nothing in shared storage. `__tests__/secretStore.test.ts`
     checks that the permissions cover every file call the secrets mover makes.
 - **Settings storage** ([#40](https://github.com/martonpaulo/ink-tools/issues/40)): `settings.json` in the folder `getPluginDirPath()` returns, read
-  and written through `BridgeFiles`, picture-search's file module under Bridge's name, built by
+  and written through `BridgeFiles`, plugin-files' file module under Bridge's name ([#623](https://github.com/martonpaulo/ink-tools/issues/623)), built by
   `scripts/native-build.cjs` as Lookup's is. No file is the default settings; an unreadable one is
   an error on the screen, never a silent reset.
 - **Device probe** ([#43](https://github.com/martonpaulo/ink-tools/issues/43)): `BridgeProviders`, a Java module beside `BridgeFiles`, is sn-adapter's

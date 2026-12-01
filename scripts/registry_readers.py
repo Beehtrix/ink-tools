@@ -51,7 +51,7 @@ READERS = (
     Reader("typescript", "packages/sn-adapter/src/registry.generated.ts", TYPESCRIPT_TOOLS),
     Reader("java", "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java",
            ("handwriting-language",), package="com.supernotetools.lingo", failure=True),
-    Reader("java", "packages/picture-search/native/com/inktools/files/Registry.java",
+    Reader("java", "packages/plugin-files/native/com/inktools/files/Registry.java",
            ("picture-search",), package="com.inktools.files"),
     Reader("java", "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Registry.java",
            ("ink-tools-helper",), package="com.martonpaulo.inktools.bridge", failure=True, watch=True),

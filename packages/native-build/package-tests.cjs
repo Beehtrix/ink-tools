@@ -12,7 +12,7 @@ const {jvmTests, javaSources} = require('./native-build.cjs');
 const {jdkTool, JDK_MISSING} = require('./host-tools.cjs');
 
 /** The packages whose Java has JVM tests: every folder with `native-tests/`. */
-const PACKAGES = ['picture-search', 'sn-adapter'];
+const PACKAGES = ['plugin-files', 'picture-search', 'sn-adapter'];
 
 try {
   for (const name of PACKAGES) {

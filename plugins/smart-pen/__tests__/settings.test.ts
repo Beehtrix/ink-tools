@@ -2,7 +2,7 @@
 import {
   createSettingsStore,
   type SettingsPlace,
-} from '@ink-tools/picture-search/storage';
+} from '@ink-tools/plugin-files';
 import {ok} from '@ink-tools/sn-adapter/official';
 // Sets Smart Pen's profile, which the storage tier reads (#142).
 import '../src/profile';

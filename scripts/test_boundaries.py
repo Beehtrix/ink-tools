@@ -44,6 +44,26 @@ class Boundaries(unittest.TestCase):
             "packages/ui-kit/src/Row.tsx": "import App from '../../../plugins/smart-pen/App';\n",
         }), [("packages/sn-adapter/src/official/page.ts", "layer"), ("packages/ui-kit/src/Row.tsx", "layer")])
 
+    def test_only_picture_plugins_import_picture_search(self):
+        # A plugin with no pictures takes plugin-files; one that inserts pictures takes both (#623).
+        self.assertEqual(self.tree({
+            "plugins/smart-pen/src/profile.ts": "import {setPluginProfile} from '@ink-tools/plugin-files';\n",
+            "plugins/lasso-actions/src/profile.ts": "import {setPictureProfile} from '@ink-tools/picture-search/storage';\n",
+            "plugins/image-editing/scripts/native-build.cjs": "const p = require('../../../packages/picture-search/plugin-config');\n",
+            "plugins/smart-pen/src/notes.ts": "// picture-search is Lookup's, not ours\n",
+        }), [])
+        self.assertEqual(self.tree({
+            "plugins/smart-pen/src/actions.ts": "import {readText} from '@ink-tools/picture-search/storage';\n",
+            "plugins/smart-pen/metro.config.js": "const p = require('../../packages/picture-search/plugin-config');\n",
+            "plugins/account-sync/scripts/native-build.cjs": "const {nativeSources} = require('../../../packages/picture-search/plugin-config');\n",
+            "plugins/smart-pen/__tests__/a.test.ts": "import {x} from '@ink-tools/picture-search';\n",
+        }), [
+            ("plugins/account-sync/scripts/native-build.cjs", "purpose"),
+            ("plugins/smart-pen/__tests__/a.test.ts", "purpose"),
+            ("plugins/smart-pen/metro.config.js", "purpose"),
+            ("plugins/smart-pen/src/actions.ts", "purpose"),
+        ])
+
     def test_a_vendor_name_only_in_the_registry(self):
         # Allowed: a generated reader, Ink Tools Probe's own included, tests and comments (#294).
         self.assertEqual(self.tree({

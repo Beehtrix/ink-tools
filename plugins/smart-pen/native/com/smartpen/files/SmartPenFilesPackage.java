@@ -2,7 +2,7 @@ package com.smartpen.files;
 
 import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
-import com.inktools.files.Ink2PicFilesPackage;
+import com.inktools.files.FilesPackage;
 import com.inktools.files.Registry;
 import com.inktools.files.SafePaths;
 import com.inktools.backkey.BackKeyModule;
@@ -12,12 +12,12 @@ import java.util.List;
 
 /**
  * Listed in Smart Pen's PluginConfig.json `reactPackages` by scripts/native-build.cjs:
- * picture-search's file and image modules under Smart Pen's own names, so it and the other plugins
- * installed side by side never register one module name twice (#142). Smart Pen reads and writes
+ * plugin-files' file module under Smart Pen's own name, with no image module, so it and the other
+ * plugins installed side by side never register one module name twice (#142, #623). Smart Pen reads and writes
  * its settings file with it (#305), and reads the pen replay's request file (#298). PluginHost calls
  * the no-argument constructor.
  */
-public class SmartPenFilesPackage extends Ink2PicFilesPackage {
+public class SmartPenFilesPackage extends FilesPackage {
   /** PluginConfig.json `pluginID`, the name of the plugin's private folder; a test pins the two. */
   static final String PLUGIN_ID = "c4f1drtuzuh0f50a";
   /** src/actions.ts `ACTION_HOME`: Smart Pen's own folder in the hidden .data/plugin/ (#298). */
@@ -32,7 +32,7 @@ public class SmartPenFilesPackage extends Ink2PicFilesPackage {
     // Its private folder, EXPORT, MyStyle/SmartPen (the profile's folder, src/profile.ts, #302) and
     // its folder in the hidden .data/plugin/, which inkctl writes and Supernote Cloud does not sync,
     // and the Ink Tools shared folder, where Gestures write the tool request (#270, #499).
-    super("SmartPenFiles", "SmartPenImage", SafePaths.Roots.plugin(PLUGIN_ID, "SmartPen", ACTION_HOME,
+    super("SmartPenFiles", SafePaths.Roots.plugin(PLUGIN_ID, "SmartPen", ACTION_HOME,
         Registry.StorageSharedFolder.FOLDER));
   }
 

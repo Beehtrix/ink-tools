@@ -5,7 +5,7 @@ import {
   SHARED_FOLDER,
   SHARED_FOLDER_PERMISSIONS,
 } from '@ink-tools/sn-adapter/official';
-import {readText, writeText} from '@ink-tools/picture-search/storage';
+import {readText, writeText} from '@ink-tools/plugin-files';
 import {gestureRequirements, REQUEST_FILE} from './requirement';
 import type {GesturesHost} from './run';
 

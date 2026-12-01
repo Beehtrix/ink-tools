@@ -1,7 +1,8 @@
 /**
- * Each plugin package that subclasses `Ink2PicFilesPackage` names its own folders for
- * `SafePaths.Roots.plugin` (#302): its `PLUGIN_ID` must be its PluginConfig.json `pluginID`, the
- * name of its private folder, or every private path it passes is refused on the tablet.
+ * Each plugin package that subclasses `FilesPackage`, or picture-search's `Ink2PicFilesPackage`
+ * (#623), names its own folders for `SafePaths.Roots.plugin` (#302): its `PLUGIN_ID` must be its
+ * PluginConfig.json `pluginID`, the name of its private folder, or every private path it passes is
+ * refused on the tablet.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +25,7 @@ const packages = fs
     javaFiles(path.join(PLUGINS, plugin, 'native')).map(file => ({plugin, file})),
   )
   .map(({plugin, file}) => ({plugin, file, source: fs.readFileSync(file, 'utf8')}))
-  .filter(({source}) => /extends Ink2PicFilesPackage\b/.test(source));
+  .filter(({source}) => /extends \w*FilesPackage\b/.test(source));
 
 describe("each plugin's file roots", () => {
   it('finds the four plugins that use the shared file module', () => {

@@ -4,9 +4,9 @@ name: Validate Smart Pen
 on:
   push:
     branches: [main]
-    paths: ['plugins/smart-pen/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/picture-search/**', 'packages/ink-core/**', 'packages/plugin-files/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-smart-pen.yml']
+    paths: ['plugins/smart-pen/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/ink-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-smart-pen.yml']
   pull_request:
-    paths: ['plugins/smart-pen/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/picture-search/**', 'packages/ink-core/**', 'packages/plugin-files/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-smart-pen.yml']
+    paths: ['plugins/smart-pen/**', 'packages/native-build/**', 'packages/ui-kit/**', 'packages/sn-adapter/**', 'packages/plugin-files/**', 'packages/ink-core/**', 'scripts/plugin-version.cjs', 'docs/feature-defaults.md', '.github/workflows/validate-smart-pen.yml']
   workflow_dispatch:
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
         run: npm run validate
 
       - name: Build the native-capable plugin package
-        # The JS package, then picture-search's Java under Smart Pen's module names (#142, #305);
+        # The JS package, then plugin-files' Java under Smart Pen's module name (#142, #305, #623);
         # native-toolchain.sh reuses the runner's SDK. The Mac cannot build app.npk yet (#153).
         run: npm run build
 

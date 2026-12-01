@@ -92,7 +92,7 @@ class RegistryTest(unittest.TestCase):
         self.assertTrue(helper.read_text().startswith("package com.martonpaulo.inktools.bridge;\n"))
         self.assertIn('append("\\n\\tat ")', lingo.read_text())
         self.assertEqual(lingo.read_text().split("\n", 1)[1], helper.read_text().split("\n", 1)[1])
-        self.assertFalse((self.root / "packages/picture-search/native/com/inktools/files/InternalFailure.java").exists())
+        self.assertFalse((self.root / "packages/plugin-files/native/com/inktools/files/InternalFailure.java").exists())
         lingo.write_text(lingo.read_text().replace("unread", "unknown"))
         code, out = self.run_main()
         self.assertEqual(code, 1)

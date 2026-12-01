@@ -1,6 +1,6 @@
 /**
- * Bridge's small text files through its own Java module, `BridgeFiles` (picture-search's file module
- * under Bridge's name, #40, #142): sn-plugin-lib 0.2.3 has no file writer. A missing module or a
+ * Bridge's small text files through its own Java module, `BridgeFiles` (plugin-files' file module
+ * under Bridge's name, #40, #142, #623): sn-plugin-lib 0.2.3 has no file writer. A missing module or a
  * refused call is a failure with the module's reason, never an empty file.
  */
 import nativeModules from '../native-modules.json';
