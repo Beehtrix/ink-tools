@@ -7,6 +7,7 @@ import App, {deviceLabel, ReceiveView, TextView} from '../App';
 import {ownFingerprint} from '../src/settings/device';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeRelay} from '../test-support/fakeRelay';
+import {fakeNote} from '../test-support/fakeNote';
 import {Device} from '../src/localsend/protocol';
 import {
   receivingInBackground,
@@ -205,6 +206,42 @@ test('Back on a running receive closes only the view; the receiver goes on (#289
   release();
   await running;
   back.restore();
+});
+
+test('× on a running receive closes only the view, and its window takes every item after (#289)', async () => {
+  // Device round 11 (Manta, 2026-11-26): after × the window ended with its first item, and a
+  // picture sent 6 s later met 403. The items here arrive only once the view is closed.
+  let closed!: () => void;
+  const viewClosed = new Promise<void>(resolve => (closed = resolve));
+  const arrivals = [
+    {kind: 'offer' as const, body: JSON.stringify({info: {alias: 'Mac'}, files: {t: {fileType: 'text/plain', preview: 'after close'}}}), sessionId: 's1', token: 't1'},
+    {kind: 'offer' as const, body: JSON.stringify({info: {alias: 'Mac'}, files: {f: {fileType: 'image/png', size: 100}}}), sessionId: 's2', token: 't2'},
+    {kind: 'file' as const, path: '/tmp/received-s2.png'},
+    {kind: 'offer' as const, body: JSON.stringify({info: {alias: 'Mac'}, files: {t: {fileType: 'text/plain', preview: 'third'}}}), sessionId: 's3', token: 't3'},
+  ];
+  const {api, calls} = fakeRelay({
+    nextReceived: jest.fn(async () => {
+      await viewClosed;
+      return arrivals.shift() ?? null;
+    }),
+  });
+  const host = fakeNote();
+  const lines: string[] = [];
+  const running = runReceive(api, host, 'Supernote', () => {}, line => lines.push(line));
+  const close = jest.fn(closed);
+  const tree = await render(api, close);
+  await act(async () => {});
+  await act(async () => {
+    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+  });
+  expect(close).toHaveBeenCalledTimes(1);
+  await act(async () => tree.unmount());
+  await expect(running).resolves.toBe(copy.receivedText);
+  expect(lines).toEqual([copy.receivedText, copy.receivedImage, copy.receivedText]);
+  expect(host.insertText).toHaveBeenCalledTimes(2);
+  expect(host.insertImage).toHaveBeenCalledTimes(1);
+  // The receiver stopped only at the window's end, once, after the third item.
+  expect(calls.stopped).toBe(1);
 });
 
 test('a send with no receiver shows «No LocalSend device found» in front of a background receive (#636)', async () => {
