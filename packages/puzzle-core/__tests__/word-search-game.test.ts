@@ -80,6 +80,17 @@ describe('newWordSearch', () => {
     expect(pageTitle('España')).toBe('España');
   });
 
+  test('a theme too wide for one panel line is drawn on two lines, a short one on one (#577)', () => {
+    const titleOf = (language: WordLanguage, name: string): string[] => {
+      const theme = WORD_LISTS[language].themes.find(t => pageTitle(t.name) === name);
+      if (!theme) throw new Error(`no theme ${name}`);
+      const one = { list: { ...WORD_LISTS[language], themes: [theme] }, avoid: WORD_AVOID[language] };
+      return drawWordSearchPage(newWordSearch('F1T', language, theme.tier, one), { orientation: 'portrait', hand: 'right' }).title;
+    };
+    expect(titleOf('de', 'Kuenstliche Intelligenz')).toEqual(['Kuenstliche', 'Intelligenz']);
+    expect(titleOf('en', 'Animals')).toEqual(['Animals']);
+  });
+
   test('every theme of every language and band fits a portrait and a landscape page, either hand', () => {
     for (const language of WORD_LANGUAGES) {
       for (const theme of WORD_LISTS[language].themes) {
