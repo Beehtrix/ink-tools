@@ -171,6 +171,19 @@ class Layout(unittest.TestCase):
             with self.subTest(bad):
                 self.assertTrue(site_figures.box_problems(bad))
 
+    def test_one_download_place_and_label(self):
+        """#688: a stable and a beta release share one label; a tool with no release says so, a developer tool shows nothing."""
+        releases = {"a": {"tag": "a-v1.0.0", "version": "1.0.0", "file": "A.snplg", "stable": True},
+                    "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg", "stable": False}}
+        def tool(prefix, section="tools", status="Beta"):
+            return {"name": "T", "status": status, "section": section, "link": f"https://x/releases?q={prefix}&e=1"}
+        self.assertIn(">Version 1.0.0</a>", "".join(site_figures.download(tool("a"), releases)))
+        self.assertIn(">Version 1.0.0-beta.2</a>", "".join(site_figures.download(tool("b"), releases)))
+        self.assertNotIn("Beta build", "".join(site_figures.download(tool("b"), releases)))
+        self.assertIn(site_figures.UNRELEASED, "".join(site_figures.download(tool("c"), releases)))
+        self.assertEqual(site_figures.download(tool("c", "developer"), releases), [])
+        self.assertEqual(site_figures.download(tool("a", status="Internal"), releases), [])
+
     def test_the_hero_counts(self):
         line = "".join(site_figures.stats_block({"downloads": 1234, "stars": 1}))
         self.assertIn("1,234 downloads · ★ 1 star on GitHub</a>", line)

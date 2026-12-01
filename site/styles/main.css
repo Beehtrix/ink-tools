@@ -341,13 +341,13 @@ main {
   font-weight: 600;
 }
 
+/* The button right under the bullets, its version on the next line, on every card (#688). */
 .download {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2xs) var(--space-s);
-  margin: auto 0 0;
-  padding-top: var(--space-m);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2xs);
+  margin: var(--space-m) 0 0;
 }
 
 .version {

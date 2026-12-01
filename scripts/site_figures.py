@@ -196,17 +196,25 @@ def flow_class(count, extra):
     return " ".join([extra, "flow"] + ([f"flow-{count}"] if count < MAX_COLUMNS else []))
 
 
+UNRELEASED = "Not released yet"
+
+
 def download(tool, releases):
-    """The card's Download link and version line, or nothing for a tool with no release to offer."""
+    """The card's Download link with its version under it, in one place and one format on every card
+    (#688); a tool for people who use the tablet with no release says so in that place, and a
+    developer tool with none shows nothing."""
     row = releases.get(prefix_of(tool) or "")
-    if not row or tool["status"] == "Internal":
+    if tool["status"] == "Internal":
         return []
+    if not row:
+        if tool["section"] != "tools":
+            return []
+        return ['      <p class="download">', f'        <span class="version">{UNRELEASED}</span>', "      </p>"]
     url = f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
     notes = f"{REPO_URL}/releases/tag/{row['tag']}"
-    label = f"Version {row['version']}" if row["stable"] else f"Beta build {row['version']}"
     return ['      <p class="download">',
             f'        <a class="button primary" href="{esc(url)}" {EXTERNAL}>Download<span class="visually-hidden"> {esc(tool["name"])}</span></a>',
-            f'        <a class="version" href="{esc(notes)}" {EXTERNAL}>{esc(label)}</a>',
+            f'        <a class="version" href="{esc(notes)}" {EXTERNAL}>Version {esc(row["version"])}</a>',
             "      </p>"]
 
 
