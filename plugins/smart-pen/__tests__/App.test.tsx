@@ -232,3 +232,29 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   expect(pen.props.disabled).toBe(true);
   expect(screenBreaks(tree.root)).toEqual([]);
 });
+
+test('the view logs once when its settings and the Gestures check are ready, with the time from its mount (#686)', async () => {
+  const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    const {tree} = await mount();
+    const ready = log.mock.calls.map(call => String(call[0])).filter(line => line.startsWith('SmartPen: settings ready in '));
+    expect(ready).toHaveLength(1);
+    expect(ready[0]).toMatch(/^SmartPen: settings ready in \d+ ms$/);
+    await act(async () => {
+      await control(tree, 'Smart Shapes').props.onPress();
+    });
+    expect(log.mock.calls.filter(call => String(call[0]).startsWith('SmartPen: settings ready in '))).toHaveLength(1);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+test('the ready line waits for the settings file (#686)', async () => {
+  const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    await mount(DEFAULT_PEN_SETTINGS, () => {}, {load: () => new Promise(() => {})});
+    expect(log.mock.calls.some(call => String(call[0]).startsWith('SmartPen: settings ready in '))).toBe(false);
+  } finally {
+    log.mockRestore();
+  }
+});

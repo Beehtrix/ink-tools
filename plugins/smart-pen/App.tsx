@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 import {
   PagedColumn,
@@ -128,6 +128,16 @@ function Settings({
     };
   }, [check]);
   const gestureNeeds = describeCheck(gestureCheck);
+  // One log line per open once the settings read and the Gestures check have both settled, timed
+  // from the view's mount, so a device round measures the open from the log (#686).
+  const mounted = useRef(Date.now());
+  const readyLogged = useRef(false);
+  useEffect(() => {
+    if (settings !== null && gestureCheck !== null && !readyLogged.current) {
+      readyLogged.current = true;
+      console.log(`SmartPen: settings ready in ${Date.now() - mounted.current} ms`);
+    }
+  }, [settings, gestureCheck]);
   useEffect(() => {
     let live = true;
     load().then(
