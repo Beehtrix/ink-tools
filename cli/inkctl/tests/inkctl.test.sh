@@ -1883,6 +1883,53 @@ walk(inkctl.build_parser(), "")
 print(" ".join(missing) or "none")
 PY
 check "every command that asks Probe takes --timeout and --step-timeout" "$(python3 "$work/helped.py" "$script")" "none"
+# The ports' shared contract (#294): every implementation of a port offers the port's operations,
+# each a command function; the registry's active names one of them; every item inkctl owns and acts
+# through has a port; and a command reaches every operation.
+cat > "$work/ports.py" <<'PY'
+import argparse, importlib.machinery, importlib.util, inspect, sys
+
+loader = importlib.machinery.SourceFileLoader("inkctl_ports", sys.argv[1])
+spec = importlib.util.spec_from_loader(loader.name, loader)
+inkctl = importlib.util.module_from_spec(spec)
+loader.exec_module(inkctl)
+items = {item["id"]: item for item in inkctl.REGISTRY_ITEMS}
+seen = []
+for item_id, implementations in inkctl.PORTS.items():
+    contract = set(next(iter(implementations.values())))
+    for active, operations in implementations.items():
+        if set(operations) != contract:
+            seen.append(f"{item_id} {active}: operations {sorted(operations)} are not the contract {sorted(contract)}")
+        for operation, function in operations.items():
+            if list(inspect.signature(function).parameters) != ["device", "args"]:
+                seen.append(f"{item_id} {active} {operation}: not a command function")
+    if items[item_id]["active"] not in implementations:
+        seen.append(f"{item_id}: no implementation of its active {items[item_id]['active']}")
+# How a turned-off module is seen stays outside the ports, as does the screen ids every command reads.
+outside = {"system.device-identity", "system.firmware-page", "system.plugin-log-tag", "note.screen-ids"}
+for item in inkctl.REGISTRY_ITEMS:
+    if item["owner"] == "inkctl" and item["id"] not in outside and item["id"] not in inkctl.PORTS:
+        seen.append(f"{item['id']}: inkctl owns it and has no port")
+
+reached = set()
+
+def walk(parser):
+    for action in parser._actions:
+        if isinstance(action, argparse._SubParsersAction):
+            for child in action.choices.values():
+                walk(child)
+    handler = parser.get_default("handler")
+    if handler in inkctl.PORT_OPERATIONS:
+        reached.add(inkctl.PORT_OPERATIONS[handler])
+
+walk(inkctl.build_parser())
+for item_id, implementations in inkctl.PORTS.items():
+    for operation in next(iter(implementations.values())):
+        if (item_id, operation) not in reached:
+            seen.append(f"{item_id} {operation}: no command reaches it")
+print("\n".join(seen) or "none")
+PY
+check "every port's implementations keep its contract, and the registry's active has one (#294)" "$(python3 "$work/ports.py" "$script")" "none"
 rm -f "$files/md5"
 rm -f "$files/command.json"
 for bad in "Note/Tests/Move.note 2 2" "Note/Tests/Move.note 0 2" "Note/Tests/Move.pdf 1 2" "Note/Tests/Move.note 1 2 --template ../x"; do
@@ -2138,6 +2185,20 @@ check "it touches no file and names the reason in its log" "$(called touch)$(pri
 check "the person reads that the command is turned off" "$(printf '%s' "$result" | expression "d['message'].startswith('This command is turned off')")" "True"
 run status >/dev/null 2>&1
 check "a command outside the item still runs" "$?" "0"
+# The ports (#294): a copy whose registry names a level inkctl has no implementation of stops the
+# command as an internal failure before it touches the tablet, and takes no other implementation.
+python3 - "$on_script" "$work/off-tree/cli/inkctl/src/inkctl" <<'PY'
+import sys
+source = open(sys.argv[1]).read()
+item = '"active": "inkctl sync calendar", "off": None}'
+assert source.count(item) == 1, "the Calendar sync item's registry row moved"
+open(sys.argv[2], "w").write(source.replace(item, item.replace("inkctl sync calendar", "inkctl sync calendar by another level")))
+PY
+result=$(run sync calendar --json 2>/dev/null)
+check "an active level with no implementation stops as an internal failure" "$?$(printf '%s' "$result" | field "['error'],d['registry']")" "1('internal_failure', 'calendar.sync-broadcast')"
+check "it sends nothing and names the missing level in its log" "$(called 'am broadcast')$(printf '%s' "$result" | expression "'no implementation of calendar.sync-broadcast for its active inkctl sync calendar by another level' in d['log']")" "0True"
+run status >/dev/null 2>&1
+check "a command outside the port still runs" "$?" "0"
 script=$on_script
 touch "$files/lang-missing"
 run lang get >/dev/null 2>&1

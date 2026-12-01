@@ -128,7 +128,10 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   `__tests__/devicePorts.test.ts`; Handwriting Language's `LanguageFiles.port`; NoteFormat's
   `NoteReader` port, which `NoteFile(bytes:)` reads through, with the editor's own turned-off
   state; the Helper's `HostCalls.PluginCalls` port, picked by `pluginhost.setting-service`'s `active`, and its check of its three host-call items before a call; and inkctl's
-  `COMMAND_ITEMS`, read before each command but `status`, `firmware` and `logs`. Plugins reach the
+  `PORTS`, one per item it owns, each command running the operation of the implementation the
+  item's `active` names after its kill switch, with the contract check over every implementation in
+  `tests/inkctl.test.sh` (`READ_ITEMS` reads only the kill switch of an item another tool owns;
+  `status`, `firmware` and `logs` stay out). Plugins reach the
   internal providers through their native Java. A boundary check fails on a vendor name
   (`com.ratta.`, a provider URI, a vendor class, a private path) written outside the registry: the
   `vendor` rule of `scripts/boundaries.py`, over TypeScript, Java, Swift and inkctl's Python, with the
