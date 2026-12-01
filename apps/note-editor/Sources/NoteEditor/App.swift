@@ -13,16 +13,17 @@ struct NoteEditorApp: App {
     @State private var connection = TabletConnection.system()
 
     /// A build under the app's first name kept its backups, copies and window places under that
-    /// name; they move to the new one before any window opens (#461).
+    /// name; they move to the new one before any window opens (#461), and its Caches folder goes to
+    /// the Trash (#650).
     init() {
         let logger = Logger(subsystem: AppFolders.identifier, category: "launch")
         guard let support = try? AppFolders.support() else {
             logger.error("no Application Support folder; the old name's files stay where they are")
             return
         }
-        let report = LegacyNames.migrate(support: support)
+        let report = LegacyNames.migrate(support: support, caches: AppFolders.caches())
         logger.info(
-            "old name: folder \(String(describing: report.named)), copies \(String(describing: report.identifier)), defaults \(String(describing: report.defaults))"
+            "old name: folder \(String(describing: report.named)), copies \(String(describing: report.identifier)), defaults \(String(describing: report.defaults)), caches \(String(describing: report.caches))"
         )
     }
 

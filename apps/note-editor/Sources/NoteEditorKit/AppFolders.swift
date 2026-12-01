@@ -12,6 +12,11 @@ public enum AppFolders {
         try files.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
     }
 
+    /// The user's Caches folder, where the OCR index lives; nil when the system names none.
+    public static func caches(files: FileManager = .default) -> URL? {
+        files.urls(for: .cachesDirectory, in: .userDomainMask).first
+    }
+
     public static func backups(in support: URL) -> URL {
         support.appending(path: "\(named)/Backups", directoryHint: .isDirectory)
     }
@@ -53,8 +58,8 @@ public enum AppFolders {
 }
 
 /// Moves what a build under the app's first name, Ink Notebook Editor, kept to the new names, once
-/// (#461): its two Application Support folders and its defaults. The Caches index is not moved;
-/// it is made again from the note.
+/// (#461): its two Application Support folders and its defaults. Its Caches folder holds only the
+/// OCR index, made again from the note, so it goes to the Trash instead (#650).
 public enum LegacyNames {
     public static let identifier = "com.martonpaulo.inktools.notebookeditor"
     public static let named = "Ink Notebook Editor"
@@ -66,6 +71,8 @@ public enum LegacyNames {
         case moved
         /// The new place already exists, so the old one stays as it is.
         case keptBoth
+        /// Moved to the Trash, where the user can still take it back (#650).
+        case trashed
         case failed(String)
     }
 
@@ -73,26 +80,49 @@ public enum LegacyNames {
         public var named: Outcome
         public var identifier: Outcome
         public var defaults: Outcome
+        public var caches: Outcome
 
-        public init(named: Outcome, identifier: Outcome, defaults: Outcome) {
+        public init(named: Outcome, identifier: Outcome, defaults: Outcome, caches: Outcome = .nothingToMove) {
             self.named = named
             self.identifier = identifier
             self.defaults = defaults
+            self.caches = caches
         }
     }
 
+    /// Moves the item at a URL to the Trash; a test passes a folder of its own.
+    public typealias Trash = @Sendable (URL) throws -> Void
+
+    /// The Finder's Trash, where a moved item can be put back.
+    public static let finderTrash: Trash = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }
+
     /// Moves `support/Ink Notebook Editor` and `support/<old identifier>` to their new names when
     /// the new one is missing, and copies the old defaults domain into `newDomain` when that one
-    /// has no values. Never deletes or overwrites.
+    /// has no values; with `caches`, the user's Caches folder, moves `caches/<old identifier>` to
+    /// the Trash. Never deletes or overwrites.
     public static func migrate(
-        support: URL, defaults: UserDefaults = .standard, newDomain: String = AppFolders.identifier,
-        oldDomain: String = identifier, files: FileManager = .default
+        support: URL, caches: URL? = nil, defaults: UserDefaults = .standard,
+        newDomain: String = AppFolders.identifier, oldDomain: String = identifier, files: FileManager = .default,
+        trash: Trash = finderTrash
     ) -> Report {
         Report(
             named: move(support.appending(path: named), to: support.appending(path: AppFolders.named), files: files),
             identifier: move(
                 support.appending(path: identifier), to: support.appending(path: AppFolders.identifier), files: files),
-            defaults: copyDomain(from: oldDomain, to: newDomain, in: defaults))
+            defaults: copyDomain(from: oldDomain, to: newDomain, in: defaults),
+            caches: caches.map { discard($0.appending(path: identifier), files: files, trash: trash) }
+                ?? .nothingToMove)
+    }
+
+    /// Moves `old` to the Trash; a failure leaves it as it is and says why.
+    static func discard(_ old: URL, files: FileManager, trash: Trash) -> Outcome {
+        guard files.fileExists(atPath: old.path) else { return .nothingToMove }
+        do {
+            try trash(old)
+            return .trashed
+        } catch {
+            return .failed("\(old.lastPathComponent): \(error.localizedDescription)")
+        }
     }
 
     static func move(_ old: URL, to new: URL, files: FileManager) -> Outcome {
