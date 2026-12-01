@@ -90,6 +90,21 @@ class Constants(Tree):
         self.assertTrue(match, f"{lang} line not read: {line}")
         return [dry_cross.Constant(path, 1, dry_cross.tool(path), dry_cross.literal_value(match.group("value")), line.strip())]
 
+    def test_a_language_value_named_in_two_tools_fails_however_short(self):
+        # #500: «pt» is under STRING_MINIMUM, yet the language registry owns it.
+        files = {
+            "registry/languages/languages.json": json.dumps({"languages": {"pt": {"alpha3": "por", "region": "BR"}}}),
+            "plugins/a/src/lang.ts": "export const DEFAULT_LANGUAGE = 'pt';\n",
+            "packages/b/src/lang.ts": "export const FALLBACK = 'pt';\n",
+            "plugins/a/src/tablet.ts": "export const TABLET = 'pt_BR';\n",
+        }
+        status, out, _ = self.run_on(files, {"crossTool": {"constants": {}}})
+        self.assertEqual(status, 1, out)
+        self.assertIn("plugins/a/src/lang.ts:1:", out)
+        self.assertIn("packages/b/src/lang.ts:1:", out)
+        self.assertNotIn("tablet.ts", out)  # named in one tool only
+        self.assertIsNone(dry_cross.literal_value("'pt'"))  # without the registry, a short word
+
     def test_plain_values_are_not_contracts(self):
         for token in ("3", "60", "1000", "0.5", "'ok'"):
             self.assertIsNone(dry_cross.literal_value(token), token)

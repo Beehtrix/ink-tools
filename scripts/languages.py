@@ -60,7 +60,12 @@ def without_accents(text: str, registry: dict | None = None) -> str:
     out = []
     for ch in unicodedata.normalize("NFC", text):
         upper = ch.upper()
-        replaced = table.get(upper) if len(upper) == 1 else None
+        if len(upper) > 1:
+            # A letter whose upper case is two letters (ß → SS) folds as those letters, case kept.
+            letters = "".join(table.get(u) or _strip_marks(u) for u in upper)
+            out.append(letters if ch == upper else letters.lower())
+            continue
+        replaced = table.get(upper)
         if replaced is None:
             out.append(_strip_marks(ch))
         else:

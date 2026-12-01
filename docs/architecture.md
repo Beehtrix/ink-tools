@@ -91,11 +91,17 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   facts no CLDR file gives, each with its source. The `registry` gate fails when the committed file
   differs from a fresh generation. The readers fold and convert codes the same way and run
   `registry/languages/cases.json`: TypeScript `@ink-tools/ink-core/languages` (its data generated as
-  `src/languages.generated.ts`) and Python `scripts/languages.py`. Picture Search, whose search core
+  `src/languages.generated.ts`), Python `scripts/languages.py` and the plugins' Java
+  `com.inktools.languages.Languages` in `packages/sn-adapter/native/` (its data generated as
+  `LanguageData.java`). Picture Search, whose search core
   imports nothing outside its folder, folds through a generated copy of the Latin-ASCII table alone,
   `packages/picture-search/src/data/latin-ascii.json`, which its OpenMoji index builder reads too
   (owner D115 A). Inside, a language is BCP 47
-  (`pt-BR`); a translation direction's key is `es-ES>pt-BR`.
+  (`pt-BR`); a translation direction's key is `es-ES>pt-BR`. The `language-code` rule of
+  `scripts/boundaries.py` fails on a code literal outside the readers and their generated copies,
+  and `platform-language` on a call to `android.icu`, `Intl.` or `Locale(` outside the adapters,
+  each ratcheted per file; `scripts/dry_cross.py` counts a registry value named as a constant in two
+  tools however short it is.
 - **Target: one registry of internals, four adapters** ([#294](https://github.com/martonpaulo/ink-tools/issues/294)). Every internal lives in one
   registry, data and not code, with one JSON Schema: per item its level, impact, owning tool,
   reason when below level 1, evidence (the vendor class or method, app versionCode, date), the path

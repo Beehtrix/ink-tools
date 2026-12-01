@@ -10,7 +10,8 @@ import boundaries  # noqa: E402
 
 
 class Boundaries(unittest.TestCase):
-    def tree(self, files, pending=frozenset(), pending_host=None, pending_toasts=None):
+    def tree(self, files, pending=frozenset(), pending_host=None, pending_toasts=None, pending_language=None,
+             pending_platform=None):
         """A fixture tree of {relative path: text}; returns the findings as (path, rule) pairs."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -18,7 +19,8 @@ class Boundaries(unittest.TestCase):
                 path = root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
-            return [(rel, rule) for rel, _number, rule, _text in boundaries.findings(root, pending, pending_host or {}, pending_toasts or {})]
+            return [(rel, rule) for rel, _number, rule, _text in boundaries.findings(
+                root, pending, pending_host or {}, pending_toasts or {}, pending_language or {}, pending_platform or {})]
 
     def test_sdk_only_in_the_official_tier(self):
         self.assertEqual(self.tree({
@@ -336,6 +338,42 @@ class Boundaries(unittest.TestCase):
         tool = ("#!/usr/bin/env python3\n%s\n    \"tasksUri\": \"content://com.ratta.supernote.task.provider/tasks\",\n%s\n"
                 "TASKS = \"content://com.ratta.supernote.task.provider/tasks\"\n" % (boundaries.registry_readers.BLOCK_START, boundaries.registry_readers.BLOCK_END))
         self.assertEqual(self.tree({"cli/t/src/t": tool}), [("cli/t/src/t", "vendor")])
+
+    LANGUAGES = '{"languages": {"pt": {}, "es": {}, "id": {}}}'
+
+    def test_language_codes_come_from_the_registry_reader(self):
+        # #500: a code literal outside the readers and generated copies is a finding.
+        self.assertEqual(self.tree({
+            "registry/languages/languages.json": self.LANGUAGES,
+            "packages/ink-core/src/languages.ts": "const pt = 'pt-BR';\n",
+            "packages/ink-core/src/flow.ts": "const key = 'id';\n// the 'pt' pack\nconst word = 'ptx';\n",
+            "plugins/a/__tests__/x.test.ts": "expect(tag('pt')).toBe('pt-BR');\n",
+            "apps/x/Tests/XTests/A.swift": "let t = \"pt_BR\"\n",
+        }), [])
+        self.assertEqual(self.tree({
+            "registry/languages/languages.json": self.LANGUAGES,
+            "packages/ink-core/src/pairs.ts": "const pair = ['es', 'pt'];\n",
+            "apps/h/src/C.java": "String[] cycle = {\"pt_BR\"};\n",
+            "cli/t/src/t": "#!/usr/bin/env python3\nLANG = \"es-ES\"\n",
+        }), [("apps/h/src/C.java", "language-code"), ("cli/t/src/t", "language-code"),
+             ("packages/ink-core/src/pairs.ts", "language-code"), ("packages/ink-core/src/pairs.ts", "language-code")])
+
+    def test_language_codes_ratchet_per_file(self):
+        files = {"registry/languages/languages.json": self.LANGUAGES, "packages/a/src/b.ts": "const l = 'pt';\n"}
+        self.assertEqual(self.tree(files, pending_language={"packages/a/src/b.ts": 1}), [])
+        self.assertEqual(self.tree(files, pending_language={"packages/a/src/b.ts": 2}), [("packages/a/src/b.ts", "language-code")])
+
+    def test_platform_language_calls_only_in_the_adapters(self):
+        self.assertEqual(self.tree({
+            "packages/sn-adapter/native/com/x/Names.java": "android.icu.util.ULocale l = null;\n",
+            "apps/n/Sources/K/Retarget.swift": "formatter.locale = Locale(identifier: \"en_US_POSIX\")\n",
+        }), [])
+        self.assertEqual(self.tree({
+            "plugins/a/src/b.ts": "const n = new Intl.DisplayNames(['en'], {type: 'language'});\n",
+            "apps/h/src/C.java": "return new Locale(code).getDisplayName();\n",
+            "apps/n/Sources/K/Name.swift": "let l = Locale(identifier: tag)\n",
+        }), [("apps/h/src/C.java", "platform-language"), ("apps/n/Sources/K/Name.swift", "platform-language"),
+             ("plugins/a/src/b.ts", "platform-language")])
 
     def test_build_folders_are_skipped(self):
         self.assertEqual(self.tree({

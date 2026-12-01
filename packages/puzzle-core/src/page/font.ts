@@ -2,6 +2,7 @@
  * Text on a page (#379), drawn from Figtree's outlines in `font-data.ts` with no font engine.
  * shortcut: no kerning; add the font's kerning pairs if a footer line ever looks uneven.
  */
+import { withoutAccents } from '@ink-tools/ink-core/languages';
 import { FONT_GLYPHS, FONT_METRICS } from './font-data';
 import { type Tone } from './look';
 import { MASK_CACHE_LIMIT, MASK_SUBPIXEL, MaskCache, paintMask, placedMask, type PlacedMask, type Raster } from './raster';
@@ -27,10 +28,10 @@ function glyph(char: string, weight: FontWeight): readonly (number | readonly nu
 
 /**
  * A letter with its accent dropped (é as e, ü as u) and ß written ss: the grid letter of a word and
- * what a letter the page font lacks falls back to.
+ * what a letter the page font lacks falls back to. The language registry's one fold (#500).
  */
 export function foldAccents(text: string): string {
-  return [...text].map(char => (char === 'ß' ? 'ss' : char.normalize('NFD').replace(/\p{M}/gu, ''))).join('');
+  return withoutAccents(text);
 }
 
 /**

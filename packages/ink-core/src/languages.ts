@@ -45,7 +45,12 @@ export function withoutAccents(
     .map(ch => {
       if (keep(ch)) return ch;
       const upper = ch.toUpperCase();
-      const replaced = [...upper].length === 1 ? registry.latinAscii[upper] : undefined;
+      if ([...upper].length > 1) {
+        // A letter whose upper case is two letters (ß → SS) folds as those letters, its case kept.
+        const letters = [...upper].map(u => registry.latinAscii[u] ?? stripMarks(u)).join('');
+        return ch === upper ? letters : letters.toLowerCase();
+      }
+      const replaced = registry.latinAscii[upper];
       if (replaced === undefined) return stripMarks(ch);
       return ch === upper ? replaced : replaced.toLowerCase();
     })

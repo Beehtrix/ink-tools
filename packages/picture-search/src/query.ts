@@ -62,7 +62,12 @@ export function withoutAccents(text: string): string {
   return [...text.normalize('NFC')]
     .map(ch => {
       const upper = ch.toUpperCase();
-      const replaced = [...upper].length === 1 ? LATIN_ASCII[upper] : undefined;
+      if ([...upper].length > 1) {
+        // A letter whose upper case is two letters (ß → SS) folds as those letters, its case kept.
+        const letters = [...upper].map(u => LATIN_ASCII[u] ?? u.normalize('NFD').replace(MARKS, '')).join('');
+        return ch === upper ? letters : letters.toLowerCase();
+      }
+      const replaced = LATIN_ASCII[upper];
       if (replaced === undefined) return ch.normalize('NFD').replace(MARKS, '');
       return ch === upper ? replaced : replaced.toLowerCase();
     })

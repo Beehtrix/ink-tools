@@ -78,7 +78,9 @@ const ABSTRACT = new Set(['smileys-emotion', 'symbols']);
 /** A character in ASCII by CLDR's Latin-ASCII table, the one a query folds through (#500), else without its marks. */
 function plain(ch) {
   const upper = ch.toUpperCase();
-  const replaced = [...upper].length === 1 ? LATIN_ASCII[upper] : undefined;
+  // A letter whose upper case is two letters (ß → SS) folds as those letters; fold() lowers the case.
+  if ([...upper].length > 1) return [...upper].map(plain).join('');
+  const replaced = LATIN_ASCII[upper];
   return replaced === undefined ? ch.normalize('NFD').replace(/\p{M}+/gu, '') : replaced;
 }
 

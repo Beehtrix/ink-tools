@@ -15,7 +15,9 @@ and import it. They read the `crossTool` section of `dry-check.json`:
   two tools and drift apart. The same constant value in files of two tools (`plugins/<x>`,
   `packages/<x>`, `apps/<x>`, `cli/<x>`, else the first folder) fails, unless a `twins.rules` row
   names its owner: the row's pattern matches the line, and the file is at or under the row's `owner`
-  or `other`. Ratchet per file (`crossTool.constants.counts`).
+  or `other`. Ratchet per file (`crossTool.constants.counts`). A value of the language registry
+  (`registry/languages/languages.json`: a code, its tag, its tablet form, its ISO 639-3 code) counts
+  however short it is, so no language value is owned twice (#500).
 - copies: one tracked copy of each shared Skill Deck script (`SHARED_COPIES`); a second file of the
   same name fails, equal or not, so a module runs the root copy by its path (#624). It needs no section.
 
@@ -186,11 +188,27 @@ def tool(path: str) -> str:
     return parts[0] if len(parts) > 1 else "."
 
 
-def literal_value(token: str):
+LANGUAGES = "registry/languages/languages.json"
+
+
+def language_values(root) -> frozenset:
+    """Every value the language registry owns (#500): `pt`, `pt-BR`, `pt_BR`, `por`; none without it."""
+    path = pathlib.Path(root) / LANGUAGES
+    if not path.is_file():
+        return frozenset()
+    values = set()
+    for code, entry in json.loads(path.read_text(encoding="utf-8"))["languages"].items():
+        values |= {code, entry["alpha3"]}
+        if entry.get("region"):
+            values |= {f"{code}-{entry['region']}", f"{code}_{entry['region']}"}
+    return frozenset(values)
+
+
+def literal_value(token: str, languages: frozenset = frozenset()):
     """A comparable value for a literal, or None when it is too plain to be a contract."""
     if token[0] in "\"'":
         text = token[1:-1]
-        return ("string", text) if len(text) >= STRING_MINIMUM else None
+        return ("string", text) if len(text) >= STRING_MINIMUM or text in languages else None
     value = dry_check.number(token.rstrip("lLfFdD"))
     if value is None or abs(value) in CONVERSIONS:
         return None
@@ -202,6 +220,7 @@ def literal_value(token: str):
 def constants(root, paths, exclude):
     """Every named constant with a single literal value, in every code file of ours, tests left out."""
     found = []
+    languages = language_values(root)
     for path in paths:
         lang = NATIVE_SUFFIXES.get(pathlib.PurePosixPath(path).suffix) or dry_check.language(root, path)
         pattern = CONSTANT_LINE.get(lang)
@@ -210,7 +229,7 @@ def constants(root, paths, exclude):
             continue
         for number, text in enumerate(dry_check.read(root, path).splitlines(), 1):
             match = pattern.match(text)
-            value = match and literal_value(match.group("value"))
+            value = match and literal_value(match.group("value"), languages)
             if value:
                 found.append(Constant(path, number, tool(path), value, text.strip()))
     return found

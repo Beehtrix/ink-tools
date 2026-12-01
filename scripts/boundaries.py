@@ -72,6 +72,18 @@ The rules are `docs/architecture.md` › Layer rules:
   `failure`. shortcut: a failure is told by its words; upgrade to a typed failure value when one
   slips through.
 
+- `language-code`: no tool code (under `plugins/`, `packages/`, `apps/`, `cli/`) writes a language
+  code of the language registry as a string literal, alone (`'pt'`) or with a region (`'pt-BR'`,
+  `"pt_BR"`), outside the registry's readers and its generated copies, `LANGUAGE_OWNERS` (#500): it
+  takes the code from the reader. The files that still did when this landed are `PENDING_LANGUAGE`
+  counts, which only go down. shortcut: a literal is a code by its letters, so the short English
+  words and HTML tags that are codes too (`'id'`, `'ms'`, `'tr'`) are `NOT_LANGUAGE`; upgrade to a
+  typed language value when one slips through.
+- `platform-language`: no tool code calls the platform's language facts (`android.icu`, `Intl.`,
+  `Locale(`) outside the adapters, `PLATFORM_OWNERS` (#500); a fixed formatting locale
+  (`en_US_POSIX`) is no language fact. The calls that stood when this landed are `PENDING_PLATFORM`
+  counts, which only go down.
+
 The host tools' Python under `cli/<tool>/src/` (inkctl is one extensionless file, read by its `#!`
 line, #295) is read for `vendor`, `service` and `dictionary`. The values inkctl still names when
 this landed are `PENDING_HOST` counts, which #295's value moves lower: a count above its row names
@@ -195,6 +207,64 @@ PACK_CONFIG = "packages/pack-store/src/values.json"
 PACK_OWNER = "packages/pack-store/src/"
 SHARED_FOLDER_ITEMS = "registry/items/storage.json"
 SHARED_FOLDER_ID = "storage.shared-folder"
+
+
+# The language registry (#500) and the files that may write its codes or call the platform's.
+LANGUAGES = "registry/languages/languages.json"
+LANGUAGE_SCOPE = ("plugins/", "packages/", "apps/", "cli/")
+LANGUAGE_OWNERS = frozenset({
+    "packages/ink-core/src/languages.ts",
+    "packages/ink-core/src/languages.generated.ts",
+    "packages/sn-adapter/native/com/inktools/languages/Languages.java",
+    "packages/sn-adapter/native/com/inktools/languages/LanguageData.java",
+})
+PLATFORM_OWNERS = ("packages/sn-adapter/", "packages/ink-core/src/languages.ts")
+LANGUAGE_LITERAL = re.compile(r"""(['"`])([a-z]{2,3})(?:[-_](?:[A-Z]{2}|[A-Z][a-z]{3}))?\1""")
+# Codes that are also short English words, units or HTML tags a tool writes for that meaning.
+NOT_LANGUAGE = frozenset({"am", "an", "as", "at", "be", "he", "hi", "id", "in", "is", "it", "la", "ms", "my",
+                          "no", "on", "or", "os", "se", "so", "th", "to", "tr", "us", "we"})
+PLATFORM_LANGUAGE = re.compile(r"\bandroid\.icu\b|\bIntl\.|\bLocale\((?!identifier: \"en_US_POSIX\")")
+# The files that held language-code literals or platform calls when the rules landed (#500).
+PENDING_LANGUAGE = {
+    "apps/handwriting-language/renders/ScreenRenders.java": 9,
+    "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": 3,
+    "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java": 1,
+    "cli/inkctl/src/inkctl": 5,
+    "packages/ink-core/src/dictionary.ts": 3,
+    "packages/ink-core/src/pairs.ts": 4,
+    "packages/ink-core/src/translation.ts": 1,
+    "packages/ink-core/src/wiktionary.ts": 4,
+    "packages/picture-search/scripts/build-openmoji-index.cjs": 7,
+    "packages/picture-search/src/adapters/openmoji.ts": 1,
+    "packages/picture-search/src/query.ts": 4,
+    "packages/puzzle-core/src/words.ts": 6,
+    "plugins/lasso-actions/src/pictureLanguages.ts": 1,
+}
+PENDING_PLATFORM = {
+    "apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java": 1,
+}
+
+
+def language_codes(root):
+    """The base codes of the language registry; none in a tree without it."""
+    path = root / LANGUAGES
+    return frozenset(json.loads(path.read_text(encoding="utf-8"))["languages"]) - NOT_LANGUAGE if path.is_file() else frozenset()
+
+
+def language_findings(rel, lines, codes, python):
+    """[(path, line number, rule, text)] for each language-code literal and platform language call."""
+    found = []
+    comment = PYTHON_COMMENT if python else LINE_COMMENT
+    for number, line in enumerate(lines, 1):
+        if comment.match(line):
+            continue
+        if rel not in LANGUAGE_OWNERS:
+            for hit in LANGUAGE_LITERAL.finditer(line):
+                if hit.group(2) in codes:
+                    found.append((rel, number, "language-code", "writes the language code %s; take it from the language registry's reader" % hit.group(0)))
+        if not rel.startswith(PLATFORM_OWNERS) and PLATFORM_LANGUAGE.search(line):
+            found.append((rel, number, "platform-language", "calls %s outside the adapters; take the language fact from the reader" % PLATFORM_LANGUAGE.search(line).group(0)))
+    return found
 
 
 def pack_literals(root):
@@ -440,8 +510,8 @@ def block_after(lines, at):
             return
 
 
-def toast_ratchet(found, pending):
-    """The toast findings above their file's `PENDING_TOASTS` count, and each count now too high."""
+def toast_ratchet(found, pending, rule="toast", what="lone failure toasts", name="PENDING_TOASTS"):
+    """The findings above their file's pending count, and each count now too high."""
     have = {}
     for rel, _number, _rule, _text in found:
         have[rel] = have.get(rel, 0) + 1
@@ -450,7 +520,7 @@ def toast_ratchet(found, pending):
         if have.get(rel, 0) > pending.get(rel, 0):
             out += [item for item in found if item[0] == rel]
         elif have.get(rel, 0) < pending.get(rel, 0):
-            out.append((rel, 0, "toast", "holds %d lone failure toasts, PENDING_TOASTS says %d; lower it" % (have.get(rel, 0), pending[rel])))
+            out.append((rel, 0, rule, "holds %d %s, %s says %d; lower it" % (have.get(rel, 0), what, name, pending[rel])))
     return out
 
 
@@ -501,10 +571,15 @@ def host_ratchet(found, pending):
     return out
 
 
-def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None):
+def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
+             pending_language=None, pending_platform=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
     pending_host = PENDING_HOST if pending_host is None else pending_host
     pending_toasts = PENDING_TOASTS if pending_toasts is None else pending_toasts
+    pending_language = PENDING_LANGUAGE if pending_language is None else pending_language
+    pending_platform = PENDING_PLATFORM if pending_platform is None else pending_platform
+    codes = language_codes(root)
+    languages = []
     found = []
     toasts = []
     drawn = set()
@@ -514,6 +589,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
     for rel, suffix in code_files(root):
         if literals and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and not rel.startswith(PACK_OWNER):
             found += pack_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), literals)
+        if rel.startswith(LANGUAGE_SCOPE) and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]):
+            languages += language_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), codes, suffix == PYTHON)
         if suffix == PYTHON:
             host += host_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines())
             continue
@@ -572,6 +649,10 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                     found.append((rel, number, "dictionary", "names the dictionary host wiktionary.org outside ink-core"))
     found += host_ratchet(host, pending_host)
     found += toast_ratchet(toasts, pending_toasts)
+    found += toast_ratchet([item for item in languages if item[2] == "language-code"], pending_language,
+                           "language-code", "language-code literals", "PENDING_LANGUAGE")
+    found += toast_ratchet([item for item in languages if item[2] == "platform-language"], pending_platform,
+                           "platform-language", "platform language calls", "PENDING_PLATFORM")
     for rel in sorted(pending - drawn):
         found.append((rel, 0, "controls", "draws no control of its own any more; remove it from PENDING_CONTROLS"))
     return sorted(found)

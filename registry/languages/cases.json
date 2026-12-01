@@ -22,7 +22,9 @@
     {"text": "Limão", "plain": "Limao"},
     {"text": "Ærø", "plain": "AEro"},
     {"text": "São Paulo", "plain": "Sao Paulo"},
-    {"text": "niño", "plain": "nino"}
+    {"text": "niño", "plain": "nino"},
+    {"text": "Straße", "plain": "Strasse"},
+    {"text": "Épouse süß", "plain": "Epouse suss"}
   ],
   "codes": [
     {"language": "pt", "tag": "pt-BR", "tablet": "pt_BR", "wikipedia": "pt", "apertium": "por", "label": "PT"},
