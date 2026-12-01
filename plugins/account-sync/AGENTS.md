@@ -74,6 +74,10 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
   the next pass never sends a cancelled row to the service as a delete.
+- **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
+  (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
+  each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's
+  `ProgressBar`, redrawn at most once a second, and the last error in one sentence until a pass ends with none.
 - **Digest writer** ([#42](https://github.com/martonpaulo/ink-tools/issues/42)): `src/digestStore.ts` writes `DigestEntry` items into the
   tablet's Digest over the same `BridgeProviders` calls, counted by identifier, then inserted or
   updated, never deleted (the provider refuses a plugin's delete); paths and rules are in

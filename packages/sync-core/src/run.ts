@@ -11,6 +11,7 @@
  */
 import {CalendarEvent, CalendarProvider, CalendarSyncResult, DeviceCalendarStore, TimeWindow, syncCalendar} from './calendar';
 import {CalendarWriter, DeviceEdit, DeviceRelinker, applyCreated, changedSince, conflictWarnings, pushCalendarEdits} from './push';
+import {ProgressSink, startStep} from './progress';
 import {ActivePlan, ModuleId, ProviderId, TwoWayModule} from './settings';
 import {CalendarChoice, ModuleRun, calendarRun, tasksRun} from './status';
 import {DeviceTaskStore, PULL_ONLY, TabletOnlyPolicy, TaskLink, TaskProvider, syncTasks} from './tasks';
@@ -54,6 +55,8 @@ export interface CalendarModule {
   defaultCalendarId?: string;
   /** The warnings the providers sent to their sink since the last call (#61); emptied by the call. */
   takeWarnings?: () => string[];
+  /** Hears each step of the pass and its count, for the progress bar and the timing log (#675). */
+  progress?: ProgressSink;
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -74,6 +77,7 @@ export async function runCalendarModule(
   // Tablet-only events the pass left on the tablet: a count for Settings' «Send tablet-only items», never a warning (#411).
   let keptLocal = 0;
   if (m.store.repair) {
+    startStep(m.progress, {module: 'calendar', action: 'repair'});
     // A failed repair stops the pass: an old row it could not fix would read as no pulled event, and
     // the pull would add a second row for it (#28).
     try {
@@ -89,6 +93,7 @@ export async function runCalendarModule(
   // The calendars a tablet-made event can go to: those of a source with a writer, that are on (#29).
   const calendars: CalendarChoice[] = [];
   for (const source of m.sources) {
+    startStep(m.progress, {module: 'calendar', action: 'read', provider: source.id});
     try {
       const listed = await source.provider.listCalendars();
       for (const c of listed) owner.set(c.calendarId, source);
@@ -131,6 +136,7 @@ export async function runCalendarModule(
         warnings.push(`${source.id} is read-only: ${mine.length} edit(s) on the tablet were replaced by the source's version`);
         continue;
       }
+      const sent = startStep(m.progress, {module: 'calendar', action: 'send', provider: source.id}, mine.length);
       const remote: CalendarEvent[] = [];
       for (const calendarId of new Set(mine.filter(e => e.event.eventId).map(e => e.event.calendarId))) {
         try {
@@ -140,7 +146,7 @@ export async function runCalendarModule(
         }
       }
       const defaultHere = m.defaultCalendarId && owner.get(m.defaultCalendarId) === source ? m.defaultCalendarId : undefined;
-      const pushed = await pushCalendarEdits(mine, state.baseline, source.writer, defaultHere, remote, policy);
+      const pushed = await pushCalendarEdits(mine, state.baseline, source.writer, defaultHere, remote, policy, sent);
       keptLocal += pushed.keptLocal;
       total.created += pushed.created.length;
       total.updated += pushed.updated;
@@ -163,7 +169,8 @@ export async function runCalendarModule(
   const isHeld = (e: CalendarEvent) => held.some(h => h.calendarId === e.calendarId && h.eventId === e.eventId);
   for (const source of readable) {
     try {
-      const pulled = await syncCalendar(source.provider, m.store, m.window, source.calendarIds, isHeld);
+      const step = (action: 'read' | 'write', total: number) => startStep(m.progress, {module: 'calendar', action, provider: source.id}, total);
+      const pulled = await syncCalendar(source.provider, m.store, m.window, source.calendarIds, isHeld, step);
       total.created += pulled.created;
       total.updated += pulled.updated;
       total.removed += pulled.removed;

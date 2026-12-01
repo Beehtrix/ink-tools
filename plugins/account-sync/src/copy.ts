@@ -41,6 +41,22 @@ export const copy = {
   'sync.button': 'Sync now',
   'sync.running': 'Syncing…',
   'sync.problem': 'The sync did not start: {reason}',
+  /** The step a pass runs now, with its count when it knows one (#675). */
+  'progress.repair': 'Checking the tablet {app}',
+  'progress.read': 'Reading {provider}',
+  'progress.readTablet': 'Reading the tablet {app}',
+  'progress.send': 'Sending to {provider}',
+  'progress.write': 'Writing to the tablet {app}',
+  'progress.count': '{step}, {done} of {total}',
+  'progress.done': '{step}, {done} done',
+  /** The last pass's failure in one plain sentence, until a pass ends with no error; the details stay in the log (#417, #675). */
+  'lastError.line': 'Last error, at {time}: {what}.',
+  'lastError.repair': 'could not check the tablet {app}',
+  'lastError.read': 'could not read {provider}',
+  'lastError.readTablet': 'could not read the tablet {app}',
+  'lastError.send': 'could not send changes to {provider}',
+  'lastError.write': 'could not write to the tablet {app}',
+  'lastError.module': '{app} did not sync everything',
   'remove.title': 'Remove what Account Sync wrote',
   'remove.about': 'Your own events and tasks stay.',
   /** Asked in the host's confirm dialog, so it names what it removes and stands alone (#296). */

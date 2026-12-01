@@ -8,6 +8,9 @@ export type {ButtonKind, ButtonProps} from './Button';
 export {createWorking, WORKING_TEXT, WORKING_TIMEOUT_MS} from './working';
 export type {HeldState, Working, WorkingPorts, WorkingRun} from './working';
 export {useWorking, WorkingStrip} from './WorkingStrip';
+// A long task's step and count, with a bar when the count has a total (#675).
+export {ProgressBar, shareDone} from './ProgressBar';
+export type {ProgressBarProps} from './ProgressBar';
 export {useArmOnRoot, useBackKey} from './backKey';
 export {CLOSE_TEXT, closeThen, RETRY_TEXT} from './problem';
 export type {Fix, Problem} from './problem';

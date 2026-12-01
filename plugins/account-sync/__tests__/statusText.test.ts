@@ -5,8 +5,10 @@ import {defaultSettings} from '@ink-tools/sync-core/settings';
 import {
   logBlocked,
   logRun,
+  lastErrorLine,
   SHOWN_MESSAGES,
   statusLine,
+  stepLine,
 } from '../src/statusText';
 
 const run = (extra: Partial<ModuleRun> = {}): ModuleRun => ({
@@ -107,5 +109,27 @@ describe('the log record (#88)', () => {
     expect(lines).toEqual([
       '[Bridge] sync todo: not run: the device check has not answered',
     ]);
+  });
+});
+
+describe('the step and the last error in plain words (#675)', () => {
+  it('names each step, with its count when it has one', () => {
+    expect(stepLine({module: 'calendar', action: 'send', provider: 'google', done: 12, total: 40})).toBe('Sending to Google, 12 of 40');
+    expect(stepLine({module: 'calendar', action: 'read', provider: 'icloud', done: 0, total: 3})).toBe('Reading iCloud, 0 of 3');
+    expect(stepLine({module: 'calendar', action: 'write', provider: 'ics', done: 4, total: 9})).toBe('Writing to the tablet Calendar, 4 of 9');
+    expect(stepLine({module: 'calendar', action: 'repair', done: 0})).toBe('Checking the tablet Calendar');
+    expect(stepLine({module: 'todo', action: 'read', done: 0})).toBe('Reading the tablet To-Do');
+    expect(stepLine({module: 'todo', action: 'send', provider: 'todoist', done: 3})).toBe('Sending to Todoist, 3 done');
+  });
+
+  it('says where the last error happened and when, never the provider details', () => {
+    const at = new Date(2026, 10, 14, 14, 5).getTime();
+    expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}}, at)).toBe(
+      'Last error, at 14:05: could not read Google.',
+    );
+    expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'write', provider: 'todoist'}}, at)).toBe(
+      'Last error, at 14:05: could not write to the tablet To-Do.',
+    );
+    expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything.');
   });
 });

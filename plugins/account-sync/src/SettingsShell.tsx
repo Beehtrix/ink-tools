@@ -9,7 +9,7 @@
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {ErrorView, metrics, Needs, shared, TitleBar} from '@ink-tools/ui-kit';
+import {ErrorView, metrics, Needs, ProgressBar, shared, TitleBar} from '@ink-tools/ui-kit';
 import type {Problem} from '@ink-tools/ui-kit';
 import type {Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleStatus, SignIn} from '@ink-tools/sync-core';
@@ -39,11 +39,21 @@ export type ProviderSignIn = {
   onConnect?: (secret: string) => Promise<void>;
 };
 
-/** «Sync now» (#40): «Syncing…» while a pass runs, with why the last pass did not start. */
+/**
+ * «Sync now» (#40): «Syncing…» while a pass runs, with its step and count (#675), why the last pass
+ * did not start, and the last error until a pass ends with none.
+ */
 export type SyncControl = {
   running: boolean;
   onSyncNow: () => void;
   problem?: string;
+  /** The step a running pass shows, in words, with its count. */
+  progress?: {label: string; done: number; total?: number};
+  /**
+   * The last pass's error in one sentence with its time (`lastErrorLine`): a status line beside a
+   * usable screen, as `problem` is, never the Error state.
+   */
+  lastProblem?: string;
 };
 
 export type ShellState =
@@ -121,6 +131,12 @@ export function SettingsShell({
         {state.kind === 'ready' && state.notice && (
           <Text accessibilityRole="alert" style={shared.text}>
             {state.notice}
+          </Text>
+        )}
+        {sync?.running && sync.progress && <ProgressBar {...sync.progress} />}
+        {sync?.lastProblem && (
+          <Text accessibilityRole="alert" style={shared.text}>
+            {sync.lastProblem}
           </Text>
         )}
         {sync && !sync.running && sync.problem && (

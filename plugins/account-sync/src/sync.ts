@@ -47,11 +47,12 @@ import {
   TimeWindow,
   TwoWayModule,
 } from '@ink-tools/sync-core';
-import type {CleanupResult} from '@ink-tools/sync-core';
+import type {CleanupResult, SyncStep} from '@ink-tools/sync-core';
 import type {Capability, CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {DeviceStores} from './deviceStores';
 import type {SecretDrop} from './secretStore';
 import {capabilitiesOf, probeDetails, probeProblems} from './probe';
+import {createPassTracker, LastError, lastErrorOf, PassTracker, stepped, TODO_PROVIDER_STEPS, TODO_STORE_STEPS, watched} from './progress';
 import {logBlocked, logRun} from './statusText';
 
 /** The automatic pass while the plugin host lives; a guess until a device round measures the cost. */
@@ -251,6 +252,7 @@ export async function buildModules(
   icsFeeds: string[] = [],
   defaultCalendarId?: string,
   accounts: AccountReads = noAccountReads(),
+  tracker?: PassTracker,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
   // Without the content providers the probe cannot have passed, so no module is in the plan.
@@ -275,9 +277,12 @@ export async function buildModules(
     }
   }
   if (sources.length) {
+    // A failed call is kept at the step sync-core reports, for the view's last error (#675).
+    const watch = <T extends object>(target: T): T => (tracker ? watched(target, tracker) : target);
     modules.calendar = {
-      sources,
-      store: stores.calendar,
+      sources: sources.map(s => ({...s, provider: watch(s.provider), writer: s.writer && watch(s.writer)})),
+      store: watch(stores.calendar),
+      progress: tracker?.sink,
       window: calendarWindow(device.now()),
       // Settings' calendar for new tablet events (#29); absent, such an event is only reported.
       defaultCalendarId,
@@ -305,10 +310,10 @@ export async function buildModules(
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }
     if (provider) {
-      modules.todo = {
-        provider,
-        store: stores.tasks,
-      };
+      // sync-core's to-do pass reports no step yet, so its calls report them (#675).
+      modules.todo = tracker
+        ? {provider: stepped(provider, tracker, TODO_PROVIDER_STEPS), store: stepped(stores.tasks, tracker, TODO_STORE_STEPS)}
+        : {provider, store: stores.tasks};
     }
   }
   return modules;
@@ -321,6 +326,10 @@ export interface SyncSnapshot {
   probe: ProbeProblems;
   /** Why the last pass did not start, such as unreadable Settings. */
   problem?: string;
+  /** While a pass runs: its step and count, for «Sending to Google, 12 of 40» and the bar (#675). */
+  step?: SyncStep;
+  /** The last pass's failure, kept until a pass ends with no error (#675). */
+  lastError?: LastError;
 }
 
 export interface PassOptions {
@@ -432,7 +441,10 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
   };
 
   const run = async ({load = false, only}: PassOptions): Promise<SyncSnapshot> => {
-    publish({...current, running: true});
+    publish({...current, running: true, step: undefined});
+    // Each step's time goes to the log, so a slow pass shows where it waits (#675).
+    const tracker = createPassTracker(device.now, step => publish({...current, running: true, step}));
+    tracker.phase('prepare');
     const movedIn: string[] = [];
     if (device.importSecrets) {
       try {
@@ -459,7 +471,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       log(
         `[Bridge] sync: not run: the settings did not load: ${loaded.message}`,
       );
-      return {...current, running: false, problem: loaded.message};
+      return {...current, running: false, step: undefined, problem: loaded.message};
     }
     const settings = only ? {...loaded, value: onlyModule(loaded.value, only)} : loaded;
     // Only the modules that are on are probed, and never in the load pass (#43).
@@ -493,6 +505,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       );
     }
     const runs = {...current.runs};
+    let lastError = current.lastError;
     if (plan.modules.length) {
       const accounts = noAccountReads();
       const modules = await buildModules(
@@ -501,10 +514,14 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         settings.value.icsFeeds,
         settings.value.defaultCalendarId,
         accounts,
+        tracker,
       );
       const done = await runBridgeSync(plan, modules, state, device.now);
       state = done.state;
+      lastError = lastErrorOf(tracker.failures(), Object.values(done.runs) as ModuleRun[]);
+      tracker.phase('accounts');
       await keepSettings(device, state, accounts, movedIn, log);
+      log(tracker.finish());
       for (const [id, r] of Object.entries(done.runs) as [
         ModuleId,
         ModuleRun,
@@ -517,7 +534,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       // forget the replaced account's name now, so its row never names the account signed out of.
       await keepSettings(device, state, noAccountReads(), movedIn, log);
     }
-    return {running: false, runs, probe};
+    return {running: false, runs, probe, lastError};
   };
 
   /**
@@ -581,6 +598,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         .catch(e => ({
           ...current,
           running: false,
+          step: undefined,
           problem: (e as Error).message,
         }))
         .then(next => {

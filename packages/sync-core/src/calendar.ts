@@ -65,6 +65,7 @@ const same = (a: CalendarEvent, b: CalendarEvent) =>
  * remove our rows the provider no longer has. Rows outside the window and rows we did not write
  * are never touched. A calendar that fails to read keeps its rows and is reported. A row `keep`
  * accepts is left as it is: it holds a tablet edit whose push failed, sent on the next pass (#216).
+ * `step` starts the read and the write steps with their totals and returns each one's tick (#675).
  */
 export async function syncCalendar(
   provider: CalendarProvider,
@@ -72,6 +73,7 @@ export async function syncCalendar(
   window: TimeWindow,
   enabledCalendarIds?: string[],
   keep: (row: CalendarEvent) => boolean = () => false,
+  step: (action: 'read' | 'write', total: number) => () => void = () => () => {},
 ): Promise<CalendarSyncResult> {
   const result: CalendarSyncResult = {created: 0, updated: 0, removed: 0, errors: []};
   const calendars = (await provider.listCalendars()).filter(
@@ -79,6 +81,7 @@ export async function syncCalendar(
   );
   const wanted = new Map<string, CalendarEvent>();
   const failed = new Set<string>();
+  const read = step('read', calendars.length);
   for (const cal of calendars) {
     try {
       for (const e of await provider.listEvents(cal.calendarId, window)) wanted.set(eventKey(e), e);
@@ -86,26 +89,31 @@ export async function syncCalendar(
       failed.add(cal.calendarId);
       result.errors.push(`${cal.name}: ${(e as Error).message}`);
     }
+    read();
   }
   const have = new Map((await store.listOurs(window)).map(e => [eventKey(e), e]));
-  const run = async (what: string, fn: () => Promise<void>, count: 'created' | 'updated' | 'removed') => {
+  // Every write is listed first, so the progress bar knows the total before the first one (#675).
+  const writes: {what: string; fn: () => Promise<void>; count: 'created' | 'updated' | 'removed'}[] = [];
+  for (const [k, e] of wanted) {
+    const old = have.get(k);
+    if (!old) writes.push({what: `create ${e.title}`, fn: () => store.create(e), count: 'created'});
+    else if (!keep(old) && !same(old, e)) writes.push({what: `update ${e.title}`, fn: () => store.update(e), count: 'updated'});
+  }
+  for (const [k, e] of have) {
+    // A row of a disabled or unreadable calendar is left alone; removing it is the owner's button (cleanup.ts, #89).
+    if (!wanted.has(k) && calendars.some(c => c.calendarId === e.calendarId) && !failed.has(e.calendarId) && !keep(e)) {
+      writes.push({what: `remove ${e.title}`, fn: () => store.remove(e.calendarId, e.eventId), count: 'removed'});
+    }
+  }
+  const wrote = step('write', writes.length);
+  for (const {what, fn, count} of writes) {
     try {
       await fn();
       result[count]++;
     } catch (e) {
       result.errors.push(`${what}: ${(e as Error).message}`);
     }
-  };
-  for (const [k, e] of wanted) {
-    const old = have.get(k);
-    if (!old) await run(`create ${e.title}`, () => store.create(e), 'created');
-    else if (!keep(old) && !same(old, e)) await run(`update ${e.title}`, () => store.update(e), 'updated');
-  }
-  for (const [k, e] of have) {
-    // A row of a disabled or unreadable calendar is left alone; removing it is the owner's button (cleanup.ts, #89).
-    if (!wanted.has(k) && calendars.some(c => c.calendarId === e.calendarId) && !failed.has(e.calendarId) && !keep(e)) {
-      await run(`remove ${e.title}`, () => store.remove(e.calendarId, e.eventId), 'removed');
-    }
+    wrote();
   }
   return result;
 }

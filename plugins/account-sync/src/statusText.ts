@@ -3,8 +3,9 @@
  * `inkctl logs --plugin Bridge` (#88). The status says «last synced», never a schedule: the sync
  * runs only while the plugin is alive (#39).
  */
-import type {ModuleRun, ModuleStatus} from '@ink-tools/sync-core';
+import type {ModuleRun, ModuleStatus, SyncStep} from '@ink-tools/sync-core';
 import {copy, format, plural} from './copy';
+import type {LastError, StepPlace} from './progress';
 
 /** The reasons a blocked status names; the log keeps every one. */
 export const SHOWN_MESSAGES = 5;
@@ -116,4 +117,31 @@ export function logBlocked(
   write: (line: string) => void = console.log,
 ): void {
   write(notRunLine(module, reasons));
+}
+
+/** The words of a step's place: «Reading Google», «Writing to the tablet Calendar» (#675). */
+function placeText(place: StepPlace, kind: 'progress' | 'lastError'): string {
+  const values = {
+    app: copy[`app.${place.module}`],
+    provider: place.provider ? copy[`provider.${place.provider}`] : '',
+  };
+  const action = place.action === 'read' && !place.provider ? 'readTablet' : place.action;
+  return format(`${kind}.${action}`, values);
+}
+
+/** The step a pass runs now, as the view shows it: «Sending to Google, 12 of 40» (#675). */
+export function stepLine(step: SyncStep): string {
+  const text = placeText(step, 'progress');
+  if (step.total !== undefined) {
+    return format('progress.count', {step: text, done: String(step.done), total: String(step.total)});
+  }
+  return step.done ? format('progress.done', {step: text, done: String(step.done)}) : text;
+}
+
+/** The last pass's failure as one plain sentence with its time; the details stay in the log (#417, #675). */
+export function lastErrorLine(error: LastError, now: number = Date.now()): string {
+  const what = error.place
+    ? placeText(error.place, 'lastError')
+    : format('lastError.module', {app: copy[`app.${error.module}`]});
+  return format('lastError.line', {time: shownTime(error.at, now), what});
 }

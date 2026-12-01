@@ -66,6 +66,7 @@ const same = (a: CalendarEvent, b: CalendarEvent) =>
  * `defaultCalendarId` receives tablet-created events; without it they are reported, not dropped.
  * `remote` is the source's events as read now; without it no change on the source side is seen.
  * `policy` decides which tablet-created events may be created at the source; by default none.
+ * `onEach` counts each edit handled, sent or not, for the progress bar (#675).
  */
 export async function pushCalendarEdits(
   edits: DeviceEdit[],
@@ -74,6 +75,7 @@ export async function pushCalendarEdits(
   defaultCalendarId?: string,
   remote: CalendarEvent[] = [],
   policy: TabletOnlyPolicy = PULL_ONLY,
+  onEach: () => void = () => {},
 ): Promise<PushResult> {
   const result: PushResult = {created: [], updated: 0, deleted: 0, skipped: 0, keptLocal: 0, conflicts: [], errors: [], failed: []};
   const known = new Map(baseline.map(e => [key(e), e]));
@@ -114,6 +116,8 @@ export async function pushCalendarEdits(
     } catch (e) {
       result.errors.push(`${event.calendarId}/${event.eventId || event.title}: ${(e as Error).message}`);
       result.failed.push(event);
+    } finally {
+      onEach();
     }
   }
   return result;

@@ -38,6 +38,7 @@ import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettin
 import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {SettingsForm as AccountSyncForm} from '../../../plugins/account-sync/src/SettingsForm';
+import {lastErrorLine as accountSyncLastError, stepLine as accountSyncStep} from '../../../plugins/account-sync/src/statusText';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
 import {accountName, addIcsFeed, defaultSettings as accountSyncDefaults, setIcsNames, setModule as accountSyncModule, setProvider as accountSyncProvider} from '@ink-tools/sync-core/settings';
@@ -640,8 +641,8 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
 })();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
-const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}) =>
-  mount(<AccountSyncSettings state={{kind: 'ready', sync: SYNC}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} />} onClose={noop} />);
+const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; done: number; total?: number}; lastProblem?: string} = SYNC) =>
+  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} />} onClose={noop} />);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -754,6 +755,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ink-tools-probe-failed', render: () => diagnostics({lines: [], status: 'failed', reason: 'digest query DENIED SecurityException'})},
   {name: 'account-sync-owner', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS)},
   {name: 'account-sync-settings', render: () => accountSync(accountSyncDefaults())},
+  /** A pass sending tablet edits, with its step, count and bar, and the error the pass before left (#675). */
+  {name: 'account-sync-syncing', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, {running: true, onSyncNow: noop, progress: {label: accountSyncStep({module: 'calendar', action: 'send', provider: 'google', done: 12, total: 40}), done: 12, total: 40}, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'icloud'}}, OWNER_AT)})},
+  {name: 'account-sync-last-error', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, {running: false, onSyncNow: noop, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)})},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}})},

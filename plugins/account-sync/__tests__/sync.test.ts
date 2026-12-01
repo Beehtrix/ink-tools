@@ -760,3 +760,77 @@ describe('the account each service is signed in to (#433)', () => {
     expect(kept.get().accounts).toEqual({todoist: EMAIL});
   });
 });
+
+describe('the progress and the last error of a pass (#675)', () => {
+  /** Each step the view was shown, as `module provider action done/total`. */
+  const shown = (s: {module: string; provider?: string; action: string; done: number; total?: number}) =>
+    `${[s.module, s.provider, s.action].filter(Boolean).join(' ')} ${s.done}/${s.total ?? '?'}`;
+
+  test('the shown step moves through the steps and counts of a pass of a known size, and ends cleared', async () => {
+    // A clock a second apart on each read, so every count is shown, as on a slow tablet.
+    let clock = NOW;
+    const d = device({now: () => (clock += 1000)});
+    const runner = createSyncRunner(d);
+    const steps: string[] = [];
+    runner.subscribe(s => s.step && steps.push(shown(s.step)));
+    const snap = await runner.syncNow();
+    // One Todoist task, then one Google calendar holding one event: each step ends at its count.
+    expect(steps).toEqual([
+      'todo todoist read 0/?',
+      'todo todoist read 1/?',
+      'todo repair 0/?',
+      'todo repair 1/?',
+      'todo read 0/?',
+      'todo read 1/?',
+      'todo todoist write 0/?',
+      'todo todoist write 1/?',
+      'calendar repair 0/?',
+      'calendar google read 0/?',
+      'calendar google read 0/1',
+      'calendar google read 1/1',
+      'calendar google write 0/1',
+      'calendar google write 1/1',
+    ]);
+    expect(snap.step).toBeUndefined();
+    expect(runner.snapshot().step).toBeUndefined();
+    // Each step's time, in the order the steps ran, then the whole pass: the log a device round reads.
+    expect(d.lines.filter(l => l.startsWith('[Bridge] timing:'))).toEqual([
+      '[Bridge] timing: prepare 2000 ms; todo todoist read 3000 ms, 1 item; todo repair 3000 ms, 1 item; ' +
+        'todo read 3000 ms, 1 item; todo todoist write 4000 ms, 1 item; calendar repair 2000 ms; ' +
+        'calendar google read 4000 ms, 1 item; calendar google write 4000 ms, 1 item; accounts 1000 ms; total 28000 ms',
+    ]);
+  });
+
+  test('a failed step leaves its error as the last error, and a later clean pass clears it', async () => {
+    let down = true;
+    const net = network();
+    const fetch: SyncDevice['fetch'] = async (url, init) =>
+      down && url.includes('calendarList')
+        ? {ok: false, status: 503, json: async () => ({}), text: async () => '', headers: NO_HEADERS}
+        : net.fetch(url, init);
+    // The Calendar alone: this fake tablet loses the To-Do's rows, so a second To-Do pass fails.
+    const calendarOnly = setModule(settings('google'), 'todo', false);
+    const runner = createSyncRunner(device({fetch, loadSettings: async () => ({ok: true, value: calendarOnly})}));
+    const failed = await runner.syncNow();
+    expect(failed.lastError).toEqual({at: NOW, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}});
+    down = false;
+    const clean = await runner.syncNow();
+    expect(clean.runs.calendar?.errors).toEqual([]);
+    expect(clean.lastError).toBeUndefined();
+  });
+
+  test('a pass that runs no module keeps the last error', async () => {
+    const net = network();
+    const runner = createSyncRunner(device({
+      fetch: async (url, init) =>
+        url.includes('calendarList')
+          ? {ok: false, status: 503, json: async () => ({}), text: async () => '', headers: NO_HEADERS}
+          : net.fetch(url, init),
+    }));
+    const failed = await runner.syncNow();
+    expect(failed.lastError?.module).toBe('calendar');
+    // The load pass checks no device, so it runs nothing and cannot clear it.
+    const load = await runner.syncNow({load: true});
+    expect(load.lastError).toEqual(failed.lastError);
+  });
+});
