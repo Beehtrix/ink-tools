@@ -22,7 +22,6 @@ import {
   type RegistryItem,
 } from '@ink-tools/sn-adapter/registry';
 import {
-  Button,
   Chevron,
   ErrorView,
   ListRow,
@@ -31,6 +30,7 @@ import {
   PagedList,
   RowGroup,
   shared,
+  Tabs,
   firmwareProblem,
   TitleBar,
   useBackKey,
@@ -304,9 +304,12 @@ function useSpaceLine(space: SpaceReader): string | null {
   return line;
 }
 
+/** The game list's tabs, in their order (#665). */
+const TABS = CATEGORIES.map(category => ({key: category, label: copy.categories[category]}));
+
 /**
  * The game list; with no game, one line that says so, with no caption over an empty group. Else
- * the tabs, as a row of ui-kit's toggles, the open one selected, and the open tab's games, or a line
+ * ui-kit's tabs, and the open tab's games, or a line
  * for a tab with none (#665). Its foot shows the space Puzzles' files use (#541, owner D113 A).
  */
 function GameList({
@@ -336,11 +339,7 @@ function GameList({
         <RowGroup note={note(copy['games.none'])} />
       ) : (
         <>
-          <View accessibilityRole="tablist" style={shared.buttons}>
-            {CATEGORIES.map(category => (
-              <Button key={category} label={copy.categories[category]} selected={category === tab} onPress={() => onTab(category)} />
-            ))}
-          </View>
+          <Tabs items={TABS} openKey={tab} onOpen={onTab} />
           {shown.length === 0 ? (
             <RowGroup note={note(copy['games.noneInTab'])} />
           ) : (

@@ -22,8 +22,7 @@ data folder. Log lines start `Puzzles:`.
 - `src/PuzzlesView.tsx` shows the game list, with the space Puzzles' files use in one line at its
   foot (`src/play/space.ts`, [#541](https://github.com/martonpaulo/ink-tools/issues/541)). The list
   shows one tab at a time, Logic, Words, Mazes or Two players (`CATEGORIES` in `src/play/puzzle.ts`),
-  as a row of ui-kit `Button` toggles, the open one selected, the pattern Lasso Actions' picture
-  tabs use; it opens on the last tab chosen, kept in `choices.json` under `@list`
+  as ui-kit's `Tabs`; it opens on the last tab chosen, kept in `choices.json` under `@list`
   ([#665](https://github.com/martonpaulo/ink-tools/issues/665)). Opening a game first checks what it needs
   (`src/requirements.ts`): ui-kit's Loading while that runs, Needs with «Allow» for a permission not
   granted, then the steps in Settings once the host refused it, and Error with Retry when the host

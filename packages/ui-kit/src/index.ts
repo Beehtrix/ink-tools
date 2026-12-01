@@ -16,6 +16,8 @@ export {ErrorView, LoadingView, Needs} from './ProblemView';
 export {TitleBar} from './TitleBar';
 export type {BarAction, TitleBarProps} from './TitleBar';
 export {NavList} from './NavList';
+export {Tabs} from './Tabs';
+export type {TabItem, TabsProps} from './Tabs';
 export type {NavItem, NavListProps} from './NavList';
 export {ListRow} from './ListRow';
 export type {ListRowProps} from './ListRow';

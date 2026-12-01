@@ -20,6 +20,7 @@ import {
   Switch,
   SwitchGroup,
   SwitchRow,
+  Tabs,
   TitleBar,
 } from '../src';
 import {SectionCaption} from '../src/marks';
@@ -59,6 +60,17 @@ const EVERY_CONTROL: [string, React.JSX.Element][] = [
         {key: 'display', label: 'Display & Input'},
       ]}
       openKey="wifi"
+      onOpen={noop}
+    />,
+  ],
+  [
+    'Tabs',
+    <Tabs
+      items={[
+        {key: 'logic', label: 'Logic'},
+        {key: 'words', label: 'Words'},
+      ]}
+      openKey="logic"
       onOpen={noop}
     />,
   ],
@@ -133,6 +145,26 @@ describe('the native controls (#273)', () => {
     expect(byLabel(tree, 'Wi-Fi').props.accessibilityState).toEqual({selected: true});
     press(tree, 'Battery');
     expect(onOpen).toHaveBeenCalledWith('battery');
+  });
+
+  it('puts only the open tab in the selection border, and opens the one pressed (#665)', () => {
+    const onOpen = jest.fn();
+    const tree = render(
+      <Tabs
+        items={[
+          {key: 'logic', label: 'Logic'},
+          {key: 'words', label: 'Words'},
+        ]}
+        openKey="words"
+        onOpen={onOpen}
+      />,
+    );
+    expect(tree.root.findAll(n => n.props.testID === 'selection-border' && typeof n.type === 'string')).toHaveLength(1);
+    expect(hostByLabel(tree, 'Words').props.accessibilityState).toMatchObject({selected: true});
+    expect(hostByLabel(tree, 'Logic').props.accessibilityState).toMatchObject({selected: false});
+    expect(tree.root.findAll(n => n.props.accessibilityRole === 'tablist' && typeof n.type === 'string')).toHaveLength(1);
+    press(tree, 'Logic');
+    expect(onOpen).toHaveBeenCalledWith('logic');
   });
 
   it('makes a row with onPress one button, and a row without it none', () => {
