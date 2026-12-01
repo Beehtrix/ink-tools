@@ -34,7 +34,9 @@ public final class LanguagesTest {
 
   @SuppressWarnings("unchecked")
   public static void main(String[] args) throws IOException {
-    String text = new String(Files.readAllBytes(Paths.get(CASES)), StandardCharsets.UTF_8);
+    // Another build (Handwriting Language's) runs it from its own folder and names the table.
+    String path = args.length > 0 ? args[0] : CASES;
+    String text = new String(Files.readAllBytes(Paths.get(path)), StandardCharsets.UTF_8);
     Map<String, Object> cases = (Map<String, Object>) new Json(text).value();
     for (Map<String, Object> row : rows(cases, "fold")) {
       String language = (String) row.get("language");

@@ -91,9 +91,10 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   facts no CLDR file gives, each with its source. The `registry` gate fails when the committed file
   differs from a fresh generation. The readers fold and convert codes the same way and run
   `registry/languages/cases.json`: TypeScript `@ink-tools/ink-core/languages` (its data generated as
-  `src/languages.generated.ts`), Python `scripts/languages.py` and the plugins' Java
+  `src/languages.generated.ts`), Python `scripts/languages.py`, the plugins' Java
   `com.inktools.languages.Languages` in `packages/sn-adapter/native/` (its data generated as
-  `LanguageData.java`). Picture Search, whose search core
+  `LanguageData.java`), which Handwriting Language compiles and tests too, and Note Editor's Swift
+  `Languages` in `apps/note-editor/NoteFormat/` (its data generated as `LanguageData.swift`). Picture Search, whose search core
   imports nothing outside its folder, folds through a generated copy of the Latin-ASCII table alone,
   `packages/picture-search/src/data/latin-ascii.json`, which its OpenMoji index builder reads too
   (owner D115 A). Inside, a language is BCP 47

@@ -148,6 +148,8 @@
     {"path": "packages/base64/", "gates": ["packages", "puzzles", "account-sync"]},
     {"path": "packages/puzzle-core/", "gates": ["packages", "puzzles", "account-sync"]},
     {"path": "packages/sn-adapter/", "gates": ["packages", "account-sync", "lasso-actions", "device-link", "image-editing", "smart-pen", "puzzles", "ink-tools-probe"]},
+    {"path": "packages/sn-adapter/native/com/inktools/languages/", "gates": ["handwriting-language"]},
+    {"path": "packages/sn-adapter/native-tests/com/inktools/languages/", "gates": ["handwriting-language"]},
     {"path": "packages/sn-adapter/native/", "gates": ["ink-tools-probe", "account-sync", "device-link", "image-editing", "lasso-actions", "smart-pen", "puzzles"]},
     {"path": "packages/sn-adapter/plugin-config.js", "gates": ["ink-tools-probe", "account-sync", "device-link", "image-editing", "lasso-actions", "smart-pen", "puzzles"]},
     {"path": "packages/sn-adapter/src/internals/descriptor.json", "gates": ["ink-tools-probe", "registry"]},

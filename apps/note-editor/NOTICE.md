@@ -1,11 +1,12 @@
 # Notice
 
 The Note Editor is licensed under CC BY-NC-SA 4.0, as the repository is ([LICENSE](../../LICENSE)). It
-contains code ported from a third-party project:
+contains code ported from a third-party project and third-party data:
 
 | Project | License | What it uses | Details |
 | --- | --- | --- | --- |
 | [supernote-tool](https://github.com/jya-dev/supernote-tool) (`supernotelib`) at commit `c1019f1c290ed5b586a9518978dbb78240b882d3` | Apache-2.0 | The `.note` parser, the RATTA_RLE decoder and the layer composition, ported to Swift | [below](#supernote-tool) |
+| [Unicode CLDR](https://github.com/unicode-org/cldr-json) 49.0.0, the npm packages `cldr-core`, `cldr-misc-full` and `cldr-transforms` 49.0.0 | Unicode-3.0 | The language registry's Swift copy, `NoteFormat/Sources/NoteFormat/LanguageData.swift`: codes, grid letters and folding tables, written by `scripts/language_registry.py` ([#500](https://github.com/martonpaulo/ink-tools/issues/500)) | the language registry's pins, `registry/languages/sources.json` |
 | [supernote-typescript](https://github.com/philips/supernote-typescript) at commit `52dde1ecb0735d76df56e33226e80045339feb06` | Apache-2.0 | 11 public sample notes, test fixtures only, never shipped | [below](#supernote-typescript) |
 
 ## supernote-tool

@@ -16,6 +16,7 @@
    "apps/handwriting-language/src/com/supernotetools/lingo/Registry.java",
    "packages/plugin-files/native/com/inktools/files/Registry.java",
    "packages/sn-adapter/native/com/inktools/languages/LanguageData.java",
+   "apps/note-editor/NoteFormat/Sources/NoteFormat/LanguageData.swift",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Registry.java",
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/InternalFailure.java",
    "apps/handwriting-language/src/com/supernotetools/lingo/InternalFailure.java",

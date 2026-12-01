@@ -20,6 +20,10 @@ const {versionName} = require('../../../scripts/plugin-version.cjs');
 const androidTokens = require('../../../packages/ui-kit/android-tokens.cjs');
 
 const root = path.resolve(__dirname, '..');
+/** The language registry's one Java reader and its data, in sn-adapter (#500): compiled here too. */
+const LANGUAGES = path.join(root, '../../packages/sn-adapter/native/com/inktools/languages');
+const LANGUAGES_TEST = path.join(root, '../../packages/sn-adapter/native-tests/com/inktools/languages/LanguagesTest.java');
+const CASES = path.join(root, '../../registry/languages/cases.json');
 const build = path.join(root, 'build');
 const PACKAGE = 'com.supernotetools.lingo';
 /** The XML namespace of the manifest and the watcher's configuration. */
@@ -230,7 +234,8 @@ function buildApk() {
   run(jdkTool('javac'), [
     // -Werror: a new javac warning fails the build, as in the plugins (#32).
     '--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-Werror',
-    '-cp', t.androidJar, '-d', classes, ...javaSources(path.join(root, 'src')), tokensSource(work), featuresSource(work, button),
+    '-cp', t.androidJar, '-d', classes, ...javaSources(path.join(root, 'src')), ...javaSources(LANGUAGES),
+    tokensSource(work), featuresSource(work, button),
   ]);
   if (!button) {
     pruneButton(classes);
@@ -313,11 +318,14 @@ function test() {
       ...PURE.map(name => path.join(root, `src/com/supernotetools/lingo/${name}.java`)),
       tokensSource(work, tokens),
       ...javaSources(path.join(root, 'tests')),
+      ...javaSources(LANGUAGES), LANGUAGES_TEST,
     ]);
     for (const name of TESTS) {
       run(jdkTool('java'), ['-cp', classes, `com.supernotetools.lingo.${name}`]);
     }
     run(jdkTool('java'), ['-cp', classes, `com.supernotetools.lingo.${TOKENS_CLASS}Test`, tokens]);
+    // The language reader this app compiles passes the case table every reader runs (#500).
+    run(jdkTool('java'), ['-cp', classes, 'com.inktools.languages.LanguagesTest', CASES]);
     run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.ProblemStatesTest', root]);
     // The watcher command over a stand-in adb, and the docs that show it (#489).
     run(jdkTool('java'), ['-cp', classes, 'com.supernotetools.lingo.WatcherCommandTest', root]);
