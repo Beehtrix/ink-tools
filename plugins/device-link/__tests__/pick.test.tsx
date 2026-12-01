@@ -204,6 +204,19 @@ describe('a renamed receiver (#98)', () => {
     expect(renamed(fresh, [studio])).toBeNull();
   });
 
+  test('a saved device that is not the last pick takes its new alias in place (#98, #670)', () => {
+    // Since #670 a send lists the saved devices with no search, so a receiver renamed in LocalSend
+    // kept its old name in the list when it was not the last pick.
+    const settings: Settings = {...fresh, pins: {Mac: 'mac-fp', iPhone: iphone.fingerprint}, last: iphone, saved: [iphone, mac]};
+    const after = renamed(settings, [iphone, studio]);
+    expect(after).toEqual({
+      ...settings,
+      pins: {Mac: 'mac-fp', iPhone: iphone.fingerprint, 'Studio Mac': 'mac-fp'},
+      saved: [iphone, studio],
+    });
+    expect(savedDevices(after as Settings)).toEqual([iphone, studio]);
+  });
+
   test('a new alias pinned to another receiver is never taken over', () => {
     const taken = {...pinned, pins: {...pinned.pins, 'Studio Mac': 'other-fp'}};
     expect(renamed(taken, [studio])).toBeNull();

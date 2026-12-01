@@ -197,22 +197,37 @@ export function movedDevice(saved: Device | null, found: Device[]): Device | nul
 }
 
 /**
- * The settings once a search finds the last pick, by its fingerprint, under a new alias (#98): the
- * last pick takes the current name and address, so the next send and «Sends go to …» show the
- * receiver as it is named now, and the new alias is pinned to the same fingerprint. Null when
- * nothing was renamed, or when the new alias is already pinned to another receiver, which is never
- * taken over. The old alias keeps its pin.
+ * The settings once a search finds the last pick or a saved device, by its fingerprint, under a new
+ * alias (#98): it takes the current name and address, so the next send, its saved list (#670) and
+ * «Sends go to …» show the receiver as it is named now, and the new alias is pinned to the same
+ * fingerprint. A saved device keeps its place in the list; a renamed last pick is the first saved
+ * device. Null when nothing was renamed. A new alias already pinned to another receiver is never
+ * taken over, and the old alias keeps its pin.
  */
 export function renamed(settings: Settings, found: Device[]): Settings | null {
-  const last = settings.last;
-  const now = last && found.find(each => each.fingerprint === last.fingerprint);
-  if (!last || !now || now.alias === last.alias || checkPin(settings, now) === 'changed') {
+  let pins = settings.pins;
+  const current = (old: Device | null): Device | null => {
+    const now = old && found.find(each => each.fingerprint === old.fingerprint);
+    if (!old || !now || now.alias === old.alias || checkPin({...settings, pins}, now) === 'changed') {
+      return null;
+    }
+    const device = readDevice(now);
+    if (device !== null) {
+      pins = {...pins, [device.alias]: device.fingerprint};
+    }
+    return device;
+  };
+  const last = current(settings.last);
+  let changed = last !== null;
+  const saved = settings.saved.map(old => {
+    const device = current(old);
+    changed = changed || device !== null;
+    return device ?? old;
+  });
+  if (!changed) {
     return null;
   }
-  const device = readDevice(now);
-  return device === null
-    ? null
-    : remember({...settings, pins: {...settings.pins, [device.alias]: device.fingerprint}}, device);
+  return last === null ? {...settings, pins, saved} : remember({...settings, pins, saved}, last);
 }
 
 /** True when two receivers are reached the same way: address, port and protocol. */

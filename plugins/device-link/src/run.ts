@@ -114,8 +114,8 @@ export type Found =
   | {kind: 'none'};
 
 /**
- * The receivers one search finds, the last pick first (#307); none is `none`, never a pick. A last
- * pick found under a new alias is saved under it (`renamed`, #98).
+ * The receivers one search finds, the last pick first (#307); none is `none`, never a pick. The last
+ * pick or a saved device found under a new alias is saved under it (`renamed`, #98).
  */
 export async function findReceivers(
   native: Relay,
@@ -133,7 +133,12 @@ export async function findReceivers(
   // Read again: a background switch turned during the search is kept.
   const fresh = renamed(await loadSettings(native, pluginDir), found.value);
   if (fresh !== null) {
-    sendLog(`${settings.last?.alias} is now named ${fresh.last?.alias}`);
+    for (const device of fresh.saved) {
+      const before = [settings.last, ...settings.saved].find(each => each?.fingerprint === device.fingerprint);
+      if (before && before.alias !== device.alias) {
+        sendLog(`${before.alias} is now named ${device.alias}`);
+      }
+    }
     await saveSettings(native, fresh, pluginDir);
   }
   return lastFirst(found.value, (fresh ?? settings).last);
