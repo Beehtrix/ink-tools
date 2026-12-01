@@ -580,6 +580,20 @@ describe('a received text moved past ink stays above the page bar (#577)', () =>
   });
 });
 
+describe('a received text keeps its lasso frame clear of the writing (#684)', () => {
+  // The device round of 2026-12-01: the word «word» ended at y 408 and the text's lasso frame
+  // started at y 408, touching it.
+  const MANTA = {width: 1920, height: 2560};
+  test('a text placed under a word has its lasso frame at least PLACE_GAP from the word', () => {
+    const today = textBox(MANTA, 'one');
+    const word = {left: today.left, top: today.top - 100, right: today.left + 300, bottom: today.top};
+    const {rect, free} = freeTextBox(MANTA, 'one', null, [word]);
+    expect(free).toBe(true);
+    const frameTop = rect.top - PLACE_GAP;
+    expect(frameTop - word.bottom).toBeGreaterThanOrEqual(PLACE_GAP);
+  });
+});
+
 describe('a received text avoids the ink on the page (#199)', () => {
   // The device round of 2026-11-16: a 1920 x 2560 page, the word «apple» at y 277 to 457 and a
   // written line at y 483 to 585, where the first text box landed at y 384 to 427.

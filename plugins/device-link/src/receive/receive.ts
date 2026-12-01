@@ -219,12 +219,20 @@ export function freeTextBox(
   if (occupied === null) {
     return {rect, free: false};
   }
-  if (isFree(rect, occupied)) {
+  // The box is lassoed by its frame grown by PLACE_GAP (`lassoRect`), so it keeps FRAME_CLEAR from
+  // every element and its lasso frame keeps PLACE_GAP, as a placed picture's does (#684, #605).
+  const clear = occupied.map(o => ({
+    left: o.left - PLACE_GAP,
+    top: o.top - PLACE_GAP,
+    right: o.right + PLACE_GAP,
+    bottom: o.bottom + PLACE_GAP,
+  }));
+  if (isFree(rect, clear)) {
     return {rect, free: true};
   }
   // An empty mark just above the box, so freeRect's first try is the box's own place.
   const mark = {...rect, top: rect.top - PLACE_GAP, bottom: rect.top - PLACE_GAP};
-  const moved = freeRect(mark, rect, writableSize(page), occupied);
+  const moved = freeRect(mark, rect, writableSize(page), clear);
   return moved ? {rect: moved, free: true} : {rect, free: false};
 }
 
