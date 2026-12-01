@@ -9,6 +9,7 @@ import * as note from '../src/official';
 import * as page from '../src/official';
 import * as plugin from '../src/official';
 import {THROWN_CODE} from '../src/official';
+import {textBoxFields} from '../src/official/elements';
 
 const sdkFailure = {success: false, error: {code: 904, message: 'no lasso'}};
 const success = (result: unknown) => ({success: true, result});
@@ -20,12 +21,16 @@ beforeEach(() => {
   mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue(success(true));
 });
 
-/** Wrappers over calls that answer with the SDK's {success, result, error} shape. */
-const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown][] = [
+/**
+ * Wrappers over calls that answer with the SDK's {success, result, error} shape, each with the
+ * arguments it must hand the SDK call (#302).
+ */
+const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown, unknown[]][] = [
   [
     'getLassoElements',
     mocked(PluginCommAPI.getLassoElements),
     () => lasso.getLassoElements(),
+    [],
     [],
   ],
   [
@@ -33,54 +38,63 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown][] = [
     mocked(PluginCommAPI.getLassoRect),
     () => lasso.getLassoRect(),
     {left: 1},
+    [],
   ],
   [
     'setLassoBoxState',
     mocked(PluginCommAPI.setLassoBoxState),
     () => lasso.setLassoBoxState(lasso.LASSO_BOX.remove),
     true,
+    [lasso.LASSO_BOX.remove],
   ],
   [
     'insertGeometry',
     mocked(PluginCommAPI.insertGeometry),
     () => page.insertGeometry({type: 'GEO_circle'}),
     true,
+    [{type: 'GEO_circle'}],
   ],
   [
     'deletePageElements',
     mocked(PluginCommAPI.deletePageElements),
-    () => page.deletePageElements([3], 0),
+    () => page.deletePageElements([3], 4),
     true,
+    [[3], 4, null],
   ],
   [
     'setLassoTitle',
     mocked(PluginNoteAPI.setLassoTitle),
     () => note.setLassoTitle(note.TITLE_STYLE.shadow),
     true,
+    [{style: note.TITLE_STYLE.shadow}],
   ],
   [
     'resizeLassoRect',
     mocked(PluginCommAPI.resizeLassoRect),
     () => lasso.resizeLassoRect({left: 0, top: 10, right: 1404, bottom: 90}),
     true,
+    [{left: 0, top: 10, right: 1404, bottom: 90}],
   ],
   [
     'saveStickerByLasso',
     mocked(PluginCommAPI.saveStickerByLasso),
     () => lasso.saveStickerByLasso('/plugin/collection-1.sticker'),
     true,
+    ['/plugin/collection-1.sticker'],
   ],
   [
     'recognizeElements',
     mocked(PluginCommAPI.recognizeElements),
     () => lasso.recognizeElements([], {width: 1, height: 1}),
     'soup',
+    [[], {width: 1, height: 1}],
   ],
   [
     'insertImage',
     mocked(PluginNoteAPI.insertImage),
     () => note.insertImage('/a.png'),
     true,
+    ['/a.png'],
   ],
   [
     'insertText',
@@ -92,73 +106,91 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown][] = [
         fontSize: 32,
       }),
     true,
+    [textBoxFields({text: 'fruto', rect: {left: 1, top: 2, right: 3, bottom: 4}, fontSize: 32})],
   ],
   [
     'getCurrentFilePath',
     mocked(PluginCommAPI.getCurrentFilePath),
     () => page.getCurrentFilePath(),
     '/Note/a.note',
+    [],
   ],
   [
     'getCurrentPageNum',
     mocked(PluginCommAPI.getCurrentPageNum),
     () => page.getCurrentPageNum(),
     0,
+    [],
   ],
   [
     'getPageSize',
     mocked(PluginFileAPI.getPageSize),
-    () => page.getPageSize('/Note/a.note', 0),
+    () => page.getPageSize('/Note/a.note', 2),
     {width: 1920, height: 2560},
+    ['/Note/a.note', 2],
   ],
   [
     'insertElements by path (#312)',
     mocked(PluginFileAPI.insertElements),
     () => page.insertElements('/Note/a.note', 1, []),
     true,
+    ['/Note/a.note', 1, []],
   ],
   [
     'modifyElements by path (#312)',
     mocked(PluginFileAPI.modifyElements),
     () => page.modifyElements('/Note/a.note', 1, []),
     [3],
+    ['/Note/a.note', 1, []],
   ],
   [
     'deleteElements by path (#312)',
     mocked(PluginFileAPI.deleteElements),
     () => page.deleteElements('/Note/a.note', 1, [3]),
     true,
+    ['/Note/a.note', 1, [3]],
   ],
   [
     'removeNotePage (#312)',
     mocked(PluginFileAPI.removeNotePage),
     () => page.removeNotePage('/Note/a.note', 1),
     true,
+    ['/Note/a.note', 1],
   ],
   [
     'insertKeyWord by path (#346)',
     mocked(PluginFileAPI.insertKeyWord),
     () => page.insertKeyWord('/Note/a.note', 1, 'plan'),
     true,
+    ['/Note/a.note', 1, 'plan'],
   ],
   [
     'deleteKeyWord by path (#346)',
     mocked(PluginFileAPI.deleteKeyWord),
-    () => page.deleteKeyWord('/Note/a.note', 1, 0),
+    () => page.deleteKeyWord('/Note/a.note', 1, 2),
     true,
+    ['/Note/a.note', 1, 2],
   ],
   [
     'getNoteTotalPageNum (#312)',
     mocked(PluginFileAPI.getNoteTotalPageNum),
     () => page.getNoteTotalPageNum('/Note/a.note'),
     3,
+    ['/Note/a.note'],
   ],
 ];
 
-describe.each(responseCalls)('%s', (_name, sdkCall, wrapper, value) => {
+describe.each(responseCalls)('%s', (_name, sdkCall, wrapper, value, args) => {
   it('returns the value on success', async () => {
     sdkCall.mockResolvedValue(success(value));
     expect(await wrapper()).toEqual({ok: true, value});
+  });
+
+  it('hands its arguments to the SDK call, once', async () => {
+    sdkCall.mockResolvedValue(success(value));
+    await wrapper();
+    expect(sdkCall).toHaveBeenCalledTimes(1);
+    expect(sdkCall).toHaveBeenCalledWith(...args);
   });
 
   it('keeps the SDK error code', async () => {
