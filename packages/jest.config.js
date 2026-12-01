@@ -9,7 +9,8 @@ process.env.TZ = 'America/Sao_Paulo';
 module.exports = {
   // The load-scaled time limit every plugin's suite uses too (#422).
   testTimeout: uiKit.testTimeout(),
-  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/ui-kit/'],
+  // A `*.types.ts` file in __tests__ is a type check that `tsc` runs, not a Jest suite (#302).
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/ui-kit/', '/__tests__/.*\\.types\\.ts$'],
   // The SDK and the native module registry are not installed here: the packages' own tests call
   // the official tier and the device tier against these stand-ins (#142). tsconfig.base.json maps
   // the same names for the type check.
