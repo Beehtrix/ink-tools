@@ -545,10 +545,31 @@ def box_problems(css):
     return problems
 
 
+SHIP = re.compile(r"\bship(s|ped|ping|ment)?\b", re.I)
+DEVELOPER_TERMS = re.compile(r"\binkctl\b|\bfirmware watch\b", re.I)
+DEVELOPER_SECTION = re.compile(r'<section class="section" id="developer".*?</section>', re.S)
+
+
+def copy_problems(name, page):
+    """Jargon on the home page (#691): «ship» in any form anywhere, and a developer term (inkctl, the
+    Firmware watch) outside the Developer tools section. An icon's file name is not copy."""
+    reader = Reader()
+    reader.feed(page)
+    text = " ".join("".join(reader.text).split())
+    problems = [f"{name}: «{word}»: say «release», «come out» or «is in beta», never «ship» (#691)"
+                for word in sorted({m.group(0) for m in SHIP.finditer(text)})]
+    user = Reader()
+    user.feed(DEVELOPER_SECTION.sub("", page))
+    for word in sorted({m.group(0) for m in DEVELOPER_TERMS.finditer(" ".join("".join(user.text).split()))}):
+        problems.append(f"{name}: «{word}» outside the Developer tools section: name it there only (#691)")
+    return problems
+
+
 def page_problems(root):
     css = (root / CSS).read_text(encoding="utf-8")
     problems = width_problems(css) + box_problems(css) + gutter_problems(css) + arrow_problems(css)
     problems += install_problems((root / "docs/install.md").read_text(encoding="utf-8"))
+    problems += copy_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
     for name in PAGES:
         page = (root / name).read_text(encoding="utf-8")
         problems += section_problems(name, page) + repetition_problems(name, page) + subtitle_problems(name, page)

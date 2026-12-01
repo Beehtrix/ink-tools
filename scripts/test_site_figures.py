@@ -222,6 +222,23 @@ class Layout(unittest.TestCase):
         self.assertEqual(site_figures.inline("**Settings** › **Apps**"), "<strong>Settings</strong>&nbsp;› <strong>Apps</strong>")
 
 
+class Copy(unittest.TestCase):
+    """#691: the home page never says «ship», and names developer terms only in Developer tools."""
+
+    def test_ship_and_developer_terms(self):
+        dev = '<section class="section" id="developer"><div class="container"><p>inkctl and the Firmware watch.</p></div></section>'
+        good = '<section class="section" id="tools"><div class="container"><p>Note Editor is in beta.</p></div></section>' + dev
+        self.assertEqual(site_figures.copy_problems("x.html", good), [])
+        for bad in (good.replace("is in beta", "ships as a beta"), good.replace("is in beta", "was shipped"),
+                    good.replace("is in beta", "copies through <code>inkctl</code>"),
+                    good.replace("is in beta", "has a firmware watch")):
+            with self.subTest(bad):
+                self.assertTrue(site_figures.copy_problems("x.html", bad))
+
+    def test_the_home_page_passes(self):
+        self.assertEqual(site_figures.copy_problems("index.html", (ROOT / "site/index.html").read_text(encoding="utf-8")), [])
+
+
 class Subtitle(unittest.TestCase):
     """Owner, on #444: the centered hero subtitle is the one text that may keep a width cap."""
 
