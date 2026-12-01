@@ -325,9 +325,13 @@ describe('the editor helper calls (#312)', () => {
   });
 
   it("sets a stroke's and a shape's pen colour and thickness, and refuses any other element (#510)", () => {
-    expect(page.restrokeElement({type: 0, stroke: {penColor: 0}, thickness: 400}, {penColor: 157})).toEqual({ok: true, value: {type: 0, stroke: {penColor: 157}, thickness: 400}});
-    expect(page.restrokeElement({type: 700, geometry: {penColor: 0, penWidth: 400}}, {thickness: 800})).toEqual({ok: true, value: {type: 700, geometry: {penColor: 0, penWidth: 800}}});
-    expect(page.restrokeElement({type: 500, textBox: {}}, {thickness: 800})).toMatchObject({ok: false, message: 'the element is not a stroke or a shape'});
+    expect(page.restrokeElement({type: 0, stroke: {penColor: 0}, thickness: 400}, 1, {penColor: 157})).toEqual({ok: true, value: {type: 0, stroke: {penColor: 157}, thickness: 400, pageNum: 1}});
+    expect(page.restrokeElement({type: 700, geometry: {penColor: 0, penWidth: 400}}, 0, {thickness: 800})).toEqual({ok: true, value: {type: 700, geometry: {penColor: 0, penWidth: 800}, pageNum: 0}});
+    expect(page.restrokeElement({type: 500, textBox: {}}, 0, {thickness: 800})).toMatchObject({ok: false, message: 'the element is not a stroke or a shape'});
+  });
+
+  it('gives a restyled element its page number, as an open note reads -1, which the modify refuses (#510)', () => {
+    expect(page.restrokeElement({type: 0, stroke: {penColor: 0}, thickness: 400, pageNum: -1}, 2, {thickness: 2000})).toMatchObject({ok: true, value: {pageNum: 2, thickness: 2000}});
   });
 
   it("maps a stroke's points from their bounds to the rect, in one setRange", async () => {

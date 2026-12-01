@@ -297,10 +297,15 @@ export type PenChange = {penColor?: number; thickness?: number};
  * Sets the pen colour or the thickness of a stroke or a shape read by `getElement`, in place, for a
  * modify call: Note Editor's Style panel (#510). A stroke keeps its thickness on the element and its
  * colour on `stroke`; a shape keeps both on `geometry`, its width as `penWidth`. Refused for a text
- * box or a picture.
+ * box or a picture. `pageNum` is set to `page`, as `placeElement` does: a read answers -1 for an
+ * element of the open note, and the modify refused it with «pageNum must be >= 0» (Manta,
+ * 2026-12-01, #510).
  */
-export function restrokeElement(element: object, change: PenChange): Result<object> {
+export function restrokeElement(element: object, page: number, change: PenChange): Result<object> {
   const read = element as Placed & StrokeLike;
+  if ((read.type === STROKE_TYPE && read.stroke) || (read.type === GEOMETRY_TYPE && read.geometry)) {
+    read.pageNum = page;
+  }
   if (read.type === STROKE_TYPE && read.stroke) {
     if (change.penColor !== undefined) {
       read.stroke.penColor = change.penColor;

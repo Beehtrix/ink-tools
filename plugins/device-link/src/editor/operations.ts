@@ -103,8 +103,8 @@ export interface EditHost {
   retext(element: object, text: string, fontSize: number): Result<object>;
   /** Sets a text box's style fields, refused for any other element (#404). */
   restyle(element: object, style: TextStyle): Result<object>;
-  /** Sets a stroke's or a shape's pen colour or thickness, refused for any other element (#510). */
-  restroke(element: object, change: PenChange): Result<object>;
+  /** Sets a stroke's or a shape's pen colour or thickness and its page, refused for any other element (#510). */
+  restroke(element: object, page: number, change: PenChange): Result<object>;
   /** Scales, rotates or flips a stroke through `matrix`, refused when it leaves the page (#326). */
   transform(element: object, page: number, matrix: Matrix): Promise<Result<object>>;
   /** `layer`, when given, is the layer the elements go to (#334); without it the tablet chooses. */
@@ -516,7 +516,7 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
         if (!hasPen(element)) {
           throw new Stopped(REFUSAL.badRequest, noPen(num));
         }
-        changed.push(await must(`restyle of element ${num}`, Promise.resolve(host.restroke(element, operation.pen))));
+        changed.push(await must(`restyle of element ${num}`, Promise.resolve(host.restroke(element, operation.page, operation.pen))));
       }
       await must('modify', open ? host.modifyOpen(operation.page, changed) : host.modifyByPath(path, operation.page, changed));
       return {page: operation.page, restyled: changed.length};

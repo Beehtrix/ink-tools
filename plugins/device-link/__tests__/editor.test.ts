@@ -34,8 +34,8 @@ function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
       calls.push(`restyle ${JSON.stringify([element, style])}`);
       return ok(element);
     },
-    restroke: (element, change) => {
-      calls.push(`restroke ${JSON.stringify([element, change])}`);
+    restroke: (element, page, change) => {
+      calls.push(`restroke ${JSON.stringify([element, page, change])}`);
       return ok({...element, ...change});
     },
     transform: record('transform', {type: 0, transformed: true}),
@@ -235,8 +235,8 @@ describe('operations on a closed note go through the file API by path', () => {
     const {fake, calls} = host(OTHER, {getElement: async (...args) => ok({type: types[args[2] as number], num: args[2]})});
     const answer = await editAction(fake)({path: NOTE, ops: [{op: 'restyleElements', page: 1, nums: [2, 5], penColor: 0x9d, thickness: 800}]});
     expect(calls).toEqual([
-      `restroke ${JSON.stringify([{type: 0, num: 2}, {penColor: 0x9d, thickness: 800}])}`,
-      `restroke ${JSON.stringify([{type: 700, num: 5}, {penColor: 0x9d, thickness: 800}])}`,
+      `restroke ${JSON.stringify([{type: 0, num: 2}, 1, {penColor: 0x9d, thickness: 800}])}`,
+      `restroke ${JSON.stringify([{type: 700, num: 5}, 1, {penColor: 0x9d, thickness: 800}])}`,
       `modifyByPath ${JSON.stringify([NOTE, 1, [{type: 0, num: 2, penColor: 0x9d, thickness: 800}, {type: 700, num: 5, penColor: 0x9d, thickness: 800}]])}`,
     ]);
     expect(answer).toMatchObject({results: [{ok: true, op: 'restyleElements', restyled: 2}]});
