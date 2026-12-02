@@ -59,7 +59,26 @@ final class PageViewer {
     /// The Style inspector beside the pages (#510): View › Show Style.
     var styleShown = false
     /// Get Info's popover (#468): the toolbar's Get Info button or Tools › Show Inspector.
-    var infoShown = false
+    var infoShown = false {
+        didSet { if !infoShown { infoFromButton = false } }
+    }
+    /// Whether the toolbar's Get Info button opened the popover, which then points at it; else it
+    /// hangs from the window's top right, as the button is out of the default toolbar (#698).
+    private(set) var infoFromButton = false
+
+    /// The toolbar's Get Info button: opens the popover at the button, or closes it.
+    func toggleInfoFromButton() {
+        infoFromButton = !infoShown
+        infoShown.toggle()
+    }
+
+    /// Whether Get Info shows at one place: at the button, or from the window's top right; closing
+    /// either closes Get Info.
+    func infoPopover(fromButton: Bool) -> Binding<Bool> {
+        Binding(
+            get: { self.infoShown && self.infoFromButton == fromButton },
+            set: { shown in if !shown { self.infoShown = false } })
+    }
     /// The Text tool (#509): while it is on, a click on a page opens a text box there and a drag
     /// sets its width; it stays on for the next box until another tool is picked. Turning it off
     /// commits the box being typed.

@@ -3,8 +3,9 @@ import SwiftUI
 
 /// The toolbar of a notebook window, in Preview's order (#460): the sidebar, the layout, the zoom,
 /// the Markup tools and the find field last. View › Customize Toolbar changes it, and the window keeps the
-/// owner's set. Get Info (#468) and Share stand before the find field, as in Preview (#467); rotate
-/// (#341) joins them when it exists, never as a placeholder.
+/// owner's set. Share stands before the find field, as in Preview (#467); Get Info (#468) is in
+/// Customize Toolbar only, so both fit the default width (#698); rotate (#341) joins them when it
+/// exists, never as a placeholder.
 struct ViewerToolbar: CustomizableToolbarContent {
     /// The toolbar's identifier, under which the window keeps a customized set.
     static let id = "notebook"
@@ -84,14 +85,17 @@ struct ViewerToolbar: CustomizableToolbarContent {
             .help(canEdit ? Copy.textTool : Copy.editOnlyFromTablet)
         }
         .defaultCustomization(.hidden)
+        // Get Info (#468), off by default too (#698): with it, the find field and Share no longer
+        // fit a window of the default width. Tools › Show Inspector opens it from the window's top
+        // right; this button, once added, opens it pointing at the button, as a Mac popover does.
         ToolbarItem(id: "info") {
-            // The popover points at its button, as a Mac popover does; Tools › Show Inspector opens
-            // it there too. shortcut: with the button taken out of the toolbar, the menu item opens
-            // nothing; give the window an anchor of its own if owners customize it away.
-            Button(Copy.getInfo, systemImage: "info.circle") { viewer.infoShown.toggle() }
+            Button(Copy.getInfo, systemImage: "info.circle") { viewer.toggleInfoFromButton() }
                 .help(Copy.getInfoHelp)
-                .popover(isPresented: $viewer.infoShown, arrowEdge: .bottom) { NoteInfoView(info: info) }
+                .popover(isPresented: viewer.infoPopover(fromButton: true), arrowEdge: .bottom) {
+                    NoteInfoView(info: info)
+                }
         }
+        .defaultCustomization(.hidden)
         ToolbarItem(id: "share") {
             Menu {
                 ShareItems(share: share)

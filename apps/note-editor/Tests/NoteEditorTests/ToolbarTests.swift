@@ -11,10 +11,13 @@ import Testing
 /// windows are the test's own and never ordered in.
 @MainActor
 @Suite(.serialized) struct ToolbarTests {
-    /// The toolbar's items by default, in Preview's order; Insert Shape and Insert Text Box are
-    /// added with View › Customize Toolbar. The zoom pop-up is an item of its own: inside the zoom
-    /// group a narrow window squeezed it to «3» for good (#694).
+    /// The toolbar's items by default, in Preview's order; Insert Shape, Insert Text Box and Get Info
+    /// are added with View › Customize Toolbar, so the find field fits a window of the default width
+    /// (#698). The zoom pop-up is an item of its own: inside the zoom group a narrow window squeezed
+    /// it to «3» for good (#694).
     static let order = ["toggleSidebar", "layout", "zoom", "zoomLevel", "selection", "share", "search"]
+    /// The items View › Customize Toolbar offers that the default set leaves out.
+    static let hidden = ["shape", "textBox", "info"]
 
     @Test func twoNotebookWindowsShowTheSameCustomizableToolbar() async throws {
         let document = NoteDocument(data: try Fixtures.data("content.note"))
@@ -36,6 +39,7 @@ import Testing
             #expect(Set(names).count == names.count, "an item shows twice: \(names)")
             let order = Self.order.compactMap { id in names.firstIndex { $0.hasSuffix(id) } }
             #expect(order == order.sorted() && order.count == Self.order.count, "\(names)")
+            #expect(!names.contains { name in Self.hidden.contains { name.hasSuffix($0) } }, "\(names)")
         }
         // A window opened after another closed, as a note opened after one was closed.
         first.close()
@@ -62,6 +66,23 @@ import Testing
         // Share stands beside it, in the toolbar, not under the overflow button (#467).
         let visible = window.toolbar?.visibleItems?.map(\.itemIdentifier.rawValue) ?? []
         #expect(["share", "search"].allSatisfy { id in visible.contains { $0.hasSuffix(id) } }, "\(visible)")
+    }
+
+    /// Tools › Show Inspector opens Get Info from the window's top right, as the default toolbar has
+    /// no Get Info button (#698); the button, once added, opens it at itself. Either place closes it.
+    @Test func showInspectorOpensGetInfoWithoutItsButton() {
+        let viewer = PageViewer()
+        viewer.infoShown.toggle()  // Tools › Show Inspector
+        #expect(viewer.infoPopover(fromButton: false).wrappedValue)
+        #expect(!viewer.infoPopover(fromButton: true).wrappedValue)
+        viewer.infoPopover(fromButton: false).wrappedValue = false  // a click outside the popover
+        #expect(!viewer.infoShown)
+        viewer.toggleInfoFromButton()
+        #expect(viewer.infoPopover(fromButton: true).wrappedValue)
+        #expect(!viewer.infoPopover(fromButton: false).wrappedValue)
+        viewer.infoShown.toggle()  // Tools › Hide Inspector
+        viewer.infoShown.toggle()  // Tools › Show Inspector again: from the window, not the button
+        #expect(viewer.infoPopover(fromButton: false).wrappedValue)
     }
 
     /// A find under way shows exactly one find field: the toolbar's in a window of the default

@@ -209,6 +209,13 @@ struct NotebookView: View {
                 page: navigator.index, share: share, info: NoteInfo(note: pages.note, modified: modified)
             ) { pageFocused = true }
         }
+        // Get Info (#468) from Tools › Show Inspector, under the window's top right: the default
+        // toolbar has no Get Info button (#698). The button, once added, opens it at itself.
+        .popover(
+            isPresented: viewer.infoPopover(fromButton: false), attachmentAnchor: .point(.topTrailing), arrowEdge: .top
+        ) {
+            NoteInfoView(info: NoteInfo(note: pages.note, modified: modified))
+        }
         .navigationSubtitle(subtitle)
         // Edit › Select All and Escape, by the menu or by the keys when no menu holds them (#324).
         .onCommand(#selector(NSResponder.selectAll(_:))) { selectAll() }

@@ -46,7 +46,11 @@ final class RenderTests {
         await drawn.loadPage(1)
         // With its file, so the toolbar's Share stands enabled, as in a window opened from a file (#467).
         let file = Fixtures.folder.appending(path: "content.note")
-        try await render("notebook", Self.sizes) { NotebookView(pages: drawn, page: 1, file: file) }
+        // With the note's words, as a window opened from a file has them, so the toolbar holds its find
+        // field (#698).
+        try await render("notebook", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, file: file).environment(NoteText(indexer: NoteIndexer()))
+        }
         // Zoomed in, every page in one scroll at Zoom to Width and at the smallest step, and the
         // grid of every page with the current one selected (#319).
         for index in note.pages.indices {

@@ -31,9 +31,9 @@ brew install --cask martonpaulo/tap/note-editor
 - **Keyboard Shortcuts** (Help menu). Every shortcut in one window, grouped as the menus are, with
   the page keys no menu holds and a mode's keys under While Editing, each named for VoiceOver, read
   from the same tables the menus and keys read ([#521](https://github.com/martonpaulo/ink-tools/issues/521)).
-- **Get Info** (the toolbar's Get Info button, Tools › Show Inspector, Command-I). The note's pages,
-  file size, page size, orientation, templates, device and dates, read from the file; a fact the file
-  does not hold reads Unknown ([#468](https://github.com/martonpaulo/ink-tools/issues/468)).
+- **Get Info** (Tools › Show Inspector, Command-I, or a Get Info button added with View › Customize
+  Toolbar). The note's pages, file size, page size, orientation, templates, device and dates, read
+  from the file; a fact the file does not hold reads Unknown ([#468](https://github.com/martonpaulo/ink-tools/issues/468)).
 - **Export the ink as vectors.** File › Export as Vector PDF… writes the note, and Export Page as
   SVG… the page in view: each stroke is the outline the tablet fills, over the page's template.
 - **Share.** The toolbar's Share button and File › Share Note and Share Page send the note's file,
