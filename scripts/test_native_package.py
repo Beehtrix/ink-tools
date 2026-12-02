@@ -167,6 +167,19 @@ class NativePackageTest(unittest.TestCase):
             # A mismatch keeps neither the file nor its part.
             self.assertEqual(sorted((temp / ".toolchain").iterdir()), [])
 
+    def test_toolchain_clears_what_an_interrupted_run_left_and_a_dead_lock(self):
+        # A part download, a half-unpacked folder and the lock of a run that is gone (#682 review).
+        with tempfile.TemporaryDirectory() as name:
+            temp = pathlib.Path(name).resolve()
+            shared = temp / ".toolchain"
+            (shared / ".lock").mkdir(parents=True)
+            (shared / ".lock/pid").write_text("999999999")
+            (shared / "react-android.aar.part").write_text("half")
+            (shared / "platform.tmp").mkdir()
+            result = self.run_toolchain_offline(temp, "first")
+            self.assertIn("SHA-1 mismatch", result.stderr)
+            self.assertEqual(sorted(path.name for path in shared.iterdir()), [])
+
     def test_toolchain_keeps_no_zip_beside_its_folder(self):
         code = toolchain_code()
         self.assertIn('rm -f "$dir/$folder.zip"', code)

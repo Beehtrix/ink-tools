@@ -14,11 +14,26 @@ cd "${1:?the plugin folder}" >/dev/null
 dir="$checkout/.toolchain"
 mkdir -p "$dir"
 
+# One run at a time in the shared folder: plugins built at once wait here, then find it ready. A lock
+# whose run is gone (killed, or another container's) is taken over; a live one is waited on for 10 min.
+lock="$dir/.lock"
+waited=0
+until mkdir "$lock" 2>/dev/null; do
+  holder="$(cat "$lock/pid" 2>/dev/null || true)"
+  if [[ -n "$holder" ]] && ! kill -0 "$holder" 2>/dev/null; then rm -rf "$lock"; continue; fi
+  waited=$((waited + 1))
+  (( waited <= 600 )) || { echo "native-toolchain: $lock is held by process ${holder:-unknown} for 10 minutes" >&2; exit 1; }
+  sleep 1
+done
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+# What an interrupted run left: a part download or a half-unpacked folder.
+rm -rf "$dir"/*.part "$dir"/*.tmp
+
 fetch() { # url sha1 file
   local url="$1" sha="$2" file="$dir/$3"
   if [[ ! -f "$file" ]] || ! echo "$sha  $file" | shasum -a 1 -c --status; then
-    # A part file of this run's own: plugins built at once never write one file together.
-    local part="$file.part.$$"
+    local part="$file.part"
     curl -fsSL --retry 2 -o "$part" "$url"
     echo "$sha  $part" | shasum -a 1 -c --status || { echo "native-toolchain: SHA-1 mismatch for $url" >&2; rm -f "$part"; exit 1; }
     mv "$part" "$file"
@@ -30,7 +45,7 @@ unpacked() { # folder sha1: the folder holds the zip of that SHA-1, unpacked who
 }
 
 unpack() { # url sha1 folder: download, check and unpack the zip into its folder, then drop the zip
-  local url="$1" sha="$2" folder="$3" temp="$dir/$3.tmp.$$"
+  local url="$1" sha="$2" folder="$3" temp="$dir/$3.tmp"
   unpacked "$folder" "$sha" && return
   fetch "$url" "$sha" "$folder.zip"
   rm -rf "$temp" && mkdir "$temp"
@@ -38,11 +53,7 @@ unpack() { # url sha1 folder: download, check and unpack the zip into its folder
   local top=("$temp"/*)
   [[ ${#top[@]} -eq 1 && -d "${top[0]}" ]] || { echo "native-toolchain: $folder.zip holds no single top folder" >&2; exit 1; }
   echo "$sha" > "${top[0]}/.sha1"
-  if unpacked "$folder" "$sha"; then
-    rm -rf "$temp" # another build unpacked it meanwhile
-  else
-    rm -rf "${dir:?}/$folder" && mv "${top[0]}" "$dir/$folder" && rmdir "$temp"
-  fi
+  rm -rf "${dir:?}/$folder" && mv "${top[0]}" "$dir/$folder" && rmdir "$temp"
   rm -f "$dir/$folder.zip"
 }
 
@@ -68,7 +79,7 @@ fi
 # Google's mirror of Maven Central: repo1.maven.org rate-limits shared cloud IPs (HTTP 429).
 fetch https://maven-central.storage-download.googleapis.com/maven2/com/facebook/react/react-android/0.79.2/react-android-0.79.2-release.aar \
   731432c6e8b55133710e3dd982933f59fc3f9048 react-android.aar
-[[ -f "$dir/react-android.jar" ]] || { unzip -p "$dir/react-android.aar" classes.jar > "$dir/react-android.jar.$$" && mv "$dir/react-android.jar.$$" "$dir/react-android.jar"; }
+[[ -f "$dir/react-android.jar" ]] || { unzip -p "$dir/react-android.aar" classes.jar > "$dir/react-android.jar.part" && mv "$dir/react-android.jar.part" "$dir/react-android.jar"; }
 # Compile-only: React Android's classes carry Kotlin annotations; without the Kotlin standard
 # library javac warns «unknown enum constant AnnotationRetention.RUNTIME» (#32). PluginHost
 # provides it at run time, so it is never packaged.
