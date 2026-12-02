@@ -35,25 +35,59 @@ test('the preview shows #680 marks, and a typed mark changes it at once and is s
   // A mark of several characters, any Unicode, as pasted.
   type(tree, copy['titles.field.p1'], '★★');
   expect(texts(tree)).toContain('★★ Book flights');
+  // Labels are off by default: their field greys with a dashed outline and says it is disabled.
+  expect(field(tree, copy['titles.field.labels']).props.accessibilityState).toEqual({disabled: true});
+  expect(field(tree, copy['titles.field.labels']).props.style).toContainEqual(expect.objectContaining({borderStyle: 'dashed'}));
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
 test('a set that cannot be read back says why, naming both fields, and is not saved', () => {
   const {tree, saved} = render();
   type(tree, copy['titles.field.comments'], '🔁');
-  expect(texts(tree)).toContain('Repeat mark and Comment mark are the same. Change one of them.');
+  expect(texts(tree)).toContain('Not saved: Repeat mark and Comment mark are the same. Change one of them. Titles keep the last saved marks until this is fixed.');
   expect(saved).toEqual([]);
   type(tree, copy['titles.field.comments'], '');
-  expect(texts(tree)).toContain('Comment mark is empty. Type its characters or turn it off.');
+  expect(texts(tree)).toContain('Not saved: Comment mark is empty. Type its characters or turn it off. Titles keep the last saved marks until this is fixed.');
   type(tree, copy['titles.field.comments'], '💭');
   expect(texts(tree).some(t => t.includes('Change one of them') || t.includes('is empty'))).toBe(false);
   expect(saved.at(-1)?.comments.text).toBe('💭');
+  expect(texts(tree)).toContain(copy['titles.saved']);
+});
+
+test('the sample with every mark stays above the pages, and a long parent word is cut with the cut mark', () => {
+  const {tree} = render();
+  // The slot under the bar and the preview's last row both show it.
+  expect(texts(tree).filter(t => t === '!!! Book flights ❯ Pack the bags 🔁 💬2 📎2')).toHaveLength(2);
+  expect(texts(tree)).toContain('Internationaliz… ❯ Pay with miles');
+});
+
+test('the × asks before it drops an edit that was not saved, and closes at once when all is saved', async () => {
+  const asked: string[] = [];
+  let answer = false;
+  const ask: Ask = async question => {
+    asked.push(question);
+    return ok(answer);
+  };
+  const closed: number[] = [];
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<TitlesPage marks={DEFAULT_TITLE_MARKS} onChange={() => {}} onClose={() => closed.push(1)} ask={ask} />);
+  });
+  const close = () => tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
+  await act(async () => close().props.onPress());
+  expect([asked, closed]).toEqual([[], [1]]);
+  type(tree, copy['titles.field.repeat'], '');
+  await act(async () => close().props.onPress());
+  expect([asked, closed]).toEqual([[copy['titles.discard']], [1]]);
+  answer = true;
+  await act(async () => close().props.onPress());
+  expect(closed).toEqual([1, 1]);
 });
 
 test('a parent length that is not a whole number in order is refused', () => {
   const {tree, saved} = render();
   type(tree, copy['titles.parent.max'], '4');
-  expect(texts(tree)).toContain('Parent name length needs a shortest of 1 and a longest no shorter than the shortest.');
+  expect(texts(tree)).toContain('Not saved: Shortest parent name must be 1 or more, and Longest parent name at least as long. Titles keep the last saved marks until this is fixed.');
   type(tree, copy['titles.parent.max'], '');
   expect(saved).toEqual([]);
   type(tree, copy['titles.parent.max'], '20');

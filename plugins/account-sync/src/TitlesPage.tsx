@@ -58,6 +58,15 @@ export function previewParts(): {key: CopyKey; parts: TitleParts}[] {
 
 const fieldName = (field: TitleField) => copy[`titles.field.${field}`];
 
+/** The lines the slot under the bar keeps for the state, so a refusal never moves the page. */
+const SLOT_LINES = 2;
+
+/** The slot's refusal: «Not saved:», the first reason, how many more, and what the titles keep. */
+export function refusalText(problems: readonly TitleMarksProblem[]): string {
+  const more = problems.length > 1 ? format('titles.refused.more', {count: String(problems.length - 1)}) : '';
+  return format('titles.refused', {reason: problemText(problems[0]), more});
+}
+
 /** A refusal in one sentence, naming its field or its two fields. */
 export function problemText(problem: TitleMarksProblem): string {
   const [first, second] = problem.fields.map(fieldName);
@@ -79,6 +88,20 @@ export function TitlesPage({
 }): React.JSX.Element {
   const [draft, setDraft] = useState(marks);
   const problems = titleMarksProblems(draft);
+  const everything = previewParts().find(sample => sample.key === 'titles.sample.all')!;
+  // An edit not saved is lost on close, so the × asks first (#681).
+  const close = async () => {
+    if (!problems.length) {
+      onClose();
+      return;
+    }
+    const answer = await ask(copy['titles.discard'], copy['titles.discard.yes'], copy.cancel);
+    if (!answer.ok) {
+      console.log(`[Bridge] titles: the discard dialog did not show: ${answer.message}`);
+    } else if (answer.value) {
+      onClose();
+    }
+  };
   const edit = (next: TitleMarks) => {
     setDraft(next);
     if (!titleMarksProblems(next).length) {
@@ -90,16 +113,16 @@ export function TitlesPage({
   const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
   return (
     <View style={shared.screen}>
-      <TitleBar title={copy['titles.title']} onClose={onClose} />
-      {problems.length > 0 && (
-        <View style={styles.problems}>
-          {problems.map(problem => (
-            <Text key={`${problem.problem}-${problem.fields.join('-')}`} accessibilityRole="alert" style={shared.text}>
-              {problemText(problem)}
-            </Text>
-          ))}
-        </View>
-      )}
+      <TitleBar title={copy['titles.title']} onClose={close} />
+      {/* A fixed slot on every page: the sample with every mark, then the state, so typing never repaginates. */}
+      <View style={styles.slot}>
+        <Text style={shared.text} numberOfLines={1}>
+          {tabletTitle(everything.parts, draft)}
+        </Text>
+        <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
+          {problems.length ? refusalText(problems) : copy['titles.saved']}
+        </Text>
+      </View>
       <PagedColumn>
         <RowGroup caption={copy['titles.preview']} note={copy['titles.preview.note']}>
           {previewParts().map(({key, parts}) => (
@@ -164,6 +187,7 @@ export function TitlesPage({
             value={draft.parent.separator}
             disabled={!draft.parent.show}
             typed={draft.parent.show && TYPED.test(draft.parent.separator)}
+            typedNote={copy['titles.typed.separator']}
             onChange={separator => parent({separator})}
           />
           <MarkField field="cut" value={draft.parent.cut} disabled={!draft.parent.show} onChange={cut => parent({cut})} />
@@ -193,9 +217,11 @@ function MarkField({
   value,
   disabled,
   typed = false,
+  typedNote = copy['titles.typed'],
   onChange,
 }: {
   field: TitleField;
+  typedNote?: string;
   value: string;
   disabled: boolean;
   /** The characters are on the tablet's keyboard: typing them by accident reads as this mark. */
@@ -203,16 +229,17 @@ function MarkField({
   onChange: (text: string) => void;
 }): React.JSX.Element {
   return (
-    <InputRow label={fieldName(field)} note={typed ? copy['titles.typed'] : undefined} disabled={disabled}>
+    <InputRow label={fieldName(field)} note={typed ? typedNote : undefined} disabled={disabled}>
       <TextInput
         accessibilityLabel={fieldName(field)}
+        accessibilityState={{disabled}}
         value={value}
         editable={!disabled}
         onChangeText={onChange}
         autoCapitalize="none"
         autoCorrect={false}
         selectionColor={metrics.selection}
-        style={[shared.outline, shared.text, styles.field, disabled && shared.disabledText]}
+        style={[shared.outline, shared.text, styles.field, disabled && shared.disabledOutline, disabled && shared.disabledText]}
       />
     </InputRow>
   );
@@ -224,12 +251,13 @@ function NumberField({label, value, disabled, onChange}: {label: string; value: 
     <InputRow label={label} disabled={disabled}>
       <TextInput
         accessibilityLabel={label}
+        accessibilityState={{disabled}}
         value={Number.isFinite(value) ? String(value) : ''}
         editable={!disabled}
         keyboardType="number-pad"
         onChangeText={text => onChange(/^\d{1,3}$/.test(text) ? Number(text) : NaN)}
         selectionColor={metrics.selection}
-        style={[shared.outline, shared.text, styles.field, styles.number, disabled && shared.disabledText]}
+        style={[shared.outline, shared.text, styles.field, styles.number, disabled && shared.disabledOutline, disabled && shared.disabledText]}
       />
     </InputRow>
   );
@@ -248,7 +276,7 @@ function InputRow({label, note, disabled, children}: {label: string; note?: stri
 }
 
 const styles = StyleSheet.create({
-  problems: {gap: metrics.controlGap, paddingVertical: metrics.controlGap},
+  slot: {paddingVertical: metrics.controlGap, gap: metrics.controlGap / 2},
   // Clear of the dotted line above and the group's line below, as a row's text is.
   input: {paddingVertical: metrics.controlGap, gap: metrics.controlGap},
   label: {flex: 1},
