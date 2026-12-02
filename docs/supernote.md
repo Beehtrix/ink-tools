@@ -1271,6 +1271,30 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
   `settings.json` in the private folder and read the newest conflict copy's when theirs is gone.
 - The tablet's own watcher picks up a copied file; Android refuses the sync broadcast from ADB
   [measured, `cli/inkctl/README.md`].
+- **A note the Mac pushed** [measured, Manta, firmware `Chauvet.E103.2610191001.2559_release`,
+  tablet shift 33, 2026-11-29, a 7-page test note written by `note-tool` of `main` `48a1e2aa`,
+  [#441](https://github.com/martonpaulo/ink-tools/issues/441)]:
+  - Pushed while the note is open (`inkctl files push --overwrite`), the note app shows «This note
+    has been updated. Please reopen it.» with OK, and OK closes the note to Files. The file keeps
+    the pushed bytes (its MD5 equals the pushed file's): the tablet does not save its open copy over
+    it. Reopened, the page grid shows the pushed order. Pushed while the note is closed, the grid
+    follows at the next open.
+  - A pushed note under a name the tablet never had is listed and opens, with Manage Pages in the
+    file's page order; it opened on the page the source note was left on.
+  - The note app keeps a private cache folder per note, named by the file's inode, a digest of its
+    path and its file id, which holds the page thumbnails, the last page shown and a backup copy of
+    the note. A push replaces the file, so its inode changes (38778 to 38831). At the next open the
+    app finds the folder by path and file id, deletes the thumbnails, renames the folder to the new
+    inode and keeps the last page; the backup is written again from the file on disk while the note
+    opens. So thumbnails and the backup follow a pushed file once the note is opened.
+  - A pushed file is not restored from that backup: a file whose first 4 bytes are not `note` gave
+    «This file has been damaged» with OK, its restore failed in the note app's log, and the file
+    stayed as pushed; the next open of a valid file found no cache folder and opened on page 1. A
+    damaged note replaced by its backup, seen before, does not hold for a file replaced by a push.
+  - Sent by Device Link to «Receive in the background» (`inkctl localsend send <note>`,
+    [#493](https://github.com/martonpaulo/ink-tools/issues/493)), the note is written as
+    `<name>.note.part`, then renamed, into `Note/` (the root, not the open note's folder), under
+    its own name; it opens on page 1 and its grid matches the file.
 - **Custom fonts for text boxes** live in `MyStyle/fonts` ([#247](https://github.com/martonpaulo/ink-tools/issues/247)). The Note app's text-box font
   menu lists «System Font», the built-in fonts of `/sdcard/.data/fonts` (Dolce, 851tegakizatsu,
   Satisfy), then every `.ttf` or `.otf` file under `MyStyle/fonts`, subfolders included, each file
