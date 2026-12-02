@@ -103,11 +103,13 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
   a row's title or a button, takes title case, each word capitalised but an article, a conjunction
   or a short preposition inside it («Heading Size», «Full Width», «Insert Image»). A sentence, which
   is a note, a hint, a reason or a status line, takes sentence case.
-- A name has no closing mark. A sentence ends with a full stop, a status line and a failure title
-  included, in the title bar too («Smart Pen stopped with an error.», «3 pieces in the
-  collection.»); a question ends with its question mark, a wait with «…».
-- A failure title says what failed as «Could not <verb> <what>.» («Could not read the PDF.»), and
-  `stoppedText` from `src/controlsCopy.ts` when the plugin cannot name it.
+- A name has no closing mark. A sentence ends with a full stop, a status line included, in the
+  title bar too («Smart Pen stopped with an error.», «3 pieces in the collection.»); a question
+  ends with its question mark, a wait with «…».
+- A failure title is a name in the tablet's own form, «Unable to <Verb> <What>», in title case
+  with no closing mark («Unable to Read the PDF», as the tablet's «Unable to Delete Files»; owner
+  D155 A), and `stoppedText` from `src/controlsCopy.ts` when the plugin cannot name it. A toast or
+  a reason under the title stays a sentence.
 - One thing has one word: «image», never «picture» (owner D100, [`GLOSSARY.md`](../../GLOSSARY.md)),
   and a language its name, never its code (owner D102 A): «Translate Español → Português».
   ink-core's `LANGUAGE_NAMES` owns the names.

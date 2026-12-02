@@ -53,7 +53,7 @@ export const copy = {
   noDeviceNothingSent: 'No LocalSend device found. Nothing was sent.',
   chosen: (alias: string) => `${alias} shows first when you send`,
   sending: (alias: string) => `Sending to ${alias}…`,
-  noImage: 'Could not make the image',
+  noImage: 'Unable to Make the Image',
   nothingSelected: 'Nothing selected',
   unreachable: (alias: string) => `${alias} not reachable`,
   noAnswer: (alias: string) => `${alias} did not accept in time`,
@@ -79,23 +79,23 @@ export const copy = {
   receivedImage: 'Image added to the note',
   nothingArrived: 'Nothing arrived',
   receiveStopped: 'Receiving stopped',
-  receiveFailed: 'Could not start receiving',
+  receiveFailed: 'Unable to Start Receiving',
   notAnImage: 'Send a JPEG, a PNG, a PDF or a note',
   refusedOffer: 'Device Link takes one text, one image, one PDF or one note',
   tooLarge: 'The file is over 30 MB',
   receivedPdf: (name: string, pages: number) =>
     `${name} made with ${pages} ${pages === 1 ? 'page' : 'pages'}`,
-  pdfBroken: 'Could not read the PDF',
+  pdfBroken: 'Unable to Read the PDF',
   pdfTooManyPages: (max: number) => `The PDF has more than ${max} pages`,
-  pdfNoNote: 'Could not make the note',
+  pdfNoNote: 'Unable to Make the Note',
   /** A whole note received (#504). */
   receivedNote: (name: string) => `${name} saved in Note`,
   receivedNoteKept: (name: string, saved: string) =>
     `${name} is already in Note: kept both, the received one as ${saved}`,
   noteOpen: (name: string) => `${name} is open on the screen: close it, then send it again`,
-  noteNotSaved: (name: string) => `Could not save ${name} in Note`,
+  noteNotSaved: (name: string) => `Unable to Save ${name} in Note`,
   sendNote: 'Send Note',
-  noNoteFile: 'Could not read the note',
+  noNoteFile: 'Unable to Read the Note',
   /** Each requirement `capability-table.json` names (#504): what is missing, then the one step that fixes it. */
   requirements: {
     sameNetwork: {
@@ -124,7 +124,7 @@ export const copy = {
     'You do not need to open Receive. Each text or image goes into the open note, or waits for the next note you write in. This switch turns it on and off.',
   /** A background receive that failed (#289): the switch now reads off, and this says why. */
   backgroundStopped: (why: string) => `Receiving in the background stopped: ${why}`,
-  insertFailed: 'Could not add it to the note',
+  insertFailed: 'Unable to Add It to the Note',
   permissionReason:
     'Device Link sends and receives pages, images and texts over LocalSend',
   permissionNames: {

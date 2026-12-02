@@ -51,7 +51,7 @@ test('a failed probe shows the Error state with its reason, Retry and Close', as
   const {tree, run, close} = await mount({lines: ['probe failed: digest query DENIED'], status: 'failed', reason: 'digest query DENIED'});
   await press(tree, 'Run Probe');
   expect(tree.root.findByProps({testID: 'error-view'})).toBeDefined();
-  expect(texts(tree)).toEqual(expect.arrayContaining(['The probe failed', 'digest query DENIED']));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Unable to Run the Probe', 'digest query DENIED']));
   expect(screenBreaks(tree.root)).toEqual([]);
   await press(tree, 'Retry');
   expect(run).toHaveBeenCalledTimes(2);

@@ -10,7 +10,7 @@ export const copy = {
   title: 'Ink Tools Probe',
   run: 'Run Probe',
   hint: 'Runs the probe in src/probe.ts. Each line also goes to logcat under SNPROBE.',
-  failed: 'The probe failed',
+  failed: 'Unable to Run the Probe',
   /** The code block's spoken name (#405). */
   output: 'Probe output',
   /** A finished probe that printed nothing. */

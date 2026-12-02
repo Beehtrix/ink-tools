@@ -321,7 +321,7 @@ test('the window closes with «Nothing arrived» and Stop with its own line', as
   await expect(receiveOne(stopped.api, note(), 'Supernote')).resolves.toBe(copy.receiveStopped);
 });
 
-test('a port in use or a missing module is «Could not start receiving»', async () => {
+test('a port in use or a missing module is «Unable to Start Receiving»', async () => {
   const busy = fakeRelay({
     startReceive: jest.fn(async () => {
       throw Object.assign(new Error('x'), {code: 'IO'});

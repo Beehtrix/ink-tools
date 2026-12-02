@@ -24,7 +24,7 @@ export const copy = {
   /** The editor view (#226). */
   'editor.opening': 'Reading the image…',
   'editor.working': 'Loading…',
-  'editor.failed': 'Could not open the image',
+  'editor.failed': 'Unable to Open the Image',
   'editor.noPreview': 'Image Editing could not read the lassoed image.',
   /** Why an edit in the editor found no picture to change (#522); nothing was applied. */
   'editor.gone':
@@ -90,7 +90,7 @@ export const copy = {
   'styles.transparent': 'White to transparent',
   'styles.thick': 'Thicker lines',
   'styles.making': 'Making the styles…',
-  'styles.failed': 'Could not make the styles',
+  'styles.failed': 'Unable to Make the Styles',
   'styles.failed.lasso': 'Could not read one image from the lasso. Lasso one image, then try again.',
   'styles.failed.render': 'No style could be made from this image.',
   'permission.files':
@@ -122,8 +122,8 @@ export const copy = {
     'Draw the marks on the image itself, then press Erase again.',
   'press.failed': (edit: string, why: string) => `${edit} did not work: ${why}`,
   /** The Error state of a press that failed on the tablet (#256); the details go to the log. */
-  'press.failedTitle': (edit: string) => `${edit} did not work`,
-  'page.failedTitle': 'The page could not be read',
+  'press.failedTitle': (edit: string) => `Unable to Apply «${edit}»`,
+  'page.failedTitle': 'Unable to Read the Page',
   'press.failedReason': closeThen('press the edit again.'),
   /** The Error state when the pen marks of Crop or Erase could not be deleted (#556). */
   'press.guideKeptTitle': (edit: string) => `${edit} changed nothing`,
