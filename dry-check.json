@@ -24,8 +24,7 @@
    "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
    "apps/note-editor/scripts/cask.sh",
    "apps/note-editor/scripts/test-cask.sh",
-   "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift",
-   "apps/note-editor/Sources/NoteEditor/Copy/**"
+   "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift"
   ],
   "counts": {
    "apps/note-editor/scripts/compare-snnote.sh": {
@@ -135,8 +134,7 @@
    "**/android/**",
    "**/buildPlugin.sh",
    "**/buildPlugin.ps1",
-   "scripts/skd/**",
-   "apps/note-editor/Sources/NoteEditor/Copy/**"
+   "scripts/skd/**"
   ],
   "counts": {
    "plugins/account-sync": 2,
