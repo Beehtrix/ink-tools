@@ -1,4 +1,5 @@
 import {
+  DEFAULT_TITLE_MARKS,
   TABLET_TITLE_MAX,
   UNTITLED,
   createTodoistProvider,
@@ -10,10 +11,11 @@ import {
   serviceName,
   syncTasks,
   tabletTitle,
+  titleMarksProblems,
   toTodoistBody,
   updateBody,
 } from '../src';
-import type {DeviceTask, DeviceTaskStore, RemoteTask, TaskContent, TaskProvider} from '../src';
+import type {DeviceTask, DeviceTaskStore, RemoteTask, TaskContent, TaskProvider, TitleMarks} from '../src';
 
 const parts = {name: 'Pagar com milhas', priority: 1};
 
@@ -144,4 +146,65 @@ test('a mark the tablet removed comes back on the same pass, and nothing is sent
   expect(sent).toHaveLength(1);
   expect(device.title).toBe(shown);
   expect(result.links[0].fingerprint).toBe(JSON.stringify([shown, '', null, false]));
+});
+
+describe('configured title marks (#681)', () => {
+  const custom: TitleMarks = {
+    ...DEFAULT_TITLE_MARKS,
+    priority: {p1: {show: true, text: '★★'}, p2: {show: true, text: '★'}, p3: {show: false, text: '!'}},
+    repeat: {show: true, text: '↻↻'},
+    comments: {show: true, text: '✎', count: false},
+    attachments: {show: true, text: '⧉', count: true},
+    parent: {show: true, separator: '»', min: 4, max: 6, cut: '~'},
+    time: {show: true, format: '12h'},
+    labels: {show: true, text: '@'},
+  };
+
+  test('custom multi-character marks, separator, parent length and cut, time and labels', () => {
+    const title = tabletTitle(
+      {name: 'Pagar com milhas', priority: 4, parent: 'Comprar passagem', recurring: true, comments: 2, attachments: 3, time: '15:05', labels: ['casa', 'viagem']},
+      custom,
+    );
+    expect(title).toBe('★★ Compr~ » Pagar com milhas ↻↻ ✎ ⧉3 3:05 PM @casa @viagem');
+    expect(readTabletTitle(title, true, custom)).toEqual({priority: 4, name: 'Pagar com milhas'});
+  });
+
+  test('P3 switched off shows nothing; a hidden parent shows no separator', () => {
+    const plain = {...custom, parent: {...custom.parent, show: false}};
+    expect(tabletTitle({name: 'Ler', priority: 2, parent: 'Casa'}, plain)).toBe('Ler');
+  });
+
+  test('a 24-hour time shows as it is; time and labels are display only', () => {
+    const marks = {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h' as const}, labels: {show: true, text: '#'}};
+    const title = tabletTitle({name: 'Ler', priority: 1, time: '09:30', labels: ['casa']}, marks);
+    expect(title).toBe('Ler 09:30 #casa');
+    expect(readTabletTitle(title, false, marks).name).toBe('Ler');
+  });
+
+  test('typing !, !! or !!! always sets P3, P2 or P1, whatever the marks; a configured mark sets it too', () => {
+    expect(readTabletTitle('!!! Ler', false, custom).priority).toBe(4);
+    expect(readTabletTitle('! Ler', false, custom).priority).toBe(2);
+    expect(readTabletTitle('★ Ler', false, custom)).toEqual({priority: 3, name: 'Ler'});
+    expect(readTabletTitle('★★ Ler', false, custom)).toEqual({priority: 4, name: 'Ler'});
+    expect(readTabletTitle('★Ler', false, custom)).toEqual({priority: 1, name: '★Ler'});
+  });
+
+  test('a title written with the earlier marks is read whole, then shown again with the new ones', () => {
+    const old = tabletTitle({name: 'Pagar com milhas', priority: 3, parent: 'Comprar passagem', recurring: true, comments: 1}, DEFAULT_TITLE_MARKS);
+    expect(readTabletTitle(old, true, custom, [DEFAULT_TITLE_MARKS])).toEqual({priority: 3, name: 'Pagar com milhas'});
+    const before = {id: '1', content: 'Pagar com milhas', priority: 3, parent_id: '9', due: {date: '2026-12-01', is_recurring: true}, note_count: 1};
+    expect(updateBody(before, {title: old, detail: '', due: null, completed: false}, {marks: custom, earlier: [DEFAULT_TITLE_MARKS]})).toEqual({});
+    expect(fromTodoist(before, 'Comprar passagem', {comments: 1, attachments: 0}, {marks: custom}).title).toBe('★ Compr~ » Pagar com milhas ↻↻ ✎');
+  });
+
+  test('each validation refusal names its field or its two fields', () => {
+    expect(titleMarksProblems(DEFAULT_TITLE_MARKS)).toEqual([]);
+    const at = (marks: TitleMarks) => titleMarksProblems(marks);
+    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: ' '}})).toEqual([{problem: 'empty', fields: ['repeat']}]);
+    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: false, text: ''}})).toEqual([]);
+    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '📎'}})).toEqual([{problem: 'same', fields: ['repeat', 'attachments']}]);
+    expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '💬💬'}})).toEqual([{problem: 'contains', fields: ['repeat', 'comments']}]);
+    expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, separator: '🔁'}})).toEqual([{problem: 'separator', fields: ['separator', 'repeat']}]);
+    expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min: 9, max: 8}})).toEqual([{problem: 'length', fields: ['parentLength']}]);
+  });
 });

@@ -10,6 +10,8 @@
  * - ` 🔁` repeats, ` 💬N` comments, ` 📎N` attachments at the end; never editable.
  *
  * None of `❯ 🔁 💬 📎` is on a Supernote keyboard layout, so a person cannot type a mark by mistake.
+ * Each mark, the separator, the parent's length and cut, and the display-only time of day and
+ * labels are set by `TitleMarks` (#681); `DEFAULT_TITLE_MARKS` is the set above.
  */
 
 /** The tablet's title input stops at 199 UTF-16 units; its database has no cap. */
@@ -18,9 +20,40 @@ export const PARENT_SEPARATOR = ' ❯ ';
 /** The title a task with an empty name gets on the service. */
 export const UNTITLED = '(untitled)';
 const ELLIPSIS = '…';
-const PARENT_MIN = 8;
-const PARENT_MAX = 16;
-const END_MARKS = /(?: (?:🔁|💬\d+|📎\d+))+$/u;
+
+/** One mark: whether the title shows it, and its characters, one or more, any Unicode. */
+export interface Mark {
+  show: boolean;
+  text: string;
+}
+
+/**
+ * The marks a tablet title carries, which Account Sync's «Todoist titles» page sets (#681). Every
+ * text is one or more characters; `parent.separator` is written with a space on each side.
+ */
+export interface TitleMarks {
+  /** Todoist's P1, P2 and P3 (the API's priority 4, 3 and 2); P4 shows nothing. */
+  priority: {p1: Mark; p2: Mark; p3: Mark};
+  repeat: Mark;
+  comments: Mark & {count: boolean};
+  attachments: Mark & {count: boolean};
+  parent: {show: boolean; separator: string; min: number; max: number; cut: string};
+  /** The due's time of day at the end, display only. */
+  time: {show: boolean; format: '24h' | '12h'};
+  /** Each label at the end after these characters, display only. */
+  labels: Mark;
+}
+
+/** #680's final set, which Restore Defaults brings back (#681). */
+export const DEFAULT_TITLE_MARKS: TitleMarks = {
+  priority: {p1: {show: true, text: '!!!'}, p2: {show: true, text: '!!'}, p3: {show: true, text: '!'}},
+  repeat: {show: true, text: '🔁'},
+  comments: {show: true, text: '💬', count: true},
+  attachments: {show: true, text: '📎', count: true},
+  parent: {show: true, separator: '❯', min: 8, max: 16, cut: ELLIPSIS},
+  time: {show: false, format: '24h'},
+  labels: {show: false, text: '#'},
+};
 
 export interface TitleParts {
   name: string;
@@ -31,51 +64,77 @@ export interface TitleParts {
   recurring?: boolean;
   comments?: number;
   attachments?: number;
+  /** The due's local time of day, `HH:MM` in 24 hours, when it has one (#681). */
+  time?: string;
+  /** The task's labels (#681). */
+  labels?: readonly string[];
 }
 
-/** The text cut to at most `max` UTF-16 units, the cut marked with `…`, never inside a character. */
-export function cutText(text: string, max: number): string {
+/** The text cut to at most `max` UTF-16 units, the cut marked with `cut`, never inside a character. */
+export function cutText(text: string, max: number, cut = ELLIPSIS): string {
   if (text.length <= max) return text;
   let out = '';
   for (const char of text) {
-    if (out.length + char.length + ELLIPSIS.length > max) break;
+    if (out.length + char.length + cut.length > max) break;
     out += char;
   }
-  return out.trimEnd() + ELLIPSIS;
+  return out.trimEnd() + cut;
 }
 
 const chars = (text: string) => Array.from(text).length;
 
 /**
- * The parent's name as the title shows it: whole words until at least 8 characters, never more
- * than 16; a word that would pass 16 is cut with `…` at 16.
+ * The parent's name as the title shows it: whole words until at least `min` characters (8), never
+ * more than `max` (16); a word that would pass `max` is cut with the cut characters at `max`.
  */
-export function parentLabel(name: string): string {
+export function parentLabel(name: string, marks: TitleMarks['parent'] = DEFAULT_TITLE_MARKS.parent): string {
+  const {min, max, cut} = marks;
   let out = '';
   for (const word of name.trim().split(/\s+/).filter(Boolean)) {
     const next = out ? `${out} ${word}` : word;
-    if (chars(next) > PARENT_MAX) {
-      if (chars(out) >= PARENT_MIN) break;
-      return Array.from(next).slice(0, PARENT_MAX - 1).join('').trimEnd() + ELLIPSIS;
+    if (chars(next) > max) {
+      if (chars(out) >= min) break;
+      return Array.from(next).slice(0, Math.max(0, max - chars(cut))).join('').trimEnd() + cut;
     }
     out = next;
-    if (chars(out) >= PARENT_MIN) break;
+    if (chars(out) >= min) break;
   }
   return out;
 }
 
-const PRIORITY_MARKS: Record<number, string> = {4: '!!!', 3: '!!', 2: '!'};
+const separatorOf = (marks: TitleMarks): string => ` ${marks.parent.separator} `;
+
+/** The priority mark of the API's priority 4, 3 or 2, when the title shows it. */
+function priorityMark(marks: TitleMarks, priority: number): string {
+  const mark = ({4: marks.priority.p1, 3: marks.priority.p2, 2: marks.priority.p3} as Record<number, Mark | undefined>)[priority];
+  return mark?.show ? mark.text : '';
+}
+
+/** `15:00` as the title shows it: as it is in 24 hours, `3:00 PM` in 12. */
+export function timeText(time: string, format: TitleMarks['time']['format']): string {
+  if (format === '24h') return time;
+  const [hours, minutes] = time.split(':').map(Number);
+  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+function tailOf(parts: TitleParts, marks: TitleMarks): string {
+  const counted = (mark: Mark & {count: boolean}, n?: number) => (mark.show && n ? ` ${mark.text}${mark.count ? n : ''}` : '');
+  return (
+    (marks.repeat.show && parts.recurring ? ` ${marks.repeat.text}` : '') +
+    counted(marks.comments, parts.comments) +
+    counted(marks.attachments, parts.attachments) +
+    (marks.time.show && parts.time ? ` ${timeText(parts.time, marks.time.format)}` : '') +
+    (marks.labels.show ? (parts.labels ?? []).map(label => ` ${marks.labels.text}${label}`).join('') : '')
+  );
+}
 
 /** The title the tablet shows, within `TABLET_TITLE_MAX`: the name is cut, the marks kept. */
-export function tabletTitle(parts: TitleParts): string {
-  const mark = PRIORITY_MARKS[parts.priority];
-  const parent = parts.parent?.trim() ? parentLabel(parts.parent) : '';
-  const head = (mark ? `${mark} ` : '') + (parent ? parent + PARENT_SEPARATOR : '');
-  const tail =
-    (parts.recurring ? ' 🔁' : '') +
-    (parts.comments ? ` 💬${parts.comments}` : '') +
-    (parts.attachments ? ` 📎${parts.attachments}` : '');
-  return head + cutText(parts.name, TABLET_TITLE_MAX - head.length - tail.length) + tail;
+export function tabletTitle(parts: TitleParts, marks: TitleMarks = DEFAULT_TITLE_MARKS): string {
+  const mark = priorityMark(marks, parts.priority);
+  const parent = marks.parent.show && parts.parent?.trim() ? parentLabel(parts.parent, marks.parent) : '';
+  const head = (mark ? `${mark} ` : '') + (parent ? parent + separatorOf(marks) : '');
+  const tail = tailOf(parts, marks);
+  return head + cutText(parts.name, TABLET_TITLE_MAX - head.length - tail.length, marks.parent.cut) + tail;
 }
 
 /** What the tablet title says that the service may take: the priority and the name. */
@@ -84,19 +143,105 @@ export interface TabletTitle {
   name: string;
 }
 
-/**
- * Read a tablet title back. Only a group of 1-3 `!` and a space at the very start is a priority
- * (`!Atenção` is text); only the trailing run of marks is marks; for a subtask, the text up to the
- * first ` ❯ ` is its parent. A changed or removed mark or parent is ignored: the caller restores it.
- */
-export function readTabletTitle(title: string, subtask: boolean): TabletTitle {
-  const group = /^(!{1,3}) /.exec(title);
-  let rest = (group ? title.slice(group[0].length) : title).replace(END_MARKS, '');
-  if (subtask) {
-    const at = rest.indexOf(PARENT_SEPARATOR);
-    if (at >= 0) rest = rest.slice(at + PARENT_SEPARATOR.length);
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The pattern of one trailing mark any of `sets` writes, or null when none writes one. */
+function tailPattern(sets: readonly TitleMarks[]): RegExp | null {
+  const tokens = new Set<string>();
+  for (const marks of sets) {
+    if (marks.repeat.show) tokens.add(escaped(marks.repeat.text));
+    for (const mark of [marks.comments, marks.attachments]) if (mark.show) tokens.add(`${escaped(mark.text)}${mark.count ? '\\d+' : ''}`);
+    if (marks.time.show) tokens.add('\\d{1,2}:\\d{2}(?: [AP]M)?');
+    if (marks.labels.show) tokens.add(`${escaped(marks.labels.text)}\\S+`);
   }
-  return {priority: group ? 1 + group[1].length : 1, name: rest.trim()};
+  return tokens.size ? new RegExp(`(?: (?:${[...tokens].join('|')}))+$`, 'u') : null;
+}
+
+/**
+ * Read a tablet title back with the marks it is shown with now, and `earlier` sets a title written
+ * before a change may still carry, so the next pass rewrites it and no mark reaches the service as
+ * text (#681). A group of 1-3 `!` and a space at the very start is always a priority, whatever the
+ * marks (`!Atenção` is text); a configured priority mark and a space sets it too. Only the trailing
+ * run of marks is marks; for a subtask, the text up to the first separator is its parent. A changed
+ * or removed mark or parent is ignored: the caller restores it.
+ */
+export function readTabletTitle(title: string, subtask: boolean, marks: TitleMarks = DEFAULT_TITLE_MARKS, earlier: readonly TitleMarks[] = []): TabletTitle {
+  const sets = [marks, ...earlier];
+  let priority = 1;
+  let rest = title;
+  const group = /^(!{1,3}) /.exec(title);
+  if (group) {
+    priority = 1 + group[1].length;
+    rest = title.slice(group[0].length);
+  } else {
+    const heads = sets
+      .flatMap(set => ([[4, set.priority.p1], [3, set.priority.p2], [2, set.priority.p3]] as const).filter(([, mark]) => mark.show && mark.text))
+      .sort((a, b) => b[1].text.length - a[1].text.length);
+    const head = heads.find(([, mark]) => title.startsWith(`${mark.text} `));
+    if (head) {
+      priority = head[0];
+      rest = title.slice(head[1].text.length + 1);
+    }
+  }
+  const tail = tailPattern(sets);
+  if (tail) rest = rest.replace(tail, '');
+  if (subtask) {
+    const ats = sets.filter(set => set.parent.show).map(set => [rest.indexOf(separatorOf(set)), separatorOf(set).length]).filter(([at]) => at >= 0);
+    if (ats.length) {
+      const [at, length] = ats.sort((a, b) => a[0] - b[0])[0];
+      rest = rest.slice(at + length);
+    }
+  }
+  return {priority, name: rest.trim()};
+}
+
+/** A field of the «Todoist titles» page, as `TitleMarksProblem` names it. */
+export type TitleField = 'p1' | 'p2' | 'p3' | 'repeat' | 'comments' | 'attachments' | 'labels' | 'separator' | 'cut' | 'parentLength';
+
+/** Why a set of marks is refused, naming the field or the two fields (#681). */
+export interface TitleMarksProblem {
+  problem: 'empty' | 'same' | 'contains' | 'separator' | 'length';
+  fields: [TitleField] | [TitleField, TitleField];
+}
+
+/**
+ * Every reason the marks cannot be read back without doubt: an empty field whose switch is on,
+ * two identical marks, a trailing mark that starts with another (which of the two ended the title
+ * is ambiguous), a separator equal to a mark, and a parent length out of order. Empty when valid.
+ */
+export function titleMarksProblems(marks: TitleMarks): TitleMarksProblem[] {
+  const problems: TitleMarksProblem[] = [];
+  const shown: [TitleField, Mark][] = [
+    ['p1', marks.priority.p1],
+    ['p2', marks.priority.p2],
+    ['p3', marks.priority.p3],
+    ['repeat', marks.repeat],
+    ['comments', marks.comments],
+    ['attachments', marks.attachments],
+    ['labels', marks.labels],
+  ];
+  const on = shown.filter(([, mark]) => mark.show);
+  for (const [field, mark] of on) if (!mark.text.trim()) problems.push({problem: 'empty', fields: [field]});
+  if (marks.parent.show && !marks.parent.separator.trim()) problems.push({problem: 'empty', fields: ['separator']});
+  if (marks.parent.show && !marks.parent.cut) problems.push({problem: 'empty', fields: ['cut']});
+  const filled = on.filter(([, mark]) => mark.text.trim());
+  const trailing = new Set<TitleField>(['repeat', 'comments', 'attachments', 'labels']);
+  for (let i = 0; i < filled.length; i++) {
+    for (let j = i + 1; j < filled.length; j++) {
+      const [a, markA] = filled[i];
+      const [b, markB] = filled[j];
+      if (markA.text === markB.text) problems.push({problem: 'same', fields: [a, b]});
+      else if (trailing.has(a) && trailing.has(b) && (markA.text.startsWith(markB.text) || markB.text.startsWith(markA.text))) {
+        problems.push({problem: 'contains', fields: [a, b]});
+      }
+    }
+  }
+  if (marks.parent.show && marks.parent.separator.trim()) {
+    for (const [field, mark] of filled) if (mark.text === marks.parent.separator.trim()) problems.push({problem: 'separator', fields: ['separator', field]});
+  }
+  const {min, max} = marks.parent;
+  if (!Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) problems.push({problem: 'length', fields: ['parentLength']});
+  return problems;
 }
 
 /**

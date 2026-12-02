@@ -1,7 +1,7 @@
 import {HttpFetch, requireHttps} from './http';
 import services from './services.json';
 import {RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
-import {listPath, readTabletTitle, sameName, serviceName, tabletTitle} from './titles';
+import {DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
 
 /**
  * Todoist as a TaskProvider, over the REST API v1 (https://developer.todoist.com/api/v1/).
@@ -18,7 +18,20 @@ export interface TodoistOptions {
    * API's `POST /sync`, which after the first pass answers only what changed (#680).
    */
   cache?: TodoistCache;
+  /**
+   * The marks titles are shown with, and the earlier sets a title may still carry until the next
+   * pass rewrites it (#681); #680's set when absent.
+   */
+  titles?: TitleSettings;
 }
+
+/** The title marks now, and the sets titles were written with before a change (#681). */
+export interface TitleSettings {
+  marks: TitleMarks;
+  earlier?: readonly TitleMarks[];
+}
+
+const DEFAULT_TITLES: TitleSettings = {marks: DEFAULT_TITLE_MARKS};
 
 /**
  * The account's open tasks and projects as the last `/sync` left them, with the token that asks for
@@ -82,6 +95,8 @@ interface TodoistTask {
   responsible_uid?: string | null;
   /** A deadline apart from the due; the tablet shows its day only when there is no due (#680). */
   deadline?: {date?: string} | null;
+  /** The task's label names, shown in the title when its marks show labels (#681). */
+  labels?: string[];
 }
 
 /** A comment as API v1's `GET /comments` lists it; `file_attachment` is its file, when it has one. */
@@ -148,6 +163,15 @@ function dueTime(due: TodoistTask['due']): string | null {
   return due?.datetime ?? (due?.date?.includes('T') ? due.date : null);
 }
 
+/** The due's local time of day, `HH:MM`, when it has one (#681). */
+function localTime(due: TodoistTask['due']): string | undefined {
+  const time = dueTime(due);
+  const ms = time ? Date.parse(time) : NaN;
+  if (Number.isNaN(ms)) return undefined;
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
 /**
  * The due as epoch ms: a time as given, a date-only due as local noon of that day (#679). A time in
  * another zone (a `Z` or an offset, with the due's `timezone`) is read as that instant, so the
@@ -177,11 +201,12 @@ function shownMs(t: TodoistTask): number | null {
  * The task as the tablet holds it; `parent` is the parent task's name, for a subtask, and `counts`
  * its comments and attachments (#680).
  */
-export function fromTodoist(t: TodoistTask, parent?: string, counts?: CommentCounts): RemoteTask {
+export function fromTodoist(t: TodoistTask, parent?: string, counts?: CommentCounts, titles: TitleSettings = DEFAULT_TITLES): RemoteTask {
   const modified = t.updated_at ? Date.parse(t.updated_at) : NaN;
+  const parts = {name: t.content, priority: t.priority ?? 1, parent, recurring: t.due?.is_recurring === true, time: localTime(t.due), labels: t.labels, ...counts};
   return {
     remoteId: String(t.id),
-    title: tabletTitle({name: t.content, priority: t.priority ?? 1, parent, recurring: t.due?.is_recurring === true, ...counts}),
+    title: tabletTitle(parts, titles.marks),
     detail: t.description ?? '',
     due: shownMs(t),
     completed: t.checked === true,
@@ -194,8 +219,8 @@ export function fromTodoist(t: TodoistTask, parent?: string, counts?: CommentCou
  * the time of day the tablet's date picker happened to store (#679). A null due clears the date.
  * The title's priority group is read; a new task is a plain top-level task (#680).
  */
-export function toTodoistBody(c: TaskContent): Record<string, unknown> {
-  const title = readTabletTitle(c.title, false);
+export function toTodoistBody(c: TaskContent, titles: TitleSettings = DEFAULT_TITLES): Record<string, unknown> {
+  const title = readTabletTitle(c.title, false, titles.marks, titles.earlier);
   const {name, overflow} = serviceName(title.name, services.todoistNameMax);
   const body: Record<string, unknown> = {content: name, description: withOverflow(overflow, c.detail)};
   if (title.priority > 1) body.priority = title.priority;
@@ -218,9 +243,9 @@ function withOverflow(overflow: string, detail: string): string {
  * sets the due and keeps the deadline, and clearing it sends nothing, as the deadline stays (#680).
  * An empty body means nothing to write.
  */
-export function updateBody(before: TodoistTask, c: TaskContent): Record<string, unknown> {
+export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSettings = DEFAULT_TITLES): Record<string, unknown> {
   const body: Record<string, unknown> = {};
-  const title = readTabletTitle(c.title, Boolean(before.parent_id));
+  const title = readTabletTitle(c.title, Boolean(before.parent_id), titles.marks, titles.earlier);
   const {name, overflow} = sameName(title.name, before.content) ? {name: before.content, overflow: ''} : serviceName(title.name, services.todoistNameMax);
   if (name !== before.content) body.content = name;
   const detail = withOverflow(overflow, c.detail);
@@ -264,6 +289,7 @@ export async function fetchTodoistAccount(opts: TodoistOptions): Promise<string>
 export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
   const base = requireHttps(opts.baseUrl ?? services.todoistApi, 'Todoist base URL');
   const enc = encodeURIComponent; // an id is one path segment, never a path (#81)
+  const titles = opts.titles ?? DEFAULT_TITLES;
   const call = async (method: string, path: string, body?: unknown, allow404 = false) => {
     const res = await opts.fetch(`${base}${path}`, {
       method,
@@ -281,7 +307,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
   /** The task with its parent's name, read once for a subtask outside a list (#680). */
   const read = async (t: TodoistTask) => {
     const parent = t.parent_id ? await getRaw(String(t.parent_id)) : null;
-    return fromTodoist(t, parent?.content, await counts(t));
+    return fromTodoist(t, parent?.content, await counts(t), titles);
   };
   /**
    * Only tasks with no assignee or assigned to the account's own user sync (#680). The user's id is
@@ -348,7 +374,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       for (const t of listed) {
         if (!(await mine(t))) continue;
         const list = t.project_id ? projects.get(String(t.project_id)) : undefined;
-        const task = fromTodoist(t, t.parent_id ? names.get(String(t.parent_id)) : undefined, await counts(t));
+        const task = fromTodoist(t, t.parent_id ? names.get(String(t.parent_id)) : undefined, await counts(t), titles);
         out.push(list ? {...task, list} : task);
       }
       return out;
@@ -359,14 +385,14 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       return t && (await mine(t)) ? read(t) : null;
     },
     async create(c) {
-      const t = (await call('POST', '/tasks', toTodoistBody(c))) as TodoistTask;
+      const t = (await call('POST', '/tasks', toTodoistBody(c, titles))) as TodoistTask;
       await setChecked(String(t.id), c.completed, false);
-      return {...fromTodoist(t), completed: c.completed};
+      return {...fromTodoist(t, undefined, undefined, titles), completed: c.completed};
     },
     async update(remoteId, c) {
       const before = await getRaw(remoteId);
       if (!before || !(await mine(before))) return null;
-      const body = updateBody(before, c);
+      const body = updateBody(before, c, titles);
       // Nothing but the done state changed, such as a recurring task ticked: `close` alone (#679).
       const t = Object.keys(body).length
         ? ((await call('POST', `/tasks/${enc(remoteId)}`, body, true)) as TodoistTask | null)
