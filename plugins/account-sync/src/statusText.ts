@@ -3,7 +3,7 @@
  * `inkctl logs --plugin Bridge` (#88). The status says «last synced», never a schedule: the sync
  * runs only while the plugin is alive (#39).
  */
-import type {ModuleRun, ModuleStatus, SyncStep} from '@ink-tools/sync-core';
+import type {ModuleRun, ModuleStatus, SyncStep, TwoWayModule} from '@ink-tools/sync-core';
 import {copy, CopyKey, format, plural} from './copy';
 import type {LastError, StepPlace} from './progress';
 
@@ -143,6 +143,28 @@ export function stepLine(step: SyncStep): string {
   }
   const text = placeText(step, 'progress');
   return step.done ? format('progress.done', {step: text, items: plural(item, step.done)}) : text;
+}
+
+/** What the progress area shows: its words with the count, the words alone for the screen reader, the count. */
+export type ProgressShown = {label: string; step: string; done: number; total?: number};
+
+/**
+ * The progress area's line: the running pass's or removal's step, and a removal that waits behind a
+ * sync pass after that pass's step, so the paged form above never moves (#675, #685).
+ */
+export function progressOf(
+  step: SyncStep | undefined,
+  removal?: {state: 'waiting' | 'running'; module: TwoWayModule},
+): ProgressShown | undefined {
+  if (removal?.state === 'waiting') {
+    const app = copy[`app.${removal.module}`];
+    if (!step) {
+      const alone = format('remove.waitingAlone', {app});
+      return {label: alone, step: alone, done: 0};
+    }
+    return {label: format('remove.waiting', {step: stepLine(step), app}), step: stepWords(step), done: step.done, total: step.total};
+  }
+  return step && {label: stepLine(step), step: stepWords(step), done: step.done, total: step.total};
 }
 
 /** The last pass's failure as one plain sentence with its time; the details stay in the log (#417, #675). */

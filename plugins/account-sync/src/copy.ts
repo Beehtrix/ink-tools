@@ -47,12 +47,14 @@ export const copy = {
   'progress.readTablet': 'Reading the tablet {app}',
   'progress.send': 'Sending to {provider}',
   'progress.write': 'Writing to the tablet {app}',
+  'progress.remove': 'Removing from the tablet {app}',
   /** The same steps with their count and its unit, such as «Sending 12 of 40 events to Google» (#675). */
   'progress.repair.count': 'Checking {count} in the tablet {app}',
   'progress.read.count': 'Reading {count} from {provider}',
   'progress.readTablet.count': 'Reading {count} from the tablet {app}',
   'progress.send.count': 'Sending {count} to {provider}',
   'progress.write.count': 'Writing {count} to the tablet {app}',
+  'progress.remove.count': 'Removing {count} from the tablet {app}',
   'progress.of': '{done} of {items}',
   'progress.done': '{step}, {items} done',
   /** The last pass's failure in one plain sentence, until a pass ends with no error; the details stay in the log (#417, #675). */
@@ -65,6 +67,7 @@ export const copy = {
   'lastError.readTablet': 'could not read the tablet {app}',
   'lastError.send': 'could not send changes to {provider}',
   'lastError.write': 'could not write to the tablet {app}',
+  'lastError.remove': 'could not remove from the tablet {app}',
   'lastError.module': '{app} did not sync everything',
   'remove.title': 'Remove what Account Sync wrote',
   'remove.about': 'Your own events and tasks stay.',
@@ -74,6 +77,11 @@ export const copy = {
   /** What a removal did, as the screen's notice (#423). */
   'remove.done': '{module}: removed {count} {things} Account Sync wrote.',
   'remove.problem': '{module}: {count} of what Account Sync wrote did not go. Try again.',
+  /** While a removal runs, the title bar says it, never «Syncing…»; one pressed during a pass waits for it (#685). */
+  'remove.running': 'Removing…',
+  /** In the progress area, after the running pass's step, so the form never moves (#685). */
+  'remove.waiting': '{step}; then removing from the tablet {app}',
+  'remove.waitingAlone': 'Removing from the tablet {app} starts when this sync ends.',
   cancel: CANCEL_TEXT,
   'account.title': '{provider} account',
   /** A connected service names its account, never any part of its secret (#433). */

@@ -8,6 +8,7 @@ import {
   lastErrorLine,
   SHOWN_MESSAGES,
   statusLine,
+  progressOf,
   stepLine,
   stepWords,
 } from '../src/statusText';
@@ -118,6 +119,19 @@ describe('the step and the last error in plain words (#675)', () => {
     expect(stepLine({module: 'calendar', action: 'send', provider: 'google', done: 12, total: 40})).toBe('Sending 12 of 40 events to Google');
     expect(stepLine({module: 'calendar', action: 'read', provider: 'icloud', done: 0, total: 3})).toBe('Reading 0 of 3 events from iCloud');
     expect(stepLine({module: 'calendar', action: 'write', provider: 'ics', done: 4, total: 9})).toBe('Writing 4 of 9 events to the tablet Calendar');
+    expect(stepLine({module: 'todo', action: 'remove', done: 120, total: 742})).toBe('Removing 120 of 742 tasks from the tablet To-Do');
+  });
+
+  test('a removal waiting behind a pass is said after the pass\'s step, in the progress area (#685)', () => {
+    const sending = {module: 'calendar' as const, action: 'send' as const, provider: 'google' as const, done: 12, total: 40};
+    expect(progressOf(sending, {state: 'waiting', module: 'todo'})).toEqual({
+      label: 'Sending 12 of 40 events to Google; then removing from the tablet To-Do',
+      step: 'Sending to Google',
+      done: 12,
+      total: 40,
+    });
+    expect(progressOf(undefined, {state: 'waiting', module: 'calendar'})?.label).toBe('Removing from the tablet Calendar starts when this sync ends.');
+    expect(progressOf(undefined)).toBeUndefined();
     expect(stepLine({module: 'calendar', action: 'repair', done: 0})).toBe('Checking the tablet Calendar');
     expect(stepLine({module: 'todo', action: 'read', done: 0})).toBe('Reading the tablet To-Do');
     expect(stepLine({module: 'todo', action: 'send', provider: 'todoist', done: 1, total: 1})).toBe('Sending 1 of 1 task to Todoist');

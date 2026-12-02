@@ -16,6 +16,7 @@ import {
   createSyncRunner,
   startAutoSync,
   SyncDevice,
+  type SyncSnapshot,
 } from '../src/sync';
 
 /** A fake answer's headers: none, as no fake here answers a GET with an ETag. */
@@ -645,11 +646,63 @@ describe('Remove what Account Sync wrote (#423)', () => {
     expect(runner.snapshot().running).toBe(false);
   });
 
+  test('a removal shows that it is removing, with its count up to the total, never a sync step (#685)', async () => {
+    const real = createDeviceStores(rows(), () => NOW);
+    const ours = ['inktoolsrt1', 'inktoolsrt2', 'inktoolsrt3'].map(localId => (
+      {localId, title: localId, detail: '', due: null, completed: false, modified: 1, deleted: false}
+    ));
+    const tasks = {...real.tasks, list: async () => ours, remove: async () => {}, removeAll: undefined};
+    const runner = createSyncRunner(device({stores: {...real, tasks}}));
+    const seen: SyncSnapshot[] = [];
+    runner.subscribe(s => seen.push(s));
+    expect(await runner.removeWritten('todo')).toEqual({removed: 3, errors: []});
+    const during = seen.filter(s => s.running);
+    expect(during.length).toBeGreaterThan(0);
+    expect(during.every(s => s.removal?.state === 'running' && s.removal.module === 'todo')).toBe(true);
+    const steps = during.flatMap(s => (s.step ? [s.step] : []));
+    expect(steps.every(step => step.action === 'remove' && step.module === 'todo')).toBe(true);
+    expect(steps[steps.length - 1]).toMatchObject({done: 3, total: 3});
+    expect(runner.snapshot()).toMatchObject({running: false, removal: undefined, step: undefined});
+  });
+
   test('without the tablet stores the removal says so, never «0 removed»', async () => {
     const runner = createSyncRunner(device({stores: undefined}));
     const out = await runner.removeWritten('calendar');
     expect(out.errors).toHaveLength(1);
   });
+});
+
+test('a removal pressed during a pass says it waits for that pass (#685)', async () => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => (release = resolve));
+  const probe = jest.fn(async (capabilities: Parameters<NonNullable<SyncDevice['probe']>>[0]) => {
+    await held;
+    return ON.filter(status => capabilities.includes(status.capability));
+  });
+  const runner = createSyncRunner(device({probe}));
+  const pass = runner.syncNow();
+  await new Promise(resolve => setImmediate(resolve));
+  const removal = runner.removeWritten('calendar');
+  expect(runner.snapshot()).toMatchObject({running: true, removal: {state: 'waiting', module: 'calendar'}});
+  release();
+  await pass;
+  await removal;
+  expect(runner.snapshot().removal).toBeUndefined();
+});
+
+test('a removal pressed during another removal never says it waits for a sync (#685)', async () => {
+  let release!: () => void;
+  const held = new Promise<void>(resolve => (release = resolve));
+  const real = createDeviceStores(rows(), () => NOW);
+  const calendar = {...real.calendar, listOurs: async () => { await held; return []; }};
+  const runner = createSyncRunner(device({stores: {...real, calendar}}));
+  const first = runner.removeWritten('calendar');
+  await new Promise(resolve => setImmediate(resolve));
+  const second = runner.removeWritten('todo');
+  expect(runner.snapshot().removal).toEqual({state: 'running', module: 'calendar'});
+  release();
+  await first;
+  await second;
 });
 
 test('a pass asked for during a removal runs after it, never in its place (#423)', async () => {

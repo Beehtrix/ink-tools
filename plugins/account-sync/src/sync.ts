@@ -47,7 +47,7 @@ import {
   TimeWindow,
   TwoWayModule,
 } from '@ink-tools/sync-core';
-import type {CleanupResult, SyncStep} from '@ink-tools/sync-core';
+import type {CleanupResult, RemovalProgress, SyncStep} from '@ink-tools/sync-core';
 import type {Capability, CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {DeviceStores} from './deviceStores';
 import type {SecretDrop} from './secretStore';
@@ -327,6 +327,11 @@ export interface SyncSnapshot {
   step?: SyncStep;
   /** The last pass's failure, kept until a pass ends with no error (#675). */
   lastError?: LastError;
+  /**
+   * «Remove what Account Sync wrote» of `module`: waiting behind a running sync pass, or running, its
+   * count in `step` (#685); absent otherwise.
+   */
+  removal?: {state: 'waiting' | 'running'; module: TwoWayModule};
 }
 
 export interface PassOptions {
@@ -542,27 +547,36 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
    * tablet-made row with no link yet, is older than the new sync time and is not sent; upgrade by
    * keeping each removed row's key out of the push instead, if a device round shows such rows.
    */
-  const remove = async (module: TwoWayModule): Promise<CleanupResult> => {
+  const remove = async (module: TwoWayModule, progress: RemovalProgress): Promise<CleanupResult> => {
     const stores = device.stores;
     if (!stores) {
       return {removed: 0, errors: ['the Calendar and To-Do are not reachable in this build']};
     }
     if (module === 'calendar') {
-      const result = await removeCalendarRows(stores.calendar);
+      const result = await removeCalendarRows(stores.calendar, progress);
       state = {...state, calendar: {lastSync: device.now(), baseline: []}};
       return result;
     }
-    const {links, ...result} = await removeImportedTasks(stores.tasks, state.links);
+    const {links, ...result} = await removeImportedTasks(stores.tasks, state.links, progress);
     state = {...state, links};
     return result;
   };
 
   const runner: SyncRunner = {
     removeWritten(module) {
+      // A removal pressed during a sync pass waits for it, and the view says so (#685); one pressed
+      // during another removal waits too, and that removal's count stays on screen.
+      if (pass && !removing) {
+        publish({...current, removal: {state: 'waiting', module}});
+      }
       const removal = (pass ?? Promise.resolve(current)).then(() => {
         removing = true;
-        publish({...current, running: true});
-        return remove(module).catch(
+        const running = {state: 'running' as const, module};
+        publish({...current, running: true, step: undefined, removal: running});
+        // The pass's tracker redraws the count at most once a second, as a pass's step (#675).
+        const tracker = createPassTracker(device.now, step => publish({...current, running: true, removal: running, step}));
+        const progress: RemovalProgress = (done, total) => tracker.sink({module, action: 'remove', done, total});
+        return remove(module, progress).catch(
           (e): CleanupResult => ({removed: 0, errors: [(e as Error).message]}),
         );
       });
@@ -576,7 +590,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         if (pass === mine) {
           pass = null;
         }
-        const next = {...current, running: false};
+        const next = {...current, running: false, step: undefined, removal: undefined};
         publish(next);
         return next;
       });

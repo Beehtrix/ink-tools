@@ -50,6 +50,11 @@ export type SyncControl = {
   /** The step a running pass shows, in words, with its count. */
   progress?: {label: string; step: string; done: number; total?: number};
   /**
+   * «Remove what Account Sync wrote» running: the title bar says «Removing…» (#685). A removal that
+   * waits behind a pass says so in `progress`.
+   */
+  removal?: 'running';
+  /**
    * The last pass's error in one sentence with its time (`lastErrorLine`): a status line beside a
    * usable screen, as `problem` is, never the Error state.
    */
@@ -122,7 +127,7 @@ export function SettingsShell({
         action={
           sync &&
           (sync.running
-            ? {label: copy['sync.running']}
+            ? {label: copy[sync.removal ? 'remove.running' : 'sync.running']}
             : {label: copy['sync.button'], onPress: sync.onSyncNow})
         }
       />

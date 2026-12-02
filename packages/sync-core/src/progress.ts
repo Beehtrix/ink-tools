@@ -5,8 +5,11 @@
  */
 import type {ModuleId, ProviderId} from './settings';
 
-/** Fix older tablet rows, read a service, send tablet edits to it, or write its items to the tablet. */
-export type SyncAction = 'repair' | 'read' | 'send' | 'write';
+/**
+ * Fix older tablet rows, read a service, send tablet edits to it, write its items to the tablet, or
+ * remove what Account Sync wrote from the tablet (#685).
+ */
+export type SyncAction = 'repair' | 'read' | 'send' | 'write' | 'remove';
 
 export interface SyncStep {
   module: ModuleId;

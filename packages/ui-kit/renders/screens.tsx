@@ -38,7 +38,7 @@ import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettin
 import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {SettingsForm as AccountSyncForm} from '../../../plugins/account-sync/src/SettingsForm';
-import {lastErrorLine as accountSyncLastError, stepLine as accountSyncStep, stepWords as accountSyncStepWords} from '../../../plugins/account-sync/src/statusText';
+import {lastErrorLine as accountSyncLastError, progressOf as accountSyncProgress, stepLine as accountSyncStep, stepWords as accountSyncStepWords} from '../../../plugins/account-sync/src/statusText';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
 import {accountName, addIcsFeed, defaultSettings as accountSyncDefaults, setIcsNames, setModule as accountSyncModule, setProvider as accountSyncProvider} from '@ink-tools/sync-core/settings';
@@ -303,6 +303,10 @@ const OWNER_RUNS = {
   calendar: {module: 'calendar' as const, at: OWNER_AT, counts: {added: 0, changed: 0, removed: 1}, errors: [], warnings: [], keptLocal: 0},
 };
 const SENDING = {module: 'calendar' as const, action: 'send' as const, provider: 'google' as const, done: 12, total: 40};
+/** «Remove what Account Sync wrote» for the To-Do, part way (#685). */
+const REMOVING = {module: 'todo' as const, action: 'remove' as const, done: 120, total: 742};
+/** The owner's settings with the To-Do turned off, so its «Remove what Account Sync wrote» row shows (#685). */
+const TODO_OFF = accountSyncModule(OWNER, 'todo', false);
 const OWNER_SIGN_INS = {todoist: {state: 'signedIn' as const, account: 'Test User (tester@example.com)'}, google: {state: 'signedIn' as const, account: 'tester@example.com'}, icloud: {state: 'signedIn' as const, account: 'tester@example.org'}};
 /** Puzzles' host: every permission granted, none, none and Allow refused, or no answer (#453). */
 type PuzzlesHost = 'granted' | 'refused' | 'denied' | 'failing';
@@ -642,7 +646,7 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
 })();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
-const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string} = SYNC) =>
+const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'} = SYNC) =>
   mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} />} onClose={noop} />);
 
 // One line per screen, so adding one is one line.
@@ -757,6 +761,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-owner', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS)},
   {name: 'account-sync-settings', render: () => accountSync(accountSyncDefaults())},
   /** A pass sending tablet edits, with its step, count and bar, and the error the pass before left (#675). */
+  {name: 'account-sync-removing', render: () => accountSync(TODO_OFF, OWNER_RUNS, OWNER_SIGN_INS, {running: true, removal: 'running', onSyncNow: noop, progress: accountSyncProgress(REMOVING, {state: 'running', module: 'todo'})})},
+  {name: 'account-sync-removal-waiting', render: () => accountSync(TODO_OFF, OWNER_RUNS, OWNER_SIGN_INS, {running: true, onSyncNow: noop, progress: accountSyncProgress(SENDING, {state: 'waiting', module: 'todo'})})},
   {name: 'account-sync-syncing', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, {running: true, onSyncNow: noop, progress: {label: accountSyncStep(SENDING), step: accountSyncStepWords(SENDING), done: 12, total: 40}, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'icloud'}}, OWNER_AT)})},
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, {running: false, onSyncNow: noop, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)})},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},

@@ -338,6 +338,14 @@ describe('«Sync now», the title bar action (#40, #411)', () => {
     expect(control(tree, copy['sync.button'])).toBeUndefined();
   });
 
+  test('while a removal runs the title bar says it is removing, never «Syncing…», with its count (#685)', () => {
+    const tree = render({kind: 'ready', sync: {running: true, removal: 'running', onSyncNow: () => {}, progress: {label: 'Removing 120 of 742 tasks from the tablet To-Do', step: 'Removing from the tablet To-Do', done: 120, total: 742}}});
+    expect(texts(tree)).toContain(copy['remove.running']);
+    expect(texts(tree)).not.toContain(copy['sync.running']);
+    expect(texts(tree)).toContain('Removing 120 of 742 tasks from the tablet To-Do');
+    expect(control(tree, copy['sync.button'])).toBeUndefined();
+  });
+
   test('a pass that did not start says why', () => {
     expect(texts(render(STATES.syncProblem))).toContain('The sync did not start: storage did not answer');
   });
