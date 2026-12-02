@@ -245,8 +245,7 @@
     "owner": "cli/inkctl/src/inkctl",
     "other": "apps/note-editor/NoteFormat/Sources/NoteFormat/InternalFailure.swift",
     "pattern": "\"unread\"",
-    "golden": "",
-    "open": 295
+    "golden": "cli/inkctl/src/inkctl"
    },
    {
     "rule": "Plugin action channel answer line mark: INKTOOLS action",
@@ -263,22 +262,6 @@
     "pattern": "action\\.json",
     "golden": "",
     "open": 283
-   },
-   {
-    "rule": "Not one value, two that only match: sn-adapter's geometry element type (sn-plugin-lib TYPE_GEO, 700) and ink-core's word pause of 700 ms (#463)",
-    "owner": "packages/sn-adapter/src/official/elementValues.ts",
-    "other": "packages/ink-core/src/conversion/words.ts",
-    "pattern": "(?:GEOMETRY_TYPE|WORD_PAUSE_MS) = 700;",
-    "golden": "",
-    "open": 295
-   },
-   {
-    "rule": "Not one value, two that only match: Note Editor's find field widths in the toolbar (200 and 110 points, as Preview's) and inkctl's Helper listen time of 110 s (#460)",
-    "owner": "apps/note-editor/Sources/NoteEditor/FindBar.swift",
-    "other": "cli/inkctl/src/inkctl",
-    "pattern": "(?:toolbarWidth: CGFloat = 200|toolbarMinWidth: CGFloat = 110|HELPER_LISTEN_SECONDS = 110\\.0)\\b",
-    "golden": "",
-    "open": 295
    },
    {
     "rule": "Not one value, two that only match: puzzle-core's ink spill depth (0.15 of a cell, #384) and Image Editing's smallest document share of the page (0.15)",
@@ -300,8 +283,7 @@
     "owner": "plugins/device-link/src/editor/operations.ts",
     "other": "apps/note-editor/Sources/NoteEditorKit/KeywordText.swift",
     "pattern": "(?:keyword: 100|maxLength = 100)\\b",
-    "golden": "",
-    "open": 295
+    "golden": "plugins/device-link/src/editor/operations.ts"
    },
    {
     "rule": "The .note element record's layout (the element block's key and a record's field offsets): Note Editor's reader, ported to the picture reader Image Editing calls on the tablet, which runs no Swift (#522)",
@@ -620,6 +602,24 @@
    }
   },
   "constants": {
+   "unrelated": [
+    {
+     "rule": "Two values that only match: sn-adapter's geometry element type (sn-plugin-lib TYPE_GEO, 700) and ink-core's word pause of 700 ms (#463)",
+     "pattern": "(?:GEOMETRY_TYPE|WORD_PAUSE_MS) = 700;",
+     "paths": [
+      "packages/sn-adapter/src/official/elementValues.ts",
+      "packages/ink-core/src/conversion/words.ts"
+     ]
+    },
+    {
+     "rule": "Two values that only match: Note Editor's find field widths in the toolbar (200 and 110 points, as Preview's) and inkctl's Helper listen time of 110 s (#460)",
+     "pattern": "(?:toolbarWidth: CGFloat = 200|toolbarMinWidth: CGFloat = 110|HELPER_LISTEN_SECONDS = 110\\.0)\\b",
+     "paths": [
+      "apps/note-editor/Sources/NoteEditor/FindBar.swift",
+      "cli/inkctl/src/inkctl"
+     ]
+    }
+   ],
    "counts": {
     "apps/handwriting-language/scripts/build.cjs": 3,
     "apps/ink-tools-helper/scripts/build.cjs": 4,

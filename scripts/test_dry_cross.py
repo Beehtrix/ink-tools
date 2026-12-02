@@ -77,6 +77,18 @@ class Constants(Tree):
         status, out, _ = self.run_on(self.FILES, {"crossTool": {"constants": {}}, "twins": {"rules": [row]}})
         self.assertEqual(status, 0, out)
 
+    def test_an_unrelated_row_passes_two_values_that_only_match(self):
+        row = {"rule": "a width and a time that only match", "pattern": r"PAGE_WIDTH = 1920",
+               "paths": ["plugins/a/src/size.ts", "cli/b/src/b.py"]}
+        status, out, _ = self.run_on(self.FILES, {"crossTool": {"constants": {"unrelated": [row]}}})
+        self.assertEqual(status, 0, out)
+
+    def test_a_stale_unrelated_row_fails(self):
+        row = {"rule": "gone", "pattern": r"PAGE_WIDTH = 1920", "paths": ["plugins/a/src/size.ts", "cli/c"]}
+        status, out, _ = self.run_on(self.FILES, {"crossTool": {"constants": {"unrelated": [row]}}})
+        self.assertEqual(status, 1, out)
+        self.assertIn("unrelated row «gone» matches a constant in 1 of its paths", out)
+
     def test_java_swift_and_shell_constants_are_read(self):
         found = dry_cross.cross_tool([
             *self.parse("apps/x/C.java", "java", "  public static final String ROOT = \"/storage/emulated/0\";"),
