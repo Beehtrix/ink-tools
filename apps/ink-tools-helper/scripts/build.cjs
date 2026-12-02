@@ -67,7 +67,7 @@ function app() {
   return {version, versionCode, versionName: versionName(version)};
 }
 
-/** Paths printed by the Lingo app's toolchain.sh, which installs what is missing into its .toolchain/. */
+/** Paths printed by the Lingo app's toolchain.sh, which installs what is missing into the checkout's one .toolchain/ (#682). */
 function tools() {
   const text = execFileSync('bash', [TOOLCHAIN], {cwd: root, encoding: 'utf8'});
   const values = Object.fromEntries(
