@@ -1,4 +1,4 @@
-import { generateMaze, MAZE_BANDS, MAZE_PAGE_SIZES, mazeFromCode, ringCellCounts, type Maze, type MazeSize } from '../src/maze';
+import { generateMaze, MAZE_BANDS, MAZE_PAGE_SIZES, MAZE_SHAPES, mazeFromCode, mazePageSize, ringCellCounts, type Maze, type MazeSize } from '../src/maze';
 import { puzzleCode } from '../src';
 
 /** A perfect maze: one passage fewer than cells, and every cell reachable. */
@@ -51,8 +51,17 @@ describe('generateMaze', () => {
     expect(mean('medium')).toBeLessThan(mean('hard'));
   });
 
-  // #660: Hard asks clearly more choices than Medium at every size the Puzzles view offers.
-  const PAGE_SIZES = Object.values(MAZE_PAGE_SIZES).flatMap(bands => Object.values(bands));
+  // #660: Hard asks clearly more choices than Medium at every size the Puzzles view offers, the
+  // landscape turns of a rectangle included.
+  const PAGE_SIZES = [
+    ...new Map(
+      MAZE_SHAPES.flatMap(shape =>
+        (Object.keys(MAZE_PAGE_SIZES[shape]) as ('easy' | 'medium' | 'hard')[]).flatMap(band =>
+          (['portrait', 'landscape'] as const).map(orientation => mazePageSize(shape, band, orientation)),
+        ),
+      ).map(size => [JSON.stringify(size), size] as const),
+    ).values(),
+  ];
   test.each(PAGE_SIZES.map(size => [JSON.stringify(size), size] as const))('Hard puts clearly more junctions on the path than Medium at %s', (_name, size) => {
     const junctions = (band: 'medium' | 'hard'): number[] =>
       Array.from({ length: 20 }, (_, i) => generateMaze(`S${i}`, size, band).junctions).sort((a, b) => a - b);
@@ -69,6 +78,7 @@ describe('generateMaze', () => {
     expect(mazeFromCode('MZ-18X24V2-H-7K2Q9X')).toEqual(hard);
     expect(mazeFromCode('MZ-18X24-H-7K2Q9X').junctions).toBeLessThan(hard.junctions);
     expect(puzzleCode(generateMaze('7K2Q9X', size, 'medium').id)).toBe('MZ-18X24-M-7K2Q9X');
+    expect(() => mazeFromCode('MZ-18X24V2-M-7K2Q9X')).toThrow(RangeError);
   });
 
   test('rings double outward from one centre cell', () => {

@@ -264,12 +264,15 @@ export function mazePageSize(shape: MazeShape, band: 'easy' | 'medium' | 'hard',
 
 /**
  * The maze a puzzle code names (`MZ-12X16-M-7K2Q9X`), the same one every time. A Hard code without
- * the `V2` mark was made before #660 and keeps its one Wilson tree (#561).
+ * the `V2` mark was made before #660 and keeps its one Wilson tree (#561); another band with the
+ * mark is refused.
  */
 export function mazeFromCode(code: string): Maze {
   const id = parsePuzzleCode(code);
   if (id.game !== 'maze') throw new RangeError(`«${code}» is not a maze code`);
   const size = parseMazeSizeToken(id.size);
+  // Only #660's Hard pick carries the mark, so on another band it names no maze ever made.
+  if (id.size.endsWith(HARD_MARK) && id.difficulty !== 'hard') throw new RangeError(`«${code}»: only a Hard maze carries ${HARD_MARK}`);
   return id.difficulty === 'hard' && !id.size.endsWith(HARD_MARK) ? hardBeforeBands(id.seed, size) : generateMaze(id.seed, size, id.difficulty);
 }
 
