@@ -346,7 +346,8 @@ reset_device() {
 
 run() {
     : > "$log"
-    INKCTL_BROWSER="$work/bin/browser" PYTHONPATH="$work/guard" HOME="$work/home" PATH="$work/bin:$PATH" ADB_LOG="$log" ADB_FILES="$files" python3 -B "$script" "$@"
+    # A short poll unless a test sets its own: the fixed 0.5 s default cost about 18 s of the suite (#302).
+    INKCTL_POLL_SECONDS="${INKCTL_POLL_SECONDS:-0.05}" INKCTL_BROWSER="$work/bin/browser" PYTHONPATH="$work/guard" HOME="$work/home" PATH="$work/bin:$PATH" ADB_LOG="$log" ADB_FILES="$files" python3 -B "$script" "$@"
 }
 
 last_call() { grep -v 'dumpsys activity' "$log" | tail -1; }
