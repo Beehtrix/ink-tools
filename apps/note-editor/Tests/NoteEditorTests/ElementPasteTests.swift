@@ -34,7 +34,9 @@ extension NoteEditorTests {
     }
 
     /// A drag out of a note that can be edited (#517) gives what Edit › Copy gives, from the one
-    /// provider both use: the PNG, the PDF and the elements as our own type.
+    /// provider both use: the PNG, the PDF and the elements as our own type, with the words when
+    /// any are read inside the selection (`aSelectionGivesPNGPDFAndItsWords`); it sends nothing,
+    /// so the selection stays where it was.
     @Test func aSelectionDraggedOutOfAnEditableNoteGivesWhatCopyGives() throws {
         let editor = try editor()
         let text = NoteText(indexer: NoteIndexer(store: NoteIndexStore(root: URL(filePath: "/dev/null"))))
@@ -42,14 +44,17 @@ extension NoteEditorTests {
         let provider = text.selectionProvider(of: editor.shown, page: 0, selected: items, editor: editor)
         let types = [UTType.png.identifier, UTType.pdf.identifier, ElementClipping.pasteboardType]
         #expect(provider.registeredTypeIdentifiers == types)
+        #expect(editor.pending.isEmpty)
     }
 
     /// A drag on the selection of a note that can be edited moves it; with Command, or on a note
     /// that cannot be edited, it takes it out and leaves the page as it was (#517).
     @Test func onlyACommandDragTakesAnEditableSelectionOut() {
-        #expect(!SelectionLayer.takesOut(canEdit: true, command: false))
-        #expect(SelectionLayer.takesOut(canEdit: true, command: true))
-        #expect(SelectionLayer.takesOut(canEdit: false, command: false))
+        #expect(!SelectionLayer.takesOut(canEdit: true, command: false, moving: false))
+        #expect(SelectionLayer.takesOut(canEdit: true, command: true, moving: false))
+        #expect(SelectionLayer.takesOut(canEdit: false, command: false, moving: false))
+        // Command pressed while the selection moves keeps the move, which then ends as a move.
+        #expect(!SelectionLayer.takesOut(canEdit: true, command: true, moving: true))
     }
 
     @Test func aPasteAtThePointerCentresTheElementsThereOnThePage() async throws {

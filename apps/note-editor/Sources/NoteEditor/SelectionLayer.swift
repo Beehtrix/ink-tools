@@ -163,14 +163,18 @@ struct SelectionLayer: View {
                 if cropping {
                     // Crop mode's handles take the pointer; the image stays in place.
                     target
-                } else if let editor, !Self.takesOut(canEdit: editor.canEdit, command: commandHeld) {
-                    target.gesture(move(items, elements, editor: editor))
+                } else if let editor,
+                    !Self.takesOut(canEdit: editor.canEdit, command: commandHeld, moving: dragged != nil)
+                {
+                    target.gesture(move(items, elements, editor: editor)).pointerStyle(.grabIdle)
                 } else if let text {
                     target.onDrag {
                         text.selectionProvider(of: pages.note, page: index, selected: items, editor: editor)
                     } preview: {
                         SelectionDragImage(note: pages.note, page: index, items: items, pixels: pixels)
                     }
+                    // With Command on a note that can be edited, the pointer says the drag copies.
+                    .pointerStyle(editor?.canEdit == true ? Self.copyPointer : nil)
                 }
             }
             if let editor, editable, !cropping, let box = frame(current) {
@@ -510,9 +514,13 @@ struct SelectionLayer: View {
             ? CGPoint(x: box.midX, y: box.minY - knob) : CGPoint(x: box.midX, y: box.maxY + knob)
     }
 
-    /// Whether a drag that starts on the selection takes it out to another app, rather than moving
-    /// it on the page: always on a note that cannot be edited, else only with Command (#517).
-    static func takesOut(canEdit: Bool, command: Bool) -> Bool { !canEdit || command }
+    /// Whether a drag on the selection takes it out to another app, rather than moving it on the
+    /// page: always on a note that cannot be edited, else only with Command as it starts; Command
+    /// pressed during a move never ends the move (#517).
+    static func takesOut(canEdit: Bool, command: Bool, moving: Bool) -> Bool { !canEdit || (command && !moving) }
+
+    /// The system's drag-copy pointer, its arrow's tip on the point (#517).
+    static let copyPointer = PointerStyle.image(Image(nsImage: NSCursor.dragCopy.image), hotSpot: .topLeading)
 }
 
 /// The picture a drag out of the page carries under the pointer (#517): the selection's ink at
@@ -527,7 +535,8 @@ private struct SelectionDragImage: View {
 
     var body: some View {
         if let image = try? PageExport.selectionImage(of: note, page: page, items: items) {
-            Image(decorative: image, scale: pixels)
+            // On white, as on the page: black ink on transparent would vanish over a dark window.
+            Image(decorative: image, scale: pixels).background(.white)
         }
     }
 }
