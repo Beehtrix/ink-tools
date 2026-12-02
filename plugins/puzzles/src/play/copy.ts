@@ -17,6 +17,15 @@ export const playCopy = {
   'new.add': 'Add Page',
   'new.note': 'The puzzle goes on a new page after this one, as its background, so erasing never erases the grid.',
   'new.noteBoard': 'The board goes on a new page after this one, as its background, so erasing never erases the board.',
+  /** On «This page», the same notes for the current empty page (#662). */
+  'new.noteThis': 'The puzzle goes on this empty page, as its background, so erasing never erases the grid.',
+  'new.noteBoardThis': 'The board goes on this empty page, as its background, so erasing never erases the board.',
+  /** Where the new puzzle goes, in the owner's words (#662). */
+  'place.title': 'Place',
+  'place.after': 'New page after',
+  'place.this': 'This page',
+  /** Why «This page» cannot be picked on a page that holds ink, an element or a puzzle. */
+  'place.notEmpty': 'Only on an empty page',
   'here.caption': 'This page',
   'here.check': 'Check',
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */

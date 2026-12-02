@@ -38,7 +38,8 @@ import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
 import {deviceKept, type KeptChoices} from './kept';
-import {clock, offered, stepTimes, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from './puzzle';
+import {placeOf, placeOption} from './place';
+import {clock, offered, stepTimes, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type PuzzleOption, type Verdict} from './puzzle';
 
 /** A fresh seed for each new puzzle: 40 bits, eight characters of the code's alphabet. */
 const SEED_RANGE = 2 ** 40;
@@ -157,7 +158,14 @@ export function GameView({
   const pages = useMemo(() => given ?? devicePages(), [given]);
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
   const [screen, setScreen] = useState<Screen>({kind: 'reading', quiet: opened !== undefined});
-  const [choices, setChoices] = useState<Choices>(() => recalled(game.options, null));
+  // Whether the page on screen is empty, so «This page» can take the new puzzle (#662).
+  const [empty, setEmpty] = useState(false);
+  const options = useMemo(() => [...game.options, placeOption(empty)], [game.options, empty]);
+  // The kept «This page» is recalled as offered, so an empty page opens on it; what the view shows,
+  // adds and keeps is `settled`, which reads «New page after» on a page with content, so an Add Page
+  // there keeps «New page after».
+  const [choices, setChoices] = useState<Choices>(() => recalled([...game.options, placeOption(true)], null));
+  const settled = useMemo(() => settle(options, choices), [options, choices]);
 
   const failed = useCallback(
     (what: string, retry: () => void, why: string) => {
@@ -209,6 +217,10 @@ export function GameView({
     pages.log(`${game.id}: on page ${here.value.page}`);
     const code = await pages.codeOf(here.value);
     if (!code.ok) {return failed(playCopy['error.here'], retry, code.message);}
+    // A page that cannot be read as empty only keeps «This page» back, never fails the view (#662).
+    const blank = code.value === null ? await pages.empty(here.value) : null;
+    if (blank && !blank.ok) {pages.log(`${game.id}: page ${here.value.page} not read as empty: ${blank.message}`);}
+    setEmpty(blank?.ok === true && blank.value);
     show(here.value, code.value);
   }, [failed, game, pages, show]);
 
@@ -218,7 +230,7 @@ export function GameView({
     // The game's last choices first, so the view never shows its defaults and then changes (#569).
     kept.recall(game.id).then(last => {
       if (last.ok) {
-        setChoices(recalled(game.options, last.value));
+        setChoices(recalled([...game.options, placeOption(true)], last.value));
       } else {
         pages.log(`${game.id}: the last choices were not read, so the defaults show: ${last.message}`);
       }
@@ -302,7 +314,7 @@ export function GameView({
       const started = clock();
       let made: number;
       try {
-        const created = game.create(choices, seed(), shapeOf(here.value));
+        const created = game.create(settled, seed(), shapeOf(here.value));
         // Its background's name says the layout it is drawn by, so the page opens by it later (#553).
         board = {...created, code: placedPageCode(created.code)};
         made = clock();
@@ -315,12 +327,13 @@ export function GameView({
       // The view closes first: the note reload of a successful insert can end this JavaScript, and a
       // view left open then stays frozen on Loading over a dead bridge (device round, #386). The note
       // shows the new page after the current one; only a failure opens the view again, on its Error.
-      pages.log(`${game.id}: adding ${board.code} after page ${here.value.page}`);
+      const place = placeOf(settled);
+      pages.log(`${game.id}: adding ${board.code} ${place === 'this' ? 'on' : 'after'} page ${here.value.page}`);
       // Kept before the insert, whose note reload can end this JavaScript; a failure only logs (#569).
-      const keptNow = await kept.keep(game.id, choices);
+      const keptNow = await kept.keep(game.id, settled);
       if (!keptNow.ok) {pages.log(`${game.id}: the choices were not kept: ${keptNow.message}`);}
       await pages.hide();
-      const inserted = await pages.insert(here.value, board.code, png);
+      const inserted = await pages.insert(here.value, board.code, png, place);
       if (!inserted.ok) {
         await pages.show();
         return failed(playCopy['error.add'], retry, inserted.message);
@@ -328,7 +341,7 @@ export function GameView({
       pages.log(`${game.id}: added ${board.code}`);
       onBack();
     },
-    [choices, failed, game, kept, onBack, pages, seed],
+    [failed, game, kept, onBack, pages, seed, settled],
   );
 
   /**
@@ -454,8 +467,9 @@ export function GameView({
         <Ready
           game={game}
           screen={screen}
-          choices={choices}
-          onChoose={(id, value) => setChoices(current => settle(game.options, {...current, [id]: value}))}
+          options={options}
+          choices={settled}
+          onChoose={(id, value) => setChoices(current => settle(options, {...current, [id]: value}))}
           onAdd={add}
           onCheck={check}
           onHint={hint}
@@ -481,6 +495,7 @@ export function puzzleEntry(game: PuzzleGame, deps: GameViewDeps = {}): Game {
 
 function Ready({
   game,
+  options,
   screen,
   choices,
   onChoose,
@@ -493,6 +508,8 @@ function Ready({
   onClose,
 }: GameViewProps & {
   game: PuzzleGame;
+  /** The game's choices, then where the new puzzle goes (#662). */
+  options: readonly PuzzleOption[];
   /** The game list, offered as a row under the page's puzzle when Puzzles opened on it (#601). */
   onOthers?: () => void;
   screen: {board: PageBoard | null; newer?: boolean};
@@ -520,8 +537,10 @@ function Ready({
     <RowGroup caption={playCopy['here.caption']} note={screen.newer ? playCopy['here.newer'] : playCopy['here.none'](game.title)} />
   );
   // The «New page» caption heads the choices, so they never read as the open puzzle's (#549).
-  const newPage = <RowGroup caption={playCopy['new.caption']} note={game.open ? playCopy['new.note'] : playCopy['new.noteBoard']} />;
-  const hasChoices = game.options.length > 0;
+  const onThis = placeOf(choices) === 'this';
+  const note = game.open ? (onThis ? playCopy['new.noteThis'] : playCopy['new.note']) : onThis ? playCopy['new.noteBoardThis'] : playCopy['new.noteBoard'];
+  const newPage = <RowGroup caption={playCopy['new.caption']} note={note} />;
+  const hasChoices = options.length > 0;
   return (
     <View style={shared.screen}>
       <TitleBar title={game.title} onBack={onBack} onClose={onClose} />
@@ -535,7 +554,7 @@ function Ready({
             </RowGroup>
           )}
           {hasChoices && newPage}
-          {game.options.map(option => (
+          {options.map(option => (
             <ChoiceList
               key={option.id}
               title={option.title}

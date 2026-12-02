@@ -50,7 +50,7 @@ describe('the jigsaw sudoku game (#397)', () => {
     // The new page comes from the seed bank (#602), a puzzle named by its own seed.
     const expected = newJigsawSudoku(SEED, 'medium');
     expect(inserted.map(page => page.code)).toEqual([placedPageCode(puzzleCode(expected.id))]);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'empty', 'here', 'hide', 'insert']);
     expect(back).toHaveBeenCalled();
     const again = JIGSAW.create({band: 'medium'}, SEED, {orientation: 'portrait', hand: 'right'});
     expect(Buffer.from(inserted[0].png).equals(Buffer.from(encodePng(again.page)))).toBe(true);

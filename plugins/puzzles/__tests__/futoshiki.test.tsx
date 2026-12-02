@@ -44,7 +44,7 @@ describe('the futoshiki game (#390)', () => {
     await press(tree, playCopy['new.add']);
     const expected = generateFutoshiki(SEED, 5, 'easy');
     expect(inserted.map(page => page.code)).toEqual([placedPageCode(puzzleCode(expected.id))]);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'empty', 'here', 'hide', 'insert']);
     const again = FUTOSHIKI.create({size: '5', band: 'easy'}, SEED, SHAPE);
     expect(Buffer.from(inserted[0].png).equals(Buffer.from(encodePng(again.page)))).toBe(true);
   });

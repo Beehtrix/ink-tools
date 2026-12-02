@@ -484,6 +484,8 @@ const gamePages = (code: string | null, ink: () => InkStroke<object>[], failing 
   here: async () => (failing ? {ok: false, code: 118, message: 'no note open'} : {ok: true, value: {notePath: '/Note/Puzzles.note', page: 0, size: {width: 1920, height: 2560}, orientation: 'portrait'}}),
   // A page made now: its background's name carries the current page layout (#553).
   codeOf: async () => ({ok: true, value: code === null ? null : placedPageCode(code)}),
+  // A page with no puzzle is drawn as empty, so «This page» shows as a place to pick (#662).
+  empty: async () => ({ok: true, value: code === null}),
   insert: async () => ({ok: true, value: true}),
   ink: async () => ({ok: true, value: ink()}),
   read: async (_here, elements) => ({ok: true, text: elements.map(element => (element as {digit?: string}).digit ?? '').join(' ').trim() || null}),
