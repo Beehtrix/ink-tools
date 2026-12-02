@@ -183,26 +183,28 @@ export function settingsSections({
   });
   return [
     ...moduleSections,
-    ...(titles ? [{key: 'titles', label: copy['titles.title'], ...titles}] : []),
-    {
-      key: 'storage',
-      label: copy['settings.storage'],
-      content: (
-        <>
-          {!loading && (
-        <StorageGroup
-          tool={copy.title}
-          measure={measureStorage}
-          free={freeBridgeStorage}
-          ask={ask}
-          places={BRIDGE_PLACE_LABELS}
-          log={line => console.log(`[Bridge] ${line}`)}
-        />
-      )}
-          <ReportBugGroup config={plugin} />
-        </>
-      ),
-    },
+    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content}] : []),
+    // Measured only once the settings are read, as before (#645); the bar says «Storage» (#705).
+    ...(loading
+      ? []
+      : [
+          {
+            key: 'storage',
+            label: copy['settings.storage'],
+            content: (
+              <StorageGroup
+                tool={copy.title}
+                measure={measureStorage}
+                free={freeBridgeStorage}
+                ask={ask}
+                places={BRIDGE_PLACE_LABELS}
+                log={line => console.log(`[Bridge] ${line}`)}
+                captioned={false}
+              />
+            ),
+          },
+        ]),
+    {key: 'about', label: copy['settings.about'], content: <ReportBugGroup config={plugin} />},
   ];
 }
 

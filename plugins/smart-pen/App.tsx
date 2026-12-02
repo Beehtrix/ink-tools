@@ -98,7 +98,7 @@ type SettingsProps = {
  * once and is written to the settings file, so it survives a restart; a change that fails to start
  * or to save is put back and said under the switches, and a settings file that cannot be read shows
  * the defaults with a note. The view is ui-kit's two panes: General with the module switches, a
- * section per module that is on, then Storage (#705). The title bar's × closes the view, since Back
+ * section per module that is on, then Storage and About (#705). The title bar's × closes the view, since Back
  * never reaches it on the Manta (#204, #266); Back still closes it on a host that sends the key.
  */
 function Settings({
@@ -190,6 +190,8 @@ function Settings({
     ask,
     places: PEN_PLACE_LABELS,
     log: penLog,
+    // The section's bar says «Storage» (#705).
+    captioned: false,
   });
   // Each module's section follows once the settings file is read and the module is on (#528, #705).
   const on = (id: keyof PenSettings['modules']) => settings !== null && settings.modules[id];
@@ -307,16 +309,10 @@ function Settings({
       ),
     });
   }
-  sections.push({
-    key: 'storage',
-    label: copy['settings.storage'],
-    content: (
-      <>
-        {storage}
-        <ReportBugGroup config={plugin} />
-      </>
-    ),
-  });
+  sections.push(
+    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {key: 'about', label: copy['settings.about'], content: <ReportBugGroup config={plugin} />},
+  );
   // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said under them,
   // whichever section made it.
   return (

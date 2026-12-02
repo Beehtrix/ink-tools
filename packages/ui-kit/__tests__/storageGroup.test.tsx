@@ -161,3 +161,15 @@ it('gives a PagedColumn one part per row through useStorageGroup, so a long grou
   expect(partsOf(element)).toHaveLength(4);
   expect(partsOf(<StorageGroup tool="Sample Tool" measure={() => new Promise(() => {})} free={freed} ask={yes} places={places} />)).toHaveLength(1);
 });
+
+it('leaves out its «Storage» caption inside a section that names it (#705)', async () => {
+  const shown = async (captioned?: boolean) => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<StorageGroup tool="Sample Tool" measure={() => new Promise(() => {})} free={freed} ask={yes} captioned={captioned} />);
+    });
+    return tree.root.findAllByType(Text).filter(node => node.props.accessibilityRole === 'header').map(node => node.props.children);
+  };
+  expect(await shown()).toEqual(['Storage']);
+  expect(await shown(false)).toEqual([]);
+});

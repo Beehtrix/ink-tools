@@ -4,8 +4,8 @@
  * sync-core's `titleMarksProblems`: a set that reads back without doubt is saved at once and the
  * next pass rewrites the titles; a refused one stays on the page with the reason, naming the
  * fields, and the saved marks stay as they were. It is a section of Account Sync's two-pane
- * Settings (#705): the sample and the state stay above its pages; a refused draft left by another
- * section or the × is dropped, since it never reached the saved marks.
+ * Settings (#705): the sample and the state stay above its pages. A refused draft lasts while
+ * Settings is open, through any section; the × and Back ask before they drop it (`leave`).
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, TextInput, View} from 'react-native';
@@ -78,7 +78,7 @@ export function useTitlesSection(
   /** Saves a set that reads back without doubt. */
   onChange: (next: TitleMarks) => void,
   ask: Ask = confirm,
-): Pick<SettingsSection, 'fixed' | 'content'> {
+): Pick<SettingsSection, 'fixed' | 'content'> & {leave: (then: () => void) => void} {
   // The last edit while Settings is open, refused or saved; the saved marks until the first one.
   const [edited, setDraft] = useState<TitleMarks | null>(null);
   const draft = edited ?? marks;
@@ -90,10 +90,26 @@ export function useTitlesSection(
       onChange(next);
     }
   };
+  // Settings' × and Back: a refused draft never reached the saved marks, so they ask before it is lost (#681).
+  // With nothing refused it leaves at once, in the same press.
+  const leave = (then: () => void) => {
+    if (!problems.length) {
+      then();
+      return;
+    }
+    ask(copy['titles.discard'], copy['titles.discard.yes'], copy.cancel).then(answer => {
+      if (!answer.ok) {
+        console.log(`[Bridge] titles: the discard dialog did not show: ${answer.message}`);
+      } else if (answer.value) {
+        then();
+      }
+    });
+  };
   const priority = (key: Priority, mark: Mark) => edit({...draft, priority: {...draft.priority, [key]: mark}});
   const trailing = (key: Trailing, mark: Partial<TitleMarks['comments']>) => edit({...draft, [key]: {...draft[key], ...mark}});
   const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
   return {
+    leave,
     // A fixed slot on every page: the sample with every mark, then the state, so typing never repaginates.
     fixed: (
       <View style={styles.slot}>

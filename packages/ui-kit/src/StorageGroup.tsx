@@ -52,6 +52,11 @@ export type StorageGroupProps = {
   removed?: string;
   /** The plugin's own notes under the group, after the total. */
   notes?: readonly string[];
+  /**
+   * Whether the group shows its «Storage» caption: false inside a two-pane Settings section of that
+   * name, whose bar already says it (#705).
+   */
+  captioned?: boolean;
   /** Told each failure the person sees only in short, so the plugin logs it under its own prefix. */
   log?: (detail: string) => void;
 };
@@ -99,6 +104,7 @@ export function useStorageGroup({
   removed,
   notes = [],
   log = console.log,
+  captioned = true,
 }: StorageGroupProps): React.JSX.Element {
   const [items, setItems] = useState<StorageShownItem[] | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -166,7 +172,7 @@ export function useStorageGroup({
       ? STORAGE_MEASURING
       : problem ?? (failed ? STORAGE_NOT_READ : keptText(tool, sizeText(total), unread));
   return (
-    <RowGroup caption={STORAGE_CAPTION} note={[note, ...notes]}>
+    <RowGroup caption={captioned ? STORAGE_CAPTION : undefined} note={[note, ...notes]}>
       {rows.map(item => (
         <ListRow
           key={item.label}

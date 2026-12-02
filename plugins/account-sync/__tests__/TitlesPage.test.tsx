@@ -6,6 +6,7 @@ import React from 'react';
 import {Dimensions, Text, TextInput} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
+import {CLOSE_TEXT} from '@ink-tools/ui-kit';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
 import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
@@ -107,13 +108,13 @@ test('Restore defaults asks first, then brings back exactly #680 set', async () 
 });
 
 /** Account Sync's Settings with the «Todoist titles» section, as App draws them on the Manta. */
-function Settings({saved}: {saved: TitleMarks[]}) {
+function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: Ask; onClose?: () => void}) {
   const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
-  const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next));
+  const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next), ask);
   return (
     <SettingsShell
       state={{kind: 'ready'}}
-      onClose={() => {}}
+      onClose={() => titles.leave(onClose)}
       sections={onConnect => settingsSections({settings, onChange: () => {}, onConnect, titles})}
     />
   );
@@ -164,5 +165,29 @@ describe('Todoist titles in Settings (#705)', () => {
     expect(field(tree, copy['titles.field.repeat']).props.value).toBe('');
     expect(texts(tree).some(t => t.includes('Repeat mark is empty'))).toBe(true);
     expect(saved).toEqual([]);
+  });
+
+  test('the × asks before it drops a refused edit, and closes at once when all is saved (#681)', async () => {
+    const asked: string[] = [];
+    let answer = false;
+    const ask: Ask = async question => {
+      asked.push(question);
+      return ok(answer);
+    };
+    const closed: number[] = [];
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<Settings saved={[]} ask={ask} onClose={() => closed.push(1)} />);
+    });
+    const close = () => tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
+    await act(async () => close().props.onPress());
+    expect([asked, closed]).toEqual([[], [1]]);
+    open(tree, copy['titles.title']);
+    type(tree, copy['titles.field.repeat'], '');
+    await act(async () => close().props.onPress());
+    expect([asked, closed]).toEqual([[copy['titles.discard']], [1]]);
+    answer = true;
+    await act(async () => close().props.onPress());
+    expect(closed).toEqual([1, 1]);
   });
 });

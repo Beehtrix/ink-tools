@@ -40,7 +40,7 @@ export type SplitSettingsProps = {
   action?: BarAction;
   /**
    * What shows under the panes, the list or a section's page, such as a pass's notices and step
-   * (#675), so it never moves the paged rows above it.
+   * (#675). A footer that grows shortens the panes, and their pages split again.
    */
   footer?: React.ReactNode;
 };

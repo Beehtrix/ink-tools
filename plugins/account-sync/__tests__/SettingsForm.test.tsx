@@ -119,15 +119,14 @@ describe('SettingsForm (#40)', () => {
       'Calendar',
       'Digest',
       'Storage',
+      'About',
     ]);
     const {tree} = render(defaultSettings());
     const headings = tree.root.findAll(
       n => n.type === Text && n.props.accessibilityRole === 'header',
     );
-    expect(headings.map(h => h.props.children)).toEqual([
-      'ICS feeds',
-      'Storage',
-    ]);
+    // Storage's own caption is the section's bar title (#705).
+    expect(headings.map(h => h.props.children)).toEqual(['ICS feeds']);
     for (const heading of headings) {
       expect(StyleSheet.flatten(heading.props.style)).toEqual(
         expect.objectContaining({color: metrics.context}),

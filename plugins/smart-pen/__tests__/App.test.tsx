@@ -121,7 +121,7 @@ test("an off module's settings leave the view", async () => {
     ...DEFAULT_PEN_SETTINGS,
     modules: {text: false, shapes: true, gestures: true},
   });
-  expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gestures', 'Storage']));
+  expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gestures', 'Storage', 'About']));
   expect(sectionNames(tree)).not.toContain('Real-Time Text');
   const none = await mount({
     ...DEFAULT_PEN_SETTINGS,

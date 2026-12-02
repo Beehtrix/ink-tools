@@ -1,11 +1,12 @@
 /** Smart Pen's own strings; each module keeps its own in its folder. English only (#93). */
-import {GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {ABOUT_TEXT, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 export const copy = {
   title: 'Smart Pen',
   'settings.modules': 'Modules',
   /** The two-pane Settings' sections around the modules' own (#705). */
   'settings.general': GENERAL_TEXT,
   'settings.storage': STORAGE_CAPTION,
+  'settings.about': ABOUT_TEXT,
   'module.text': 'Real-Time Text',
   'module.textNote':
     'Turns each handwritten word into typed text while the sidebar button «Real-Time Text» is on.',

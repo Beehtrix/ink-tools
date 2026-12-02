@@ -52,7 +52,7 @@ const sourceLabel = (name: string): string =>
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.
  * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156); while a
  * no-view button works, it is the «Loading…» strip (#103). Settings shows ui-kit's two panes, General
- * with the module switches, a section per module that is on, then Storage (#705); it closes by its
+ * with the module switches, a section per module that is on, then Storage and About (#705); it closes by its
  * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
  * Manta (#204, #266).
  * While «Paste Collection» has opened it, the view is the collection's screen (#249). The Storage group's notes say where the saved images are kept and why, and name the old
@@ -150,6 +150,8 @@ function SettingsScreen({
     // Always shown: the old folders slow every file sync, Lookup on or off.
     notes: [copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])],
     log: lookupLog,
+    // The section's bar says «Storage» (#705).
+    captioned: false,
   });
   // The modules' sections follow once the settings file is read, so none flashes in (#705).
   const read = settings !== null;
@@ -232,15 +234,11 @@ function SettingsScreen({
           },
         ]
       : []),
+    {key: 'storage', label: copy['settings.storage'], content: storage},
     {
-      key: 'storage',
-      label: copy['settings.storage'],
-      content: (
-        <>
-          {storage}
-          <ReportBugGroup config={plugin} />
-        </>
-      ),
+      key: 'about',
+      label: copy['settings.about'],
+      content: <ReportBugGroup config={plugin} />,
     },
   ];
   // Two panes, as the tablet's own Settings (#668, #705); the view owns Back and the ×.

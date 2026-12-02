@@ -139,7 +139,8 @@ export function SettingsShell({
           : {label: copy['sync.button'], onPress: sync.onSyncNow})
       }
       footer={
-        // Under the panes, so a notice or a pass's step never moves the paged rows above it (#675).
+        // Under the panes. The step's slot keeps one height, running or idle, so a pass never moves
+        // the rows (#675); a notice that appears shortens the panes, and their pages split again.
         (alerts.length > 0 || sync) && (
           <View style={styles.footer}>
             {alerts.map(line => (

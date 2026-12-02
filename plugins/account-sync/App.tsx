@@ -255,7 +255,8 @@ export default function App({
   return (
     <SettingsShell
       state={state}
-      onClose={exit}
+      // A refused «Todoist titles» edit asks first (#681).
+      onClose={() => titles.leave(exit)}
       sections={onConnect =>
         settings
           ? settingsSections({

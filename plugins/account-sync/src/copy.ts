@@ -1,10 +1,11 @@
-import {CANCEL_TEXT, REMOVE_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
-  /** The two-pane Settings' last section (#705). */
+  /** The two-pane Settings' last sections (#705). */
   'settings.storage': STORAGE_CAPTION,
+  'settings.about': ABOUT_TEXT,
   /** The Error state's title (#256); the reason is the read's own message. */
   'settings.error': 'The settings did not load',
   'settings.saveError': 'The change was not saved, so it is lost when Account Sync restarts: {reason}',
@@ -173,6 +174,8 @@ export const copy = {
   'ics.full': 'Account Sync keeps at most {max} feeds. Remove one to add another.',
   /** The «Todoist titles» page (#681): which Todoist fields a To-Do title shows, and how. */
   'titles.title': 'Todoist titles',
+  'titles.discard': 'Discard changes that were not saved?',
+  'titles.discard.yes': 'Discard',
   'titles.preview': 'Preview',
   'titles.preview.note': 'Titles change on the tablet with the next sync.',
   'titles.priority': 'Priority',
