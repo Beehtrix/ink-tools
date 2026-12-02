@@ -695,6 +695,18 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   inserted into a portrait note shows upright but scaled to the page's width: 10 mm cells measure
   about 7.5 mm, with white bands above and below [measured, Manta, device round 11, 2026-11-26,
   [#379](https://github.com/martonpaulo/ink-tools/issues/379)].
+- No call sets an existing page's background, so a page takes a new one only by an insert and a
+  removal [measured, Manta, firmware 2559, 2026-12-02, Device Link's helper on the open note,
+  [#662](https://github.com/martonpaulo/ink-tools/issues/662)]:
+  - `removeNotePage` of the empty current page, then `insertNotePage` at its index: 35 ms and
+    89 ms, the plugin's JavaScript kept running, the new page took the removed one's place with a
+    new `PAGEID`, and the screen showed page 1.
+  - On a one-page note `removeNotePage` answers success but keeps the page (the count read 0), so
+    the insert at index 0 put the new page before it: two pages.
+  - `insertNotePage` at the current index plus one, then `removeNotePage` of the current page: 61
+    and 48 ms, the new page in the current page's place on a one-page note and in the middle of a
+    three-page note alike, and the screen showed that page. This order is the one that works on
+    every note.
 - After a turn with the note's page bar (› or ‹), `getCurrentPageNum` read at the next press
   answers the page on screen, from 0: Puzzles turned from page 1 to page 2 logged `adding … after
   page 1` and put the new page after page 2, and turned back to page 1 said that page had no puzzle
