@@ -1,5 +1,5 @@
 /** Smart Pen's own strings; each module keeps its own in its folder. English only (#93). */
-import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 export const copy = {
   title: 'Smart Pen',
   'settings.modules': 'Modules',
@@ -21,4 +21,7 @@ export const copy = {
   /** The places of the Storage group (#645). */
   'storage.settings': 'Settings',
   'storage.recordings': 'Pen recordings',
+  /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
+  'storage.packs': SHARED_PACKS_LABEL,
+  'storage.shared': SHARED_FILES_LABEL,
 } as const;

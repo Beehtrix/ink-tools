@@ -163,6 +163,8 @@ const IMAGE_ITEMS: StorageShownItem[] = [
   {label: imageEditingCopy['storage.styles'], rebuildable: false, bytes: 1 * KB},
   {label: imageEditingCopy['storage.previews'], rebuildable: true, bytes: 640 * KB},
   {label: imageEditingCopy['storage.debug'], rebuildable: true, bytes: 149 * KB},
+  {label: imageEditingCopy['storage.packs'], rebuildable: false, bytes: 0},
+  {label: imageEditingCopy['storage.shared'], rebuildable: false, bytes: 1 * KB},
 ];
 const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
 
@@ -176,6 +178,8 @@ const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.searchCache'], rebuildable: true, bytes: 96 * KB},
   {label: lassoCopy['storage.stickers'], rebuildable: false, bytes: 48 * KB},
   {label: lassoCopy['storage.requests'], rebuildable: true, bytes: 1 * KB},
+  {label: lassoCopy['storage.packs'], rebuildable: false, bytes: 42 * KB * KB},
+  {label: lassoCopy['storage.shared'], rebuildable: false, bytes: 1 * KB},
 ];
 export const LASSO_STORAGE = async () => ({items: LASSO_ITEMS});
 

@@ -3,7 +3,8 @@
  * folder, the undo history (`history.json` and the states it names) and the style choices
  * (`styles.json`), kept, and every other picture there, the previews an edit or the Styles grid
  * made, which Free removes; and the saved edit input of the debug switch in `.data/plugin/`, which
- * Free removes too. A history that cannot be read names nothing for sure, so the working folder is
+ * Free removes too; and the shared folder's pack store and files, item by item, kept, as other tools
+ * read them. A history that cannot be read names nothing for sure, so the working folder is
  * then shown as not measured and Free leaves it, as the session sweep does (`orphans.ts`).
  */
 import {
@@ -12,6 +13,7 @@ import {
   type StoragePlace,
   type StorageReport,
 } from '@ink-tools/plugin-files';
+import {sharedFolderPlaces} from '@ink-tools/pack-store';
 import type {StoragePlaceLabel} from '@ink-tools/ui-kit';
 import {fail, MODULE_CODE, type Result} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
@@ -30,6 +32,9 @@ const nameOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 const DEBUG: StoragePlace = {label: copy['storage.debug'], folder: DEBUG_DIR, rebuildable: true};
 
+/** The places outside the working folder: the saved edit input, then the shared folder. */
+const OTHER: StoragePlace[] = [DEBUG, ...sharedFolderPlaces({packs: copy['storage.packs'], files: copy['storage.shared']})];
+
 /** The working folder's places, split by the names the history keeps. */
 function workPlaces(work: string, named: ReadonlySet<string>): StoragePlace[] {
   const history = nameOf(historyPath(work));
@@ -42,7 +47,7 @@ function workPlaces(work: string, named: ReadonlySet<string>): StoragePlace[] {
 }
 
 /** Every place's name, for the rows the group holds while it measures. */
-export const IMAGE_PLACE_LABELS: StoragePlaceLabel[] = [...workPlaces('', new Set()), DEBUG].map(({label, rebuildable}) => ({
+export const IMAGE_PLACE_LABELS: StoragePlaceLabel[] = [...workPlaces('', new Set()), ...OTHER].map(({label, rebuildable}) => ({
   label,
   rebuildable,
 }));
@@ -69,10 +74,10 @@ export async function measureImageStorage(deps: StorageDeps = DEVICE): Promise<S
   const {own, problem} = await places(deps);
   const dir: Result<string> = problem === null ? {ok: true, value: ''} : fail(MODULE_CODE, problem);
   // Not read: the working folder's places by name only, each listed as not measured.
-  return measureWithPrivate(dir, () => (problem === null ? own : workPlaces('', new Set())), [DEBUG], portOf(deps.native));
+  return measureWithPrivate(dir, () => (problem === null ? own : workPlaces('', new Set())), OTHER, portOf(deps.native));
 }
 
-/** Removes the previews and the saved edit input; the undo history and the style choices stay. */
+/** Removes the previews and the saved edit input; the undo history, the style choices and the shared folder stay. */
 export async function freeImageStorage(deps: StorageDeps = DEVICE) {
   const {own, problem} = await places(deps);
   const freed = await freeRebuildable([...own, DEBUG], portOf(deps.native));

@@ -4,6 +4,8 @@ const inkCore = require('../../packages/ink-core/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
 // plugin-files' Storage report over RetouchFiles (#645), the file module its native build already takes (#623).
 const pluginFiles = require('../../packages/plugin-files/plugin-config');
+// The shared folder's places for the Storage group (#645).
+const packStore = require('../../packages/pack-store/plugin-config');
 
 /**
  * Metro configuration
@@ -19,6 +21,6 @@ const config = {
 
 module.exports = mergeConfig(
   getDefaultConfig(__dirname),
-  pluginFiles.metro(snAdapter.metro(inkCore.metro(uiKit.metro(__dirname)))),
+  packStore.metro(pluginFiles.metro(snAdapter.metro(inkCore.metro(uiKit.metro(__dirname))))),
   config,
 );

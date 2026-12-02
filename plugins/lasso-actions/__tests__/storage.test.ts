@@ -1,7 +1,10 @@
 /**
  * Lasso Actions' Storage group (#645): each place over a fake folder, item by item, and the Free
- * action, which empties what is made again and keeps the settings, the collection and the stickers.
+ * action, which empties what is made again and keeps the settings, the collection, the stickers and
+ * the shared folder's pack store and files.
  */
+import {PACK_CONFIG, PACK_STORE_FOLDER} from '@ink-tools/pack-store';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeStorageFolder as fakeFolder, type FakeFolders} from '../../../packages/plugin-files/testing/storage';
 import {ACTION_HOME} from '../src/actions';
@@ -10,6 +13,13 @@ import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from '../src/st
 
 const PRIVATE = '/private/lookup';
 const STICKERS = stickersDir() ?? '';
+
+/** The shared folder: one chosen-languages file beside the pack store, whose folder is listed too. */
+const SHARED = REGISTRY.storageSharedFolder.folder;
+const sharedDisk = (): FakeFolders => ({
+  [SHARED]: {'languages.json': 200, [PACK_CONFIG.storeFolder]: 4096},
+  [PACK_STORE_FOLDER]: {[PACK_CONFIG.catalogFile]: 500, 'de.pack': 9000},
+});
 
 const disk = (): FakeFolders => ({
   [PRIVATE]: {
@@ -25,6 +35,7 @@ const disk = (): FakeFolders => ({
   [`${PRIVATE}/thumbs`]: {abc: 6000},
   [STICKERS]: {'cat.sticker': 3000},
   [ACTION_HOME]: {'action.json': 90},
+  ...sharedDisk(),
 });
 
 test('the stickers go to a Sticker import folder', () => {
@@ -42,8 +53,10 @@ test('measures each place item by item; the subfolders are not counted twice', a
     ['Search cache', 8000],
     ['Stickers', 3000],
     ['Developer tool requests', 90],
+    ['Language packs', 9500],
+    ['Shared files', 200],
   ]);
-  expect(report.total).toBe(99790);
+  expect(report.total).toBe(109490);
   expect(report.unread).toBe(0);
 });
 
@@ -58,6 +71,8 @@ test('a private folder the host does not name leaves each private place not meas
     ['Search cache', 'no plugin folder'],
     ['Stickers', 3000],
     ['Developer tool requests', 90],
+    ['Language packs', 9500],
+    ['Shared files', 200],
   ]);
   expect(report.unread).toBe(6);
 });
@@ -79,4 +94,5 @@ test('Free empties what is made again and keeps the settings, the collection and
     thumbs: 4096,
   });
   expect(port.files[STICKERS]).toEqual({'cat.sticker': 3000});
+  expect({[SHARED]: port.files[SHARED], [PACK_STORE_FOLDER]: port.files[PACK_STORE_FOLDER]}).toEqual(sharedDisk());
 });

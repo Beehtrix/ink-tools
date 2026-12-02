@@ -10,6 +10,7 @@ const inkCore = require('../../ink-core/plugin-config');
 const snAdapter = require('../../sn-adapter/plugin-config');
 const pictureSearch = require('../../picture-search/plugin-config');
 const puzzleCore = require('../../puzzle-core/plugin-config');
+const packStore = require('../../pack-store/plugin-config');
 
 /** The plugin whose React Native, Jest setup and node_modules the renders use. */
 const HOST = path.join(__dirname, '../../../plugins/account-sync');
@@ -74,6 +75,8 @@ module.exports = {
     ...snAdapter.jestModuleNameMapper,
     ...pictureSearch.jestModuleNameMapper,
     ...puzzleCore.jestModuleNameMapper,
+    // The shared folder's places in each tool's Storage group (#645).
+    ...packStore.jestModuleNameMapper,
     '^sn-plugin-lib$': snAdapter.jestSdkMock,
     '^react$': '<rootDir>/node_modules/react',
     '^react/(.*)$': '<rootDir>/node_modules/react/$1',

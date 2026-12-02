@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -18,6 +18,9 @@ export const copy = {
   'storage.styles': 'Style choices',
   'storage.previews': 'Previews',
   'storage.debug': 'Saved edit input',
+  /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
+  'storage.packs': SHARED_PACKS_LABEL,
+  'storage.shared': SHARED_FILES_LABEL,
   /** The editor view (#226). */
   'editor.opening': 'Reading the image…',
   'editor.working': 'Loading…',

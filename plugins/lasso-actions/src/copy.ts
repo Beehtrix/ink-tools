@@ -1,6 +1,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionLabel} from '@ink-tools/ink-core';
-import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
@@ -120,6 +120,9 @@ export const copy = {
   'storage.thumbnails': 'Thumbnails',
   'storage.searchCache': 'Search cache',
   'storage.requests': 'Developer tool requests',
+  /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
+  'storage.packs': SHARED_PACKS_LABEL,
+  'storage.shared': SHARED_FILES_LABEL,
   /** What Free removes and how it comes back (#645): the saved images come back only by a download. */
   'storage.removed': 'Saved images and thumbnails are downloaded again when you insert them.',
   /** Files earlier versions left in synced folders, with the way out (#23). */

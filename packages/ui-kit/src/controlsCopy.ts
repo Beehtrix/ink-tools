@@ -31,6 +31,9 @@ export const COPIED_TEXT = 'Copied';
 export const STORAGE_CAPTION = 'Storage';
 export const STORAGE_MEASURING = 'Measuring…';
 export const STORAGE_NOT_READ = 'Not measured; the reason is in the log';
+/** The shared folder's two places, which every plugin's Storage group lists in these words (#645). */
+export const SHARED_PACKS_LABEL = 'Language packs';
+export const SHARED_FILES_LABEL = 'Shared files';
 export const keptText = (tool: string, size: string, unread: number) =>
   unread ? `${tool} keeps at least ${size} on the tablet; ${unread === 1 ? 'one place was' : `${unread} places were`} not measured.` : `${tool} keeps ${size} on the tablet.`;
 export const FREEABLE_TITLE = 'Space that can be freed';

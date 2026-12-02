@@ -1,12 +1,23 @@
 /**
  * Image Editing's Storage group (#645): the working folder and the saved edit input over a fake
  * folder, item by item, and Free, which removes the previews and the saved edit input and keeps the
- * undo history and the style choices.
+ * undo history, the style choices and the shared folder's pack store and files.
  */
+import {PACK_CONFIG, PACK_STORE_FOLDER} from '@ink-tools/pack-store';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {DEBUG_DIR} from '../src/debug';
 import {freeImageStorage, IMAGE_PLACE_LABELS, measureImageStorage, type StorageDeps} from '../src/storage';
-import {fakeStorageFolder, type FakeFolders as Folders} from '../../../packages/plugin-files/testing/storage';
+import {fakeStorageFolder, type FakeFolders} from '../../../packages/plugin-files/testing/storage';
+
+type Folders = FakeFolders;
+
+/** The shared folder: one chosen-languages file beside the pack store, whose folder is listed too. */
+const SHARED = REGISTRY.storageSharedFolder.folder;
+const sharedDisk = (): FakeFolders => ({
+  [SHARED]: {'languages.json': 200, [PACK_CONFIG.storeFolder]: 4096},
+  [PACK_STORE_FOLDER]: {[PACK_CONFIG.catalogFile]: 500, 'de.pack': 9000},
+});
 
 const WORK = '/private/retouch/work';
 
@@ -25,6 +36,7 @@ const disk = (): Folders => ({
     'style-200-line_art.png': 10000,
   },
   [DEBUG_DIR]: {'enhance-200-preview.png': 12000},
+  ...sharedDisk(),
 });
 
 function fake(files: Folders, history: string | null = HISTORY, workDir = ok(WORK)): StorageDeps & {files: Folders} {
@@ -42,8 +54,10 @@ test('measures the undo history, the style choices, the previews and the saved e
     ['Style choices', 50],
     ['Previews', 30000],
     ['Saved edit input', 12000],
+    ['Language packs', 9500],
+    ['Shared files', 200],
   ]);
-  expect(report.total).toBe(112350);
+  expect(report.total).toBe(122050);
 });
 
 test('Free removes the previews and the saved edit input; the undo history and the style choices stay', async () => {
@@ -57,6 +71,7 @@ test('Free removes the previews and the saved edit input; the undo history and t
     '100-enhance.png': 30000,
   });
   expect(deps.files[DEBUG_DIR]).toEqual({});
+  expect({[SHARED]: deps.files[SHARED], [PACK_STORE_FOLDER]: deps.files[PACK_STORE_FOLDER]}).toEqual(sharedDisk());
 });
 
 test('a history that cannot be read keeps the working folder and is shown as not measured, never 0 KB', async () => {
@@ -67,6 +82,8 @@ test('a history that cannot be read keeps the working folder and is shown as not
     ['Style choices', 'not measured'],
     ['Previews', 'not measured'],
     ['Saved edit input', 12000],
+    ['Language packs', 9500],
+    ['Shared files', 200],
   ]);
   expect(report.unread).toBe(3);
   const freed = await freeImageStorage(deps);
