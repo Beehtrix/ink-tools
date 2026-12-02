@@ -150,7 +150,8 @@ describe('the codeword page', () => {
     };
     expect(changed(panel.x, panel.y, panel.width, panel.height)).toBeGreaterThan(0);
     expect(changed(layout.grid.x, layout.grid.y, layout.grid.cell * 9, layout.grid.cell * 9)).toBeGreaterThan(0);
-    expect(codewordNumbered(puzzle).size).toBe(puzzle.numbers.filter(n => n > 0).length);
+    // Every cell of a word holds a number in its corner, so the numbered cells are the slots' cells.
+    expect([...codewordNumbered(puzzle)].sort((a, b) => a - b)).toEqual([...new Set(puzzle.slots.flatMap(slot => slot.cells))].sort((a, b) => a - b));
   });
 
   test('the same puzzle draws the same page', () => {
