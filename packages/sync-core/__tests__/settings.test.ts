@@ -18,14 +18,22 @@ test('everything is off by default', () => {
   expect(Object.values(s.modules).concat(Object.values(s.providers)).some(Boolean)).toBe(false);
 });
 
-test('a provider needs its module on; turning the module off clears its providers', () => {
+test('a provider needs its module on; an off module keeps its providers but runs none', () => {
   let s = defaultSettings();
   expect(() => setProvider(s, 'google', true)).toThrow(/calendar module/);
   s = setProvider(setModule(s, 'calendar', true), 'google', true);
-  s = setProvider(s, 'ics', true);
   s = setModule(s, 'calendar', false);
-  expect(s.providers.google).toBe(false);
-  expect(s.providers.ics).toBe(false);
+  expect(s.providers.google).toBe(true);
+  const proof = {available: true, canWrite: true};
+  expect(activePlan(s, {calendar: proof, todo: proof}).providers).toEqual([]);
+});
+
+test('«Sync To-Do» off, then on again, leaves «Todoist» as it was (#565)', () => {
+  const on = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
+  const again = setModule(setModule(on, 'todo', false), 'todo', true);
+  expect(again.providers.todoist).toBe(true);
+  const off = setProvider(on, 'todoist', false);
+  expect(setModule(setModule(off, 'todo', false), 'todo', true).providers.todoist).toBe(false);
 });
 
 test('serialize then parse round-trips; unknown keys drop; bad input throws', () => {

@@ -94,7 +94,7 @@ describe('SettingsForm (#40)', () => {
     );
   });
 
-  it('turning a module off clears its providers', () => {
+  it('turning a module off keeps its provider switches, shown disabled (#565)', () => {
     const on = setProvider(
       setModule(defaultSettings(), 'todo', true),
       'todoist',
@@ -103,7 +103,10 @@ describe('SettingsForm (#40)', () => {
     const {tree, onChange} = render(on);
     expect(state(tree, 'Todoist').checked).toBe(true);
     act(() => toggle(tree, 'Sync To-Do').props.onPress());
-    expect(onChange.mock.calls[0][0].providers.todoist).toBe(false);
+    const off = onChange.mock.calls[0][0];
+    expect(off.modules.todo).toBe(false);
+    expect(off.providers.todoist).toBe(true);
+    expect(state(render(off).tree, 'Todoist').disabled).toBe(true);
   });
 
   it('draws each module name, and the ICS feeds under Calendar, as a section caption in the context grey (#275, #274, #30)', () => {

@@ -193,14 +193,13 @@ export function setIcsNames(s: BridgeSettings, names: Record<string, string>): B
 
 export const serializeSettings = (s: BridgeSettings): string => JSON.stringify(s);
 
+/**
+ * Turns a module on or off and keeps each provider switch as it was, so turning the module on again
+ * brings them back (#565). An off module's providers never run: `activePlan` takes a provider only
+ * from a module that is on, and Settings shows its switches disabled.
+ */
 export function setModule(s: BridgeSettings, id: ModuleId, on: boolean): BridgeSettings {
-  const next: BridgeSettings = {...s, modules: {...s.modules, [id]: on}};
-  // Turning a module off also turns its providers off, so nothing runs behind a hidden switch.
-  if (!on) {
-    next.providers = {...s.providers};
-    for (const p of MODULE_PROVIDERS[id]) next.providers[p] = false;
-  }
-  return next;
+  return {...s, modules: {...s.modules, [id]: on}};
 }
 
 export function setSendTabletOnly(s: BridgeSettings, id: TwoWayModule, on: boolean): BridgeSettings {
