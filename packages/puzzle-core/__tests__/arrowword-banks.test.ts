@@ -4,8 +4,9 @@ const path = require('node:path');
 
 import { ARROWWORD_DIFFICULTIES, countArrowwordSolutions, generateArrowword } from '../src/arrowword';
 import { ARROWWORD_BANK_FILES, arrowwordBank, clueBankProblems, reviewedClueBank, type ArrowwordBankFile } from '../src/arrowword-banks';
-import { drawArrowword, fitClue } from '../src/arrowword-page';
+import { drawArrowword, drawArrowwordPage, fitClue } from '../src/arrowword-page';
 import { createPage, layoutPage } from '../src/page/layout';
+import { assertNativeGreys } from '../src/page/raster';
 import { licenceProblems, WORD_LANGUAGES, type SourceManifest } from '../src/words';
 import { WORD_LISTS } from '../src/words-data';
 
@@ -52,6 +53,27 @@ describe.each(WORD_LANGUAGES)('the %s arrowword bank', language => {
         expect(() => drawArrowword(createPage(layout), layout.grid, puzzle)).not.toThrow();
       }
     }
+  });
+});
+
+describe('drawArrowwordPage (#401)', () => {
+  const TEXT = { game: 'Arrowword', difficulty: 'Hard', rule: 'Write each answer in the direction of its arrow.' };
+  const bank = arrowwordBank(ARROWWORD_BANK_FILES.pt);
+
+  test.each(ARROWWORD_DIFFICULTIES)('a %s page fits portrait for either hand, in native greys', difficulty => {
+    const puzzle = generateArrowword('PAGE', difficulty, bank);
+    for (const hand of ['right', 'left'] as const) {
+      const { raster } = drawArrowwordPage(puzzle, { orientation: 'portrait', hand }, TEXT);
+      assertNativeGreys(raster);
+    }
+  });
+
+  // Measured on 2026-12-02: 7 and 8 cells fit a landscape page at 15 mm; the hard band's 9 do not.
+  test('easy and medium fit a landscape page; hard does not, until its layout is chosen', () => {
+    for (const difficulty of ['easy', 'medium'] as const) {
+      expect(() => drawArrowwordPage(generateArrowword('PAGE', difficulty, bank), { orientation: 'landscape', hand: 'right' }, TEXT)).not.toThrow();
+    }
+    expect(() => drawArrowwordPage(generateArrowword('PAGE', 'hard', bank), { orientation: 'landscape', hand: 'right' }, TEXT)).toThrow('does not fit a landscape page');
   });
 });
 

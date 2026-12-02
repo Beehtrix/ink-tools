@@ -1,6 +1,7 @@
 import {
   ARROWWORD_BANDS,
   arrowwordAnswers,
+  arrowwordFromCode,
   arrowwordSlots,
   countArrowwordSolutions,
   digest,
@@ -112,6 +113,13 @@ describe('generateArrowword', () => {
     const puzzle = generateArrowword('P1', 'medium', banks.de);
     expect(puzzleCode(puzzle.id)).toBe('AW-DE8X8-M-P1');
     expect(parsePuzzleCode('aw-de8x8-m-p1')).toEqual(puzzle.id);
+  });
+
+  test('a code gives the same puzzle again, and a code of another game or language is refused', () => {
+    expect(arrowwordFromCode('aw-de8x8-m-p1', banks)).toEqual(generateArrowword('P1', 'medium', banks.de));
+    expect(() => arrowwordFromCode('CR-9DE-M-P1', banks)).toThrow('not an arrowword code');
+    expect(() => arrowwordFromCode('AW-XX8X8-M-P1', banks)).toThrow('not an arrowword code');
+    expect(() => arrowwordFromCode('AW-DE8X8-M-P1', { en: banks.en })).toThrow('needs the de clue bank');
   });
 
   test.each([

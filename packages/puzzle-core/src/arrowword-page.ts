@@ -8,6 +8,9 @@ import { arrowwordAnswers, emptyClueCells, type Arrowword, type ArrowwordSlot } 
 import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize } from './check';
 import { capHeight, drawText, FONT_WEIGHTS, measureText, pageText } from './page/font';
 import { drawSquareLattice, shadeCells, type Cell, type Grid } from './page/grid';
+import { createPage, drawFooter, layoutPage, type FooterText, type PageLayout } from './page/layout';
+import { puzzleCode } from './code';
+import { type Hand, type Orientation } from './page/look';
 import { mmToPx, TEXT_SIZE } from './page/look';
 import { fillPolygon, type Raster } from './page/raster';
 
@@ -92,6 +95,26 @@ export function drawArrowword(raster: Raster, grid: Grid, puzzle: Arrowword): vo
     const height = grid.cell / ordered.length;
     ordered.forEach((slot, i) => drawClue(raster, grid, slot, top + i * height, height));
   }
+}
+
+/** The cell an arrowword page draws at: its clues are sized for 15 mm cells (#454). */
+export const ARROWWORD_CELL_MM = 15;
+
+export interface ArrowwordPageOptions {
+  orientation: Orientation;
+  hand: Hand;
+}
+
+/**
+ * The page (#401): the grid at 15 mm cells with its clue cells, clues and arrows, and the footer.
+ * The answers are never drawn.
+ */
+export function drawArrowwordPage(puzzle: Arrowword, options: ArrowwordPageOptions, text: Omit<FooterText, 'code'>): { layout: PageLayout; raster: Raster } {
+  const layout = layoutPage({ ...options, cellMm: ARROWWORD_CELL_MM, lattice: 'square', columns: puzzle.columns, rows: puzzle.rows });
+  const raster = createPage(layout);
+  drawArrowword(raster, layout.grid, puzzle);
+  drawFooter(raster, layout, { ...text, code: puzzleCode(puzzle.id) });
+  return { layout, raster };
 }
 
 /**
