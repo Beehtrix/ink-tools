@@ -21,6 +21,9 @@ import {
   Settings,
 } from './settings/device';
 
+/** Searches after the first one that opening Settings runs while it finds no receiver (#568). */
+export const OPENING_RETRIES = 1;
+
 /** Two receivers with one alias are told apart by their address (Plan › Review focus). */
 export function deviceLabel(device: Device, all: Device[]): string {
   const twins = all.filter(other => other.alias === device.alias).length;
@@ -62,12 +65,15 @@ export function SettingsView({
   const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
 
   const search = useCallback(
-    async (current: Settings) => {
+    async (current: Settings, retries = 0) => {
       setDevices(null);
-      const found = await discoverDevices(native, {
-        alias: ALIAS,
-        fingerprint: await ownFingerprint(native, current),
-      });
+      const sender = {alias: ALIAS, fingerprint: await ownFingerprint(native, current)};
+      let found = await discoverDevices(native, sender);
+      // The first search on opening found no receiver that «Search again» found at once (#568):
+      // it searches once more before «No LocalSend device found».
+      for (let left = retries; left > 0 && !(found.ok && found.value.length > 0); left--) {
+        found = await discoverDevices(native, sender);
+      }
       setDevices(found.ok ? found.value : []);
       // The chosen receiver, renamed since, is named as it is now (#98); read again first, so a
       // switch turned meanwhile is kept.
@@ -84,7 +90,7 @@ export function SettingsView({
     loadSettings(native).then(loaded => {
       setSettings(loaded);
       if (!afterEmptySend) {
-        search(loaded);
+        search(loaded, OPENING_RETRIES);
       }
     });
   }, [native, search, afterEmptySend]);

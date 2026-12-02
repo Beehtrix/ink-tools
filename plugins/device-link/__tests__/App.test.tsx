@@ -285,9 +285,23 @@ test('a send with no receiver shows «No LocalSend device found» in front of a 
 test('Settings opened by the person searches and keeps the plain no-receiver line (#638, #639)', async () => {
   const discover = jest.fn(async () => []);
   const tree = await render(fakeRelay({discover}).api);
-  expect(discover).toHaveBeenCalledTimes(1);
+  // The opening search, then its one retry (#568).
+  expect(discover).toHaveBeenCalledTimes(2);
   expect(tree.root.findAllByProps({children: 'No LocalSend device found'}).length).toBeGreaterThan(0);
   expect(tree.root.findAllByProps({children: 'No LocalSend device found. Nothing was sent.'})).toHaveLength(0);
+});
+
+test('the first search on opening Settings lists a receiver that answers late (#568)', async () => {
+  // The receiver misses the first announce and answers the next one, as «Search again» found it.
+  const discover = jest
+    .fn()
+    .mockResolvedValueOnce([])
+    .mockResolvedValue([{ip: lan(10, 0, 0, 2), text: answer('Mac', 'fp')}]);
+  const tree = await render(fakeRelay({discover}).api);
+  await act(async () => {});
+  expect(discover).toHaveBeenCalledTimes(2);
+  expect(rows(tree, 'Show first when sending: Mac').length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({children: 'No LocalSend device found'})).toHaveLength(0);
 });
 
 test('a send with no receiver replaces an open Settings list with its own result (#638, #639)', async () => {
