@@ -4,10 +4,9 @@ Status: research for [#486](https://github.com/martonpaulo/ink-tools/issues/486)
 cloud task: every plugin, app and inkctl, read from the code paths that write files, hold data or
 fetch it. It feeds the disclosure rule of [#485](https://github.com/martonpaulo/ink-tools/issues/485)
 ([`product.md` › Constraints](../product.md#constraints)). The disk sizes are the Manta and Mac
-measurements of 2026-11-29 in [`storage.md`](../storage.md); the bytes per online action and the
-sizes still marked «not measured» wait for the Mac task of
-[#486](https://github.com/martonpaulo/ink-tools/issues/486), since the cloud session reaches neither
-the tablet nor the services (its proxy refuses them).
+measurements of 2026-11-29 in [`storage.md`](../storage.md); the bytes per online action were
+measured on the Manta on 2026-12-02, its Mac task, and each place still marked «not measured» says
+why under [Not measured](#not-measured).
 
 Marks: **[measured]** read on the tablet or the Mac; **[code]** read from the code in this audit;
 **[not measured]** with its reason.
@@ -90,12 +89,16 @@ Note Editor's stores and memory ([#523](https://github.com/martonpaulo/ink-tools
 
 ## Not measured
 
-- The bytes per online action, every row of [Data traffic](../storage.md#data-traffic): the cloud
-  session's proxy refuses these hosts; the Mac task of
-  [#486](https://github.com/martonpaulo/ink-tools/issues/486) measures them on the tablet.
+- The Choose Image view's page of thumbnails, the To-Do's share of an Account Sync pass and an ICS
+  feed's: the view needs a person to open and close it, and only the Calendar module was on. The
+  other online actions were measured on the Manta on 2026-12-02 from the tablet's Wi-Fi counters, the
+  idle rate taken off: a Calendar-only pass with no change 39 to 46 KB down and 8 to 10 KB up, a
+  definition or a translation 17 KB down and 5 KB up, Insert Image 653 KB down and 35 KB up
+  ([Data traffic](../storage.md#data-traffic)).
 - The stores in the plugin host's private folder: the shell cannot read it (`Permission denied`,
   `run-as` refused); [#645](https://github.com/martonpaulo/ink-tools/issues/645) measures them from
   the plugins.
-- Each plugin's share of the host's memory, and Note Editor's memory: the Mac task, and
+- Each plugin's share of the host's memory: the plugin host runs every plugin in one process as the
+  system user, so the tablet reports only the host's total (295 MB PSS). Note Editor's memory:
   [#523](https://github.com/martonpaulo/ink-tools/issues/523).
 - The firmware file: no firmware was downloaded in this audit.
