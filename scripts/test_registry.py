@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -71,6 +72,19 @@ class RegistryTest(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = registry.main(["--root", str(ROOT)])
         self.assertEqual(code, 0, out.getvalue())
+
+    def test_the_app_builds_take_the_tablet_api_level_from_the_registry(self):
+        # #295: the Android apps' min and target API come from system.android, never a literal.
+        items = json.loads((ROOT / "registry/items/system.json").read_text(encoding="utf-8"))["items"]
+        level = next(item for item in items if item["id"] == "system.android")["values"]["apiLevel"]
+        script = ("const b = require('./apps/handwriting-language/scripts/build.cjs');"
+                  "process.stdout.write(b.manifestText({versionCode: 1, versionName: 'x'}, false));")
+        manifest = subprocess.run(["node", "-e", script], cwd=ROOT, capture_output=True, text=True, check=True).stdout
+        self.assertIn('android:minSdkVersion="%d" android:targetSdkVersion="%d"' % (level, level), manifest)
+        for app in ("handwriting-language", "ink-tools-helper"):
+            source = (ROOT / "apps" / app / "scripts/build.cjs").read_text(encoding="utf-8")
+            self.assertIn("'system.android'", source, app)
+            self.assertNotRegex(source, r"const (MIN|TARGET)_API = '\d+'", app)
 
     def test_write_then_check_passes_and_a_hand_edit_fails(self):
         code, out = self.run_main("--write")

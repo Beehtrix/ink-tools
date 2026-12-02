@@ -81,6 +81,7 @@ public final class Registry {
       new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", null, "#293 adds a read of the folder", "account-sync src/secretStore.ts", null),
       new Item("storage.helper-channel", 2, "tests", "ink-tools-probe", "inkctl helper", null, "ink-tools-probe src/helper.ts", null),
       new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null),
+      new Item("system.android", 1, "user", "handwriting-language", null, "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30", "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs", null),
       new Item("system.device-identity", 2, "user", "inkctl", "inkctl status", null, "inkctl status", null),
       new Item("system.firmware-page", 2, "user", "inkctl", "inkctl firmware", null, "inkctl firmware", null),
       new Item("system.plugin-log-tag", 5, "tests", "inkctl", "inkctl logs", null, "inkctl logs", null),
@@ -151,6 +152,14 @@ public final class Registry {
     public static final int LOWEST = -1;
 
     private PluginhostPermissionStatus() {}
+  }
+
+  /** The tablet's Android release and its API level (system.android). */
+  public static final class SystemAndroid {
+    public static final int ANDROID_RELEASE = 11;
+    public static final int API_LEVEL = 30;
+
+    private SystemAndroid() {}
   }
 
   /** The model from ro.product.board, and the vendor package prefix (system.device-identity). */

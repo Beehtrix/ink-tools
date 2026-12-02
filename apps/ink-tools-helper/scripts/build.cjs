@@ -31,9 +31,12 @@ const TOOLCHAIN = path.resolve(root, '../handwriting-language/scripts/toolchain.
 const PACKAGE = 'com.martonpaulo.inktools.bridge';
 const SOURCES = path.join(root, 'src', ...PACKAGE.split('.'));
 const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
-/** Android 11, the tablet's release. */
-const MIN_API = '30';
-const TARGET_API = '30';
+/** The tablet's API level, both minimum and target: registry item system.android (#295). */
+const TABLET_API = String(
+  require('../../../registry/items/system.json').items.find(item => item.id === 'system.android').values.apiLevel,
+);
+const MIN_API = TABLET_API;
+const TARGET_API = TABLET_API;
 /** The classes with no Android import, which the JVM tests compile. */
 const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch'];
 const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest'];

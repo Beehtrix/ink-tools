@@ -61,6 +61,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `storage.sign-in-drop-folder` | 2 | account-sync | unprobed |
 | `storage.helper-channel` | 2 | ink-tools-probe | unprobed |
 | `storage.shared-folder` | 2 | sn-adapter | unprobed |
+| `system.android` | 1 | handwriting-language | not checked |
 | `system.device-identity` | 2 | inkctl | ok |
 | `system.firmware-page` | 2 | inkctl | unprobed |
 | `system.plugin-log-tag` | 5 | inkctl | unprobed |

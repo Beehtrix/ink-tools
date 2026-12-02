@@ -28,9 +28,15 @@ const build = path.join(root, 'build');
 const PACKAGE = 'com.supernotetools.lingo';
 /** The XML namespace of the manifest and the watcher's configuration. */
 const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
-/** Android 11, the tablet's release; MANAGE_EXTERNAL_STORAGE starts here. */
-const MIN_API = '30';
-const TARGET_API = '30';
+/**
+ * The tablet's API level, both minimum and target: registry item system.android (#295).
+ * MANAGE_EXTERNAL_STORAGE starts at that level, Android 11.
+ */
+const TABLET_API = String(
+  require('../../../registry/items/system.json').items.find(item => item.id === 'system.android').values.apiLevel,
+);
+const MIN_API = TABLET_API;
+const TARGET_API = TABLET_API;
 /** The classes the floating button needs, left out of the APK while it is off (#617). */
 const BUTTON_CLASSES = ['OverlayService', 'WritingWatcher', 'BootReceiver'];
 /** The class of the build's one switch, written before javac like Tokens. */

@@ -2,6 +2,35 @@
   "area": "system",
   "items": [
     {
+      "id": "system.android",
+      "title": "The tablet's Android release and its API level",
+      "level": 1,
+      "impact": "user",
+      "owner": "handwriting-language",
+      "readers": [
+        "handwriting-language",
+        "ink-tools-helper"
+      ],
+      "evidence": {
+        "source": "the tablet runs Android 11 (docs/supernote.md, measured 2026-11-25, #297); Android 11 is API level 30 (official Android documentation)",
+        "date": "2026-11-25"
+      },
+      "upgradePath": "a firmware on a newer Android raises the level; each app then builds against it",
+      "lastVerified": "2026-11-25",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30"
+      },
+      "active": "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs",
+      "issues": [
+        295
+      ],
+      "values": {
+        "androidRelease": 11,
+        "apiLevel": 30
+      }
+    },
+    {
       "id": "system.device-identity",
       "title": "The model from ro.product.board, and the vendor package prefix",
       "level": 2,

@@ -39,7 +39,8 @@ public final class Registry {
       new Item("handwriting.language-file", 2, "user", "handwriting-language", null, "#293 adds a read of the folder's one file", "handwriting-language AndroidFiles.java", null),
       new Item("handwriting.changed-broadcast", 3, "user", "handwriting-language", null, "sending it is the change itself", "handwriting-language Switcher.java", null),
       new Item("handwriting.writing-screens", 3, "user", "handwriting-language", null, "#293 adds a resolve of each activity name", "handwriting-language ButtonRule.java", null),
-      new Item("settings.language-page", 3, "user", "handwriting-language", null, "#293 adds a resolve of the activity without starting it", "handwriting-language SettingsActivity.java", null)));
+      new Item("settings.language-page", 3, "user", "handwriting-language", null, "#293 adds a resolve of the activity without starting it", "handwriting-language SettingsActivity.java", null),
+      new Item("system.android", 1, "user", "handwriting-language", null, "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30", "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs", null)));
 
   /** The handwriting recognition language: one empty file named for the code in .data/dictionary/default/ (handwriting.language-file). */
   public static final class HandwritingLanguageFile {
@@ -74,6 +75,14 @@ public final class Registry {
     public static final String LANGUAGE_PAGE = "com.ratta.settings.input.HWLanguageSetting";
 
     private SettingsLanguagePage() {}
+  }
+
+  /** The tablet's Android release and its API level (system.android). */
+  public static final class SystemAndroid {
+    public static final int ANDROID_RELEASE = 11;
+    public static final int API_LEVEL = 30;
+
+    private SystemAndroid() {}
   }
 
   private Registry() {}
