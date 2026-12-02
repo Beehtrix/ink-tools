@@ -10,3 +10,4 @@ export * from "./profile";
 export * from "./session";
 export * from "./settings";
 export * from "./text";
+export * from "./storage";
