@@ -7,12 +7,16 @@
  *
  *   node native-build/package-tests.cjs     from packages/, as `npm run test:native`
  */
+const fs = require('node:fs');
 const path = require('node:path');
 const {jvmTests} = require('./native-build.cjs');
 const {jdkTool, JDK_MISSING} = require('./host-tools.cjs');
 
-/** The packages whose Java has JVM tests: every folder with `native-tests/`. */
-const PACKAGES = ['plugin-files', 'picture-search', 'sn-adapter'];
+/** The packages whose Java has JVM tests: every folder with `native-tests/`, found, never listed (#302). */
+const PACKAGES = fs
+  .readdirSync(path.join(__dirname, '..'), {withFileTypes: true})
+  .filter(entry => entry.isDirectory() && fs.existsSync(path.join(__dirname, '..', entry.name, 'native-tests')))
+  .map(entry => entry.name);
 
 try {
   for (const name of PACKAGES) {
