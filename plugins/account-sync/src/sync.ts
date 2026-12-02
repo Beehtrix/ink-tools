@@ -425,7 +425,9 @@ async function keepSettings(
     }
   }
   next = setIcsNames(next, accounts.ics);
-  if (rewrote.length) next = forgetEarlierTitleMarks(next, rewrote);
+  if (rewrote.length) {
+    next = forgetEarlierTitleMarks(next, rewrote);
+  }
   if (JSON.stringify(next) === JSON.stringify(fresh.value)) {
     return;
   }
