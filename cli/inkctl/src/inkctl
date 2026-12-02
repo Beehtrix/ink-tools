@@ -1110,12 +1110,10 @@ class Device:
         return done
 
     def stream(self, args: list[str], seconds: float):
-        """Yield the lines a call prints, until it ends or the time limit passes, holding the call's
-        resource all along: a screen dump during `uiautomator events` kills the stream (#532, #286)."""
-        with one_at_a_time(device_resource(args)):
-            yield from self.locked_stream(args, seconds)
-
-    def locked_stream(self, args: list[str], seconds: float):
+        """Yield the lines a call prints, until it ends or the time limit passes. It takes no lock: held
+        for a whole `wait toast`, the uiautomator lock kept the click that shows the toast back until
+        the wait timed out, so a dump during the wait still ends it, with the message that names `tap`
+        (#532, #286 review)."""
         started = time.monotonic()
         process = subprocess.Popen(
             ["adb", "-s", self.serial, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
@@ -2820,7 +2818,7 @@ def unguarded_answer(answer: dict, command: dict) -> dict:
 
 def device_resource(args) -> str | None:
     """The resource an adb call uses that another inkctl run must not use at the same time (#286):
-    uiautomator (a dump or the events stream, which one connection serves), the screen (a call that
+    uiautomator (a screen dump; `Device.stream` takes no lock), the screen (a call that
     can change it), or None for a call any number of runs may make at once."""
     if any(str(arg).startswith(UIAUTOMATOR_RESOURCE) for arg in args):
         return UIAUTOMATOR_RESOURCE
