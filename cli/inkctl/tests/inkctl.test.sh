@@ -47,6 +47,22 @@ case "$call" in *"CommandReceiver -f 32 --es op activity "*)
     exit 0 ;;
 esac
 printf '%s\n' "$*" >> "$ADB_LOG"
+# With $ADB_MEET, the first screen tap or screen dump of each inkctl run waits for another run's
+# tap or dump to start, and records the meet: two runs that use one resource never meet, as inkctl
+# holds the second back, and runs on two resources do (#286).
+if [ -n "${ADB_MEET:-}" ] && [ ! -f "$ADB_FILES/met-wait-$PPID" ]; then
+    case "$*" in *"input tap"*) kind=screen ;; *"uiautomator dump"*) kind=uiautomator ;; *) kind= ;; esac
+    if [ -n "$kind" ]; then
+        touch "$ADB_FILES/met-wait-$PPID" "$ADB_FILES/started-$kind-$PPID"
+        for _ in $(seq 30); do
+            other=$(ls "$ADB_FILES" | grep '^started-' | grep -v -- "-$PPID\$" | head -1)
+            [ -n "$other" ] && { echo "$kind met ${other%-*}" >> "$ADB_FILES/meets"; break; }
+            # timing-independent: the loop ends when another run's call starts; the bound only ends it when none comes.
+            sleep 0.1
+        done
+        rm -f "$ADB_FILES/started-$kind-$PPID"
+    fi
+fi
 # A real `adb shell` forwards the input it inherits: with $ADB_READS_STDIN, every call but the
 # secret write drains it, so a call that inherits a piped secret swallows it.
 if [ -n "${ADB_READS_STDIN:-}" ]; then case "$*" in *"umask 077; mkdir -p "*) ;; *) cat >> "$ADB_FILES/swallowed" ;; esac; fi
@@ -793,6 +809,24 @@ check "snapshot gives id, centre and activity" "$(printf '%s' "$result" | field 
 check "snapshot text shows references" "$(run snapshot | sed -n 2p)" '@e1 ImageView id="files" [0, 0, 100, 200]'
 check "the saved snapshot leaves out what the screen says" "$(grep -c 'Private words' "$snapshot_file")" "0"
 check "the saved snapshot is private" "$(python3 -c 'import os,sys; print(format(os.stat(sys.argv[1]).st_mode & 0o777, "o"))' "$snapshot_file")" "600"
+# One run at a time on the screen and on uiautomator; two resources at once (#286).
+meet() { # two inkctl runs at once, then the meets the stub recorded, sorted
+    rm -f "$files"/met-wait-* "$files"/meets
+    ADB_MEET=1 run "$@" >/dev/null 2>&1 &
+    local first=$!
+    ADB_MEET=1 run "$@" >/dev/null 2>&1
+    wait "$first"
+    sort "$files/meets" 2>/dev/null | tr '\n' ' '
+}
+check "two taps at once never press together: the second waits for the first" "$(meet tap 1 2)" ""
+check "two screen reads at once never dump together" "$(meet snapshot)" ""
+rm -f "$files"/met-wait-* "$files"/meets
+ADB_MEET=1 run tap 1 2 >/dev/null 2>&1 &
+tapping=$!
+ADB_MEET=1 run snapshot >/dev/null 2>&1
+wait "$tapping"
+check "a tap and a screen read use two resources, so they run at once" "$(grep -c ' met started-' "$files/meets" | sed 's/^[1-9][0-9]*$/met/')" "met"
+rm -f "$files"/met-wait-* "$files"/meets
 run click @e2 >/dev/null
 check "click presses the element's centre" "$(called 'shell input tap 200 300')" "1"
 run click @e99 >/dev/null 2>&1

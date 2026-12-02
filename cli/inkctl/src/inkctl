@@ -451,6 +451,8 @@ INSTALL_TIMEOUT = 60.0
 # Every poll sleeps this long between reads; $INKCTL_POLL_SECONDS sets it for a round (#286).
 POLL_VARIABLE = "INKCTL_POLL_SECONDS"
 SCREEN_CHANGING = ("input ", "am ")  # a shell call that starts so can change what the screen shows
+SCREEN_RESOURCE = "screen"  # the lock of a call that can change the screen (#286)
+UIAUTOMATOR_RESOURCE = "uiautomator"  # the lock of a screen dump or an events stream (#286)
 POLL_SECONDS_DEFAULT = 0.5
 POLL_SECONDS_RANGE = (0.05, 5.0)
 
@@ -512,7 +514,9 @@ BATCH_STEP_SECONDS = 1.5
 HELPER_OUTSIDE_FOLDER = 3
 SCREEN_AWAKE = "mWakefulness=Awake"  # `dumpsys power` with the screen on
 HELPER_ANSWERED_FILE = Path.home() / ".cache/inkctl/helper-answered"  # the time of Probe's last answer
-REQUEST_LOCKS = Path.home() / ".cache/inkctl"  # one lock file per plugin request file (#471)
+# One lock file per resource two inkctl runs must not use at once: each plugin request file (#471),
+# the screen and uiautomator (#286).
+REQUEST_LOCKS = Path.home() / ".cache/inkctl"
 # One file per plugin whose pen recorder `ink record start` turned on and no `stop` turned off; a
 # plugin install restarts the plugin host, which turns the recorder off, and scripts/device_build.py
 # reads these files to say so and turn it on again (#647).
@@ -1088,12 +1092,14 @@ class Device:
         reads nothing: `adb shell` forwards inherited input, so an earlier call would swallow a piped
         secret before `secret set` reads it."""
         prefix = ["adb", "-s", self.serial] if serial else ["adb"]
-        if args and args[0] == "shell" and any(arg.startswith(SCREEN_CHANGING) for arg in args[1:]):
+        resource = device_resource(args)
+        if resource == SCREEN_RESOURCE:
             self.screen = None
-        started = time.monotonic()
         feed = {"input": stdin} if stdin is not None else {"stdin": subprocess.DEVNULL}
         try:
-            done = subprocess.run([*prefix, *args], **feed, capture_output=True, timeout=timeout, check=False)
+            with one_at_a_time(resource):
+                started = time.monotonic()  # the call's own time, not the wait for its resource
+                done = subprocess.run([*prefix, *args], **feed, capture_output=True, timeout=timeout, check=False)
         except subprocess.TimeoutExpired as error:
             self.log.call(args, started, None)
             raise unreachable(self.serial) from error
@@ -1103,7 +1109,10 @@ class Device:
         return done
 
     def stream(self, args: list[str], seconds: float):
-        """Yield the lines a call prints, until it ends or the time limit passes."""
+        """Yield the lines a call prints, until it ends or the time limit passes. It takes no lock: held
+        for a whole `wait toast`, the uiautomator lock kept the click that shows the toast back until
+        the wait timed out, so a dump during the wait still ends it, with the message that names `tap`
+        (#532, #286 review)."""
         started = time.monotonic()
         process = subprocess.Popen(
             ["adb", "-s", self.serial, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
@@ -2806,13 +2815,30 @@ def unguarded_answer(answer: dict, command: dict) -> dict:
     return steps[0] if steps else answer
 
 
+def device_resource(args) -> str | None:
+    """The resource an adb call uses that another inkctl run must not use at the same time (#286):
+    uiautomator (a screen dump; `Device.stream` takes no lock), the screen (a call that
+    can change it), or None for a call any number of runs may make at once."""
+    if any(str(arg).startswith(UIAUTOMATOR_RESOURCE) for arg in args):
+        return UIAUTOMATOR_RESOURCE
+    if args and args[0] == "shell" and any(str(arg).startswith(SCREEN_CHANGING) for arg in args[1:]):
+        return SCREEN_RESOURCE
+    return None
+
+
 @contextlib.contextmanager
-def one_request_at_a_time(name: str):
-    """Hold this Mac's lock on one plugin's request file from the push to the answer: a second inkctl
-    that pushed to the same file meanwhile replaced or emptied the first one's request, and both failed
-    (#471). The lock ends with the process, so a call that dies never holds it.
-    shortcut: one lock per plugin on this Mac, whichever tablet; a second tablet waits too, and a request
+def one_at_a_time(name: str | None):
+    """Hold this Mac's lock on one resource while a call uses it; a run that needs it meanwhile waits,
+    never fails (#286), and with `name` None nothing is held. A plugin's request file is held from the
+    push to the answer: a second inkctl that pushed to the same file meanwhile replaced or emptied the
+    first one's request, and both failed (#471). The screen and uiautomator are held for one adb call
+    each, so runs on different resources go at once. The lock ends with the process, so a call that
+    dies never holds it.
+    shortcut: one lock per resource on this Mac, whichever tablet; a second tablet waits too, and a call
     from another computer is not held off. Upgrade to one lock per tablet if two tablets are used at once."""
+    if name is None:
+        yield
+        return
     REQUEST_LOCKS.mkdir(parents=True, exist_ok=True)
     with open(REQUEST_LOCKS / f"{name}.lock", "a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -2822,7 +2848,7 @@ def one_request_at_a_time(name: str):
 def helper_call(device: Device, args: argparse.Namespace, command: dict, guard: str | None = None) -> dict:
     """Run one command in Probe and return its answer; a refusal or no answer is a Failure. With
     `guard`, Probe first checks that the open note is in that folder, and runs nothing outside it."""
-    with one_request_at_a_time("ink-tools-probe-command"):
+    with one_at_a_time("ink-tools-probe-command"):
         return locked_helper_call(device, args, command, guard)
 
 
@@ -3903,7 +3929,7 @@ def logs_step(name: str) -> str:
 
 def run_action(device: Device, name: str, action: str, request_args: dict, timeout: float) -> dict:
     """Push one request to a plugin's action file and wait for its answer in the log (#283)."""
-    with one_request_at_a_time(f"{name}-action"):
+    with one_at_a_time(f"{name}-action"):
         return locked_action(device, name, action, request_args, timeout)
 
 
