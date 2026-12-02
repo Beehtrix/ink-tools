@@ -49,12 +49,13 @@ esac
 printf '%s\n' "$*" >> "$ADB_LOG"
 # With $ADB_MEET, the first screen tap or screen dump of each inkctl run waits for another run's
 # tap or dump to start, and records the meet: two runs that use one resource never meet, as inkctl
-# holds the second back, and runs on two resources do (#286).
+# holds the second back, and runs on two resources do (#286). $ADB_MEET_TRIES bounds the wait in tenths of
+# a second: a run that must meet waits longer, as the other run can start late on a loaded machine (#707).
 if [ -n "${ADB_MEET:-}" ] && [ ! -f "$ADB_FILES/met-wait-$PPID" ]; then
     case "$*" in *"input tap"*) kind=screen ;; *"uiautomator dump"*) kind=uiautomator ;; *) kind= ;; esac
     if [ -n "$kind" ]; then
         touch "$ADB_FILES/met-wait-$PPID" "$ADB_FILES/started-$kind-$PPID"
-        for _ in $(seq 30); do
+        for _ in $(seq "${ADB_MEET_TRIES:-30}"); do
             other=$(ls "$ADB_FILES" | grep '^started-' | grep -v -- "-$PPID\$" | head -1)
             [ -n "$other" ] && { echo "$kind met ${other%-*}" >> "$ADB_FILES/meets"; break; }
             # timing-independent: the loop ends when another run's call starts; the bound only ends it when none comes.
@@ -825,9 +826,9 @@ rm -f "$files"/met-wait-* "$files"/meets
 # The screen reads on, so neither run presses the wake key: that press holds the screen lock, and
 # the snapshot's could wait for the tap, making the meet depend on which run starts first.
 printf 'mWakefulness=Awake\n' > "$files/power"
-ADB_MEET=1 run tap 1 2 >/dev/null 2>&1 &
+ADB_MEET=1 ADB_MEET_TRIES=300 run tap 1 2 >/dev/null 2>&1 &
 tapping=$!
-ADB_MEET=1 run snapshot >/dev/null 2>&1
+ADB_MEET=1 ADB_MEET_TRIES=300 run snapshot >/dev/null 2>&1
 wait "$tapping"
 check "a tap and a screen read use two resources, so they run at once" "$(grep -c ' met started-' "$files/meets" | sed 's/^[1-9][0-9]*$/met/')" "met"
 rm -f "$files"/met-wait-* "$files"/meets "$files/power"
