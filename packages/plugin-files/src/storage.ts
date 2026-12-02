@@ -14,7 +14,17 @@ import {deleteFile, FileSize, listSizes} from './files';
  * debug files) are what the free action empties; the others (settings, secrets, the person's own
  * pictures) it never touches.
  */
-export type StoragePlace = {label: string; folder: string; rebuildable: boolean};
+export type StoragePlace = {
+  label: string;
+  folder: string;
+  rebuildable: boolean;
+  /**
+   * The files of `folder` that belong to this place, when the folder holds more than one place,
+   * such as a private folder with the settings file beside the downloads; every file otherwise.
+   * A subfolder is listed as an entry too, so a place that names its files leaves it out.
+   */
+  names?: (name: string) => boolean;
+};
 
 /** A place's measure, or why it could not be read: a failed read is never shown as 0 bytes. */
 export type StorageItem = StoragePlace &
@@ -39,6 +49,13 @@ function joined(folder: string, name: string): string {
   return `${folder.replace(/\/+$/, '')}/${name}`;
 }
 
+/** The place's own files of a listing: those its `names` takes, or all of them. */
+function ownFiles(place: StoragePlace, listed: FileSize[] | null): FileSize[] {
+  const files = listed ?? [];
+  const {names} = place;
+  return names ? files.filter(file => names(file.name)) : files;
+}
+
 /** Each place's size and file count; a folder that does not exist yet holds 0 bytes. */
 export async function measureStorage(
   places: readonly StoragePlace[],
@@ -51,7 +68,7 @@ export async function measureStorage(
       items.push({...place, failure: listed.message});
       continue;
     }
-    const files = listed.value ?? [];
+    const files = ownFiles(place, listed.value);
     const bytes = files.reduce((sum, file) => sum + file.bytes, 0);
     items.push({...place, bytes, files: files.length});
   }
@@ -86,7 +103,7 @@ export async function freeRebuildable(
         listed.moduleCode,
       );
     }
-    for (const file of listed.value ?? []) {
+    for (const file of ownFiles(place, listed.value)) {
       const removed = await port.deleteFile(joined(place.folder, file.name));
       if (!removed.ok || !removed.value) {
         const why = removed.ok ? 'the file is still there' : removed.message;

@@ -26,6 +26,9 @@ export type SearchSettings = {
 };
 
 /** In memory for the plugin's run: a source that keeps failing is skipped for a while (#65). */
+/** The search cache's file in the private plugin folder; a plugin's Storage group measures it (#645). */
+export const SEARCH_CACHE_FILE = 'search-cache.json';
+
 const breaker = createBreaker();
 
 /**
@@ -96,7 +99,7 @@ export async function searchCached(
   }
   const cached = await cachedSearch(query, run, {
     storage: deviceStorage,
-    path: `${dir.value}/search-cache.json`,
+    path: `${dir.value}/${SEARCH_CACHE_FILE}`,
     // Other languages, sources or style find other pictures: a new search, not the cached one.
     variant: searchVariant(ctx, active),
     // An update may rank otherwise: its first search of a word is a new one (#210).

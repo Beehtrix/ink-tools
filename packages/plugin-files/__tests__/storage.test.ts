@@ -91,6 +91,20 @@ describe('the free action (#645)', () => {
     expect(disk['/p/logs']).toEqual({});
   });
 
+  it('counts and frees only the files a shared folder place names', async () => {
+    const disk: Folders = {'/p': {'settings.json': 300, 'insert-a.png': 5000, 'search-cache.json': 700, thumbs: 4096}};
+    const places: StoragePlace[] = [
+      {label: 'Settings', folder: '/p', rebuildable: false, names: name => name === 'settings.json'},
+      {label: 'Downloads', folder: '/p', rebuildable: true, names: name => name.startsWith('insert-')},
+      {label: 'Cache', folder: '/p', rebuildable: true, names: name => name === 'search-cache.json'},
+    ];
+    const report = await measureStorage(places, fakePort(disk));
+    expect(report.items.map(item => ('bytes' in item ? item.bytes : -1))).toEqual([300, 5000, 700]);
+    const freed = await freeRebuildable(places, fakePort(disk));
+    expect(freed).toEqual(ok({freedBytes: 5700, removed: 2}));
+    expect(disk['/p']).toEqual({'settings.json': 300, thumbs: 4096});
+  });
+
   it('stops at a delete that leaves the file and says what it freed', async () => {
     const port = fakePort(folders());
     port.deleteFile = async () => ok(false);

@@ -35,7 +35,10 @@ export const keptText = (tool: string, size: string, unread: number) =>
   unread ? `${tool} keeps at least ${size} on the tablet; ${unread === 1 ? 'one place was' : `${unread} places were`} not measured.` : `${tool} keeps ${size} on the tablet.`;
 export const FREEABLE_TITLE = 'Space that can be freed';
 export const FREE_LABEL = 'Free';
+/** «a», «a and b», «a, b and c». */
+const listed = (names: readonly string[]) =>
+  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
 export const freeSpaceSubtitle = (size: string, kept: readonly string[]) =>
-  kept.length ? `${size}, made again when needed. Keeps ${kept.join(' and ')}.` : `${size}, made again when needed.`;
+  kept.length ? `${size}, made again when needed. Keeps ${listed(kept)}.` : `${size}, made again when needed.`;
 export const freeSpaceQuestion = (size: string) => `Free ${size}? It is made again when needed.`;
 export const storageFreeFailed = 'Some space was not freed; the reason is in the log.';

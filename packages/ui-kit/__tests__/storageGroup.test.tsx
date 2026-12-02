@@ -74,3 +74,14 @@ test('a failed free says so under the group and logs the reason', async () => {
   expect(texts(tree)).toContain('Some space was not freed; the reason is in the log.');
   expect(log).toHaveBeenCalledWith('storage: free failed: IO: busy');
 });
+
+test('the Free row names every kept place in one list', async () => {
+  const items: StorageShownItem[] = [
+    {label: 'Settings', rebuildable: false, bytes: 1024},
+    {label: 'Collection', rebuildable: false, bytes: 1024},
+    {label: 'Stickers', rebuildable: false, bytes: 1024},
+    {label: 'Thumbnails', rebuildable: true, bytes: 2048},
+  ];
+  const tree = await render(async () => ({items}), async () => ({ok: true, value: {freedBytes: 0}}));
+  expect(texts(tree)).toContain('2 KB, made again when needed. Keeps settings, collection and stickers.');
+});

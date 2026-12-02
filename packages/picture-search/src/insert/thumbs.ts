@@ -71,7 +71,8 @@ let known: Set<string> | null = null;
 /** One download per thumbnail: a second request for the same file joins the first. */
 const pending = new Map<string, Promise<string>>();
 
-function thumbDir(pluginDir: string): string {
+/** `<plugin folder>/thumbs`, where each stored thumbnail is kept; a plugin's Storage group measures it (#645). */
+export function thumbDir(pluginDir: string): string {
   return `${pluginDir}/${THUMB_DIR}`;
 }
 
@@ -282,8 +283,16 @@ export function thumbUri(
   return started;
 }
 
-export function resetThumbsForTests(): void {
+/**
+ * Forgets which thumbnails are stored, so the next grid lists the folder again: after the Storage
+ * group's Free emptied it (#645), a thumbnail it remembers would point at a removed file.
+ */
+export function forgetStoredThumbs(): void {
   known = null;
+}
+
+export function resetThumbsForTests(): void {
+  forgetStoredThumbs();
   pending.clear();
   reserved = 0;
 }

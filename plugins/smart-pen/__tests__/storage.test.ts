@@ -3,24 +3,11 @@
  * and the Free action, which empties the recordings and keeps the settings.
  */
 import {fail, ok} from '@ink-tools/sn-adapter/official';
-import type {StoragePort} from '@ink-tools/plugin-files';
+import {fakeStorageFolder as fakeFolder} from '../../../packages/plugin-files/testing/storage';
 import {ACTION_HOME} from '../src/actions';
 import {freePenStorage, measurePenStorage} from '../src/storage';
 
 const PRIVATE = '/private/smart-pen';
-
-function fakeFolder(files: Record<string, Record<string, number>>): StoragePort & {files: typeof files} {
-  return {
-    files,
-    listSizes: async folder =>
-      ok(files[folder] ? Object.entries(files[folder]).map(([name, bytes]) => ({name, bytes})) : null),
-    deleteFile: async path => {
-      const at = path.lastIndexOf('/');
-      delete files[path.slice(0, at)]?.[path.slice(at + 1)];
-      return ok(true);
-    },
-  };
-}
 
 test('measures the settings and the pen recordings, item by item', async () => {
   const port = fakeFolder({[PRIVATE]: {'settings.json': 300}, [ACTION_HOME]: {'tape.json': 4000, 'action.json': 96}});
