@@ -98,6 +98,34 @@ export function drawn<P, G extends GamePage>(made: P, draw: (made: P) => G): G &
 }
 
 /**
+ * The time of each step of one press, in the order they ran, for one log line (#570): a device round
+ * reads which step of «Check» or «Show Solution» holds the seconds. `step` ends the step running
+ * since the last one; `read` adds one recognition call and its time, which the line counts apart.
+ */
+export function stepTimes(now: () => number = clock) {
+  const steps: string[] = [];
+  let last = now();
+  let reads = 0;
+  let readMs = 0;
+  const ms = (value: number) => `${Math.round(value)} ms`;
+  return {
+    step(name: string): void {
+      const at = now();
+      steps.push(`${name} ${ms(at - last)}`);
+      last = at;
+    },
+    read(elapsed: number): void {
+      reads += 1;
+      readMs += elapsed;
+    },
+    /** `page 40 ms, puzzle 900 ms, ink 300 ms, read 12 calls 8000 ms, check 9500 ms`. */
+    line(): string {
+      return [...steps, ...(reads > 0 ? [`read ${reads} calls ${ms(readMs)}`] : [])].join(', ');
+    },
+  };
+}
+
+/**
  * What «Hint» found (#661): the entries to fix first, as «Check» marks them; or a note, with the
  * page and one cell circled when the note is about a cell.
  */

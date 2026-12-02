@@ -38,7 +38,7 @@ import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
 import {deviceKept, type KeptChoices} from './kept';
-import {clock, offered, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from './puzzle';
+import {clock, offered, stepTimes, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type Verdict} from './puzzle';
 
 /** A fresh seed for each new puzzle: 40 bits, eight characters of the code's alphabet. */
 const SEED_RANGE = 2 ** 40;
@@ -343,18 +343,32 @@ export function GameView({
       // One wait screen per press: «Preparing the puzzle…» at once when its puzzle is still to make.
       setScreen({kind: 'working', text: shown.made() ? undefined : playCopy['here.preparing']});
       pages.log(`${game.id}: ${press} pressed on ${shown.code}`);
+      // Each step's time, so a device round reads where the seconds go (#570).
+      const times = stepTimes();
       const now = await onScreen(shown, retry);
       if (!now) {return null;}
+      times.step('page');
       const {here, board} = now;
       const puzzle = await prepared(board);
       if (!puzzle) {return null;}
+      times.step('puzzle');
       const ink = await pages.ink(here);
       if (!ink.ok) {
         failed(playCopy['error.check'], retry, ink.message);
         return null;
       }
+      times.step('ink');
+      const recognize = async (elements: object[]) => {
+        const start = clock();
+        const text = await pages.read(here, elements);
+        times.read(clock() - start);
+        return text;
+      };
       try {
-        return {board, found: await use(puzzle, ink.value, elements => pages.read(here, elements))};
+        const found = await use(puzzle, ink.value, recognize);
+        times.step(press);
+        pages.log(`${game.id}: ${press} ${board.code} timed: ${times.line()}`);
+        return {board, found};
       } catch (error) {
         failed(playCopy['error.check'], retry, String(error));
         return null;
@@ -397,13 +411,19 @@ export function GameView({
       };
       setScreen({kind: 'working', text: shown.made() ? undefined : playCopy['here.preparing']});
       await nextFrame();
+      const times = stepTimes();
       const now = await onScreen(shown, retry);
       if (!now) {return;}
+      times.step('page');
       const puzzle = await prepared(now.board);
       if (!puzzle) {return;}
-      setScreen({kind: 'answer', board: now.board, picture: puzzle.answer()});
+      times.step('puzzle');
+      const picture = puzzle.answer();
+      times.step('draw');
+      pages.log(`${game.id}: answer ${now.board.code} timed: ${times.line()}`);
+      setScreen({kind: 'answer', board: now.board, picture});
     },
-    [onScreen, prepared],
+    [game.id, onScreen, pages, prepared],
   );
 
   switch (screen.kind) {
