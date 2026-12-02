@@ -137,11 +137,13 @@ struct ViewerToolbar: CustomizableToolbarContent {
     }
 
     /// The shown magnification, and the three zooms that hold while the window is resized, with
-    /// the View menu's names (#458); off in the grid, which has no zoom. An item of its own: inside
-    /// the zoom group a narrow window squeezed it to «3», and it stayed so at every width (#694).
+    /// the View menu's names (#458); in the grid, which has no zoom, no number, and a pick shows the
+    /// pages, as the View menu does. An item of its own: inside the zoom group a narrow window
+    /// squeezed it to «3», and it stayed so at every width (#694).
     private var zoomLevel: some View {
-        Menu {
-            Picker(Copy.zoom, selection: $viewer.zoom) {
+        let scroll = viewer.layout == .scroll
+        return Menu {
+            Picker(Copy.zoom, selection: Binding(get: { viewer.zoom }, set: { viewer.show($0) })) {
                 Text(Copy.actualSize).tag(PageZoom.magnification(1))
                 Text(Copy.zoomToFit).tag(PageZoom.fitPage)
                 Text(Copy.zoomToWidth).tag(PageZoom.fitWidth)
@@ -153,13 +155,12 @@ struct ViewerToolbar: CustomizableToolbarContent {
             // items after it never move.
             ZStack {
                 Text(PageZoom.steps[PageZoom.steps.count - 1], format: Self.percent).hidden()
-                Text(viewer.magnification, format: Self.percent)
+                if scroll { Text(viewer.magnification, format: Self.percent) }
             }
             .monospacedDigit()
         }
-        .disabled(viewer.layout != .scroll)
         .help(Copy.zoom)
         .accessibilityLabel(Copy.zoom)
-        .accessibilityValue(Text(viewer.magnification, format: Self.percent))
+        .accessibilityValue(scroll ? Text(viewer.magnification, format: Self.percent) : Text(verbatim: ""))
     }
 }
