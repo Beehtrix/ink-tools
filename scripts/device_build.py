@@ -48,6 +48,9 @@ IDENTITY = ("pluginID", "versionName", "versionCode")
 # inkctl's PEN_RECORDING_FOLDER: one file per plugin whose pen recorder `inkctl ink record start`
 # turned on. An install restarts the plugin host, which turns every recorder off (#647).
 PEN_RECORDING = pathlib.Path.home() / ".cache" / "inkctl" / "pen-recording"
+# Seconds for each try of turning a recorder on again after an install, and the number of tries.
+REARM_TIMEOUT = "20"
+REARM_TRIES = 3
 
 Runner = Callable[..., subprocess.CompletedProcess]
 
@@ -222,11 +225,15 @@ def main_waiting(argv: Sequence[str], run: Runner, root: pathlib.Path) -> int:
 
 
 def rearm(plugins: list[str], run: Runner) -> None:
-    """Say that the install turned each noted pen recorder off, and turn it on again (#647)."""
+    """Say that the install turned each noted pen recorder off, and turn it on again (#647).
+    The install returns at PluginHost's success line, about a second before the old host process
+    dies: a request sent then is read by the dying process and never answered, and the new one
+    answers the next request in about a second [measured, Manta, 2026-12-02]. So a short wait is
+    tried REARM_TRIES times."""
     for plugin in plugins:
         start = [str(INKCTL), "ink", "record", "start", "--plugin", plugin]
         print(f"device_build: the install restarted the plugin host, which turned {plugin}'s pen recorder off; its tape so far is lost")
-        if run(start).returncode == 0:
+        if any(run([*start, "--timeout", REARM_TIMEOUT]).returncode == 0 for _ in range(REARM_TRIES)):
             print(f"device_build: {plugin}'s pen recorder is on again")
         else:
             print(f"device_build: {plugin}'s pen recorder stays off; turn it on with: inkctl {' '.join(start[1:])}", file=sys.stderr)

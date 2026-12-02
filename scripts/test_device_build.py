@@ -23,8 +23,9 @@ CONFIG = {"pluginID": "fake0plugin0id00", "versionName": "0.1.0 beta 2", "versio
 class FakeRunner:
     """Answers git, npm and inkctl as a clean checkout on origin/main would, and records each call."""
 
-    def __init__(self, folder: pathlib.Path, dirty: str = "", on_main: bool = True, build_ok: bool = True, packaged: dict | None = None, rearm_ok: bool = True):
+    def __init__(self, folder: pathlib.Path, dirty: str = "", on_main: bool = True, build_ok: bool = True, packaged: dict | None = None, rearm_ok: bool = True, rearm_lost: int = 0):
         self.folder, self.dirty, self.on_main, self.build_ok, self.rearm_ok = folder, dirty, on_main, build_ok, rearm_ok
+        self.rearm_lost = rearm_lost
         self.packaged = CONFIG if packaged is None else packaged
         self.calls: list[list[str]] = []
 
@@ -47,6 +48,9 @@ class FakeRunner:
                 archive.writestr("PluginConfig.json", json.dumps(self.packaged))
             return answer()
         if words[1:4] == ["ink", "record", "start"]:
+            if self.rearm_lost:
+                self.rearm_lost -= 1
+                return answer(4)
             return answer(0 if self.rearm_ok else 1)
         return answer()
 
@@ -86,9 +90,19 @@ class DeviceBuildTest(unittest.TestCase):
         runner = FakeRunner(self.folder)
         code, out, _ = self.run_script(runner, "plugins/fake", "--install")
         self.assertEqual(code, 0)
-        self.assertEqual(runner.calls[-1], [str(device_build.INKCTL), "ink", "record", "start", "--plugin", "smart-pen"])
+        self.assertEqual(runner.calls[-1], [str(device_build.INKCTL), "ink", "record", "start", "--plugin", "smart-pen", "--timeout", device_build.REARM_TIMEOUT])
         self.assertIn("turned smart-pen's pen recorder off", out)
         self.assertIn("smart-pen's pen recorder is on again", out)
+
+    def test_a_rearm_lost_in_the_restarting_host_is_sent_again(self):
+        (self.root / "pen-recording").mkdir()
+        (self.root / "pen-recording" / "smart-pen").write_text("1\n", encoding="utf-8")
+        runner = FakeRunner(self.folder, rearm_lost=1)
+        code, out, err = self.run_script(runner, "plugins/fake", "--install")
+        self.assertEqual(code, 0)
+        self.assertEqual(sum(call[1:4] == ["ink", "record", "start"] for call in runner.calls), 2)
+        self.assertIn("smart-pen's pen recorder is on again", out)
+        self.assertNotIn("stays off", err)
 
     def test_a_failed_rearm_says_how_to_turn_the_recorder_on(self):
         (self.root / "pen-recording").mkdir()
