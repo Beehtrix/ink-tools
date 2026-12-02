@@ -4,13 +4,16 @@
 # #295). Every plugin shares that folder, so a checkout keeps one copy of each file (#682); a zip
 # is removed once unpacked, and its folder keeps the zip's SHA-1 in `.sha1`.
 # Reuses ANDROID_HOME when it already holds build-tools 35.0.0 and platform 35 (a GitHub runner).
-# Prints the paths native-build.cjs reads.
+# Prints the paths native-build.cjs reads. `--sdk-only` installs and prints only build-tools and
+# platform, for the sideloaded apps, which need no React Native (#682).
 #
-#   bash packages/native-build/native-toolchain.sh <plugin folder>
+#   bash packages/native-build/native-toolchain.sh <plugin or app folder> [--sdk-only]
 set -euo pipefail
-# The plugin folder is still checked, as every caller passes it; the files go to the checkout's root.
+# The folder is still checked, as every caller passes it; the files go to the checkout's root.
 checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "${1:?the plugin folder}" >/dev/null
+cd "${1:?the plugin or app folder}" >/dev/null
+sdk_only="${2:-}"
+[[ -z "$sdk_only" || "$sdk_only" == --sdk-only ]] || { echo "native-toolchain: unknown option $sdk_only" >&2; exit 2; }
 dir="$checkout/.toolchain"
 mkdir -p "$dir"
 
@@ -76,6 +79,10 @@ else
   platform="$dir/platform"
 fi
 
+echo "NATIVE_BUILD_TOOLS=$build_tools"
+echo "NATIVE_ANDROID_JAR=$platform/android.jar"
+[[ -z "$sdk_only" ]] || exit 0
+
 # Google's mirror of Maven Central: repo1.maven.org rate-limits shared cloud IPs (HTTP 429).
 fetch https://maven-central.storage-download.googleapis.com/maven2/com/facebook/react/react-android/0.79.2/react-android-0.79.2-release.aar \
   731432c6e8b55133710e3dd982933f59fc3f9048 react-android.aar
@@ -86,7 +93,5 @@ fetch https://maven-central.storage-download.googleapis.com/maven2/com/facebook/
 fetch https://maven-central.storage-download.googleapis.com/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.0.21/kotlin-stdlib-2.0.21.jar \
   618b539767b4899b4660a83006e052b63f1db551 kotlin-stdlib.jar
 
-echo "NATIVE_BUILD_TOOLS=$build_tools"
-echo "NATIVE_ANDROID_JAR=$platform/android.jar"
 echo "NATIVE_REACT_JAR=$dir/react-android.jar"
 echo "NATIVE_KOTLIN_JAR=$dir/kotlin-stdlib.jar"

@@ -62,6 +62,7 @@
     {"path": "scripts/plugin-version.cjs", "gates": ["versions", "handwriting-language", "ink-tools-helper", "account-sync", "lasso-actions", "ink-tools-probe", "device-link", "image-editing", "smart-pen", "puzzles"]},
     {"path": "plugins/*/scripts/native-*", "gates": ["native"]},
     {"path": "packages/native-build/", "gates": ["native", "account-sync", "lasso-actions", "device-link", "image-editing", "ink-tools-probe", "smart-pen", "puzzles"]},
+    {"path": "packages/native-build/native-toolchain.sh", "gates": ["handwriting-language", "ink-tools-helper"]},
     {"path": "packages/native-build/host-tools.cjs", "gates": ["handwriting-language", "ink-tools-helper"]},
     {"path": "packages/native-build/signing.cjs", "gates": ["handwriting-language", "ink-tools-helper"]},
     {"path": "packages/native-build/signing.test.cjs", "gates": ["handwriting-language", "ink-tools-helper"]},

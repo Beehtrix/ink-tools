@@ -104,8 +104,7 @@ The app writes only inside `/sdcard/.data/dictionary/default/`, and only a name 
 ## Build and test
 
 No Gradle: the same light toolchain as the plugins' native code (`javac`, D8, `aapt2`, then
-`zipalign` and `apksigner`), installed by `scripts/toolchain.sh` into `.toolchain/` with pinned
-SHA-1 checks, or taken from `ANDROID_HOME` on a CI runner. A JDK is found by `../../packages/native-build/host-tools.cjs`, the one JDK locator ([#295](https://github.com/martonpaulo/ink-tools/issues/295)).
+`zipalign` and `apksigner`) from the checkout's one `.toolchain/`, which `scripts/toolchain.sh` fills through `../../packages/native-build/native-toolchain.sh --sdk-only` with pinned SHA-1 checks, or from `ANDROID_HOME` on a CI runner ([#682](https://github.com/martonpaulo/ink-tools/issues/682)). A JDK is found by `../../packages/native-build/host-tools.cjs`, the one JDK locator ([#295](https://github.com/martonpaulo/ink-tools/issues/295)).
 
 ```sh
 node scripts/build.cjs --test   # JVM tests of the button rule, the cycle, the file switch and the look check
