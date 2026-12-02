@@ -9,6 +9,8 @@
       // sn-adapter's official tier (#101); ink-core for the page types it names.
       "@ink-tools/sn-adapter/official": ["../../packages/sn-adapter/src/official"],
       "@ink-tools/sn-adapter/registry": ["../../packages/sn-adapter/registry"],
+      // plugin-files' Storage report, its measure and free over RelayLocalSend's listing (#645).
+      "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }

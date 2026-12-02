@@ -71,6 +71,7 @@ function world() {
     }),
     deleteFile: jest.fn(async path => ok(files.delete(path) || true)),
     listDir: jest.fn(async () => ok(null)),
+    listSizes: jest.fn(async () => ok(null)),
   };
   const deps: EditDeps = {
     workDir: async () => ok(RETOUCH_DIR),

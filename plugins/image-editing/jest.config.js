@@ -1,6 +1,7 @@
 const uiKit = require('../../packages/ui-kit/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
+const pluginFiles = require('../../packages/plugin-files/plugin-config');
 
 module.exports = {
   preset: 'react-native',
@@ -11,6 +12,8 @@ module.exports = {
     // ink-core's page types (#109); its own tests run in the packages gate.
     ...inkCore.jestModuleNameMapper,
     ...snAdapter.jestModuleNameMapper,
+    // plugin-files' Storage report over RetouchFiles (#645), the file module its native build already takes (#623).
+    ...pluginFiles.jestModuleNameMapper,
   },
   // The shared package's own tests run in Bridge's suite (#93).
   roots: ['<rootDir>'],

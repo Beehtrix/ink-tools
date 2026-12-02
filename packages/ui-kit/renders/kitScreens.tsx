@@ -11,6 +11,9 @@ import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
+import {copy as lassoCopy} from '../../../plugins/lasso-actions/src/copy';
+import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
+import type {StorageShownItem} from '@ink-tools/ui-kit';
 
 async function mount(element: React.ReactElement): Promise<ReactTestRenderer> {
   let tree!: ReactTestRenderer;
@@ -78,7 +81,7 @@ function ImageEditingSettings(): React.JSX.Element {
     <View style={shared.screen}>
       <TitleBar title={imageEditingCopy.title} onClose={noop} />
       <View style={styles.fill}>
-        <ImageEditsForm settings={imageEditingDefaults} onChange={noop} />
+        <ImageEditsForm settings={imageEditingDefaults} onChange={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} />
       </View>
     </View>
   );
@@ -106,8 +109,55 @@ function Storage(): React.JSX.Element {
   );
 }
 
+const FREED = async () => ({ok: true as const, value: {freedBytes: 0}});
+const NO = async () => ({ok: true as const, value: false});
+const KB = 1024;
+
+/** Image Editing's places with synthetic sizes (#645). */
+const IMAGE_ITEMS: StorageShownItem[] = [
+  {label: imageEditingCopy['storage.history'], rebuildable: false, bytes: 1.6 * KB * KB},
+  {label: imageEditingCopy['storage.styles'], rebuildable: false, bytes: 1 * KB},
+  {label: imageEditingCopy['storage.previews'], rebuildable: true, bytes: 640 * KB},
+  {label: imageEditingCopy['storage.debug'], rebuildable: true, bytes: 149 * KB},
+];
+const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
+
+/** Lasso Actions' places with synthetic sizes (#645). */
+const LASSO_ITEMS: StorageShownItem[] = [
+  {label: lassoCopy['storage.settings'], rebuildable: false, bytes: 3 * KB},
+  {label: lassoCopy['storage.collection'], rebuildable: false, bytes: 24 * KB},
+  {label: lassoCopy['storage.pictures'], rebuildable: true, bytes: 2.4 * KB * KB},
+  {label: lassoCopy['storage.downloads'], rebuildable: true, bytes: 0},
+  {label: lassoCopy['storage.thumbnails'], rebuildable: true, bytes: 8.7 * KB * KB},
+  {label: lassoCopy['storage.searchCache'], rebuildable: true, bytes: 96 * KB},
+  {label: lassoCopy['storage.stickers'], rebuildable: false, bytes: 48 * KB},
+  {label: lassoCopy['storage.requests'], rebuildable: true, bytes: 1 * KB},
+];
+export const LASSO_STORAGE = async () => ({items: LASSO_ITEMS});
+
+/** Device Link's places with synthetic sizes, one not measured (#645). */
+const LINK_ITEMS: StorageShownItem[] = [
+  {label: deviceLinkCopy.storageSettings, rebuildable: false, bytes: 5 * KB},
+  {label: deviceLinkCopy.storageReceived, rebuildable: false, failure: 'IO: denied'},
+  {label: deviceLinkCopy.storageEditor, rebuildable: true, bytes: 312 * KB},
+];
+export const LINK_STORAGE = async () => ({items: LINK_ITEMS});
+
+/** One plugin's Storage group alone, as the last page of its Settings shows it (#645). */
+function PluginStorage({tool, items}: {tool: string; items: StorageShownItem[]}): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title={tool} onClose={noop} />
+      <StorageGroup tool={tool} measure={async () => ({items})} free={FREED} ask={NO} log={noop} />
+    </View>
+  );
+}
+
 export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
+  {name: 'lasso-actions-storage', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} />)},
+  {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
+  {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},

@@ -5,6 +5,10 @@ import {SendResult} from './localsend/protocol';
 
 export const copy = {
   title: 'Device Link',
+  /** The places of the Storage group (#645). */
+  storageSettings: 'Settings',
+  storageReceived: 'Received files',
+  storageEditor: 'Note Editor requests',
   sendPage: 'Send Page',
   sendSelection: 'Send Selection',
   sendText: 'Send Text',

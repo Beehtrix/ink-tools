@@ -10,6 +10,8 @@
       "@ink-tools/sn-adapter/official": ["../../packages/sn-adapter/src/official"],
       // The registry of internals (#294).
       "@ink-tools/sn-adapter/registry": ["../../packages/sn-adapter/registry"],
+      // plugin-files' Storage report over RetouchFiles (#645), the file module its native build already takes (#623).
+      "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }

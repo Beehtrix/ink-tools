@@ -109,6 +109,15 @@ export const copy = {
   'settings.pictures': 'Saved images',
   'settings.picturesHint':
     'Lasso Actions keeps each image it inserted in its own plugin folder, so it can insert it again without a download. Supernote file sync does not read that folder: each file in a synced folder adds about 0.14 s to every file sync.',
+  /** The places of the Storage group (#645). */
+  'storage.settings': 'Settings',
+  'storage.collection': 'Collection',
+  'storage.stickers': 'Stickers',
+  'storage.pictures': 'Saved images',
+  'storage.downloads': 'Downloads',
+  'storage.thumbnails': 'Thumbnails',
+  'storage.searchCache': 'Search cache',
+  'storage.requests': 'Action requests',
   /** Files earlier versions left in synced folders, with the way out (#23). */
   'settings.oldFiles': (
     folders: readonly {folder: string; files: number | null}[],

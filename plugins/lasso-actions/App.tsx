@@ -7,15 +7,19 @@ import {
   useArmOnRoot,
   RowGroup,
   shared,
+  StorageGroup,
   SwitchGroup,
   SwitchRow,
   TitleBar,
   useBackKey,
   useWorking,
   WorkingStrip,
+  type ConfirmAsk,
+  type StorageFree,
+  type StorageMeasure,
 } from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
-import {armBackKey, closePluginView} from '@ink-tools/sn-adapter/official';
+import {armBackKey, closePluginView, confirm} from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
 import {askStates, BUTTONS, isOn, LassoButton, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
@@ -27,6 +31,8 @@ import {getSettings, saveSettings} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
 import {builtModules, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
+import {freeLassoStorage, measureLassoStorage} from './src/storage';
+import {lookupLog} from './src/textBox';
 import {
   defaultLassoSettings,
   LassoSettings,
@@ -56,12 +62,20 @@ const sourceLabel = (name: string): string =>
 /** sn-adapter's Back key module, as `LookupFilesPackage.java` registers it (#300). */
 export const BACK_MODULE = 'LassoActionsBack';
 
+/** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
+type StorageProps = {
+  measureStorage?: StorageMeasure;
+  freeStorage?: StorageFree;
+  ask?: ConfirmAsk;
+};
+
 export default function App({
   close = () => closePluginView(),
+  ...storage
 }: {
   /** Closes the plugin view; tests pass a fake. */
   close?: () => void;
-}) {
+} & StorageProps) {
   // Back stays in the view and never reaches the note behind it (#300).
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
   const [choice, setChoice] = useState<Choice | null>(currentChoice());
@@ -77,11 +91,16 @@ export default function App({
   return collection ? (
     <CollectionScreen close={close} />
   ) : (
-    <SettingsScreen close={close} />
+    <SettingsScreen close={close} {...storage} />
   );
 }
 
-function SettingsScreen({close}: {close: () => void}) {
+function SettingsScreen({
+  close,
+  measureStorage = measureLassoStorage,
+  freeStorage = freeLassoStorage,
+  ask = confirm,
+}: {close: () => void} & StorageProps) {
   useBackKey(close);
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
@@ -192,6 +211,13 @@ function SettingsScreen({close}: {close: () => void}) {
             copy['settings.picturesHint'],
             ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : []),
           ]}
+        />
+        <StorageGroup
+          tool={copy.title}
+          measure={measureStorage}
+          free={freeStorage}
+          ask={ask}
+          log={lookupLog}
         />
         <ReportBugGroup config={plugin} />
       </PagedColumn>

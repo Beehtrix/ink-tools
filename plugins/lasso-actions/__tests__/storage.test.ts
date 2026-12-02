@@ -1,0 +1,69 @@
+/**
+ * Lasso Actions' Storage group (#645): each place over a fake folder, item by item, and the Free
+ * action, which empties what is made again and keeps the settings, the collection and the stickers.
+ */
+import {fail, ok} from '@ink-tools/sn-adapter/official';
+import {fakeStorageFolder as fakeFolder, type FakeFolders} from '../../../packages/plugin-files/testing/storage';
+import {ACTION_HOME} from '../src/actions';
+import {stickersDir} from '../src/profile';
+import {freeLassoStorage, measureLassoStorage} from '../src/storage';
+
+const PRIVATE = '/private/lookup';
+const STICKERS = stickersDir() ?? '';
+
+const disk = (): FakeFolders => ({
+  [PRIVATE]: {
+    'settings.json': 400,
+    'picks.json': 100,
+    'collection-1_0_0_10_10.sticker': 2000,
+    'insert-abc.png': 30000,
+    'search-cache.json': 8000,
+    pictures: 4096,
+    thumbs: 4096,
+  },
+  [`${PRIVATE}/pictures`]: {'abc.png': 50000, 'pictures.json': 200},
+  [`${PRIVATE}/thumbs`]: {abc: 6000},
+  [STICKERS]: {'cat.sticker': 3000},
+  [ACTION_HOME]: {'action.json': 90},
+});
+
+test('the stickers go to a Sticker import folder', () => {
+  expect(STICKERS).not.toBe('');
+});
+
+test('measures each place item by item; the subfolders are not counted twice', async () => {
+  const report = await measureLassoStorage(async () => ok(PRIVATE), fakeFolder(disk()));
+  expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
+    ['Settings', 500],
+    ['Collection', 2000],
+    ['Saved images', 50200],
+    ['Downloads', 30000],
+    ['Thumbnails', 6000],
+    ['Search cache', 8000],
+    ['Stickers', 3000],
+    ['Action requests', 90],
+  ]);
+  expect(report.total).toBe(99790);
+  expect(report.unread).toBe(0);
+});
+
+test('a private folder the host does not name is reported as unread, never 0 KB', async () => {
+  const report = await measureLassoStorage(async () => fail(-1, 'no plugin folder'), fakeFolder(disk()));
+  expect(report.items[0]).toMatchObject({label: 'Settings', failure: 'no plugin folder'});
+  expect(report.items.map(item => item.label)).toEqual(['Settings', 'Stickers', 'Action requests']);
+  expect(report.unread).toBe(1);
+});
+
+test('Free empties what is made again and keeps the settings, the collection and the stickers', async () => {
+  const port = fakeFolder(disk());
+  const freed = await freeLassoStorage(async () => ok(PRIVATE), port);
+  expect(freed).toEqual(ok({freedBytes: 94290, removed: 6}));
+  expect(port.files[PRIVATE]).toEqual({
+    'settings.json': 400,
+    'picks.json': 100,
+    'collection-1_0_0_10_10.sticker': 2000,
+    pictures: 4096,
+    thumbs: 4096,
+  });
+  expect(port.files[STICKERS]).toEqual({'cat.sticker': 3000});
+});

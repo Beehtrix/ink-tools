@@ -39,6 +39,16 @@ public final class TextFilesTest {
       received.delete();
       placed.delete();
       placed.getParentFile().delete();
+      // The Storage group lists the files of a folder, never its subfolders (#645).
+      File listed = new File(folder, "listed");
+      new File(listed, "tmp").mkdirs();
+      Files.write(new File(listed, "settings.json").toPath(), new byte[] {1, 2});
+      File[] files = TextFiles.files(listed);
+      check(files.length == 1 && files[0].getName().equals("settings.json"), "only the files are listed");
+      check(TextFiles.files(new File(folder, "missing")) == null, "a missing folder lists as null");
+      new File(listed, "settings.json").delete();
+      new File(listed, "tmp").delete();
+      listed.delete();
       File guarded =
           new File(folder, "guarded") {
             private static final long serialVersionUID = 1L;

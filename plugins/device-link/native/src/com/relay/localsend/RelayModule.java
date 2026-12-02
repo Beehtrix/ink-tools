@@ -204,6 +204,37 @@ public final class RelayModule extends ReactContextBaseJavaModule {
     promise.resolve(TextFiles.move(new File(source), new File(target)));
   }
 
+  /**
+   * Resolves with `[{name, bytes}]`, each file straight in the folder, or null when it does not
+   * exist, so Settings shows the space Device Link keeps (#645); a refused listing rejects `IO`.
+   */
+  @ReactMethod
+  public void listSizes(final String path, final Promise promise) {
+    worker.execute(
+        new Runnable() {
+          @Override
+          public void run() {
+            try {
+              File[] files = TextFiles.files(new File(path));
+              if (files == null) {
+                promise.resolve(null);
+                return;
+              }
+              WritableArray out = Arguments.createArray();
+              for (File file : files) {
+                WritableMap item = Arguments.createMap();
+                item.putString("name", file.getName());
+                item.putDouble("bytes", file.length());
+                out.pushMap(item);
+              }
+              promise.resolve(out);
+            } catch (Throwable error) {
+              reject(promise, error);
+            }
+          }
+        });
+  }
+
   /** Resolves `true` when a file or folder is at `path`; a note's free name is chosen with it. */
   @ReactMethod
   public void exists(final String path, final Promise promise) {

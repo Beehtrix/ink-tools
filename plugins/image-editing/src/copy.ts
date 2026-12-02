@@ -11,6 +11,11 @@ const PERMISSION_STEP_BOTH = 'Choose Always Allow for both questions, then press
 export const copy = {
   title: 'Image Editing',
   'settings.edits': 'Editor buttons',
+  /** The places of the Storage group (#645). */
+  'storage.history': 'Undo history',
+  'storage.styles': 'Style choices',
+  'storage.previews': 'Previews',
+  'storage.debug': 'Saved edit input',
   /** The editor view (#226). */
   'editor.opening': 'Reading the image…',
   'editor.working': 'Loading…',

@@ -1,0 +1,76 @@
+/**
+ * Image Editing's Storage group (#645): the working folder and the saved edit input over a fake
+ * folder, item by item, and Free, which removes the previews and the saved edit input and keeps the
+ * undo history and the style choices.
+ */
+import {fail, ok} from '@ink-tools/sn-adapter/official';
+import {DEBUG_DIR} from '../src/debug';
+import {freeImageStorage, measureImageStorage, type StorageDeps} from '../src/storage';
+import {fakeStorageFolder, type FakeFolders as Folders} from '../../../packages/plugin-files/testing/storage';
+
+const WORK = '/private/retouch/work';
+
+const HISTORY = JSON.stringify({
+  version: 1,
+  entries: [{states: [{path: `${WORK}/100-original.png`}, {path: `${WORK}/100-enhance.png`}]}],
+});
+
+const disk = (): Folders => ({
+  [WORK]: {
+    'history.json': 300,
+    'styles.json': 50,
+    '100-original.png': 40000,
+    '100-enhance.png': 30000,
+    'preview-200.png': 20000,
+    'style-200-line_art.png': 10000,
+  },
+  [DEBUG_DIR]: {'enhance-200-preview.png': 12000},
+});
+
+function fake(files: Folders, history: string | null = HISTORY, workDir = ok(WORK)): StorageDeps & {files: Folders} {
+  return {
+    files,
+    workDir: async () => workDir,
+    native: {readText: async () => ok(history), ...fakeStorageFolder(files)},
+  };
+}
+
+test('measures the undo history, the style choices, the previews and the saved edit input', async () => {
+  const report = await measureImageStorage(fake(disk()));
+  expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
+    ['Undo history', 70300],
+    ['Style choices', 50],
+    ['Previews', 30000],
+    ['Saved edit input', 12000],
+  ]);
+  expect(report.total).toBe(112350);
+});
+
+test('Free removes the previews and the saved edit input; the undo history and the style choices stay', async () => {
+  const deps = fake(disk());
+  const freed = await freeImageStorage(deps);
+  expect(freed).toEqual(ok({freedBytes: 42000, removed: 3}));
+  expect(deps.files[WORK]).toEqual({
+    'history.json': 300,
+    'styles.json': 50,
+    '100-original.png': 40000,
+    '100-enhance.png': 30000,
+  });
+  expect(deps.files[DEBUG_DIR]).toEqual({});
+});
+
+test('a history that cannot be read keeps the working folder and is shown as not measured, never 0 KB', async () => {
+  const deps = fake(disk(), 'not a history');
+  const report = await measureImageStorage(deps);
+  expect(report.items[0]).toMatchObject({label: 'Undo history'});
+  expect('failure' in report.items[0]).toBe(true);
+  expect(report.unread).toBe(1);
+  const freed = await freeImageStorage(deps);
+  expect(freed.ok).toBe(false);
+  expect(Object.keys(deps.files[WORK])).toHaveLength(6);
+});
+
+test('a private folder the host does not name is not measured, never 0 KB', async () => {
+  const report = await measureImageStorage(fake(disk(), HISTORY, fail(-1, 'no plugin folder')));
+  expect(report.items[0]).toMatchObject({label: 'Undo history', failure: 'no plugin folder'});
+});

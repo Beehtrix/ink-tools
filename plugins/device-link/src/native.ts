@@ -72,6 +72,8 @@ export type RelayNative = {
   ): Promise<boolean>;
   stopReceive(): Promise<boolean>;
   exists(path: string): Promise<boolean>;
+  /** Each file straight in a folder with its bytes, or null when it does not exist (#645). */
+  listSizes(path: string): Promise<{name: string; bytes: number}[] | null>;
   /** A picture file's size from its header (#540); rejects `NOT_IMAGE` when none is read. */
   imageSize(path: string): Promise<{width: number; height: number}>;
   /** Moves a received file to `target`; false when `target` exists or the move failed (#504). */
@@ -128,6 +130,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     answer: call('answer'),
     stopReceive: call('stopReceive'),
     exists: call('exists'),
+    listSizes: call('listSizes'),
     imageSize: call('imageSize'),
     move: call('move'),
     renderPdf: call('renderPdf'),

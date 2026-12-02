@@ -1,8 +1,8 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Text, ToastAndroid, View} from 'react-native';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, ReportBugGroup, shared, RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
-import type {ConfirmAsk} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, shared, RowGroup, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import type {ConfirmAsk, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
 import {Relay} from './native';
@@ -10,6 +10,7 @@ import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
+import {freeLinkStorage, measureLinkStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import {
   BACKGROUND_DEFAULT,
@@ -65,6 +66,9 @@ export function SettingsView({
 }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [devices, setDevices] = useState<Device[] | null>(afterEmptySend ? [] : null);
+  // One function per native, so the Storage group measures once, not on each render (#645).
+  const measureStorage = useCallback(() => measureLinkStorage(native), [native]);
+  const freeStorage = useCallback(() => freeLinkStorage(native), [native]);
 
   const search = useCallback(
     async (current: Settings, retries = 0) => {
@@ -152,6 +156,8 @@ export function SettingsView({
       onChoose={choose}
       onRemove={remove}
       ask={ask}
+      measureStorage={measureStorage}
+      freeStorage={freeStorage}
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
       onClose={close}
@@ -174,6 +180,8 @@ export function SettingsForm({
   onChoose,
   onRemove,
   ask = confirm,
+  measureStorage,
+  freeStorage,
   onSearch,
   onBackground,
   onClose,
@@ -187,6 +195,9 @@ export function SettingsForm({
   onRemove: (device: Device) => void;
   /** The confirm dialog of «Remove»: the host's, unless a test passes its own (#670). */
   ask?: ConfirmAsk;
+  /** The Storage group's measure and free (#645); without them, as in a test of the other rows, it is left out. */
+  measureStorage?: StorageMeasure;
+  freeStorage?: StorageFree;
   onSearch: () => void;
   onBackground: (on: boolean) => void;
   onClose: () => void;
@@ -198,49 +209,60 @@ export function SettingsForm({
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={onClose} />
-      <RowGroup note={copy.receiveInBackgroundNote}>
-        <SwitchRow
-          title={copy.receiveInBackground}
-          subtitle={copy.receiveInBackgroundHint}
-          value={settings?.background ?? BACKGROUND_DEFAULT}
-          onChange={onBackground}
-          disabled={settings === null}
-        />
-      </RowGroup>
-      {settings !== null && <SavedDevices saved={savedDevices(settings)} pool={labelPool(savedDevices(settings), devices)} onRemove={onRemove} ask={ask} />}
-      {devices === null ? (
-        <RowGroup caption={copy.searchHeading}>
-          <Text style={shared.text}>{copy.searching}</Text>
+      {/* The groups, the receivers and the Storage group outgrow the Manta's height: they page, the button stays under them (#548, #645). */}
+      <PagedColumn>
+        <RowGroup note={copy.receiveInBackgroundNote}>
+          <SwitchRow
+            title={copy.receiveInBackground}
+            subtitle={copy.receiveInBackgroundHint}
+            value={settings?.background ?? BACKGROUND_DEFAULT}
+            onChange={onBackground}
+            disabled={settings === null}
+          />
         </RowGroup>
-      ) : devices.length === 0 ? (
-        // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
-        <RowGroup caption={copy.searchHeading}>
-          <Text style={shared.text} accessibilityLiveRegion="polite">
-            {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
-          </Text>
-        </RowGroup>
-      ) : (
-        <ChoiceList
-          // Any number of receivers: the values page above the button, never run under it (#548).
-          paged
-          title={copy.listedFirst}
-          choices={devices.map(device => ({
-            value: device.fingerprint,
-            label: deviceLabel(device, pool),
-          }))}
-          value={chosen?.fingerprint ?? null}
-          note={chosen === null ? undefined : copy.chosen(deviceLabel(chosen, pool))}
-          onChange={fingerprint => {
-            const device = devices.find(
-              each => each.fingerprint === fingerprint,
-            );
-            if (device) {
-              onChoose(device);
-            }
-          }}
-        />
-      )}
-      <ReportBugGroup config={plugin} />
+        {settings !== null && <SavedDevices saved={savedDevices(settings)} pool={labelPool(savedDevices(settings), devices)} onRemove={onRemove} ask={ask} />}
+        {devices === null ? (
+          <RowGroup caption={copy.searchHeading}>
+            <Text style={shared.text}>{copy.searching}</Text>
+          </RowGroup>
+        ) : devices.length === 0 ? (
+          // No receiver: read out when it replaces «Searching»; after a send it is there from the start (#636, #639).
+          <RowGroup caption={copy.searchHeading}>
+            <Text style={shared.text} accessibilityLiveRegion="polite">
+              {nothingSent ? copy.noDeviceNothingSent : copy.noDevice}
+            </Text>
+          </RowGroup>
+        ) : (
+          <ChoiceList
+            // Any number of receivers: their rows page with the column, above the button (#548).
+            title={copy.listedFirst}
+            choices={devices.map(device => ({
+              value: device.fingerprint,
+              label: deviceLabel(device, pool),
+            }))}
+            value={chosen?.fingerprint ?? null}
+            note={chosen === null ? undefined : copy.chosen(deviceLabel(chosen, pool))}
+            onChange={fingerprint => {
+              const device = devices.find(
+                each => each.fingerprint === fingerprint,
+              );
+              if (device) {
+                onChoose(device);
+              }
+            }}
+          />
+        )}
+        {measureStorage && freeStorage && (
+          <StorageGroup
+            tool={copy.title}
+            measure={measureStorage}
+            free={freeStorage}
+            ask={ask}
+            log={line => console.log(`Relay: settings: ${line}`)}
+          />
+        )}
+        <ReportBugGroup config={plugin} />
+      </PagedColumn>
       <Button
         label={copy.searchAgain}
         // Not while the search runs, nor before the settings are read: the press needs them (#528).

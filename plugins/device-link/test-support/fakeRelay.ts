@@ -60,6 +60,7 @@ export function fakeRelay(
       return true;
     }),
     exists: jest.fn(async () => false),
+    listSizes: jest.fn(async () => null),
     imageSize: jest.fn(async () => ({width: 1, height: 1})),
     move: jest.fn(async () => true),
     renderPdf: jest.fn(async (_pdf: string, outDir: string) => [

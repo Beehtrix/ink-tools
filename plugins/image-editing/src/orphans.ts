@@ -65,9 +65,15 @@ export type SweepDeps = {
 const SESSION_START = Date.now();
 let swept = false;
 
-/** The file names the history in `work` names, or null when it cannot be read as a history. */
-async function namedIn(work: string, deps: SweepDeps): Promise<Set<string> | null> {
-  const read = await deps.native.readText(historyPath(work));
+/**
+ * The file names the history in `work` names, or null when it cannot be read as a history; the
+ * Storage group reads it too, to keep the states Undo needs (#645).
+ */
+export async function namedIn(
+  work: string,
+  native: Pick<RetouchNative, 'readText'>,
+): Promise<Set<string> | null> {
+  const read = await native.readText(historyPath(work));
   const history = read.ok ? parseHistory(read.value) : null;
   if (!history) {
     return null;
@@ -127,7 +133,7 @@ export async function sweepOrphans(
     deps.log(`sweep: getPluginDirPath: ${work.code} ${work.message}`);
     return;
   }
-  const keep = await namedIn(work.value, deps);
+  const keep = await namedIn(work.value, deps.native);
   if (!keep) {
     // A history that cannot be read names nothing for sure, so nothing there is removed.
     deps.log(`sweep: ${historyPath(work.value)} unreadable; working folder kept`);

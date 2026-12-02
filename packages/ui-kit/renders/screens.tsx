@@ -26,6 +26,9 @@ import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
 
+// Lasso Actions' and Device Link's Storage groups with synthetic sizes (#645).
+import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
+
 /** Account Sync's Storage group with a synthetic size (#645). */
 const BRIDGE_STORAGE = async () => ({items: [{label: 'Settings and sign-ins', rebuildable: false, bytes: 6 * 1024}]});
 
@@ -763,7 +766,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-loading', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   {name: 'smart-pen-gestures-unmet', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />)},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
-  {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} />)},
+  {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
@@ -804,7 +807,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-selection-image', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="image" text="" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-text', render: () => mount(<DeviceLinkText state={{phase: 'ready', text: 'Buy milk and bread', devices: SAVED_DEVICES, saved: true}} onSend={noop} onOthers={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
-  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
   {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
   {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},

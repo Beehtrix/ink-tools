@@ -220,7 +220,7 @@ ink-tools/
     sync-core/      # diff, recurrence expansion, mapping, module orchestration (provider-agnostic)
     ink-core/       # handwrite -> recognise -> lasso -> insert-on-page (shared by Lasso Actions, Device Link, Image Editing, Smart Pen)
     picture-search/ # the picture search core and its pure-Java pixel measures (for Lasso Actions and Image Editing)
-    plugin-files/   # a plugin's profile, small text files, settings store, run log and native file module, with no picture code (#623; for Smart Pen, Account Sync, Lasso Actions and Image Editing)
+    plugin-files/   # a plugin's profile, small text files, settings store, run log and native file module, with no picture code (#623; for Smart Pen, Account Sync, Lasso Actions and Image Editing, and its Storage report for Device Link, #645)
     puzzle-core/    # Puzzles: seeded generators with one solution and a difficulty rating, and the page drawing in 16 greys as a PNG background (for Puzzles, later the editor)
     pack-store/     # the one store of language packs in the shared folder: catalog, hash check, size-first download (#503)
     base64/         # the one encoder of bytes to base64, read by puzzle-core and sync-core (#535)
@@ -366,7 +366,7 @@ through `sn-adapter`'s official tier ([#101](https://github.com/martonpaulo/ink-
 finds stickers, pictures and text (owner D45, [#125](https://github.com/martonpaulo/ink-tools/issues/125)). Its picture search core and pixel
 measures are `packages/picture-search`. A plugin's files and settings, with the native file module, are
 `packages/plugin-files`, which Smart Pen and Account Sync take alone and the picture plugins beside
-`picture-search`; `scripts/boundaries.py`'s `purpose` rule keeps picture-search to the plugins that
+`picture-search`; Device Link takes only its Storage report, over its own module's listing ([#645](https://github.com/martonpaulo/ink-tools/issues/645)); `scripts/boundaries.py`'s `purpose` rule keeps picture-search to the plugins that
 insert pictures ([#623](https://github.com/martonpaulo/ink-tools/issues/623)).
 
 ## The tablet apps

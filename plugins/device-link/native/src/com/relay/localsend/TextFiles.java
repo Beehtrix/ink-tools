@@ -40,6 +40,24 @@ public final class TextFiles {
   }
 
   /**
+   * The files straight in `folder`, never its subfolders, for the Storage group's sizes (#645); null
+   * when the folder does not exist or cannot be listed.
+   */
+  public static File[] files(File folder) {
+    File[] entries = folder.isDirectory() ? folder.listFiles() : null;
+    if (entries == null) {
+      return null;
+    }
+    java.util.List<File> found = new java.util.ArrayList<>();
+    for (File entry : entries) {
+      if (entry.isFile()) {
+        found.add(entry);
+      }
+    }
+    return found.toArray(new File[0]);
+  }
+
+  /**
    * Deletes the file; false when it stays. PluginHost throws a `SecurityException` for a path
    * outside its whitelist, and a throw in a native thread leaves the JS promise unsettled, so the
    * view hangs (#164); this never throws.

@@ -122,6 +122,8 @@ type Native = {
   deleteFile(path: string): Promise<boolean>;
   /** The names in a folder, or null when it does not exist (#182). */
   listDir(path: string): Promise<string[] | null>;
+  /** Each entry of a folder with its bytes, or null when it does not exist (#645). */
+  listSizes(path: string): Promise<{name: string; bytes: number}[] | null>;
 };
 
 const MODULE_OF: Record<keyof Native, string> = {
@@ -134,6 +136,7 @@ const MODULE_OF: Record<keyof Native, string> = {
   writeText: FILES_MODULE,
   deleteFile: FILES_MODULE,
   listDir: FILES_MODULE,
+  listSizes: FILES_MODULE,
 };
 
 /** A picture read from the saved note: its file, empty when none, and its size (#522). */
@@ -180,5 +183,6 @@ export function retouchNative(
     writeText: call('writeText'),
     deleteFile: call('deleteFile'),
     listDir: call('listDir'),
+    listSizes: call('listSizes'),
   } as RetouchNative;
 }
