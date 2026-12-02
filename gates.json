@@ -143,7 +143,7 @@
     {"path": "packages/ui-kit/", "gates": ["account-sync", "lasso-actions", "device-link", "image-editing", "smart-pen", "ink-tools-probe", "puzzles"]},
     {"path": "packages/ink-core/", "gates": ["packages", "account-sync", "lasso-actions", "device-link", "image-editing", "smart-pen", "puzzles"]},
     {"path": "packages/picture-search/", "gates": ["packages", "account-sync", "lasso-actions", "image-editing"]},
-    {"path": "packages/plugin-files/", "gates": ["packages", "account-sync", "lasso-actions", "image-editing", "smart-pen"]},
+    {"path": "packages/plugin-files/", "gates": ["packages", "account-sync", "lasso-actions", "device-link", "image-editing", "smart-pen"]},
     {"path": "packages/pack-store/", "gates": ["packages", "lasso-actions", "boundaries"]},
     {"path": "packages/sync-core/", "gates": ["packages", "account-sync"]},
     {"path": "packages/base64/", "gates": ["packages", "puzzles", "account-sync"]},
