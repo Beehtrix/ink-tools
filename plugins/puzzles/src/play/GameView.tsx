@@ -546,10 +546,10 @@ function Ready({
   ) : (
     <RowGroup caption={playCopy['here.caption']} note={screen.newer ? playCopy['here.newer'] : playCopy['here.none'](game.title)} />
   );
-  // The «New page» caption heads the choices, so they never read as the open puzzle's (#549).
+  // The «New Puzzle» caption heads the choices, so they never read as the open puzzle's (#549).
   const onThis = placeOf(choices) === 'this';
   const note = game.open ? (onThis ? playCopy['new.noteThis'] : playCopy['new.note']) : onThis ? playCopy['new.noteBoardThis'] : playCopy['new.noteBoard'];
-  const newPage = <RowGroup caption={playCopy[onThis ? 'new.captionThis' : 'new.caption']} note={note} />;
+  const newPage = <RowGroup caption={playCopy['new.caption']} note={note} />;
   const hasChoices = options.length > 0;
   return (
     <View style={shared.screen}>
@@ -567,7 +567,7 @@ function Ready({
           {options.map(option => (
             <ChoiceList
               key={option.id}
-              title={playCopy.newTitle(option.title, onThis)}
+              title={option.title}
               choices={offered(option, choices)}
               value={choices[option.id]}
               note={option.note?.(choices)}
@@ -580,7 +580,7 @@ function Ready({
       {/* Fixed under the choices, so a long list never pushes the view's main action off screen (#383). */}
       <View style={[shared.buttons, styles.section]}>
         {/* On a page of this game, «Check» is the view's main action, so «Add Page» is not filled (#601). */}
-        <Button kind={board ? 'secondary' : 'primary'} label={playCopy['new.add']} onPress={onAdd} />
+        <Button kind={board ? 'secondary' : 'primary'} label={playCopy[onThis ? 'new.addThis' : 'new.add']} onPress={onAdd} />
       </View>
       {/* With no puzzle on the page, its note comes last, out of the list, so a long list never cuts it. */}
       {!board && thisPage}

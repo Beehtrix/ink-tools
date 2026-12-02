@@ -1,23 +1,23 @@
 /** The strings every game view shares (#386); each game keeps its own beside it. English only (#93). */
 export const playCopy = {
   /**
-   * The choices' titles say they are the new page's, so «Size» and «Difficulty» beside «This page» never
-   * read as describing the page on screen, whose row names its own size and band (#545).
+   * The choices' titles say they are the new puzzle's, so «Size» and «Difficulty» beside «This page» never
+   * read as describing the puzzle on screen, whose row names its own size and band (#545), and never
+   * promise a new page when Place is «This page»; title case as every row title (D160, D165, #697).
    */
-  difficulty: 'New page difficulty',
+  difficulty: 'New Puzzle Difficulty',
   /** A word game's language choice (#398). */
   language: 'Language',
   /** A game of several grid sizes: the choice's title and each size's label. */
-  size: 'New page size',
+  size: 'New Puzzle Size',
   sizeLabel: (size: number) => playCopy.gridLabel(size, size),
   /** A grid's columns and rows, for a puzzle whose page names both. */
   gridLabel: (width: number, height: number) => `${width} x ${height}`,
   bands: {easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert'} as Record<string, string>,
-  'new.caption': 'New page',
-  /** On «This page», the caption and the choices' «New page» words say «New puzzle», so no label promises a new page (#697). */
-  'new.captionThis': 'New puzzle',
-  newTitle: (title: string, onThis: boolean) => (onThis ? title.replace(/^New page\b/, 'New puzzle') : title),
+  'new.caption': 'New Puzzle',
   'new.add': 'Add Page',
+  /** On «This page» no page is added, so the button says what it does (D169, #697). */
+  'new.addThis': 'Add Puzzle',
   'new.note': 'The puzzle goes on a new page after this one, as its background, so erasing never erases the grid.',
   'new.noteBoard': 'The board goes on a new page after this one, as its background, so erasing never erases the board.',
   /** On «This page», the same notes for the current empty page (#662). */

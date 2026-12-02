@@ -28,7 +28,7 @@ describe('the place of a new puzzle in the game view', () => {
     const tree = await mount(BINAIRO, fake.pages, () => {}, kept);
     await press(tree, choice(playCopy['place.this']));
     expect(shownTexts(tree.root)).toContain(playCopy['new.noteThis']);
-    await press(tree, playCopy['new.add']);
+    await press(tree, playCopy['new.addThis']);
     expect(fake.inserted.map(page => page.place)).toEqual(['this']);
     expect(kept.file.binairo.place).toBe('this');
 
@@ -52,7 +52,7 @@ describe('the place of a new puzzle in the game view', () => {
     const tree = await mount(BINAIRO, fake.pages);
     await press(tree, choice(playCopy['place.this']));
     fake.fill(false);
-    await press(tree, playCopy['new.add']);
+    await press(tree, playCopy['new.addThis']);
     expect(fake.inserted).toEqual([]);
     expect(shownTexts(tree.root)).not.toContain(playCopy['error.add']);
     expect(thisPage(tree).props.accessibilityState?.disabled).toBe(true);
@@ -120,20 +120,16 @@ describe('«This page» on the tablet (#662)', () => {
   });
 });
 
-describe('the «New page» words with «This page» picked (#697)', () => {
-  test('no label promises a new page on «This page», and the «New page» words return on «New page after»', async () => {
+describe('the new puzzle\'s words, whatever Place is (#697)', () => {
+  test('no label promises a new page on «This page», and the button says «Add Puzzle» there', async () => {
     const tree = await mount(BINAIRO, fakePages({empty: true}).pages);
-    const titles = BINAIRO.options.map(option => option.title);
-    expect(titles.some(title => title.startsWith('New page'))).toBe(true);
-    expect(shownTexts(tree.root)).toContain(playCopy['new.caption']);
+    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(['New Puzzle', 'New Puzzle Size', 'New Puzzle Difficulty', 'Add Page']));
     await press(tree, choice(playCopy['place.this']));
     const texts = shownTexts(tree.root);
-    expect(texts).toContain('New puzzle');
-    expect(texts).toContain('New puzzle size');
-    expect(texts).toContain('New puzzle difficulty');
-    expect(texts.filter(text => String(text).startsWith('New page') && text !== playCopy['place.after'])).toEqual([]);
+    expect(texts).toEqual(expect.arrayContaining(['New Puzzle', 'New Puzzle Size', 'New Puzzle Difficulty', 'Add Puzzle']));
+    expect(texts).not.toContain('Add Page');
+    expect(texts.filter(text => /^New page/i.test(String(text)) && text !== playCopy['place.after'])).toEqual([]);
     await press(tree, choice(playCopy['place.after']));
-    expect(shownTexts(tree.root)).toContain(playCopy['new.caption']);
-    expect(shownTexts(tree.root)).toContain(playCopy.size);
+    expect(shownTexts(tree.root)).toContain('Add Page');
   });
 });
