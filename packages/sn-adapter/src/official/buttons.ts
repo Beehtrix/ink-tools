@@ -37,7 +37,7 @@ export function buttonNameProblem(name: string, opensView: boolean): string | nu
 export function registerButton(
   type: number,
   appTypes: string[],
-  config: {name?: string; showType?: number} & object,
+  config: {name?: string; showType?: number; [key: string]: unknown},
   options: {opensView?: boolean} = {},
 ): Promise<Result<true>> {
   const problem = buttonNameProblem(config.name ?? '', config.showType === SHOW_FULL_VIEW || options.opensView === true);
