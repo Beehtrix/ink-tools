@@ -14,15 +14,15 @@ import { maskedClueBank } from '../testing/clue-bank';
  * another puzzle, so its «Check» and «Show Solution» go wrong (#384). Change the generator only
  * with a new mark in the code for what it now makes, and keep the old codes drawing as before,
  * as `nonogramFromCode` reads `V2`; the nonogram value changed in #384 for that mark alone, and the
- * sudoku values in #660, whose codes carry `V2` while the older ones keep their puzzle
- * (`older-codes.test.ts`).
+ * sudoku and Hard maze values in #660, whose codes carry `V2` while the older ones keep their
+ * puzzle (`older-codes.test.ts`).
  */
 const PINNED: readonly [string, () => unknown, string][] = [
   ['sudoku 4 x 4 easy', () => generateSudoku('P1', 4, 'easy'), '0f7f63ca'],
   ['sudoku 9 x 9 hard', () => generateSudoku('P1', 9, 'hard'), '10e055f1'],
   ['sudoku 16 x 16 medium', () => generateSudoku('P1', 16, 'medium'), 'efca0921'],
   ['nonogram 15 x 10 medium', () => generateNonogram('P1', { width: 15, height: 10 }, 'medium'), '7aba7333'],
-  ['maze 20 x 27 hard', () => generateMaze('P1', { shape: 'rectangle', width: 20, height: 27 }, 'hard'), '05d4c8e9'],
+  ['maze 20 x 27 hard', () => generateMaze('P1', { shape: 'rectangle', width: 20, height: 27 }, 'hard'), 'f6174e3f'],
   ['maze 12 rings medium', () => generateMaze('P1', { shape: 'circle', rings: 12 }, 'medium'), 'a8c651b9'],
   ['word search 12 hard', () => generateWordSearch('P1', 12, 'hard', ['GATO', 'CACHORRO', 'LEAO', 'URSO', 'SAPO', 'PATO', 'CABRA', 'PEIXE']), 'fd1f2606'],
   ['slitherlink 7 x 7 easy', () => generateSlitherlink('P1', { width: 7, height: 7 }, 'easy'), '43040ddb'],

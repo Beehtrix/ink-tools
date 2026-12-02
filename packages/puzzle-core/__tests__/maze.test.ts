@@ -1,4 +1,5 @@
-import { generateMaze, MAZE_BANDS, ringCellCounts, type Maze, type MazeSize } from '../src/maze';
+import { generateMaze, MAZE_BANDS, MAZE_PAGE_SIZES, mazeFromCode, ringCellCounts, type Maze, type MazeSize } from '../src/maze';
+import { puzzleCode } from '../src';
 
 /** A perfect maze: one passage fewer than cells, and every cell reachable. */
 function perfect(maze: Maze, cells: number): boolean {
@@ -48,6 +49,26 @@ describe('generateMaze', () => {
     };
     expect(mean('easy')).toBeLessThan(mean('medium'));
     expect(mean('medium')).toBeLessThan(mean('hard'));
+  });
+
+  // #660: Hard asks clearly more choices than Medium at every size the Puzzles view offers.
+  const PAGE_SIZES = Object.values(MAZE_PAGE_SIZES).flatMap(bands => Object.values(bands));
+  test.each(PAGE_SIZES.map(size => [JSON.stringify(size), size] as const))('Hard puts clearly more junctions on the path than Medium at %s', (_name, size) => {
+    const junctions = (band: 'medium' | 'hard'): number[] =>
+      Array.from({ length: 20 }, (_, i) => generateMaze(`S${i}`, size, band).junctions).sort((a, b) => a - b);
+    const medium = junctions('medium');
+    const hard = junctions('hard');
+    expect(hard[10]).toBeGreaterThanOrEqual(1.5 * medium[10]);
+    expect(hard[0]).toBeGreaterThanOrEqual(medium[10]);
+  });
+
+  test('a Hard code carries V2 and decodes to the same maze; an unmarked Hard code keeps its older maze (#561)', () => {
+    const size: MazeSize = { shape: 'rectangle', width: 18, height: 24 };
+    const hard = generateMaze('7K2Q9X', size, 'hard');
+    expect(puzzleCode(hard.id)).toBe('MZ-18X24V2-H-7K2Q9X');
+    expect(mazeFromCode('MZ-18X24V2-H-7K2Q9X')).toEqual(hard);
+    expect(mazeFromCode('MZ-18X24-H-7K2Q9X').junctions).toBeLessThan(hard.junctions);
+    expect(puzzleCode(generateMaze('7K2Q9X', size, 'medium').id)).toBe('MZ-18X24-M-7K2Q9X');
   });
 
   test('rings double outward from one centre cell', () => {

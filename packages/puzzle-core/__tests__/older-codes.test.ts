@@ -1,4 +1,4 @@
-import { binairoFromCode, bridgesFromCode, digest, kakuroFromCode, killerFromCode, slitherlinkFromCode, starBattleFromCode, sudokuFromCode } from '../src';
+import { binairoFromCode, bridgesFromCode, digest, kakuroFromCode, killerFromCode, mazeFromCode, slitherlinkFromCode, starBattleFromCode, sudokuFromCode } from '../src';
 
 /**
  * Page codes made before a game's generation changed keep their puzzle (#561). The seed banks of
@@ -33,6 +33,10 @@ const OLDER: readonly [string, (code: string) => unknown, string][] = [
   ['SU-16-M-7K2Q9X', sudokuFromCode, 'eaabcf77'],
   ['SU-4-E-B0', sudokuFromCode, '4261ccff'],
   ['KS-9-M-7K2Q9X', killerFromCode, '3d2c8db6'],
+  // The Hard maze pick of #660 changed Hard mazes; these decoded so at 549b7dc6, before it.
+  ['MZ-18X24-H-7K2Q9X', mazeFromCode, 'a5f1ad97'],
+  ['MZ-C9-H-7K2Q9X', mazeFromCode, 'ada1f11a'],
+  ['MZ-14X18-M-7K2Q9X', mazeFromCode, '175bfa2c'],
 ];
 
 describe('a page code made before a generation change keeps its puzzle (#561)', () => {

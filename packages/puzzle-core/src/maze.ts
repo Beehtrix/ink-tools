@@ -5,13 +5,15 @@
  *
  * - `easy`: depth-first (the recursive backtracker): long corridors, few side branches;
  * - `medium`: growing tree, half newest cell and half a random one;
- * - `hard`: Wilson's uniform spanning tree: many short dead ends and choices along the way.
+ * - `hard`: Wilson's uniform spanning tree: many short dead ends and choices along the way. It
+ *   keeps the one of `HARD_CANDIDATES` seeded trees, and for a circle the outer-ring exit, whose
+ *   solution path holds the most junctions, so Hard asks clearly more choices than Medium (#660).
  *
  * The rating counts the junctions on the solution path, the places a solver must choose.
  */
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
-import { createRandom, type Random } from './random';
+import { childSeed, createRandom, type Random } from './random';
 
 export type MazeSize = { shape: 'rectangle'; width: number; height: number } | { shape: 'circle'; rings: number };
 
@@ -42,6 +44,10 @@ const RING_ONE_CELLS = 6;
 const NEWEST_PERCENT = { easy: 100, medium: 50 } as const;
 /** A cell with this many passages or more is a junction: a choice for the solver. */
 const JUNCTION_PASSAGES = 3;
+/** How many seeded trees a Hard maze picks from, the one with the most junctions on its path (#660). */
+const HARD_CANDIDATES = 8;
+/** The mark a Hard maze code made by #660's pick carries after its size (`MZ-18X24V2-H-…`). */
+const HARD_MARK = 'V2';
 
 interface Graph {
   cells: number;
@@ -159,13 +165,13 @@ function wilson(graph: Graph, random: Random): Set<number> {
   return passages;
 }
 
-function pathBetween(graph: Graph, passages: Set<number>, start: number, end: number): number[] {
+/** Each cell's previous cell on its one path from `start`, `start` its own. */
+function parentsFrom(graph: Graph, passages: Set<number>, start: number): Int32Array {
   const from = new Int32Array(graph.cells).fill(-1);
   from[start] = start;
   const queue = [start];
   for (let head = 0; head < queue.length; head++) {
     const cell = queue[head];
-    if (cell === end) break;
     for (const n of graph.neighbours[cell]) {
       if (from[n] < 0 && passages.has(edgeKey(cell, n))) {
         from[n] = cell;
@@ -173,10 +179,28 @@ function pathBetween(graph: Graph, passages: Set<number>, start: number, end: nu
       }
     }
   }
+  return from;
+}
+
+function pathTo(from: Int32Array, start: number, end: number): number[] {
   const path = [end];
   while (path[path.length - 1] !== start) path.push(from[path[path.length - 1]]);
   return path.reverse();
 }
+
+function passageCounts(graph: Graph, passages: Set<number>): Int32Array {
+  const degree = new Int32Array(graph.cells);
+  for (const [a, b] of graph.walls) {
+    if (passages.has(edgeKey(a, b))) {
+      degree[a]++;
+      degree[b]++;
+    }
+  }
+  return degree;
+}
+
+const junctionsOn = (path: readonly number[], degree: Int32Array): number =>
+  path.filter(cell => degree[cell] >= JUNCTION_PASSAGES).length;
 
 function checkSize(size: MazeSize): void {
   const sides = size.shape === 'rectangle' ? [size.width, size.height] : [];
@@ -193,10 +217,14 @@ function checkSize(size: MazeSize): void {
 export const mazeSizeToken = (size: MazeSize): string =>
   size.shape === 'rectangle' ? `${size.width}X${size.height}` : `C${size.rings}`;
 
-/** The size a puzzle code's size token names (`12X16`, `C8`): the inverse of `mazeSizeToken`. */
+/**
+ * The size a puzzle code's size token names (`12X16`, `C8`, a Hard one `18X24V2`): the inverse of
+ * `mazeSizeToken`, with or without the Hard mark of #660.
+ */
 export function parseMazeSizeToken(sizeText: string): MazeSize {
-  const rectangle = /^(\d{1,2})X(\d{1,2})$/.exec(sizeText);
-  const circle = /^C(\d{1,2})$/.exec(sizeText);
+  const bare = sizeText.endsWith(HARD_MARK) ? sizeText.slice(0, -HARD_MARK.length) : sizeText;
+  const rectangle = /^(\d{1,2})X(\d{1,2})$/.exec(bare);
+  const circle = /^C(\d{1,2})$/.exec(bare);
   const size: MazeSize | null = rectangle
     ? { shape: 'rectangle', width: Number(rectangle[1]), height: Number(rectangle[2]) }
     : circle
@@ -234,44 +262,96 @@ export function mazePageSize(shape: MazeShape, band: 'easy' | 'medium' | 'hard',
   return orientation === 'landscape' && size.shape === 'rectangle' ? { shape: 'rectangle', width: size.height, height: size.width } : size;
 }
 
-/** The maze a puzzle code names (`MZ-12X16-M-7K2Q9X`), the same one every time. */
+/**
+ * The maze a puzzle code names (`MZ-12X16-M-7K2Q9X`), the same one every time. A Hard code without
+ * the `V2` mark was made before #660 and keeps its one Wilson tree (#561).
+ */
 export function mazeFromCode(code: string): Maze {
   const id = parsePuzzleCode(code);
   if (id.game !== 'maze') throw new RangeError(`«${code}» is not a maze code`);
-  return generateMaze(id.seed, parseMazeSizeToken(id.size), id.difficulty);
+  const size = parseMazeSizeToken(id.size);
+  return id.difficulty === 'hard' && !id.size.endsWith(HARD_MARK) ? hardBeforeBands(id.seed, size) : generateMaze(id.seed, size, id.difficulty);
 }
 
-/**
- * A perfect maze of the given size and band from the seed. A rectangle runs from the top-left cell
- * to the bottom-right one; a circle from the centre to a seeded cell of the outer ring.
- */
-export function generateMaze(seed: string, size: MazeSize, difficulty: Difficulty): Maze {
-  checkSize(size);
-  if (!MAZE_BANDS.includes(difficulty)) throw new RangeError(`a maze offers ${MAZE_BANDS.join(', ')}, not ${difficulty}`);
-  const graph = size.shape === 'rectangle' ? rectangle(size.width, size.height) : circle(size.rings);
+interface Carved {
+  graph: Graph;
+  passages: Set<number>;
+  end: number;
+  solution: number[];
+  junctions: number;
+}
+
+/** The outer-ring cell a circle's path ends at, from the seed; a rectangle ends bottom right. */
+function seededEnd(graph: Graph, size: MazeSize, random: Random): number {
+  const outer = graph.ringCells[graph.ringCells.length - 1];
+  return size.shape === 'rectangle' ? graph.cells - 1 : graph.cells - outer + random.int(outer);
+}
+
+function carve(graph: Graph, size: MazeSize, seed: string, difficulty: Difficulty): Carved {
   const random = createRandom(seed);
   const passages =
     difficulty === 'easy' || difficulty === 'medium' ? growingTree(graph, random, NEWEST_PERCENT[difficulty]) : wilson(graph, random);
-  const start = 0;
-  const end =
-    size.shape === 'rectangle' ? graph.cells - 1 : graph.cells - graph.ringCells[graph.ringCells.length - 1] + random.int(graph.ringCells[graph.ringCells.length - 1]);
-  const solution = pathBetween(graph, passages, start, end);
-  const degree = new Int32Array(graph.cells);
-  for (const [a, b] of graph.walls) {
-    if (passages.has(edgeKey(a, b))) {
-      degree[a]++;
-      degree[b]++;
+  const end = seededEnd(graph, size, random);
+  const solution = pathTo(parentsFrom(graph, passages, START), START, end);
+  return { graph, passages, end, solution, junctions: junctionsOn(solution, passageCounts(graph, passages)) };
+}
+
+/** Of `HARD_CANDIDATES` Wilson trees, and a circle's outer-ring exits, the path with the most junctions. */
+function carveHard(graph: Graph, size: MazeSize, seed: string): Carved {
+  let best: Carved | null = null;
+  for (let i = 0; i < HARD_CANDIDATES; i++) {
+    const passages = wilson(graph, createRandom(childSeed(seed, `hard/${i}`)));
+    const from = parentsFrom(graph, passages, START);
+    const degree = passageCounts(graph, passages);
+    const outer = graph.ringCells[graph.ringCells.length - 1];
+    const ends = size.shape === 'rectangle' ? [graph.cells - 1] : Array.from({ length: outer }, (_, k) => graph.cells - outer + k);
+    for (const end of ends) {
+      const solution = pathTo(from, START, end);
+      const junctions = junctionsOn(solution, degree);
+      if (!best || junctions > best.junctions) best = { graph, passages, end, solution, junctions };
     }
   }
+  return best as Carved;
+}
+
+function graphOf(size: MazeSize): Graph {
+  return size.shape === 'rectangle' ? rectangle(size.width, size.height) : circle(size.rings);
+}
+
+function built(carved: Carved, size: MazeSize, difficulty: Difficulty, seed: string, mark: string): Maze {
+  const { graph, passages } = carved;
   return {
-    id: { game: 'maze', size: mazeSizeToken(size), difficulty, seed },
+    id: { game: 'maze', size: `${mazeSizeToken(size)}${mark}`, difficulty, seed },
     size,
     ringCells: graph.ringCells,
     walls: graph.walls,
     open: graph.walls.map(([a, b]) => passages.has(edgeKey(a, b))),
-    start,
-    end,
-    solution,
-    junctions: solution.filter(cell => degree[cell] >= JUNCTION_PASSAGES).length,
+    start: START,
+    end: carved.end,
+    solution: carved.solution,
+    junctions: carved.junctions,
   };
+}
+
+/** Every maze starts at the top-left cell or the centre. */
+const START = 0;
+
+/**
+ * A perfect maze of the given size and band from the seed. A rectangle runs from the top-left cell
+ * to the bottom-right one; a circle from the centre to a cell of the outer ring: seeded for Easy and
+ * Medium, the one with the most junctions for Hard. A Hard code carries the `V2` mark of #660.
+ */
+export function generateMaze(seed: string, size: MazeSize, difficulty: Difficulty): Maze {
+  checkSize(size);
+  if (!MAZE_BANDS.includes(difficulty)) throw new RangeError(`a maze offers ${MAZE_BANDS.join(', ')}, not ${difficulty}`);
+  const graph = graphOf(size);
+  return difficulty === 'hard'
+    ? built(carveHard(graph, size, seed), size, difficulty, seed, HARD_MARK)
+    : built(carve(graph, size, seed, difficulty), size, difficulty, seed, '');
+}
+
+/** The Hard maze an unmarked code named before #660: one Wilson tree and a seeded exit. */
+function hardBeforeBands(seed: string, size: MazeSize): Maze {
+  checkSize(size);
+  return built(carve(graphOf(size), size, seed, 'hard'), size, 'hard', seed, '');
 }
