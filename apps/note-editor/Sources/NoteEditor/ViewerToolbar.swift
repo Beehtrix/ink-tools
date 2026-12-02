@@ -40,6 +40,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
             .labelStyle(.iconOnly)
         }
         ToolbarItem(id: "zoom") { zoom }
+        ToolbarItem(id: "zoomLevel") { zoomLevel }
         // Preview keeps its selection tools, shapes and text in its Markup tools.
         ToolbarItem(id: "selection") {
             Picker(Copy.selectionTool, selection: $viewer.shownTool) {
@@ -117,7 +118,7 @@ struct ViewerToolbar: CustomizableToolbarContent {
     /// Whether the Markup tools can insert: a note from the tablet, as the Insert menu asks.
     private var canEdit: Bool { editor?.canEdit == true }
 
-    /// Zoom Out, the zoom pop-up and Zoom In, in one group so a narrow window keeps them together.
+    /// Zoom Out and Zoom In, in one group so a narrow window keeps them together.
     private var zoom: some View {
         ControlGroup {
             Button(Copy.zoomOut, systemImage: "minus.magnifyingglass") {
@@ -130,33 +131,35 @@ struct ViewerToolbar: CustomizableToolbarContent {
             }
             .disabled(viewer.zoomedIn == nil)
             .help(Copy.zoomIn)
-            // The shown magnification, and the three zooms that hold while the window is
-            // resized, with the View menu's names (#458). In one group with Zoom Out and Zoom
-            // In, so a narrow window keeps them together; the grid has no zoom, so no pop-up.
-            if viewer.layout == .scroll {
-                Menu {
-                    Picker(Copy.zoom, selection: $viewer.zoom) {
-                        Text(Copy.actualSize).tag(PageZoom.magnification(1))
-                        Text(Copy.zoomToFit).tag(PageZoom.fitPage)
-                        Text(Copy.zoomToWidth).tag(PageZoom.fitWidth)
-                    }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } label: {
-                    // The largest step's label, hidden, keeps the width the same at every
-                    // zoom, so Zoom In never moves under the pointer.
-                    ZStack {
-                        Text(PageZoom.steps[PageZoom.steps.count - 1], format: Self.percent).hidden()
-                        Text(viewer.magnification, format: Self.percent)
-                    }
-                    .monospacedDigit()
-                }
-                .help(Copy.zoom)
-                .accessibilityLabel(Copy.zoom)
-                .accessibilityValue(Text(viewer.magnification, format: Self.percent))
-            }
         } label: {
             Label(Copy.zoom, systemImage: "magnifyingglass")
         }
+    }
+
+    /// The shown magnification, and the three zooms that hold while the window is resized, with
+    /// the View menu's names (#458); off in the grid, which has no zoom. An item of its own: inside
+    /// the zoom group a narrow window squeezed it to «3», and it stayed so at every width (#694).
+    private var zoomLevel: some View {
+        Menu {
+            Picker(Copy.zoom, selection: $viewer.zoom) {
+                Text(Copy.actualSize).tag(PageZoom.magnification(1))
+                Text(Copy.zoomToFit).tag(PageZoom.fitPage)
+                Text(Copy.zoomToWidth).tag(PageZoom.fitWidth)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            // The largest step's label, hidden, keeps the width the same at every zoom, so the
+            // items after it never move.
+            ZStack {
+                Text(PageZoom.steps[PageZoom.steps.count - 1], format: Self.percent).hidden()
+                Text(viewer.magnification, format: Self.percent)
+            }
+            .monospacedDigit()
+        }
+        .disabled(viewer.layout != .scroll)
+        .help(Copy.zoom)
+        .accessibilityLabel(Copy.zoom)
+        .accessibilityValue(Text(viewer.magnification, format: Self.percent))
     }
 }

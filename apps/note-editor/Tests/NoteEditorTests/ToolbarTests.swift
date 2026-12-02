@@ -12,8 +12,9 @@ import Testing
 @MainActor
 @Suite(.serialized) struct ToolbarTests {
     /// The toolbar's items by default, in Preview's order; Insert Shape and Insert Text Box are
-    /// added with View › Customize Toolbar.
-    static let order = ["toggleSidebar", "layout", "zoom", "selection", "share", "search"]
+    /// added with View › Customize Toolbar. The zoom pop-up is an item of its own: inside the zoom
+    /// group a narrow window squeezed it to «3» for good (#694).
+    static let order = ["toggleSidebar", "layout", "zoom", "zoomLevel", "selection", "share", "search"]
 
     @Test func twoNotebookWindowsShowTheSameCustomizableToolbar() async throws {
         let document = NoteDocument(data: try Fixtures.data("content.note"))

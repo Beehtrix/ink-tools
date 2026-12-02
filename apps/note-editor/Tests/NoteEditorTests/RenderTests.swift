@@ -59,6 +59,10 @@ final class RenderTests {
         try await render("notebook-width", Self.sizes) {
             NotebookView(pages: drawn, page: 1, viewer: PageViewer(zoom: .fitWidth))
         }
+        // The page list hidden: the zoom pop-up shows the whole percentage at every width (#694).
+        try await render("notebook-width-no-pages", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, columns: .detailOnly, viewer: PageViewer(zoom: .fitWidth))
+        }
         try await render("notebook-scroll", Self.sizes) {
             NotebookView(pages: drawn, viewer: PageViewer(zoom: .magnification(PageZoom.steps[0])))
         }
