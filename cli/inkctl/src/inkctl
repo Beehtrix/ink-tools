@@ -3334,8 +3334,10 @@ def command_stroke(device: Device, args: argparse.Namespace):
         raise bad_usage(f"the stroke starts at {x},{y}, outside the editor canvas {canvas['bounds']}, which takes only a stroke that starts inside it")
     device.wake()
     before = device.activity()
-    actions = ["DOWN", *["MOVE"] * (len(points) - 2), "UP"]
-    device.shell("; ".join(f"input stylus motionevent {action} {px} {py}" for action, (px, py) in zip(actions, points)))
+    # A pen moves to the point where it lifts before it lifts, and the view draws from its MOVEs: with
+    # the last point sent as an UP alone, Erase left the last segment as it was (Manta, 2026-12-02, #134).
+    events = [("DOWN", points[0]), *(("MOVE", point) for point in points[1:]), ("UP", points[-1])]
+    device.shell("; ".join(f"input stylus motionevent {action} {px} {py}" for action, (px, py) in events))
     done, lines = after_action(device, args, before, {"points": [list(point) for point in points], "canvas": canvas["bounds"]})
     return done, "\n".join([f"stroke: {len(points)} points in {EDITOR_CANVAS} {canvas['bounds']}", *lines])
 

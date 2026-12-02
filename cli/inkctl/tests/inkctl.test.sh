@@ -827,7 +827,7 @@ check "with no editor canvas on the screen a stroke sends nothing" "$?$(called '
 cp "$files/tree.xml" "$work/tree-before"
 python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("</node></hierarchy>", "<node resource-id=\"editor-canvas\" text=\"\" content-desc=\"\" class=\"android.view.ViewGroup\" bounds=\"[500,900][1400,1600]\" /></node></hierarchy>"))' "$files/tree.xml"
 run stroke 600,1000 700,1010 800,1020 900,1030 >/dev/null
-check "a stroke is one DOWN, a MOVE per inner point and an UP, in one call" "$(called 'shell input stylus motionevent DOWN 600 1000; input stylus motionevent MOVE 700 1010; input stylus motionevent MOVE 800 1020; input stylus motionevent UP 900 1030')" "1"
+check "a stroke is one DOWN, a MOVE to every later point and an UP at the last, in one call" "$(called 'shell input stylus motionevent DOWN 600 1000; input stylus motionevent MOVE 700 1010; input stylus motionevent MOVE 800 1020; input stylus motionevent MOVE 900 1030; input stylus motionevent UP 900 1030')" "1"
 check "a stroke answers its points and the canvas" "$(run stroke 600,1000 610,1000 --json | field "['points'],d['canvas']")" "([[600, 1000], [610, 1000]], [500, 900, 1400, 1600])"
 run stroke 600,800 700,1000 >/dev/null 2>&1
 check "a stroke that starts above the canvas is refused and sends nothing" "$?$(called 'motionevent')" "20"
