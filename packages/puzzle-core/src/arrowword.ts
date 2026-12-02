@@ -11,7 +11,7 @@
  * way to fill the grid.
  */
 
-import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
+import { parsePuzzleCode, puzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
 import { WORD_LANGUAGES, type WordLanguage } from './words';
 
@@ -323,7 +323,10 @@ export function arrowwordFromCode(code: string, banks: Partial<Record<WordLangua
   if (!language || !WORD_LANGUAGES.includes(language as WordLanguage)) throw new RangeError(`«${code}» is not an arrowword code`);
   const bank = banks[language as WordLanguage];
   if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
-  return generateArrowword(id.seed, id.difficulty, bank);
+  const puzzle = generateArrowword(id.seed, id.difficulty, bank);
+  // The band sets the size, so a code whose size is not the band's names no puzzle (#401).
+  if (puzzleCode(puzzle.id) !== puzzleCode(id)) throw new RangeError(`«${code}» is not an arrowword code: its band makes ${puzzle.id.size}`);
+  return puzzle;
 }
 
 /** The letter each letter cell expects, for «Check» and «Show solution». */

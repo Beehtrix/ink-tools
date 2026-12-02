@@ -10,8 +10,7 @@ import { capHeight, drawText, FONT_WEIGHTS, measureText, pageText } from './page
 import { drawSquareLattice, shadeCells, type Cell, type Grid } from './page/grid';
 import { createPage, drawFooter, layoutPage, type FooterText, type PageLayout } from './page/layout';
 import { puzzleCode } from './code';
-import { type Hand, type Orientation } from './page/look';
-import { mmToPx, TEXT_SIZE } from './page/look';
+import { mmToPx, TEXT_SIZE, type Hand, type Orientation } from './page/look';
 import { fillPolygon, type Raster } from './page/raster';
 
 /** The arrow's half size and the clue text's inset, as shares of the cell. */
