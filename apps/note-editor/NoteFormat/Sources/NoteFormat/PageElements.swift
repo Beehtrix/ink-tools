@@ -65,6 +65,10 @@ public struct SkippedElement: Sendable, Equatable {
 public struct PageElements: Sendable, Equatable {
     public let elements: [PageElement]
     public let skipped: [SkippedElement]
+    /// The record numbers, as `PageElement.record`, of the page's five-star marks: a star drawn
+    /// with the pen, which the tablet stores as a shape of its own kind (#359). Each is also among
+    /// `elements`, as the ink it is.
+    public let stars: [Int]
 }
 
 extension NoteFile {
@@ -81,11 +85,17 @@ extension NoteFile {
         guard pages.indices.contains(index) else { throw NoteFormatError.badPage(index) }
         let page = pages[index]
         guard let address = page.metadata.address(ElementRecord.key), address != 0 else {
-            return PageElements(elements: [], skipped: [])
+            return PageElements(elements: [], skipped: [], stars: [])
         }
         let size = pageSize
         let height = page.isHorizontal ? size.width : size.height
         return try ElementRecord.elements(Array(try block(at: address)), pageHeight: height, page: index)
+    }
+
+    /// The pages, from 0, that hold a five-star mark (#359). A page whose elements cannot be read
+    /// fails the whole call, never a page silently left out.
+    public func starredPages() throws -> Set<Int> {
+        Set(try pages.indices.filter { try !readElements(page: $0).stars.isEmpty })
     }
 }
 
@@ -138,6 +148,7 @@ enum ElementRecord {
         var offset = word
         var elements: [PageElement] = []
         var skipped: [SkippedElement] = []
+        var stars: [Int] = []
         for number in 0..<count {
             let length = try reader.word(at: offset)
             guard length <= bytes.count - offset - word else {
@@ -145,13 +156,17 @@ enum ElementRecord {
             }
             let record = Reader(bytes: Array(bytes[offset..<(offset + word + length)]), page: page)
             switch try record.element(pageHeight: pageHeight, number: number) {
-            case .element(let element): elements.append(element)
+            case .element(let element):
+                elements.append(element)
+                if try record.name(at: kindName) == Registry.NotefileFormatVersions.starKind {
+                    stars.append(element.record)
+                }
             case .unknown(let kind, let stored): skipped.append(SkippedElement(record: stored, kind: kind))
             case .none: break
             }
             offset += word + length
         }
-        return PageElements(elements: elements, skipped: skipped)
+        return PageElements(elements: elements, skipped: skipped, stars: stars)
     }
 
     /// What one record reads to.

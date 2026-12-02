@@ -28,6 +28,13 @@ nonisolated extension Copy {
     static let nextMatch = String(localized: "Next Match")
     static let done = String(localized: "Done")
     static let noResults = String(localized: "No results")
+    /// The find bar's scope menu (#359).
+    static let findScope = String(localized: "Look In")
+    static let allText = String(localized: "All Text")
+    /// The tablet's word for its five-star marks, beside Headings and Keywords.
+    static let stars = String(localized: "Stars")
+    static let noStarsTitle = String(localized: "No Stars")
+    static let starsFailedTitle = String(localized: "The Stars cannot be read")
     static let sidebarShows = String(localized: "Sidebar")
     /// The toolbar's sidebar button, named as View › Toggle Sidebar (#460).
     static let toggleSidebar = String(localized: "Toggle Sidebar")
@@ -135,6 +142,55 @@ nonisolated extension Copy {
 
     static func matchOf(_ match: Int, _ count: Int) -> String {
         String(localized: "\(match) of \(count)")
+    }
+
+    /// A scope's name in the find bar's menu (#359).
+    static func findScope(_ scope: FindScope) -> String {
+        switch scope {
+        case .allText: allText
+        case .keywords: keywords
+        case .headings: headings
+        case .stars: stars
+        }
+    }
+
+    /// The bar's status when the scope's places cannot be read (#359).
+    static func findScopeFailed(_ scope: FindScope) -> String {
+        switch scope {
+        case .allText: noResults
+        case .keywords: keywordsFailedTitle
+        case .headings: headingsFailedTitle
+        case .stars: starsFailedTitle
+        }
+    }
+
+    /// A scope's failure with its way out, for the status's tooltip and spoken label (#359).
+    static func findScopeWayOut(_ failure: String) -> String {
+        String(localized: "\(failure). Choose All Text in Look In to find in all the handwriting.")
+    }
+
+    /// The bar's status when the note holds no place of the scope (#359).
+    static func findScopeEmpty(_ scope: FindScope) -> String {
+        switch scope {
+        case .allText: noResults
+        case .keywords: noKeywordsTitle
+        case .headings: noHeadingsTitle
+        case .stars: noStarsTitle
+        }
+    }
+
+    /// The scope menu's help: «Look In: Headings» (#359).
+    static func lookIn(_ scope: FindScope) -> String {
+        String(localized: "\(findScope): \(findScope(scope))")
+    }
+
+    /// The find bar's count and its empty result while a scope narrows the find (#359).
+    static func matchOfIn(_ match: Int, _ count: Int, _ scope: String) -> String {
+        String(localized: "\(match) of \(count) in \(scope)")
+    }
+
+    static func noResultsIn(_ scope: String) -> String {
+        String(localized: "No results in \(scope)")
     }
 
     static func readingHandwriting(_ done: Int, _ count: Int) -> String {

@@ -16,7 +16,7 @@ struct NoteTextTests {
             indexer: NoteIndexer(
                 store: NoteIndexStore(root: folder), recognizer: FakeRecognizer(delay: .zero),
                 pageImage: NoteIndexTests.blank))
-        await text.indexer.run(note: try Fixtures.note(name))
+        await text.run(note: try Fixtures.note(name))
         return (text, folder)
     }
 
@@ -50,5 +50,79 @@ struct NoteTextTests {
         #expect(text.words(in: over) == "word")
         #expect(text.words(in: elsewhere) == nil)
         #expect(text.text(pages: [0, 2]) == "word\n\nword")
+    }
+
+    /// The bar's scope reads the note's own keywords and finds by their text; a scope changed
+    /// while a find runs finds again (#359).
+    @Test func testTheKeywordsScopeFindsTheNotesKeywordsByTheirText() async throws {
+        let (text, folder) = try await Self.read("keywords-tablet.note")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let keyword = try #require(try Fixtures.note("keywords-tablet.note").keywords().first)
+        // While the handwriting is still read, the keywords already answer.
+        let scratch = try NoteIndexTests.scratch()
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let waiting = NoteText(
+            indexer: NoteIndexer(
+                store: NoteIndexStore(root: scratch), recognizer: FakeRecognizer(delay: .milliseconds(300)),
+                pageImage: NoteIndexTests.blank))
+        let note = try Fixtures.note("keywords-tablet.note")
+        let reading = Task { await waiting.run(note: note) }
+        while waiting.indexer.state == .idle { await Task.yield() }
+        waiting.query = keyword.text
+        waiting.scope = .keywords
+        #expect(waiting.status == Copy.matchOfIn(1, waiting.search.matches.count, Copy.keywords))
+        await reading.value
+        text.showFind()
+        text.query = keyword.text
+        // The fake recognizer reads «word» on every page, so All Text finds no keyword.
+        #expect(text.search.matches.isEmpty)
+        text.scope = .keywords
+        #expect(text.search.currentMatch?.page == keyword.page)
+        #expect(text.status == Copy.matchOfIn(1, text.search.matches.count, Copy.keywords))
+        text.scope = .stars
+        #expect(text.search.matches.isEmpty)
+        #expect(text.status == Copy.noStarsTitle, "the fixture has no star")
+    }
+
+    /// A scope whose places cannot be read says so by name, and the other scopes still find (#359).
+    @Test func testAScopeThatCannotBeReadSaysSoAndTheOthersStillFind() async throws {
+        let base = try Fixtures.note("content.note")
+        var pairs = base.footer.pairs
+        // A Heading whose block is the file's first bytes: no style, box or picture.
+        pairs.append(.init(key: "TITLE_000100000000", value: "0"))
+        let broken = try NoteFile(
+            bytes: try NoteWriter.withFooter(
+                base, prefix: Array(base.bytes[..<NoteWriter.footerAddress(base)]), pairs: pairs))
+        let folder = try NoteIndexTests.scratch()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let text = NoteText(
+            indexer: NoteIndexer(
+                store: NoteIndexStore(root: folder), recognizer: FakeRecognizer(delay: .zero),
+                pageImage: NoteIndexTests.blank))
+        await text.run(note: broken)
+        text.showFind()
+        text.query = "word"
+        text.scope = .headings
+        #expect(text.search.matches.isEmpty && text.status == Copy.headingsFailedTitle)
+        #expect(text.statusHelp == Copy.findScopeWayOut(Copy.headingsFailedTitle))
+        text.scope = .stars
+        #expect(text.status == Copy.noStarsTitle)
+        text.scope = .allText
+        #expect(text.status == Copy.matchOf(1, 4))
+        #expect(text.statusHelp == text.status)
+    }
+
+    /// Done with a scope on ends the find with no match, so the view stays on its page (#359).
+    @Test func testDoneWithAScopeOnLeavesNoMatch() async throws {
+        let (text, folder) = try await Self.read("keywords-tablet.note")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let keyword = try #require(try Fixtures.note("keywords-tablet.note").keywords().first)
+        text.showFind()
+        text.scope = .keywords
+        text.query = keyword.text
+        #expect(text.search.currentMatch != nil)
+        text.closeFind()
+        #expect(text.search.matches.isEmpty && text.search.currentMatch == nil)
+        #expect(text.scope == .keywords, "the scope is kept while the window is open")
     }
 }

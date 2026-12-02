@@ -475,11 +475,14 @@ final class RenderTests {
         }
     }
 
-    /// Find in Note with matches, with none and while the handwriting is read (#322), and the
-    /// Headings sidebar with its outline and empty (#331). The note is `content.note` with typed
-    /// words drawn in and two Headings added; Vision reads the words, as in the app.
+    /// Find in Note with matches, with none, narrowed to the Headings and to absent Stars (#359),
+    /// and while the handwriting is read (#322), and the Headings sidebar with its outline and empty
+    /// (#331). The note is `content.note` with typed words drawn in and two Headings added; Vision
+    /// reads the words, as in the app.
     @Test func textStates() async throws {
         let note = try Self.noteWithText()
+        // The Headings read, so the «headings» render shows the outline, not the failure state.
+        #expect(try note.headings().map(\.level) == [1, 2])
         let drawn = PageImages(note: note)
         for index in note.pages.indices {
             await drawn.loadThumbnail(index, scale: 1)
@@ -500,6 +503,18 @@ final class RenderTests {
         none.showFind()
         none.query = "orchard"
         try await render("find-none", Self.sizes) { NotebookView(pages: drawn).environment(none) }
+        // Narrowed to the Headings: only the «Harvest plan» Heading's word of the three (#359).
+        let scoped = NoteText(
+            indexer: NoteIndexer(store: NoteIndexStore(root: store), recognizer: VisionRecognizer(preferred: ["en-US"]))
+        )
+        await scoped.run(note: note)
+        scoped.showFind()
+        scoped.query = "harvest"
+        scoped.scope = .headings
+        try await render("find-headings", Self.sizes) { NotebookView(pages: drawn).environment(scoped) }
+        // A scope the note holds nothing of says so: this note has no five-star mark.
+        scoped.scope = .stars
+        try await render("find-stars-none", Self.sizes) { NotebookView(pages: drawn).environment(scoped) }
         let reading = NoteText(indexer: NoteIndexer(store: NoteIndexStore(root: store)))
         reading.showFind()
         reading.query = "harvest"
@@ -547,7 +562,10 @@ final class RenderTests {
             let block = bytes.count
             bytes += NoteWriter.lengthPrefixed(
                 NoteWriter.text([
-                    .init(key: "TITLELEVEL", value: String(level)), .init(key: "TITLERECTORI", value: box),
+                    .init(key: "TITLELEVEL", value: String(level)),
+                    // The level is the style's place: a block without one reads as a failure (#359).
+                    .init(key: "TITLESTYLE", value: Registry.NotefileFormatVersions.headingStyles[level - 1]),
+                    .init(key: "TITLERECTORI", value: box),
                     .init(key: "TITLEBITMAP", value: String(bitmap)), .init(key: "TITLEPROTOCOL", value: "RATTA_RLE"),
                 ]))
             pairs.append(

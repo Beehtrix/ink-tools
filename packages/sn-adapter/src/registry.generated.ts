@@ -81,6 +81,7 @@ export const REGISTRY = {
     textBoxKind: '0000',
     headingKind: '0001',
     shapeKinds: ['straightLine', 'GEO_circle', 'GEO_ellipse', 'GEO_polygon', 'fiveStarsSignal'],
+    starKind: 'fiveStarsSignal',
     headingStyles: ['1000254', '1000000', '1157254', '1201000'],
   },
   notefilePicturePng: {

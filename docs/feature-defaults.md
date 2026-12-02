@@ -196,6 +196,7 @@ The app's own screen, titled «Handwriting Language»; settings live in its pref
 | Edit › New text box font size | 40 | Insert › the sheet of each box | - |
 | Edit › Shape line width | 3 px, black | fixed: one width for every shape | - |
 | Edit › Backups per note | the 10 newest | fixed: the owner's number | - |
+| Find in Note › Look In | All Text, kept while the window is open ([#359](https://github.com/martonpaulo/ink-tools/issues/359)) | Edit › Find › the find bar's filter button, Look In (All Text, Keywords, Headings, Stars) | - |
 | Get Info | its popover closed; the toolbar's Get Info button off, so the find field fits the default window ([#698](https://github.com/martonpaulo/ink-tools/issues/698)) | View › Customize Toolbar adds the button; Tools › Show Inspector (Command-I) opens it ([#468](https://github.com/martonpaulo/ink-tools/issues/468)) | - |
 | Tools › Remove Image Background…, Straighten Image… | a preview of the one selected image before Apply; the removed background becomes white | fixed: Apply or Cancel in the preview | - |
 

@@ -172,6 +172,16 @@
         }
       }
     },
+    "%@. Choose All Text in Look In to find in all the handwriting." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. Choose All Text in Look In to find in all the handwriting."
+          }
+        }
+      }
+    },
     "%@: %@" : {
       "localizations" : {
         "en" : {
@@ -219,6 +229,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld of %2$lld in %3$@"
           }
         }
       }
@@ -533,6 +553,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "All Pages (%lld)"
+          }
+        }
+      }
+    },
+    "All Text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Text"
           }
         }
       }
@@ -2233,6 +2263,16 @@
         }
       }
     },
+    "Look In" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look In"
+          }
+        }
+      }
+    },
     "Make Larger" : {
       "localizations" : {
         "en" : {
@@ -2474,6 +2514,16 @@
         }
       }
     },
+    "No Stars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Stars"
+          }
+        }
+      }
+    },
     "No backup could be kept, so this edit was taken back: %@" : {
       "localizations" : {
         "en" : {
@@ -2530,6 +2580,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No results"
+          }
+        }
+      }
+    },
+    "No results in %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No results in %@"
           }
         }
       }
@@ -3703,6 +3763,16 @@
         }
       }
     },
+    "Stars" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stars"
+          }
+        }
+      }
+    },
     "Status" : {
       "localizations" : {
         "en" : {
@@ -3954,6 +4024,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The Mac could not write this edit, so it was taken back: %@"
+          }
+        }
+      }
+    },
+    "The Stars cannot be read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Stars cannot be read"
           }
         }
       }

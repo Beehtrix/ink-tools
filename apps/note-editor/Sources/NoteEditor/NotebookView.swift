@@ -49,7 +49,7 @@ struct NotebookWindow: View {
         }
         .task {
             text.name = name
-            if case .note(let note) = document.content { await text.indexer.run(note: note) }
+            if case .note(let note) = document.content { await text.run(note: note) }
         }
         .frame(
             minWidth: Self.minimum.width, idealWidth: idealSize.width,

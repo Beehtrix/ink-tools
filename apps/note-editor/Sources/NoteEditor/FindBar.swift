@@ -22,6 +22,19 @@ final class NoteText {
         didSet { find() }
     }
     private(set) var search = NoteSearch()
+    /// What the find looks in (#359); each change finds again.
+    var scope = FindScope.allText {
+        didSet { find() }
+    }
+    /// The scope's places: nil before the note is known, a failure when they cannot be read; the
+    /// bar says which (#359).
+    private(set) var places: Result<FindPlaces, any Error>?
+    /// The note the scopes' places are read from: the one whose words are read, then each newer copy.
+    @ObservationIgnored private var note: NoteFile?
+    /// The note's keywords and starred pages, each read the first time its scope needs them; the
+    /// Headings are `headingsRead`.
+    @ObservationIgnored private var keywordsRead: Result<[FindPlaces.Keyword], any Error>?
+    @ObservationIgnored private var starsRead: Result<Set<Int>, any Error>?
     /// Asks the find field to take the keyboard focus, as Edit › Find does.
     var focusRequest = 0
     /// The note's Headings and their pictures, read once (#331).
@@ -39,7 +52,52 @@ final class NoteText {
     }
 
     func find() {
-        search.find(query, in: index?.words ?? [])
+        let words = index?.words ?? []
+        places = scope == .allText ? .success(FindPlaces()) : read(scope)
+        if case .success(let places) = places {
+            search.find(query, in: words, scope: scope, places: places)
+        } else {
+            search.find(query, in: [])
+        }
+    }
+
+    /// Reads the note's words for Find, and keeps the note for the scopes' places.
+    func run(note: NoteFile) async {
+        self.note = note
+        forgetHeadings()
+        await indexer.run(note: note)
+    }
+
+    /// The places of `scope` in the note, each kind read once per copy. A kind that cannot be read
+    /// fails its scope, never an empty list of places. Nil before the note is known.
+    private func read(_ scope: FindScope) -> Result<FindPlaces, any Error>? {
+        guard let note else { return nil }
+        switch scope {
+        case .allText:
+            return .success(FindPlaces())
+        case .keywords:
+            let read =
+                keywordsRead
+                ?? Result {
+                    try KeywordsList.read(note).get().map { keyword in
+                        FindPlaces.Keyword(page: keyword.page, text: keyword.text, box: keyword.box.map(Self.rect))
+                    }
+                }
+            keywordsRead = read
+            return read.map { FindPlaces(keywords: $0) }
+        case .headings:
+            return headings(of: note).mapError { $0 as any Error }.map { headings in
+                FindPlaces(headings: headings.map { FindPlaces.Heading(page: $0.page, box: Self.rect($0.box)) })
+            }
+        case .stars:
+            let read = starsRead ?? Result { try note.starredPages() }
+            starsRead = read
+            return read.map { FindPlaces(starredPages: $0) }
+        }
+    }
+
+    static func rect(_ box: PageRect) -> CGRect {
+        CGRect(x: box.x, y: box.y, width: box.width, height: box.height)
     }
 
     /// Edit › Find: shows the bar and puts the focus in the find field.
@@ -60,18 +118,38 @@ final class NoteText {
     var status: String {
         let query = query.trimmingCharacters(in: .whitespaces)
         if query.isEmpty { return "" }
-        switch indexer.state {
-        case .idle: return Copy.readingHandwritingStart
-        case .indexing(let done, let count): return Copy.readingHandwriting(done, count)
-        case .ready: break
+        switch places {
+        case .failure: return Copy.findScopeFailed(scope)
+        case .success(let places) where !places.holds(scope): return Copy.findScopeEmpty(scope)
+        default: break
         }
-        guard let current = search.current else { return Copy.noResults }
-        return Copy.matchOf(current + 1, search.matches.count)
+        // The keywords' text is read from the note, not from the handwriting (#359).
+        if scope != .keywords {
+            switch indexer.state {
+            case .idle: return Copy.readingHandwritingStart
+            case .indexing(let done, let count): return Copy.readingHandwriting(done, count)
+            case .ready: break
+            }
+        }
+        guard scope != .allText else {
+            return search.current.map { Copy.matchOf($0 + 1, search.matches.count) } ?? Copy.noResults
+        }
+        let place = Copy.findScope(scope)
+        guard let current = search.current else { return Copy.noResultsIn(place) }
+        return Copy.matchOfIn(current + 1, search.matches.count, place)
+    }
+
+    /// The status's tooltip and spoken label: a scope that cannot be read also says the way out,
+    /// and the whole sentence is there when a narrow bar cuts the status (#359).
+    var statusHelp: String {
+        if case .failure = places, !status.isEmpty { return Copy.findScopeWayOut(status) }
+        return status
     }
 
     /// A newer copy of the note arrived (#315): its Headings are read again when next shown, its
     /// changed pages' words are read again, and the find runs again once they are.
     func refresh(note: NoteFile, changed: Set<Int>?) async {
+        self.note = note
         forgetHeadings()
         await indexer.refresh(note: note, changed: changed)
         find()
@@ -80,6 +158,8 @@ final class NoteText {
     /// Drops the Headings read from an older copy, before the window shows the newer one.
     func forgetHeadings() {
         headingsRead = nil
+        keywordsRead = nil
+        starsRead = nil
         pictures = [:]
     }
 
@@ -346,9 +426,29 @@ struct FindBar: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .layoutPriority(1)
-                .help(text.status)
-                .accessibilityLabel(text.status)
+                .help(text.statusHelp)
+                .accessibilityLabel(text.statusHelp)
             Spacer(minLength: 0)
+            // What the find looks in, behind the filter symbol Mail's message list uses, filled
+            // while it narrows; the status names the scope, so the bar fits a narrow window (#359).
+            // A borderless menu draws its glyph as a template, so a tint would not show.
+            Menu {
+                Picker(Copy.findScope, selection: $text.scope) {
+                    ForEach(FindScope.allCases, id: \.self) { Text(Copy.findScope($0)).tag($0) }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Label(
+                    Copy.findScope,
+                    systemImage: text.scope == .allText
+                        ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
+            }
+            .labelStyle(.iconOnly)
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .help(Copy.lookIn(text.scope))
+            .accessibilityValue(Copy.findScope(text.scope))
             Button(Copy.done, action: close)
         }
         .controlSize(.small)
@@ -401,7 +501,8 @@ struct FindMarks: View {
             let current = text.search.currentMatch
             ZStack(alignment: .topLeading) {
                 ForEach(Array(text.search.matches.enumerated()), id: \.offset) { _, match in
-                    if match.page == page {
+                    // A typed keyword has no ink to mark: its page shows, with no box (#359).
+                    if match.page == page, !match.box.isNull {
                         let box = Self.mark(match.box, scale: scale)
                         let isCurrent = match == current
                         RoundedRectangle(cornerRadius: 2)

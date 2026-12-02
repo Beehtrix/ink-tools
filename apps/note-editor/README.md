@@ -88,6 +88,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   Delete or the row's menu removes it with the helper's `deleteKeyword`, and the field below adds a
   typed keyword to the page in view with `insertKeyword`; the list shows each one at once, and its
   undo is the backup kept before its send, so a lassoed keyword keeps its place.
+- The find bar's filter button, Look In, narrows the find, its symbol filled while it does, and the count names it, «1 of 2 in Headings» ([#359](https://github.com/martonpaulo/ink-tools/issues/359)): All Text, Keywords (a keyword's own
+  text, marked by its lassoed box; a typed one goes to its page), Headings (the words inside a
+  Heading's box) or Stars (pages with a five-star mark drawn with the pen, a `fiveStarsSignal`
+  record that `NoteFile.starredPages()` reads); a note with none says «No Stars».
 - A selection moves by a drag on it or the arrow keys, a run of nudges one request
   ([#325](https://github.com/martonpaulo/ink-tools/issues/325)); no Mac code writes strokes, so `LiftedInk` draws the move at once from the
   page's own pixels until the tablet's copy comes back. A drag with Command takes the selection out

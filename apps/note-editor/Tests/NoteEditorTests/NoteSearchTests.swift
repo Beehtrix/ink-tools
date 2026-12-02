@@ -67,4 +67,52 @@ struct NoteSearchTests {
         search.find("   ", in: Self.index)
         #expect(search.matches.isEmpty && search.current == nil)
     }
+
+    /// A keyword lassoed on page 1 around «Café depois», one typed on page 0, a Heading over the
+    /// first line of page 0, and a star on page 1 (#359).
+    static let places = FindPlaces(
+        keywords: [
+            FindPlaces.Keyword(page: 1, text: "Café depois", box: CGRect(x: 90, y: 290, width: 270, height: 70)),
+            FindPlaces.Keyword(page: 0, text: "cafezinho", box: nil),
+        ],
+        headings: [FindPlaces.Heading(page: 0, box: CGRect(x: 80, y: 80, width: 440, height: 80))],
+        starredPages: [1])
+
+    @Test func testTheKeywordsScopeFindsTheKeywordsOwnTextAndMarksTheirInk() {
+        var search = NoteSearch()
+        search.find("CAFE", in: Self.index, scope: .keywords, places: Self.places)
+        #expect(search.matches.map(\.page) == [1, 0])
+        #expect(search.matches[0].box == CGRect(x: 90, y: 290, width: 270, height: 70))
+        #expect(search.matches[1].box.isNull, "a typed keyword has no ink to mark")
+        search.find("depois", in: Self.index, scope: .keywords, places: Self.places)
+        #expect(search.matches.map(\.page) == [1])
+        search.find("linha", in: Self.index, scope: .keywords, places: Self.places)
+        #expect(search.matches.isEmpty && search.current == nil, "handwriting outside a keyword")
+        search.find(" ", in: Self.index, scope: .keywords, places: Self.places)
+        #expect(search.matches.isEmpty)
+    }
+
+    @Test func testTheHeadingsScopeKeepsOnlyTheWordsInsideAHeading() {
+        var search = NoteSearch()
+        search.find("café", in: Self.index, scope: .headings, places: Self.places)
+        #expect(search.matches.map(\.box.minX) == [400])
+        #expect(search.matches.allSatisfy { $0.page == 0 })
+        search.find("segunda", in: Self.index, scope: .headings, places: Self.places)
+        #expect(search.matches.isEmpty)
+    }
+
+    @Test func testTheStarredPagesScopeKeepsOnlyTheMatchesOfAStarredPage() {
+        var search = NoteSearch()
+        search.find("café", in: Self.index, scope: .stars, places: Self.places)
+        #expect(search.matches == [FindMatch(page: 1, box: CGRect(x: 100, y: 300, width: 100, height: 40))])
+        #expect(search.current == 0)
+        #expect(Self.places.holds(.stars) && !FindPlaces(keywords: Self.places.keywords).holds(.stars))
+        search.find("café", in: Self.index, scope: .allText, places: Self.places)
+        #expect(search.matches.count == 3, "All Text finds as before")
+        // An empty query finds nothing in any scope, so ending a find never moves the view.
+        for scope in FindScope.allCases {
+            search.find("", in: Self.index, scope: scope, places: Self.places)
+            #expect(search.matches.isEmpty && search.currentMatch == nil, "\(scope)")
+        }
+    }
 }

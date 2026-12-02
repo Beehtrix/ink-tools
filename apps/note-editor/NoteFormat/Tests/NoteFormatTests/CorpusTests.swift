@@ -53,4 +53,21 @@ import Testing
         #expect(!page.skipped.isEmpty)
         #expect(!page.elements.isEmpty)
     }
+
+    /// The shapes sample holds a five-star mark drawn on the tablet: the reader names it a star
+    /// and its page starred, and keeps it as ink too; no other bundled sample holds one (#359).
+    @Test func aFiveStarMarkIsReadAsAStar() throws {
+        let folder = try #require(Bundle.module.url(forResource: "Fixtures/corpus", withExtension: nil))
+        let samples = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+        for sample in samples where sample.pathExtension == "note" {
+            let name = sample.lastPathComponent
+            let starred = try NoteFile(data: try Data(contentsOf: sample)).starredPages()
+            #expect(starred == (name == "blank-a6x-3.15.27-shapes-rtr.note" ? [0] : []), "\(name)")
+        }
+        let url = try #require(
+            Bundle.module.url(forResource: "Fixtures/corpus/blank-a6x-3.15.27-shapes-rtr", withExtension: "note"))
+        let page = try NoteFile(data: try Data(contentsOf: url)).readElements(page: 0)
+        #expect(page.stars == [32])
+        #expect(page.elements.contains { $0.record == 32 && $0.kind == .stroke })
+    }
 }

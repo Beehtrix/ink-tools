@@ -55,6 +55,7 @@ public final class Registry {
     public static final String TEXT_BOX_KIND = "0000";
     public static final String HEADING_KIND = "0001";
     public static final List<String> SHAPE_KINDS = Collections.unmodifiableList(Arrays.asList("straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"));
+    public static final String STAR_KIND = "fiveStarsSignal";
     public static final List<String> HEADING_STYLES = Collections.unmodifiableList(Arrays.asList("1000254", "1000000", "1157254", "1201000"));
 
     private NotefileFormatVersions() {}

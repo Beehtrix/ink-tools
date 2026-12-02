@@ -41,7 +41,8 @@ public enum ReadingOrder {
     }
 }
 
-/// One place a query was found: its page and the box around the matching words.
+/// One place a query was found: its page and the box around the matching words, `.null` for a
+/// typed keyword, which has no ink to mark (#359).
 public struct FindMatch: Sendable, Equatable {
     public let page: Int
     public let box: CGRect
@@ -49,6 +50,61 @@ public struct FindMatch: Sendable, Equatable {
     public init(page: Int, box: CGRect) {
         self.page = page
         self.box = box
+    }
+}
+
+/// What Find in Note looks in (#359): all the handwriting, the keywords' text, the words inside a
+/// Heading, or the words of a page that holds a five-star mark, the tablet's Stars.
+public enum FindScope: String, CaseIterable, Sendable {
+    case allText, keywords, headings, stars
+}
+
+/// The places of a note a scope narrows Find to, read from the note (#359).
+public struct FindPlaces: Sendable, Equatable {
+    /// One keyword: its page, its text, and the box of the ink it was made from, nil for a keyword
+    /// whose text was typed.
+    public struct Keyword: Sendable, Equatable {
+        public let page: Int
+        public let text: String
+        public let box: CGRect?
+
+        public init(page: Int, text: String, box: CGRect?) {
+            self.page = page
+            self.text = text
+            self.box = box
+        }
+    }
+
+    /// A Heading's page and box, in page pixels.
+    public struct Heading: Sendable, Equatable {
+        public let page: Int
+        public let box: CGRect
+
+        public init(page: Int, box: CGRect) {
+            self.page = page
+            self.box = box
+        }
+    }
+
+    public let keywords: [Keyword]
+    public let headings: [Heading]
+    /// The pages, from 0, that hold a five-star mark.
+    public let starredPages: Set<Int>
+
+    public init(keywords: [Keyword] = [], headings: [Heading] = [], starredPages: Set<Int> = []) {
+        self.keywords = keywords
+        self.headings = headings
+        self.starredPages = starredPages
+    }
+
+    /// Whether the note holds any place of `scope`; All Text always has the whole note.
+    public func holds(_ scope: FindScope) -> Bool {
+        switch scope {
+        case .allText: true
+        case .keywords: !keywords.isEmpty
+        case .headings: !headings.isEmpty
+        case .stars: !starredPages.isEmpty
+        }
     }
 }
 
@@ -67,6 +123,34 @@ public struct NoteSearch: Sendable, Equatable {
     public mutating func find(_ query: String, in words: [IndexedWord]) {
         self.query = query
         matches = Self.matches(query, in: words)
+        current = matches.isEmpty ? nil : 0
+    }
+
+    /// Finds `query` as `find(_:in:)` does, narrowed to `scope` (#359): a keyword matches by its own
+    /// text and is marked by its box, or by none when it was typed; a Heading's or a starred
+    /// page's matches are the words found inside the Heading's box or on that page. An empty query
+    /// matches nothing, as in All Text, so ending a find never moves the view.
+    public mutating func find(_ query: String, in words: [IndexedWord], scope: FindScope, places: FindPlaces) {
+        self.query = query
+        let wanted = IndexedWord.fold(query).trimmingCharacters(in: .whitespaces)
+        let found = Self.matches(query, in: words)
+        switch scope {
+        case .allText:
+            matches = found
+        case .keywords:
+            matches =
+                wanted.isEmpty
+                ? []
+                : places.keywords.filter { IndexedWord.fold($0.text).contains(wanted) }
+                    .map { FindMatch(page: $0.page, box: $0.box ?? .null) }
+        case .headings:
+            matches = found.filter { match in
+                let middle = CGPoint(x: match.box.midX, y: match.box.midY)
+                return places.headings.contains { $0.page == match.page && $0.box.contains(middle) }
+            }
+        case .stars:
+            matches = found.filter { places.starredPages.contains($0.page) }
+        }
         current = matches.isEmpty ? nil : 0
     }
 

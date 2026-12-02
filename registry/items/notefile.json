@@ -28,6 +28,7 @@
         321,
         324,
         331,
+        359,
         522
       ],
       "values": {
@@ -61,6 +62,7 @@
           "GEO_polygon",
           "fiveStarsSignal"
         ],
+        "starKind": "fiveStarsSignal",
         "headingStyles": [
           "1000254",
           "1000000",
