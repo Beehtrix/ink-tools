@@ -69,6 +69,8 @@ export type PluginButton = {
   kind?: 'lasso' | 'sidebar';
   /** True when a press opens the plugin's view; a no-view press by default. */
   showView?: boolean;
+  /** A no-view press that opens the plugin's view itself once it read the lasso, so its name ends with «…» (#666). */
+  opensView?: boolean;
 };
 
 /** One of Lookup's lasso buttons: a plugin button with its Settings switch. */
@@ -115,6 +117,7 @@ export const BUTTONS: readonly LassoButton[] = [
     id: CHOOSE_BUTTON_ID,
     name: CHOOSE_BUTTON_NAME,
     icon: 'choose.png',
+    opensView: true,
     needs: [
       {...INTERNET, reason: copy['permission.pictures']},
       FILE_READ,
@@ -204,6 +207,7 @@ export async function syncStates(
             ...(sidebar ? {} : {editDataTypes: [EDIT_DATA_STROKES]}),
             showType: button.showView ? SHOW_FULL_VIEW : SHOW_NO_VIEW,
           },
+          {opensView: button.opensView},
         )
       : await deps.unregister(button.id);
     deps.log(

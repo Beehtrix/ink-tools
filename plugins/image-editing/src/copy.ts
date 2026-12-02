@@ -10,6 +10,8 @@ const PERMISSION_STEP_BOTH = 'Choose Always Allow for both questions, then press
 /** Every user-facing string of Retouch. English only; never inline in components (#93). */
 export const copy = {
   title: 'Image Editing',
+  /** The lasso and toolbar buttons, which open the editor (#666). */
+  button: 'Image Editing…',
   'settings.edits': 'Editor buttons',
   /** The places of the Storage group (#645). */
   'storage.history': 'Undo history',

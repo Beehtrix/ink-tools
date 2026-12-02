@@ -55,7 +55,7 @@ export async function registerEditorButton(
 ): Promise<Result<true>> {
   const result = await deps.register(BUTTON_TYPE_LASSO, ['NOTE'], {
     id: EDITOR_BUTTON_ID,
-    name: copy.title,
+    name: copy.button,
     editDataTypes: [...EDIT_DATA_ANY],
     showType: SHOW_FULL_VIEW,
     icon: deps.icon,
@@ -65,7 +65,7 @@ export async function registerEditorButton(
   // and then shows what it needs (#248). Its failure leaves the lasso row as it is.
   const toolbar = await deps.register(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
     id: EDITOR_TOOLBAR_ID,
-    name: copy.title,
+    name: copy.button,
     showType: SHOW_FULL_VIEW,
     icon: deps.icon,
   });

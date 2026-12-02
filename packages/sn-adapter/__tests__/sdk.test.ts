@@ -280,6 +280,21 @@ describe('plain-value calls', () => {
     expect((await plugin.unregisterButton(400)).ok).toBe(false);
   });
 
+  it('refuses a button name that breaks the button kinds, before the host is asked (#666)', async () => {
+    mocked(PluginManager.registerButton).mockClear();
+    mocked(PluginManager.registerButton).mockResolvedValue(true);
+    expect(await plugin.registerButton(1, ['NOTE'], {id: 1, name: 'Receive…', showType: plugin.SHOW_FULL_VIEW})).toEqual({ok: true, value: true});
+    expect(await plugin.registerButton(2, ['NOTE'], {id: 2, name: 'Choose Image…', showType: plugin.SHOW_NO_VIEW}, {opensView: true})).toEqual({ok: true, value: true});
+    expect(await plugin.registerButton(1, ['NOTE'], {id: 3, name: 'Send Page', showType: plugin.SHOW_NO_VIEW})).toEqual({ok: true, value: true});
+    expect(PluginManager.registerButton).toHaveBeenCalledTimes(3);
+    mocked(PluginManager.registerButton).mockClear();
+    for (const [name, showType] of [['Receive', plugin.SHOW_FULL_VIEW], ['Send Page…', plugin.SHOW_NO_VIEW], ['Settings…', plugin.SHOW_FULL_VIEW], ['Settings', plugin.SHOW_NO_VIEW]] as const) {
+      const result = await plugin.registerButton(1, ['NOTE'], {id: 9, name, showType});
+      expect(result.ok).toBe(false);
+    }
+    expect(PluginManager.registerButton).not.toHaveBeenCalled();
+  });
+
   it('reads permissions as granted or not', async () => {
     mocked(PluginManager.hasPermission).mockResolvedValue(1);
     expect(await plugin.hasPermission(plugin.PERMISSION_INTERNET)).toEqual({

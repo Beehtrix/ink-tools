@@ -12,6 +12,9 @@ export const copy = {
   sendPage: 'Send Page',
   sendSelection: 'Send Selection',
   sendText: 'Send Text',
+  /** The button names of the views they open, with «…» (#666). */
+  sendTextButton: 'Send Text…',
+  receiveButton: 'Receive…',
   /** Toasts that replace the «Loading…» strip (#103). */
   workingFailed: stoppedText('Device Link'),
   workingTimeout: 'Device Link is still working.',

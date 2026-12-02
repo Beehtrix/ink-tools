@@ -19,7 +19,7 @@ export const copy = {
   /** Collection's buttons and view (owner, #304; #249). */
   'button.collectionAdd': 'Add to Collection',
   'button.collectionCut': 'Cut to Collection',
-  'button.collectionPaste': 'Paste Collection',
+  'button.collectionPaste': 'Paste Collection…',
   'button.collectionClear': 'Clear Collection',
   /** The host's confirm dialog before Clear Collection deletes the pieces. */
   'button.clear': CLEAR_LABEL,
@@ -80,7 +80,7 @@ export const copy = {
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
   'button.image': 'Insert Image',
-  'button.choose': 'Choose Image',
+  'button.choose': 'Choose Image…',
   'button.define': 'Insert Definition',
   /** A 3-sentence bio or topic summary from Wikipedia (#114). */
   'button.summary': 'Insert Summary',

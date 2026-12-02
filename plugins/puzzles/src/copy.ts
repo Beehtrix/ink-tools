@@ -4,6 +4,8 @@ import type {Category} from './play/puzzle';
 /** Puzzles' own strings; each game keeps its own beside its view. English only (#93). */
 export const copy = {
   title: 'Puzzles',
+  /** The toolbar button, which opens the view (#666). */
+  button: 'Puzzles…',
   'games.none': 'No games yet. A newer version of Puzzles adds them.',
   /** The game list's tabs (#665), in Supernote's sentence case. */
   categories: {

@@ -27,7 +27,7 @@ initPlugin().then(result => report('init', result));
 
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: PUZZLES_ID,
-  name: copy.title,
+  name: copy.button,
   icon: Image.resolveAssetSource(require('./assets/icon.png')).uri,
   showType: SHOW_FULL_VIEW,
 }).then(result => report('button', result));

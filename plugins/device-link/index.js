@@ -86,7 +86,7 @@ registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
 
 registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   id: SEND_TEXT_ID,
-  name: copy.sendText,
+  name: copy.sendTextButton,
   icon: Image.resolveAssetSource(require('./assets/send-text.png')).uri,
   editDataTypes: [EDIT_DATA_STROKES],
   showType: SHOW_FULL_VIEW,
@@ -103,7 +103,7 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
 
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: RECEIVE_ID,
-  name: copy.receive,
+  name: copy.receiveButton,
   icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
   showType: SHOW_FULL_VIEW,
 }).then(result => report('receive button', result));

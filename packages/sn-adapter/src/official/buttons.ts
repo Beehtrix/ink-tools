@@ -2,6 +2,7 @@ import {PluginManager} from 'sn-plugin-lib';
 import {attempt, attemptNow, fail, ok, Result, THROWN_CODE} from './result';
 
 export * from './buttonValues';
+import {SHOW_FULL_VIEW} from './buttonValues';
 
 /** Must run at startup (brief section 4.1); async in sn-plugin-lib 0.2.3, so a rejection is a CallFailure (#95). */
 export function initPlugin(): Promise<Result<true>> {
@@ -11,12 +12,36 @@ export function initPlugin(): Promise<Result<true>> {
   );
 }
 
-/** Registers one plugin button; a `false` answer from the host is a failure. */
+/** The one ellipsis character a button that opens a view ends with (#666). */
+export const VIEW_MARK = '…';
+
+/**
+ * Why a button's name breaks the button kinds of `docs/product.md` › Button kinds (#666), or
+ * null: a button that opens a view ends with «…», any other has none, and no note button is a
+ * «Settings» button, as settings open only from Supernote's Settings (`registerConfigButton`).
+ */
+export function buttonNameProblem(name: string, opensView: boolean): string | null {
+  if (/^settings\b/i.test(name.replace(VIEW_MARK, '').trim())) {
+    return `«${name}»: settings open from Supernote's Settings, never from a note button`;
+  }
+  if (opensView && !name.endsWith(VIEW_MARK)) return `«${name}» opens a view, so its name ends with «${VIEW_MARK}»`;
+  if (!opensView && name.includes(VIEW_MARK)) return `«${name}» opens no view, so its name has no «${VIEW_MARK}»`;
+  return null;
+}
+
+/**
+ * Registers one plugin button; a `false` answer from the host is a failure. A name that breaks the
+ * button kinds is refused before the host is asked (`buttonNameProblem`). `opensView` marks a
+ * no-view button whose press opens the plugin's view itself, as Lasso Actions' «Choose Image…».
+ */
 export function registerButton(
   type: number,
   appTypes: string[],
-  config: object,
+  config: {name?: string; showType?: number} & object,
+  options: {opensView?: boolean} = {},
 ): Promise<Result<true>> {
+  const problem = buttonNameProblem(config.name ?? '', config.showType === SHOW_FULL_VIEW || options.opensView === true);
+  if (problem) return Promise.resolve(fail(THROWN_CODE, `registerButton refused: ${problem}`));
   return attempt(
     () => PluginManager.registerButton(type, appTypes, config),
     raw =>
