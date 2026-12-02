@@ -667,42 +667,32 @@ const wordSearchInk = () => {
 const puzzlesWordSearch = (code: string | null, steps: string[] = []) => puzzlesGame(WORD_SEARCH, wordSearchInk, code, steps);
 /** The hardest English fill-in (#398): all but six letters written, the eighth one wrong. */
 const FILL_IN_CODE = 'FI-EN-H-1';
-const fillInInk = () => {
-  const puzzle = fillInFromCode(FILL_IN_CODE, WORD_LISTS);
-  const {grid} = layoutFillInPage(puzzle, {orientation: 'portrait', hand: 'right'}, fillInCopy.heading).page;
-  const open = [...fillInExpected(puzzle)];
-  return open.slice(0, -6).map(([cell, letter], i) => {
+/** A word game's page written by hand: every open cell but the last six, the eighth one wrong (#398, #399, #400). */
+const writtenWords = (grid: Grid, open: readonly (readonly [number, string])[]) =>
+  open.slice(0, -6).map(([cell, letter], i) => {
     const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
     const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
     return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
   });
+const fillInInk = () => {
+  const puzzle = fillInFromCode(FILL_IN_CODE, WORD_LISTS);
+  const {grid} = layoutFillInPage(puzzle, {orientation: 'portrait', hand: 'right'}, fillInCopy.heading).page;
+  return writtenWords(grid, [...fillInExpected(puzzle)]);
 };
 const puzzlesFillIn = (code: string | null, steps: string[] = []) => puzzlesGame(FILL_IN, fillInInk, code, steps);
 /** The hardest English codeword (#399): all but six letters written, the eighth one wrong. */
 const CODEWORD_CODE = 'CW-13EN-H-1';
 const codewordInk = () => {
   const puzzle = codewordFromCode(CODEWORD_CODE, WORD_LISTS);
-  const {grid} = drawCodewordPage(puzzle, {orientation: 'portrait', hand: 'right'}).layout;
-  const open = [...codewordAnswers(puzzle)];
-  return open.slice(0, -6).map(([cell, letter], i) => {
-    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
-    const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
-    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
-  });
+  return writtenWords(drawCodewordPage(puzzle, {orientation: 'portrait', hand: 'right'}).layout.grid, [...codewordAnswers(puzzle)]);
 };
 const puzzlesCodeword = (code: string | null, steps: string[] = []) => puzzlesGame(CODEWORD, codewordInk, code, steps);
 /** The largest English crossword (#400): all but six letters written, the eighth one wrong. */
 const CROSSWORD_CODE = 'CR-9EN-H-1';
 const crosswordInk = () => {
   const puzzle = crosswordFromCode(CROSSWORD_CODE, CLUE_BANKS);
-  const text = {game: crosswordCopy.title, difficulty: 'Hard', rule: crosswordCopy.rule, across: crosswordCopy.across, down: crosswordCopy.down};
-  const {grid} = drawCrosswordPage(puzzle, {orientation: 'portrait', hand: 'right'}, text).layout;
-  const open = [...crosswordAnswers(puzzle)];
-  return open.slice(0, -6).map(([cell, letter], i) => {
-    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
-    const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
-    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
-  });
+  const text = {game: crosswordCopy.title, difficulty: playCopy.bands.hard, rule: crosswordCopy.rule, across: crosswordCopy.across, down: crosswordCopy.down};
+  return writtenWords(drawCrosswordPage(puzzle, {orientation: 'portrait', hand: 'right'}, text).layout.grid, [...crosswordAnswers(puzzle)]);
 };
 const puzzlesCrossword = (code: string | null, steps: string[] = []) => puzzlesGame(CROSSWORD, crosswordInk, code, steps);
 

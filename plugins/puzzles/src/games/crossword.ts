@@ -24,16 +24,18 @@ import {
 } from '@ink-tools/puzzle-core';
 import {CLUE_BANKS} from '@ink-tools/puzzle-core/word-lists';
 import {playCopy} from '../play/copy';
-import {languageOption} from '../play/languages';
+import {languageOption, LISTS} from '../play/languages';
 import {unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
 
 export const crosswordCopy = {
   title: 'Crossword',
-  subtitle: 'Read each clue and write its answer in the grid, across or down',
   rule: 'Read each clue and write its answer in the grid, across or down.',
   across: 'Across',
   down: 'Down',
 } as const;
+
+/** The word lists of the languages that have a clue bank, for the language choice. */
+const CLUE_LISTS = Object.fromEntries(Object.keys(CLUE_BANKS).flatMap(language => (LISTS[language as WordLanguage] ? [[language, LISTS[language as WordLanguage]]] : [])));
 
 /** Every side from the smallest to the largest whose page fits either orientation. */
 const SIDES = Array.from({length: CROSSWORD_PAGE_MAX_SIDE - CROSSWORD_LIMITS.minSide + 1}, (_, i) => CROSSWORD_LIMITS.minSide + i);
@@ -59,10 +61,12 @@ function board(puzzle: Crossword, shape: PageShape): Puzzle {
 export const CROSSWORD: PuzzleGame = {
   id: 'crossword',
   title: crosswordCopy.title,
-  subtitle: crosswordCopy.subtitle,
+  // The page's rule is a sentence; the game list's subtitles carry no full stop.
+  subtitle: crosswordCopy.rule.replace(/\.$/, ''),
   category: 'words',
   options: [
-    languageOption(),
+    // A language is offered only with its clue bank: the clues, not the word list, make the puzzle.
+    languageOption(CLUE_LISTS),
     {
       id: 'size',
       title: playCopy.size,
