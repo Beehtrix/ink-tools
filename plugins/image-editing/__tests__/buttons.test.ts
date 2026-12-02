@@ -1,5 +1,5 @@
 /** One «Image Editing» lasso button opens the editor; no per-edit rows (#226). */
-import {fail, ok} from '@ink-tools/sn-adapter/official';
+import {buttonKindProblem, fail, ok} from '@ink-tools/sn-adapter/official';
 import {
   BUTTON_TYPE_LASSO,
   BUTTON_TYPE_SIDEBAR,
@@ -28,6 +28,8 @@ test('the plugin registers one lasso button, «Image Editing», for any lasso, w
   expect(await registerEditorButton(deps)).toEqual(ok(true));
   const register = deps.register as jest.Mock;
   expect(register).toHaveBeenCalledTimes(2);
+  // Each name fits its kind, as the device's registerButton checks it (#666).
+  expect(register.mock.calls.map(([, , config, options]) => buttonKindProblem(config, options))).toEqual([null, null]);
   expect(register.mock.calls[0]).toEqual([
     BUTTON_TYPE_LASSO,
     ['NOTE'],

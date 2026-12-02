@@ -71,18 +71,18 @@ logPermissions().catch(error =>
 
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: SEND_PAGE_ID,
-  name: copy.sendPage,
+  name: copy.sendPageButton,
   icon: Image.resolveAssetSource(require('./assets/send-page.png')).uri,
   showType: SHOW_NO_VIEW,
-}).then(result => report('send page button', result));
+}, {opensView: true}).then(result => report('send page button', result));
 
 registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   id: SEND_SELECTION_ID,
-  name: copy.sendSelection,
+  name: copy.sendSelectionButton,
   icon: Image.resolveAssetSource(require('./assets/send-selection.png')).uri,
   editDataTypes: [EDIT_DATA_STROKES],
   showType: SHOW_NO_VIEW,
-}).then(result => report('send selection button', result));
+}, {opensView: true}).then(result => report('send selection button', result));
 
 registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   id: SEND_TEXT_ID,
@@ -96,10 +96,10 @@ registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
 // shortcut: Send Page's icon stands in until a note icon is drawn; draw one before a release.
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: SEND_NOTE_ID,
-  name: copy.sendNote,
+  name: copy.sendNoteButton,
   icon: Image.resolveAssetSource(require('./assets/send-page.png')).uri,
   showType: SHOW_NO_VIEW,
-}).then(result => report('send note button', result));
+}, {opensView: true}).then(result => report('send note button', result));
 
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: RECEIVE_ID,

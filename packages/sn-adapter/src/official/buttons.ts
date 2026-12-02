@@ -33,18 +33,30 @@ export function buttonNameProblem(name: string, opensView: boolean): string | nu
   return null;
 }
 
+export type ButtonConfig = {name?: string; showType?: number; [key: string]: unknown};
+export type ButtonOptions = {opensView?: boolean};
+
+/**
+ * Why `registerButton` refuses these arguments (`buttonNameProblem`), or null: a full-view button,
+ * or one `opensView` marks, opens a view. A plugin's tests run it over the calls a fake
+ * `register` took, so a fake never hides a refused name (#666).
+ */
+export function buttonKindProblem(config: ButtonConfig, options: ButtonOptions = {}): string | null {
+  return buttonNameProblem(config.name ?? '', config.showType === SHOW_FULL_VIEW || options.opensView === true);
+}
+
 /**
  * Registers one plugin button; a `false` answer from the host is a failure. A name that breaks the
- * button kinds is refused before the host is asked (`buttonNameProblem`). `opensView` marks a
+ * button kinds is refused before the host is asked (`buttonKindProblem`). `opensView` marks a
  * no-view button whose press opens the plugin's view itself, as Lasso Actions' «Choose Image…».
  */
 export function registerButton(
   type: number,
   appTypes: string[],
-  config: {name?: string; showType?: number; [key: string]: unknown},
-  options: {opensView?: boolean} = {},
+  config: ButtonConfig,
+  options: ButtonOptions = {},
 ): Promise<Result<true>> {
-  const problem = buttonNameProblem(config.name ?? '', config.showType === SHOW_FULL_VIEW || options.opensView === true);
+  const problem = buttonKindProblem(config, options);
   if (problem) {
     return Promise.resolve(fail(THROWN_CODE, `registerButton refused: ${problem}`));
   }

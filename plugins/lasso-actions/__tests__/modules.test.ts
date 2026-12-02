@@ -1,5 +1,5 @@
 /** Lasso Actions' module table and settings file (#306): old shape, new shape, corrupt file, and an off module. */
-import {ok} from '@ink-tools/sn-adapter/official';
+import {buttonKindProblem, ok} from '@ink-tools/sn-adapter/official';
 import {
   activeLookup,
   builtModules,
@@ -28,9 +28,20 @@ import {
   isOn,
   LassoButton,
   resetButtonsForTests,
+  syncStates,
 } from '../src/buttons';
 
 const ALL_ON = {lookup: true, headings: true, collection: true};
+
+/** A host that takes every button and grants every permission. */
+const fakeDeps = () =>
+  ({
+    register: jest.fn(async () => ok(true as const)),
+    unregister: jest.fn(async (_id: number) => ok(true as const)),
+    hasPermission: jest.fn(async () => ok(true)),
+    requestPermission: jest.fn(async () => ok(2)),
+    log: () => {},
+  }) satisfies ButtonDeps;
 
 /** Undoes what one test changed, once it ends, passed or failed. */
 let afterThis = () => {};
@@ -131,13 +142,7 @@ test('Headings registers its four lasso buttons while it is on, and none while i
   expect(on({lookup: false, headings: true, collection: false})).toEqual(ids);
 
   resetButtonsForTests();
-  const deps = {
-    register: jest.fn(async () => ok(true as const)),
-    unregister: jest.fn(async (_id: number) => ok(true as const)),
-    hasPermission: jest.fn(async () => ok(true)),
-    requestPermission: jest.fn(async () => ok(2)),
-    log: () => {},
-  } satisfies ButtonDeps;
+  const deps = fakeDeps();
   const settings = parseLassoSettings(null).settings;
   await syncModules(settings, deps);
   const calls = deps.register.mock.calls as unknown as [
@@ -165,13 +170,7 @@ test('Collection registers two lasso rows and one toolbar button with a view, an
   const withCollection = jest.replaceProperty(built, 'COLLECTION_BUILT', true);
   afterThis = () => withCollection.restore();
   resetButtonsForTests();
-  const deps = {
-    register: jest.fn(async () => ok(true as const)),
-    unregister: jest.fn(async (_id: number) => ok(true as const)),
-    hasPermission: jest.fn(async () => ok(true)),
-    requestPermission: jest.fn(async () => ok(2)),
-    log: () => {},
-  } satisfies ButtonDeps;
+  const deps = fakeDeps();
   await syncModules(parseLassoSettings(null).settings, deps);
   const calls = deps.register.mock.calls as unknown as [
     number,
@@ -270,4 +269,15 @@ describe("metro.config.js's Collection flag (#671)", () => {
     expect(resolved('1', './collection/built')).toBe('./collection/built.on');
     expect(resolved('1', './collection/buttons')).toBe('./collection/buttons');
   });
+});
+
+test('each button of every module has the name of its kind, as the device checks it (#666)', async () => {
+  resetButtonsForTests();
+  const deps = fakeDeps();
+  const buttons = MODULES.flatMap(row => row.buttons);
+  await syncStates(buttons.map(button => ({button, on: true})), deps);
+  const calls = deps.register.mock.calls as unknown as Parameters<ButtonDeps['register']>[];
+  expect(calls).toHaveLength(buttons.length);
+  expect(calls.map(([, , config, options]) => buttonKindProblem(config, options)).filter(Boolean)).toEqual([]);
+  resetButtonsForTests();
 });

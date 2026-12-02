@@ -1,3 +1,4 @@
+import {buttonKindProblem} from '@ink-tools/sn-adapter/official';
 import {
   Buttons,
   MODE_BUTTON_ID,
@@ -57,6 +58,9 @@ test('every button registers at start-up, the switch off by default', async () =
   // Smart Pen registers no lasso button: the tablet's «Recognize as Text» converts a lasso (#609).
   expect(host.register).not.toHaveBeenCalledWith(2, expect.anything(), expect.anything());
   expect(host.register).toHaveBeenCalledTimes(2);
+  // Each name fits its kind, as the device's registerButton checks it (#666).
+  const calls = host.register.mock.calls as unknown as [number, string[], {name?: string; showType?: number}, {opensView?: boolean}?][];
+  expect(calls.map(([, , config, options]) => buttonKindProblem(config, options))).toEqual([null, null]);
   expect(host.register).toHaveBeenCalledWith(
     1,
     ['NOTE'],

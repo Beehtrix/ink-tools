@@ -128,7 +128,7 @@ Every plugin button says by its look what a press does, as macOS menus do (owner
 3. **Acts at once**: a plain verb and noun, no ellipsis.
 4. **Settings**: only from Supernote's Settings, through `registerConfigButton`; no plugin has a «Settings» button on the note.
 
-The buttons of the user plugins, by kind: opens a view: Device Link's «Send Text…» and «Receive…», Image Editing's «Image Editing…» (lasso and toolbar), Lasso Actions' «Choose Image…» and «Paste Collection…», and «Puzzles…»; toggle: Smart Pen's «Real-Time Text»; acts at once: every other button. A button that gains «…» keeps its `id`, so a pinned toolbar button stays pinned. sn-adapter's `registerButton` refuses a name that breaks kinds 1, 3 or 4 (`buttonNameProblem`), and Ink Tools Probe, a developer tool, keeps its own buttons.
+The buttons of the user plugins, by kind: opens a view: Device Link's «Send Page…», «Send Selection…» and «Send Note…» (each opens the device list after the press), «Send Text…» and «Receive…», Image Editing's «Image Editing…» (lasso and toolbar), Lasso Actions' «Choose Image…» and «Paste Collection…», and «Puzzles…»; toggle: Smart Pen's «Real-Time Text»; acts at once: every other button. A button that gains «…» keeps its `id`, so a pinned toolbar button stays pinned. sn-adapter's `registerButton` refuses a name that breaks kinds 1, 3 or 4 (`buttonNameProblem`), and each plugin's tests run the same check (`buttonKindProblem`) over every button it registers, Device Link's and Puzzles' by loading their `index.js`, so a mismatch fails the plugin's gate; and Ink Tools Probe, a developer tool, keeps its own buttons.
 
 ## Product versioning
 
