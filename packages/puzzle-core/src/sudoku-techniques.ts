@@ -12,6 +12,11 @@ export interface SudokuShape {
   size: number;
   boxRows: number;
   boxCols: number;
+  /**
+   * A jigsaw sudoku's region number 0..size-1 of each cell, row by row, in place of the boxes
+   * (#660); the techniques read a region as they read a box.
+   */
+  regions?: readonly number[];
 }
 
 /** The single a band below Medium leaves out (#660). */
@@ -129,23 +134,40 @@ interface Geometry {
   crossings: Crossing[][][];
 }
 
+/**
+ * The geometries made so far, by shape: a few box shapes, and of jigsaw regions only the newest,
+ * as digging rates one layout many times and every layout is new.
+ */
 const geometries = new Map<string, Geometry>();
+let lastRegions: { key: string; made: Geometry } | null = null;
+
+/** The box units of a shape: its regions when it has them, else its rectangular boxes. */
+function boxUnits(shape: SudokuShape): number[][] {
+  const n = shape.size;
+  if (shape.regions) {
+    const regions = shape.regions;
+    return Array.from({ length: n }, (_, region) => regions.flatMap((owner, cell) => (owner === region ? [cell] : [])));
+  }
+  const boxes: number[][] = [];
+  for (let br = 0; br < n; br += shape.boxRows) {
+    for (let bc = 0; bc < n; bc += shape.boxCols) {
+      const box: number[] = [];
+      for (let r = br; r < br + shape.boxRows; r++) for (let c = bc; c < bc + shape.boxCols; c++) box.push(r * n + c);
+      boxes.push(box);
+    }
+  }
+  return boxes;
+}
 
 export function geometry(shape: SudokuShape): Geometry {
-  const key = `${shape.size}:${shape.boxRows}x${shape.boxCols}`;
-  const known = geometries.get(key);
+  const key = `${shape.size}:${shape.boxRows}x${shape.boxCols}${shape.regions ? `:${shape.regions.join(',')}` : ''}`;
+  const known = shape.regions ? (lastRegions?.key === key ? lastRegions.made : undefined) : geometries.get(key);
   if (known) return known;
   const n = shape.size;
   const units: number[][] = [];
   for (let r = 0; r < n; r++) units.push(Array.from({ length: n }, (_, c) => r * n + c));
   for (let c = 0; c < n; c++) units.push(Array.from({ length: n }, (_, r) => r * n + c));
-  for (let br = 0; br < n; br += shape.boxRows) {
-    for (let bc = 0; bc < n; bc += shape.boxCols) {
-      const box: number[] = [];
-      for (let r = br; r < br + shape.boxRows; r++) for (let c = bc; c < bc + shape.boxCols; c++) box.push(r * n + c);
-      units.push(box);
-    }
-  }
+  units.push(...boxUnits(shape));
   const unitsOf: number[][] = Array.from({ length: n * n }, () => []);
   units.forEach((unit, u) => unit.forEach(cell => unitsOf[cell].push(u)));
   const peers = unitsOf.map((us, cell) => {
@@ -165,7 +187,8 @@ export function geometry(shape: SudokuShape): Geometry {
       : [crossingsWith(u, [...new Set(unit.map(cell => unitsOf[cell][0]))]), crossingsWith(u, [...new Set(unit.map(cell => unitsOf[cell][1]))])],
   );
   const made = { shape, units, unitsOf, peers, crossings };
-  geometries.set(key, made);
+  if (shape.regions) lastRegions = { key, made };
+  else geometries.set(key, made);
   return made;
 }
 

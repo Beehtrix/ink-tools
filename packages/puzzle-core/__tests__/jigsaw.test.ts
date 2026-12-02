@@ -9,12 +9,15 @@ import {
   drawCellCheck,
   drawJigsawPage,
   generateJigsawSudoku,
+  generateJigsawSudokuBeforeBands,
   JIGSAW_CLUES,
   jigsawExpected,
   jigsawFromCode,
   jigsawLayout,
+  minimumGivens,
   parsePuzzleCode,
   puzzleCode,
+  rateJigsaw,
   solveJigsaw,
   validRegions,
   type InkStroke,
@@ -46,13 +49,33 @@ const generate = (seed: string, band: 'easy' | 'medium' | 'hard') => {
 };
 
 describe('jigsaw sudoku generation', () => {
-  test.each(['easy', 'medium', 'hard'] as const)('a %s puzzle has valid regions, one solution and its clue count', difficulty => {
+  test.each(['easy', 'medium', 'hard'] as const)('a %s puzzle has valid regions, one solution and its band by technique (#660)', difficulty => {
     const puzzle = generate('FIXTURE', difficulty);
     expect(validRegions(puzzle.regions)).toBe(true);
     expect(countJigsawSolutions(puzzle.regions, puzzle.givens)).toBe(1);
     expect(solveJigsaw(puzzle.regions, puzzle.givens)).toEqual(puzzle.solution);
-    expect(puzzle.givens.filter(Boolean).length).toBeLessThanOrEqual(JIGSAW_CLUES[difficulty]);
+    expect(rateJigsaw(puzzle.regions, puzzle.givens).difficulty).toBe(difficulty);
+    expect(puzzle.givens.filter(Boolean).length).toBeGreaterThanOrEqual(minimumGivens(9, difficulty));
     puzzle.givens.forEach((g, i) => g && expect(g).toBe(puzzle.solution[i]));
+  });
+
+  test.each(['P1', 'P2', 'P3'])('the bands of seed %s need their own hardest technique (#660)', seed => {
+    const hardest = (band: 'easy' | 'medium' | 'hard') => {
+      const { regions, givens } = generate(seed, band);
+      return rateJigsaw(regions, givens).hardest;
+    };
+    expect(hardest('easy')).toBe('naked single');
+    expect(hardest('medium')).toBe('hidden single');
+    expect(['locked candidates', 'naked pair', 'hidden pair']).toContain(hardest('hard'));
+  });
+
+  test('a code with no mark keeps its clue-count puzzle from before #660 (#561)', () => {
+    const before = generateJigsawSudokuBeforeBands('P1', 'hard');
+    expect(puzzleCode(before.id)).toMatch(/^JS-9-H-/);
+    expect(before.givens.filter(Boolean).length).toBeLessThanOrEqual(JIGSAW_CLUES.hard);
+    expect(jigsawFromCode(puzzleCode(before.id))).toEqual(before);
+    expect(digest(before)).toBe('5d8edc93');
+    expect(() => jigsawFromCode('JS-9V3-H-P1')).toThrow(RangeError);
   });
 
   test('the solution fills every row, column and region once', () => {
@@ -71,8 +94,8 @@ describe('jigsaw sudoku generation', () => {
   });
 
   test('pins the output for fixed seeds', () => {
-    expect(digest(generate('P1', 'easy'))).toBe('c3cd3f10');
-    expect(digest(generate('P1', 'hard'))).toBe('5d8edc93');
+    expect(digest(generate('P1', 'easy'))).toBe('b54b0e8a');
+    expect(digest(generate('P1', 'hard'))).toBe('c761f57c');
   });
 
   test('a removed clue that breaks uniqueness is counted as more than one solution', () => {
@@ -91,7 +114,7 @@ describe('jigsaw sudoku generation', () => {
     expect(() => generateJigsawSudoku('P1', 'expert')).toThrow('offers');
     const { id } = generate('P1', 'easy');
     expect(parsePuzzleCode(puzzleCode(id))).toEqual(id);
-    expect(puzzleCode(id)).toMatch(/^JS-9-E-/);
+    expect(puzzleCode(id)).toMatch(/^JS-9V2-E-/);
   });
 });
 

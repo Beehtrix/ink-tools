@@ -3,30 +3,38 @@
  * the seed. Each row, column and region holds 1 to 9 once. The same exact-cover core as the classic
  * sudoku proves the solution count, so a puzzle has exactly one solution.
  *
+ * A band is the hardest technique a solver needs, with Sudoku's band table, and each band keeps
+ * Sudoku's minimum of givens (#660); such a code carries `V2` after its size (`JS-9V2-H-…`). A code
+ * with no mark names a puzzle of the clue-count bands before it, which keeps its puzzle (#561).
+ *
  * A new page comes from `jigsaw-bank.ts` (#602): every band's slowest of 12 seeds took about 0.5 s
  * of CPU under `node --jitless`, and a 9 medium took 6 s on the Manta.
- *
- * shortcut: a band is the number of clues left, not the techniques it takes, because the technique
- * solver knows square boxes only; upgrade when `geometry` takes regions.
  */
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { searchExactCover, type ExactCoverProblem } from './exact-cover';
 import { JIGSAW_BANK } from './jigsaw-bank';
+import { JIGSAW_BANK_V1 } from './jigsaw-bank-v1';
 import { childSeed, createRandom, type Random } from './random';
-import { bankPair, findInBank, pickFromBank, type SeedBankEntry } from './seed-bank';
+import { bankPair, findInBank, pickFromBank, type SeedBank, type SeedBankEntry } from './seed-bank';
+import { minimumGivens } from './sudoku';
+import { bandRank, HIDDEN_SINGLE, isSingleAt, rateSudoku, solvesWithin, techniqueBand, type SudokuRating, type SudokuShape } from './sudoku-techniques';
 
 export const JIGSAW_SIZE = 9;
 const CELLS = JIGSAW_SIZE * JIGSAW_SIZE;
+/** The side of the square boxes the regions start from. */
+const BOX = Math.sqrt(JIGSAW_SIZE);
 /** The four constraint kinds, each a block of CELLS exact-cover columns, in this order. */
 const KIND = { cell: 0, rowValue: 1, columnValue: 2, regionValue: 3, count: 4 } as const;
 export const JIGSAW_BANDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 
-/** The clues a band leaves: digging stops at this count, so a harder band has fewer. */
+/** The clues a band left before #660: digging stopped at this count, so a harder band had fewer. */
 export const JIGSAW_CLUES: Readonly<Record<string, number>> = { easy: 38, medium: 32, hard: 28 };
 
 /** Seeded attempts (regions, full grid, digging) before generation gives up with an error. */
 const ATTEMPTS = 60;
+/** The mark a code of a puzzle banded by technique carries after its size (#660). */
+const BANDS_MARK = 'V2';
 /**
  * The rows a full grid may try before its regions are dropped: 25 per placement of a digit in a
  * cell. Measured on the Mac (#397): without it one layout of seed 2DB3 took 7 s; with it 80 seeds
@@ -77,10 +85,9 @@ function connected(regions: readonly number[], region: number): boolean {
  * nine seed cells did for most seeds (#397).
  */
 function swapRegions(random: Random): number[] {
-  const box = Math.sqrt(JIGSAW_SIZE);
   const regions = Array.from({ length: CELLS }, (_, cell) => {
     const [r, c] = [Math.floor(cell / JIGSAW_SIZE), cell % JIGSAW_SIZE];
-    return Math.floor(r / box) * box + Math.floor(c / box);
+    return Math.floor(r / BOX) * BOX + Math.floor(c / BOX);
   });
   for (let i = 0; i < REGION_SWAPS; i++) {
     const a = random.int(CELLS);
@@ -168,7 +175,42 @@ export function validRegions(regions: readonly number[]): boolean {
   return true;
 }
 
-function attempt(seed: string, clues: number): Omit<JigsawSudoku, 'id'> | null {
+/** The technique solver's shape of a grid on these regions. */
+const shapeOf = (regions: readonly number[]): SudokuShape => ({ size: JIGSAW_SIZE, boxRows: BOX, boxCols: BOX, regions });
+
+/** How hard a grid on these regions is: the band of the hardest technique it needs, as for a sudoku. */
+export const rateJigsaw = (regions: readonly number[], givens: readonly number[]): SudokuRating => rateSudoku(shapeOf(regions), givens);
+
+/**
+ * Clues removed in a seeded order while the techniques of the band still finish the grid, down to
+ * the band's minimum of givens; the result must need the band's own hardest technique (#660).
+ */
+function attempt(seed: string, difficulty: Difficulty): Omit<JigsawSudoku, 'id'> | null {
+  const regions = swapRegions(createRandom(childSeed(seed, 'regions')));
+  const solution = fullGrid(regions, childSeed(seed, 'grid'));
+  if (!solution) return null;
+  const shape = shapeOf(regions);
+  const hidden = bandRank(techniqueBand(HIDDEN_SINGLE)) <= bandRank(difficulty);
+  const floor = minimumGivens(JIGSAW_SIZE, difficulty);
+  const givens = solution.slice();
+  let count = CELLS;
+  for (const cell of createRandom(childSeed(seed, 'remove')).shuffle(givens.map((_, i) => i))) {
+    if (count <= floor) break;
+    const value = givens[cell];
+    givens[cell] = 0;
+    count--;
+    // A grid the techniques finish has one solution, as in `sudoku.ts`'s digging.
+    if (isSingleAt(shape, givens, cell, value, hidden)) continue;
+    if (!solvesWithin(shape, givens, difficulty)) {
+      givens[cell] = value;
+      count++;
+    }
+  }
+  return rateJigsaw(regions, givens).difficulty === difficulty ? { regions, givens, solution } : null;
+}
+
+/** The clue-count digging before #660, for a code with no mark (#561). */
+function attemptBeforeBands(seed: string, clues: number): Omit<JigsawSudoku, 'id'> | null {
   const regions = swapRegions(createRandom(childSeed(seed, 'regions')));
   const solution = fullGrid(regions, childSeed(seed, 'grid'));
   if (!solution) return null;
@@ -184,19 +226,42 @@ function attempt(seed: string, clues: number): Omit<JigsawSudoku, 'id'> | null {
   return left <= clues ? { regions, givens, solution } : null;
 }
 
-/**
- * A jigsaw sudoku from the seed and band: the same arguments always give the same puzzle, with
- * exactly one solution. Throws on a band not offered.
- */
-export function generateJigsawSudoku(seed: string, difficulty: Difficulty): JigsawSudoku {
-  const clues = JIGSAW_CLUES[difficulty];
+function offered(difficulty: Difficulty): void {
   if (!JIGSAW_BANDS.includes(difficulty)) throw new RangeError(`a jigsaw sudoku offers ${JIGSAW_BANDS.join(', ')}, not ${difficulty}`);
+}
+
+/** One of the code generations: its size token, its bank and its live generator. */
+interface Generation {
+  size: string;
+  bank: SeedBank;
+  make: (seed: string, difficulty: Difficulty) => Omit<JigsawSudoku, 'id'> | null;
+}
+
+const CURRENT: Generation = { size: `${JIGSAW_SIZE}${BANDS_MARK}`, bank: JIGSAW_BANK, make: attempt };
+const BEFORE_BANDS: Generation = {
+  size: String(JIGSAW_SIZE),
+  bank: JIGSAW_BANK_V1,
+  make: (seed, difficulty) => attemptBeforeBands(seed, JIGSAW_CLUES[difficulty]),
+};
+
+function generate(generation: Generation, seed: string, difficulty: Difficulty): JigsawSudoku {
+  offered(difficulty);
   for (let i = 0; i < ATTEMPTS; i++) {
-    const made = attempt(childSeed(seed, i), clues);
-    if (made) return { id: { game: 'jigsaw-sudoku', size: String(JIGSAW_SIZE), difficulty, seed }, ...made };
+    const made = generation.make(childSeed(seed, i), difficulty);
+    if (made) return { id: { game: 'jigsaw-sudoku', size: generation.size, difficulty, seed }, ...made };
   }
   throw new Error(`no ${difficulty} jigsaw sudoku from seed «${seed}» in ${ATTEMPTS} attempts`);
 }
+
+/**
+ * A jigsaw sudoku from the seed and band, banded by technique (#660): the same arguments always
+ * give the same puzzle, with exactly one solution. Throws on a band not offered.
+ */
+export const generateJigsawSudoku = (seed: string, difficulty: Difficulty): JigsawSudoku => generate(CURRENT, seed, difficulty);
+
+/** The jigsaw sudoku a code with no mark named before #660, banded by its clue count (#561). */
+export const generateJigsawSudokuBeforeBands = (seed: string, difficulty: Difficulty): JigsawSudoku =>
+  generate(BEFORE_BANDS, seed, difficulty);
 
 const digits = (values: readonly number[]): string => values.join('');
 /** An entry's parts: the regions, the givens and the solution. */
@@ -207,13 +272,13 @@ export function encodeJigsaw(puzzle: Pick<JigsawSudoku, 'regions' | 'givens' | '
   return [digits(puzzle.regions), digits(puzzle.givens), digits(puzzle.solution)].join('/');
 }
 
-function jigsawOfEntry(entry: SeedBankEntry, difficulty: Difficulty): JigsawSudoku {
+function jigsawOfEntry(generation: Generation, entry: SeedBankEntry, difficulty: Difficulty): JigsawSudoku {
   const parts = entry.text.split('/');
   if (parts.length !== ENTRY_PARTS || parts.some(part => !new RegExp(`^\\d{${CELLS}}$`).test(part))) {
     throw new RangeError(`a jigsaw sudoku entry has ${CELLS} regions, givens and solution digits`);
   }
   const [regions, givens, solution] = parts.map(part => [...part].map(Number));
-  return { id: { game: 'jigsaw-sudoku', size: String(JIGSAW_SIZE), difficulty, seed: entry.seed }, regions, givens, solution };
+  return { id: { game: 'jigsaw-sudoku', size: generation.size, difficulty, seed: entry.seed }, regions, givens, solution };
 }
 
 /**
@@ -221,14 +286,18 @@ function jigsawOfEntry(entry: SeedBankEntry, difficulty: Difficulty): JigsawSudo
  * named by its own seed (#602); elsewhere `generateJigsawSudoku`'s, made live.
  */
 export function newJigsawSudoku(seed: string, difficulty: Difficulty): JigsawSudoku {
-  const entry = pickFromBank(JIGSAW_BANK, bankPair(JIGSAW_SIZE, difficulty), seed);
-  return entry ? jigsawOfEntry(entry, difficulty) : generateJigsawSudoku(seed, difficulty);
+  const entry = pickFromBank(CURRENT.bank, bankPair(JIGSAW_SIZE, difficulty), seed);
+  return entry ? jigsawOfEntry(CURRENT, entry, difficulty) : generateJigsawSudoku(seed, difficulty);
 }
 
-/** The jigsaw sudoku a puzzle code names (`JS-9-E-7K2Q9X`), the same one every time (#397), banked or not. */
+/**
+ * The jigsaw sudoku a puzzle code names (`JS-9V2-E-7K2Q9X`, or `JS-9-E-…` before #660), the same
+ * one every time (#397), banked or not.
+ */
 export function jigsawFromCode(code: string): JigsawSudoku {
   const id = parsePuzzleCode(code);
-  if (id.game !== 'jigsaw-sudoku' || id.size !== String(JIGSAW_SIZE)) throw new RangeError(`«${code}» is not a jigsaw sudoku code`);
-  const entry = findInBank(JIGSAW_BANK, bankPair(JIGSAW_SIZE, id.difficulty), id.seed);
-  return entry ? jigsawOfEntry(entry, id.difficulty) : generateJigsawSudoku(id.seed, id.difficulty);
+  const generation = [CURRENT, BEFORE_BANDS].find(known => known.size === id.size);
+  if (id.game !== 'jigsaw-sudoku' || !generation) throw new RangeError(`«${code}» is not a jigsaw sudoku code`);
+  const entry = findInBank(generation.bank, bankPair(JIGSAW_SIZE, id.difficulty), id.seed);
+  return entry ? jigsawOfEntry(generation, entry, id.difficulty) : generate(generation, id.seed, id.difficulty);
 }
