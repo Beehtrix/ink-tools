@@ -101,7 +101,8 @@ type Native = {
   setDebugFolder(folder: string | null): Promise<boolean>;
   /**
    * The picture's own PNG from the saved note, for the picture whose frame lies within `tolerance`
-   * of the rect, written to `destPath` (#522); `path` is empty when no saved picture lies there.
+   * of the rect, written to `destPath` at `width` x `height`, its size on the page (#522); `path`
+   * is empty when no saved picture lies there.
    */
   notePicture(
     notePath: string,
@@ -112,6 +113,8 @@ type Native = {
     right: number,
     bottom: number,
     tolerance: number,
+    width: number,
+    height: number,
     destPath: string,
   ): Promise<NotePicture>;
   readText(path: string): Promise<string | null>;
@@ -134,7 +137,7 @@ const MODULE_OF: Record<keyof Native, string> = {
 };
 
 /** A picture read from the saved note: its file, empty when none, and its size (#522). */
-export type NotePicture = {path: string; width?: number; height?: number; ms: number};
+export type NotePicture = {path: string; ms: number};
 
 /** Every call as a Result; MISSING when PluginHost did not load the module. */
 export type RetouchNative = {

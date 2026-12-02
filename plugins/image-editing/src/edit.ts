@@ -228,23 +228,20 @@ export function onePicture(elements: object[]): PictureElement | null {
 const why = (what: string, result: {code: number; message: string}) =>
   `${what}: ${result.code} ${result.message}`;
 
-/** A picture's own PNG read from the saved note, and its size (#522). */
-type SavedPicture = {path: string; width: number; height: number};
-
 /**
- * The picture's own PNG from the saved note, written to `dest`: its frame's size, which for a
- * picture the Mac inserted lies a few pixels from the rect the lasso reports. Null when the saved
- * note holds no such picture (one placed since the last save) or cannot be read, which is logged
- * (#522, registry item notefile.picture-png). Never the lasso preview, which would draw the ink
- * into the picture.
+ * The picture's own PNG from the saved note, written to `dest` at the picture's size on the page,
+ * as a lasso preview is; null when the saved note holds no such picture (one placed since the last
+ * save) or cannot be read, which is logged (#522, registry item notefile.picture-png). Never the
+ * lasso preview, which would draw the ink into the picture.
  */
 async function savedPicture(
   place: Place,
   pageWidth: number,
   dest: string,
   deps: EditDeps,
-): Promise<SavedPicture | null> {
+): Promise<string | null> {
   const {left, top, right, bottom} = place.rect;
+  const {width, height} = sizeOf(place.rect);
   const read = await deps.native.notePicture(
     place.note,
     place.page,
@@ -254,6 +251,8 @@ async function savedPicture(
     right,
     bottom,
     FRAME_TOLERANCE,
+    width,
+    height,
     dest,
   );
   if (!read.ok) {
@@ -264,17 +263,7 @@ async function savedPicture(
     deps.log(`the saved note holds no picture at ${JSON.stringify(place.rect)}`);
     return null;
   }
-  const size = sizeOf(place.rect);
-  const {path, width = 0, height = 0} = read.value;
-  if (
-    Math.abs(width - size.width) > 2 * FRAME_TOLERANCE ||
-    Math.abs(height - size.height) > 2 * FRAME_TOLERANCE
-  ) {
-    deps.log(`the saved note's picture is ${width} x ${height}, not ${size.width} x ${size.height}`);
-    await removeFile(path, deps);
-    return null;
-  }
-  return {path, width, height};
+  return read.value.path;
 }
 
 /** Deletes `path`; a failure is logged, never thrown, so the press goes on (#182). */
@@ -440,14 +429,12 @@ async function pixelEdit(
       return {kind: 'nothing', why: INK_ON_PICTURE};
     }
   }
-  // The saved PNG is the picture's frame, which may lie a few pixels from the lassoed rect.
-  const pixels = saved ? {width: saved.width, height: saved.height} : size;
   const originalPath = known ? '' : `${work}/${stamp}-original.png`;
   const resultPath = `${work}/${stamp}-${pixel}.png`;
   const preview: Result<string> =
     shown === null && saved === null
       ? await deps.preview(`${work}/preview-${stamp}.png`)
-      : {ok: true, value: shown ?? (saved as SavedPicture).path};
+      : {ok: true, value: shown ?? (saved as string)};
   if (!preview.ok) {
     return {kind: 'failed', why: why('generateLassoPreview', preview)};
   }
@@ -462,8 +449,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          pixels.width,
-          pixels.height,
+          size.width,
+          size.height,
           marks.points,
           marks.ends,
         )
@@ -472,8 +459,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          pixels.width,
-          pixels.height,
+          size.width,
+          size.height,
           box.left,
           box.top,
           box.width,
@@ -484,8 +471,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          pixels.width,
-          pixels.height,
+          size.width,
+          size.height,
           width.value,
           options.transparent,
           options.thick,
@@ -517,7 +504,7 @@ async function pixelEdit(
       ? null
       : {
           path: originalPath,
-          ...pixels,
+          ...size,
           left: place.rect.left,
           top: place.rect.top,
         };

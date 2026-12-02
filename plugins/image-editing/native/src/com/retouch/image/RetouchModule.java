@@ -169,9 +169,11 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
   /**
    * The picture's own PNG, as the saved note `notePath` stores it on page `page` (from 0), for the
    * picture whose frame lies within `tolerance` page pixels of `left`, `top`, `right`, `bottom`,
-   * written to `destPath` (#522): its pixels without the ink a lasso preview draws over it.
-   * `pageWidth` is the page's drawn width, as getPageSize answers it. Resolves {path, width,
-   * height, ms}, the path empty when no saved picture lies there; a file that is no note, or a note
+   * written to `destPath` at `width` x `height`, the picture's size on the page, as a lasso preview
+   * is (#522): its pixels without the ink a lasso preview draws over it. The note keeps a small
+   * picture at its source size (a 200 x 133 PNG placed at 600 x 400, Manta, 2026-12-02), so it is
+   * scaled. `pageWidth` is the page's drawn width, as getPageSize answers it. Resolves {path,
+   * width, height, ms}, the path empty when no saved picture lies there; a file that is no note, or a note
    * whose layout the reader does not know, rejects with NOTE_FORMAT and why (registry item
    * notefile.picture-png). It only reads, and gives back nothing but a picture record's PNG.
    */
@@ -185,11 +187,15 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
       double right,
       double bottom,
       double tolerance,
+      double width,
+      double height,
       String destPath,
       Promise promise) {
     settle(promise, () -> {
       long started = System.nanoTime();
       File dest = roots.check(destPath);
+      int w = count(width);
+      int h = count(height);
       byte[] png;
       try {
         png = NotePictures.pictureAt(
@@ -208,11 +214,19 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
         if (size == null) {
           throw new SafePaths.Refused("NOTE_FORMAT", "the note's picture is not a PNG");
         }
-        result.putInt("width", size[0]);
-        result.putInt("height", size[1]);
-        try (OutputStream out = new BufferedOutputStream(new FileOutputStream(dest))) {
+        File stored = size[0] == w && size[1] == h ? dest : new File(dest.getPath() + ".stored.png");
+        try (OutputStream out = new BufferedOutputStream(new FileOutputStream(stored))) {
           out.write(png);
         }
+        if (stored != dest) {
+          try {
+            write(scale(decode(stored), w, h), dest);
+          } finally {
+            stored.delete();
+          }
+        }
+        result.putInt("width", w);
+        result.putInt("height", h);
         result.putString("path", dest.getPath());
       }
       result.putDouble("ms", (System.nanoTime() - started) / NANOS_PER_MS);

@@ -501,22 +501,23 @@ describe('an edit on the editor picture, found among what the lasso holds (#522)
   test('ink in the lasso on a picture never edited: its own PNG comes from the saved note, ink left alone', async () => {
     const w = world();
     (w.deps.lassoElements as jest.Mock).mockResolvedValue(ok([w.element, ink]));
-    // The Mac-inserted picture's frame, 398 x 301, lies a few pixels from the lassoed rect.
     (w.native.notePicture as jest.Mock).mockImplementation(async (...args: unknown[]) => {
-      const dest = args[8] as string;
+      const dest = args[10] as string;
       w.files.set(dest, 'png');
-      return ok({path: dest, width: 398, height: 301, ms: 40});
+      return ok({path: dest, ms: 40});
     });
     const done = await runEdit('invert', w.deps, {...NO_OPTIONS, target: RECT});
     expect(done.kind).toBe('edited');
     expect(w.native.notePicture).toHaveBeenCalledWith(
-      '/Note/a.note', 0, 1920, 100, 200, 500, 500, FRAME_TOLERANCE, expect.stringMatching(/-note\.png$/),
+      // At the picture's size on the page, 400 x 300, as a lasso preview is: the note may keep a
+      // small picture at its source size.
+      '/Note/a.note', 0, 1920, 100, 200, 500, 500, FRAME_TOLERANCE, 400, 300, expect.stringMatching(/-note\.png$/),
     );
     // Never the lasso preview, which would draw the ink into the picture (#130).
     expect(w.deps.preview).not.toHaveBeenCalled();
-    const noted = (w.native.notePicture as jest.Mock).mock.calls[0][8] as string;
+    const noted = (w.native.notePicture as jest.Mock).mock.calls[0][10] as string;
     expect(w.native.edit).toHaveBeenLastCalledWith(
-      'invert', noted, expect.stringMatching(/-original\.png$/), expect.stringMatching(/-invert\.png$/), 398, 301, 1920, false, false,
+      'invert', noted, expect.stringMatching(/-original\.png$/), expect.stringMatching(/-invert\.png$/), 400, 300, 1920, false, false,
     );
     const written = (w.deps.modify as jest.Mock).mock.calls[0][0] as object[];
     expect(written).toHaveLength(1);
