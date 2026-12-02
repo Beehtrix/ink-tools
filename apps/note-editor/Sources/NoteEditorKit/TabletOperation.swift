@@ -428,7 +428,8 @@ public enum GeometryShape: Sendable, Equatable {
 
 /// An element the helper inserts, in its JSON shape.
 public enum HelperElement: Sendable, Equatable, Encodable {
-    case text(String, rect: EditRect, fontSize: Int)
+    /// A text box; `style` and a Heading `heading` of 1 to 4 when a Markdown text asks for them (#404).
+    case text(String, rect: EditRect, fontSize: Int, style: TextBoxStyle = .plain, heading: Int? = nil)
     case picture(String, rect: EditRect)
     /// A pen stroke through `points`, in page pixels, as the helper's `stroke` element reads it.
     case stroke(points: [CGPoint], penColor: PenTone, thickness: Int)
@@ -437,12 +438,13 @@ public enum HelperElement: Sendable, Equatable, Encodable {
 
     private enum Key: String, CodingKey {
         case kind, text, rect, fontSize, file, points, penColor, thickness, shape, center, major, minor, angle, penWidth
+        case bold, italic, heading
     }
 
     /// The box the element covers: a stroke's points, a shape's box, a text box's or a picture's rect.
     public var box: EditRect {
         switch self {
-        case .text(_, let rect, _), .picture(_, let rect): rect
+        case .text(_, let rect, _, _, _), .picture(_, let rect): rect
         case .stroke(let points, _, _): EditRect(around: points)
         case .geometry(let shape, _, _): shape.box
         }
@@ -463,11 +465,16 @@ public enum HelperElement: Sendable, Equatable, Encodable {
             for (value, key) in [(penColor.rawValue, Key.penColor), (thickness, Key.thickness)] {
                 try container.encode(value, forKey: key)
             }
-        case .text(let text, let rect, let fontSize):
+        case .text(let text, let rect, let fontSize, let style, let heading):
             try container.encode("text", forKey: .kind)
             try container.encode(text, forKey: .text)
             try container.encode(rect, forKey: .rect)
             try container.encode(fontSize, forKey: .fontSize)
+            // Flat on the element, as Device Link reads them, each left out when off: a plain box's
+            // JSON stays as it was.
+            if style.bold { try container.encode(true, forKey: .bold) }
+            if style.italic { try container.encode(true, forKey: .italic) }
+            try container.encodeIfPresent(heading, forKey: .heading)
         case .picture(let file, let rect):
             try container.encode("picture", forKey: .kind)
             try container.encode(file, forKey: .file)

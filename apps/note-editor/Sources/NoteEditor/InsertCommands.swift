@@ -167,9 +167,17 @@ enum InsertActions {
 }
 
 extension NoteEditor {
-    /// A pasted text becomes a text box in the middle of `page`, at once (#264).
+    /// A pasted text becomes a text box in the middle of `page`, at once (#264); Markdown in it
+    /// becomes the boxes and Headings `MarkdownBlocks` makes, stacked around the middle (#404).
     func pasteText(_ text: String, page: Int) -> Bool {
         let size = pageSize(page)
+        let blocks = MarkdownBlocks.parse(text, bodySize: TextBoxSizes.defaultSize, sizes: TextBoxSizes.sizes)
+        if MarkdownBlocks.formats(blocks, of: text) {
+            let width = (Double(size.width) * TextBoxPlacement.widthShare).rounded()
+            return insertMarkdown(blocks, page: page, width: width) { height in
+                CGPoint(x: (Double(size.width) - width) / 2, y: Double(size.height - height) / 2)
+            }
+        }
         let lines = TextPreview.lines(
             text, width: Int((Double(size.width) * TextBoxPlacement.widthShare).rounded()),
             fontSize: TextBoxSizes.defaultSize)
@@ -178,5 +186,42 @@ extension NoteEditor {
             centredOn: CGPoint(x: size.width / 2, y: size.height / 2),
             page: CGSize(width: size.width, height: size.height))
         return insertText(page: page, text: text, rect: box, fontSize: TextBoxSizes.defaultSize)
+    }
+
+    /// A new box typed with Markdown in it becomes the boxes and Headings it makes, from the box's
+    /// top left (#404); nil for a box that edits one on the page or stays one plain box, which
+    /// `commit` sends as before.
+    func commitMarkdown(_ draft: TextDraft) -> Bool? {
+        guard draft.editing == nil, canEdit else { return nil }
+        let blocks = MarkdownBlocks.parse(draft.text, bodySize: draft.fontSize, sizes: TextBoxSizes.sizes)
+        guard MarkdownBlocks.formats(blocks, of: draft.text) else { return nil }
+        return insertMarkdown(blocks, page: draft.page, width: draft.width) { _ in draft.origin }
+    }
+
+    /// Inserts `blocks` on `page` as one edit, one text element each, `width` wide and stacked from
+    /// the top left `topLeft` gives for the stack's height, the smallest font size apart; drawn at once with
+    /// each box's style, as the tablet draws it (#404). A Heading's box also gets its Heading.
+    func insertMarkdown(_ blocks: [MarkdownBlock], page: Int, width: Double, topLeft: (Int) -> CGPoint) -> Bool {
+        guard let gap = blocks.map(\.fontSize).min() else { return false }
+        let size = pageSize(page)
+        let bounds = CGSize(width: size.width, height: size.height)
+        let heights = blocks.map { block in
+            TextBoxPlacement.height(
+                lines: TextPreview.lines(block.text, width: Int(width), fontSize: block.fontSize, style: block.style),
+                fontSize: block.fontSize, page: bounds)
+        }
+        let total = heights.reduce(0, +) + gap * (heights.count - 1)
+        // Boxes past the page's bottom would be drawn over each other: the whole text is refused.
+        guard total <= size.height else {
+            refusal = Copy.refusal(PasteRefusal.largerThanThePage)
+            return false
+        }
+        let rects = TextBoxPlacement.stack(
+            heights: heights, topLeft: topLeft(total), width: width, gap: gap, page: bounds)
+        let elements = zip(blocks, rects).map { block, rect in
+            HelperElement.text(
+                block.text, rect: rect, fontSize: block.fontSize, style: block.style, heading: block.heading)
+        }
+        return insert(.pasteElements(page: page, elements: elements), image: ClipDrawing.image(of: elements))
     }
 }

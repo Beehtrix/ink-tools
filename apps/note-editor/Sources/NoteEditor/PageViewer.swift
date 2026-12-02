@@ -194,7 +194,8 @@ final class PageViewer {
             textDraft = nil
             return
         }
-        if editor?.commit(draft) == true {
+        // Markdown typed in a new box becomes its styled boxes and Headings (#404).
+        if (editor?.commitMarkdown(draft) ?? editor?.commit(draft)) == true {
             textDraft = nil
         } else {
             editor?.refusal = Copy.textBoxNotSent

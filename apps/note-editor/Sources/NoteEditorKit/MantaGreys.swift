@@ -93,6 +93,28 @@ public enum TextBoxPlacement {
         return EditRect(CGRect(origin: CGPoint(x: left.rounded(), y: top.rounded()), size: size))
     }
 
+    /// The height of `lines` lines at `fontSize`, at most the page's.
+    public static func height(lines: Int, fontSize: Int, page: CGSize) -> Int {
+        min(Int((Double(max(lines, 1) * fontSize) * lineShare).rounded()), Int(page.height))
+    }
+
+    /// The boxes of a Markdown text's blocks (#404), each as tall as `heights` says, stacked from
+    /// `topLeft` down, `width` wide and `gap` pixels apart. A stack that would pass the page's
+    /// bottom moves up as a whole; one taller than the page is the caller's to refuse.
+    public static func stack(heights: [Int], topLeft: CGPoint, width: Double, gap: Int, page: CGSize) -> [EditRect] {
+        let pageWidth = Int(page.width)
+        let pageHeight = Int(page.height)
+        let boxWidth = min(Int(width.rounded()), pageWidth)
+        let total = heights.reduce(0, +) + gap * max(heights.count - 1, 0)
+        let left = min(max(Int(topLeft.x.rounded()), 0), pageWidth - boxWidth)
+        var top = max(min(Int(topLeft.y.rounded()), pageHeight - total), 0)
+        return heights.map { height in
+            let y = min(top, pageHeight - height)
+            top += height + gap
+            return EditRect(left: left, top: y, right: left + boxWidth, bottom: y + height)
+        }
+    }
+
     /// The box of an edited text box (#264): its place and width kept, its height that of `lines`
     /// lines at `fontSize`, as a new box's, moved up only when it would pass the page's bottom.
     public static func box(editing box: EditRect, lines: Int, fontSize: Int, page: CGSize) -> EditRect {

@@ -36,4 +36,29 @@ extension RenderTests {
             NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
         }
     }
+
+    /// Markdown pasted and typed (#404): each block its own box in the style the tablet keeps, a
+    /// Heading's box bold and larger, part emphasis plain, drawn at once while on its way.
+    @Test func markdownStates() async throws {
+        let (live, editor, drawn) = try await tabletNote("Markdown", pullWaits: true)
+        await drawn.loadPage(1)
+        let viewer = PageViewer()
+        viewer.editor = editor
+        #expect(
+            editor.pasteText(
+                "# Shopping\n\n**For today**\n\n- paper\n- ink with *some* care\n\n> Tea, if any is left", page: 1))
+        try await render("markdown-pasted", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
+        }
+        viewer.textTool = true
+        let size = editor.pageSize(1)
+        viewer.textClick(
+            page: 1, at: CGPoint(x: 240, y: 200), pageSize: CGSize(width: size.width, height: size.height))
+        viewer.textDraft?.text = "## Later\n*Call the shop*"
+        viewer.commitText()
+        viewer.textTool = false
+        try await render("markdown-typed", Self.sizes) {
+            NotebookView(pages: drawn, page: 1, viewer: viewer, live: live, editor: editor)
+        }
+    }
 }

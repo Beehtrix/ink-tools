@@ -97,6 +97,25 @@ nonisolated enum ClipDrawing {
     /// a width.
     private static let hundredths = Double(Registry.NotefileWriterByteEdit.widthUnitsPerPixel)
 
+    /// A Heading's band over `rect`: filled with the band's grey, or hatched with it.
+    /// shortcut: the band covers the box the Mac sent; the tablet's covers the lasso of the text it
+    /// drew, a few pixels off, which the pulled note then shows.
+    private static func drawBand(
+        _ band: (band: UInt8, ink: UInt8, hatched: Bool), in rect: EditRect, on context: CGContext
+    ) {
+        context.setFillColor(CGColor(gray: CGFloat(band.band) / CGFloat(UInt8.max), alpha: 1))
+        guard band.hatched else {
+            context.fill(rect.rect)
+            return
+        }
+        let width = rect.right - rect.left
+        for row in 0..<(rect.bottom - rect.top) {
+            for column in 0..<width where NoteWriter.hatchCovers(row: row, column: column) {
+                context.fill(CGRect(x: rect.left + column, y: rect.top + row, width: 1, height: 1))
+            }
+        }
+    }
+
     static func image(of elements: [HelperElement]) -> CGImage? {
         guard let frame = frame(of: elements), frame.right > frame.left, frame.bottom > frame.top,
             let context = CGContext(
@@ -122,8 +141,12 @@ nonisolated enum ClipDrawing {
                 context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / CGFloat(UInt8.max), alpha: 1))
                 context.setLineWidth(width(element))
                 context.strokePath()
-            case .text(let text, let rect, let fontSize):
-                TextPreview.draw(text, fontSize: Double(fontSize), in: rect.rect, on: context)
+            case .text(let text, let rect, let fontSize, let style, let heading):
+                // A Heading's box is drawn on its band, in the band's ink, as the tablet titles it (#404).
+                let band = heading.flatMap(NoteWriter.headingBand(level:))
+                if let band { drawBand(band, in: rect, on: context) }
+                TextPreview.draw(
+                    text, fontSize: Double(fontSize), style: style, tone: band?.ink ?? 0, in: rect.rect, on: context)
             case .picture(let file, let rect):
                 guard let source = CGImageSourceCreateWithURL(URL(filePath: file) as CFURL, nil),
                     let picture = CGImageSourceCreateImageAtIndex(source, 0, nil)

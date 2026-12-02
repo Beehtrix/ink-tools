@@ -30,6 +30,21 @@ extension NoteWriter {
     static let hatchPeriod = 15
     static let hatchWidth = 3
 
+    /// The tones of a Heading of `level` 1 to 4 as the tablet draws its band: the band's grey, its
+    /// ink's grey, and whether the band is hatched (#404); nil for another level.
+    public static func headingBand(level: Int) -> (band: UInt8, ink: UInt8, hatched: Bool)? {
+        let styles = Registry.NotefileFormatVersions.headingStyles
+        guard styles.indices.contains(level - 1), let style = Int(styles[level - 1]) else { return nil }
+        let band = UInt8(style / styleBase % styleBase)
+        let ink = UInt8(style % styleBase)
+        return (band, ink, band == ink)
+    }
+
+    /// Whether a hatched band's line covers the pixel at `row` and `column` of the band.
+    public static func hatchCovers(row: Int, column: Int) -> Bool {
+        column > 0 && (row + column) % hatchPeriod < hatchWidth
+    }
+
     /// Adds `elements` to page `index` (from 0) as real records after the page's own, and draws
     /// them into the main layer: a text box's text, a picture in the 16 greys, a Heading's band
     /// with its ink in the style's tones. A text box sets `PAGETEXTBOX` and adds its rectangle to
@@ -174,7 +189,7 @@ extension NoteWriter {
                 if pixels[at] != RattaRLE.Grey.transparent {
                     ink[row * rect.width + column] = pixels[at]
                     pixels[at] = inkTone
-                } else if band != inkTone || (column > 0 && (row + column) % hatchPeriod < hatchWidth) {
+                } else if band != inkTone || hatchCovers(row: row, column: column) {
                     pixels[at] = band
                 }
             }

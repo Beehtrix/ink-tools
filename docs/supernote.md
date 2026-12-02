@@ -262,6 +262,14 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   not sent, so a font per box is [unverified]. A heading is no text style: the tablet's headings are
   titles of lassoed strokes (`setLassoTitle`), so a Markdown heading reaches the heading list only
   as a title, not as a text box's style.
+- A text box titled in the same insert is a Heading the note lists: Device Link's `insertElements`
+  with two text boxes sent with `heading` 1 and 2 (64 and 56 px, bold) on the open note drew the
+  Heading 1 band and the Heading 2 hatch over them in 2172 ms, and the note's heading list showed
+  both by their typed text, «Markdown heading 404» and «Second level», each on page 1 [measured,
+  Manta, firmware 2559, Device Link from `main` `d058813d`, 2026-12-02,
+  [#404](https://github.com/martonpaulo/ink-tools/issues/404)]. The list is the «Headings» tab of
+  the toolbar's contents button (`toc`, beside «Keywords» and «Stars»); a toolbar may hide it, and
+  Preferences › Toolbar › Main Toolbar adds it back.
 - The lasso calls (`getLassoElements`, `getLassoRect`) need `plugin.permission.FILE:READ` declared
   and granted: without it they fail with code 1503, «File read permission has not been requested»,
   and the log shows `PluginSec DENY reason=sdcard_no_read` for the note's path [measured, 2026-11-16,

@@ -187,7 +187,8 @@ nonisolated struct PictureImport: @unchecked Sendable {
 /// in Helvetica at `NoteWriter.textInset` (#649), see-through elsewhere, at the box's size in page
 /// pixels. The PDF export draws its text boxes with the same `draw`.
 nonisolated enum TextPreview {
-    static func image(_ text: String, width: Int, height: Int, fontSize: Int) -> CGImage? {
+    static func image(_ text: String, width: Int, height: Int, fontSize: Int, style: TextBoxStyle = .plain) -> CGImage?
+    {
         guard width > 0, height > 0,
             let context = CGContext(
                 data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
@@ -196,18 +197,25 @@ nonisolated enum TextPreview {
         // `draw` counts y from the top, as the page does.
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
-        draw(text, fontSize: Double(fontSize), in: CGRect(x: 0, y: 0, width: width, height: height), on: context)
+        draw(
+            text, fontSize: Double(fontSize), style: style, in: CGRect(x: 0, y: 0, width: width, height: height),
+            on: context)
         return context.makeImage()
     }
 
-    /// Draws `text` in black, wrapped in `rect`, of a context whose y axis runs down, as the tablet
+    /// Draws `text` in black, or the grey `tone`, wrapped in `rect`, of a context whose y axis runs down, as the tablet
     /// draws a text box: in Helvetica, its capitals `NoteWriter.textInset` in from the box's top
-    /// left (#649).
-    static func draw(_ text: String, fontSize: Double, in box: CGRect, on context: CGContext) {
-        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, fontSize, nil)
+    /// left (#649), bold, italic or both as the box's `style` is (#404). It takes only the style the
+    /// tablet keeps, never Markdown, so it cannot show a style the mapping dropped.
+    static func draw(
+        _ text: String, fontSize: Double, style: TextBoxStyle = .plain, tone: UInt8 = 0, in box: CGRect,
+        on context: CGContext
+    ) {
+        let font = font(fontSize, style: style)
         let attributes: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font as Any,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(gray: 0, alpha: 1),
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): CGColor(
+                gray: CGFloat(tone) / CGFloat(UInt8.max), alpha: 1),
         ]
         let width = max(box.width - NoteWriter.textInset.left, 1)
         let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
@@ -238,8 +246,8 @@ extension TextPreview {
     /// How many lines `text` takes at `fontSize` in a box `width` pixels wide, its own line breaks
     /// and the lines it wraps to, as `image` draws it: in Helvetica, inside the left inset; at
     /// least one (#264, #649).
-    static func lines(_ text: String, width: Int, fontSize: Int) -> Int {
-        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, CGFloat(fontSize), nil)
+    static func lines(_ text: String, width: Int, fontSize: Int, style: TextBoxStyle = .plain) -> Int {
+        let font = font(Double(fontSize), style: style)
         let attributes = [NSAttributedString.Key(kCTFontAttributeName as String): font as Any]
         let setter = CTFramesetterCreateWithAttributedString(NSAttributedString(string: text, attributes: attributes))
         let wrap = max(CGFloat(width) - NoteWriter.textInset.left, 1)
@@ -248,6 +256,16 @@ extension TextPreview {
         let wrapped = CFArrayGetCount(CTFrameGetLines(frame))
         let breaks = text.split(separator: "\n", omittingEmptySubsequences: false).count
         return max(breaks, wrapped, 1)
+    }
+
+    /// Helvetica at `size`, in its bold, oblique or bold oblique face for `style` (#404).
+    nonisolated static func font(_ size: Double, style: TextBoxStyle) -> CTFont {
+        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, size, nil)
+        var traits = CTFontSymbolicTraits()
+        if style.bold { traits.insert(.traitBold) }
+        if style.italic { traits.insert(.traitItalic) }
+        guard !traits.isEmpty else { return font }
+        return CTFontCreateCopyWithSymbolicTraits(font, size, nil, traits, traits) ?? font
     }
 
     /// Rich text from another app keeps only its plain text and line breaks (owner, 2026-11-26).
