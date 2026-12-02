@@ -10,7 +10,7 @@
  * change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, Chevron, ConfirmedRow, ListRow, PagedColumn, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
@@ -76,6 +76,8 @@ export type SettingsFormProps = {
   loading?: boolean;
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
+  /** Opens the «Todoist titles» page (#681); without it the To-Do group has no such row. */
+  onOpenTitles?: () => void;
 };
 
 export function SettingsForm({
@@ -87,6 +89,7 @@ export function SettingsForm({
   ask = confirm,
   loading = false,
   measureStorage = measureBridgeStorage,
+  onOpenTitles,
 }: SettingsFormProps): React.JSX.Element {
   return (
     // Its groups page with the native pager, never scroll (#548).
@@ -156,6 +159,14 @@ export function SettingsForm({
                   onChange={next =>
                     onChange(setSendTabletOnly(settings, module, next))
                   }
+                />
+              )}
+              {module === 'todo' && onOpenTitles && (
+                <ListRow
+                  title={copy['titles.open']}
+                  subtitle={copy['titles.open.about']}
+                  trailing={<Chevron />}
+                  onPress={onOpenTitles}
                 />
               )}
               {!on && row?.onRemoveWritten && (

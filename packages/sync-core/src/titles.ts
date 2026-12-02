@@ -105,7 +105,7 @@ export function parentLabel(name: string, marks: TitleMarks['parent'] = DEFAULT_
 const separatorOf = (marks: TitleMarks): string => ` ${marks.parent.separator} `;
 
 /** Todoist's P1, P2 and P3 and the API's priority each one is: 4, 3 and 2. */
-const PRIORITY_LEVELS = {p1: 4, p2: 3, p3: 2} as const;
+export const PRIORITY_LEVELS = {p1: 4, p2: 3, p3: 2} as const;
 const PRIORITY_KEYS = Object.keys(PRIORITY_LEVELS) as (keyof typeof PRIORITY_LEVELS)[];
 
 /** The priority mark of the API's priority, when the title shows it. */

@@ -11,7 +11,12 @@ import {
   setProvider,
   setDefaultCalendar,
   setSendTabletOnly,
+  setTitleMarks,
+  forgetEarlierTitleMarks,
+  MAX_EARLIER_TITLE_MARKS,
+  titleMarksOf,
 } from '../src/settings';
+import {DEFAULT_TITLE_MARKS, type TitleMarks} from '../src/titles';
 
 test('everything is off by default', () => {
   const s = defaultSettings();
@@ -114,4 +119,46 @@ test('the calendar for new tablet events: none by default, chosen, cleared, roun
   const stored = JSON.parse(serializeSettings(defaultSettings()));
   expect(() => parseSettings(JSON.stringify({...stored, defaultCalendarId: 3}))).toThrow('defaultCalendarId');
   expect(() => parseSettings(JSON.stringify({...stored, defaultCalendarId: ''}))).toThrow('defaultCalendarId');
+});
+
+describe('the Todoist title marks (#681)', () => {
+  const plus: TitleMarks = {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '↻'}};
+  const star: TitleMarks = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '★'}}};
+
+  test('absent marks are #680 set, and a saved set reads back', () => {
+    expect(titleMarksOf(defaultSettings())).toEqual(DEFAULT_TITLE_MARKS);
+    const saved = setTitleMarks(defaultSettings(), plus);
+    expect(parseSettings(serializeSettings(saved))).toEqual(saved);
+    expect(titleMarksOf(saved)).toEqual(plus);
+  });
+
+  test('a change keeps the set it replaced as earlier, newest first, once each', () => {
+    const once = setTitleMarks(defaultSettings(), plus);
+    expect(once.earlierTitleMarks).toEqual([DEFAULT_TITLE_MARKS]);
+    const twice = setTitleMarks(once, star);
+    expect(twice.earlierTitleMarks).toEqual([plus, DEFAULT_TITLE_MARKS]);
+    // Restore Defaults: the defaults are the marks now, so they are no earlier set.
+    const restored = setTitleMarks(twice, DEFAULT_TITLE_MARKS);
+    expect(titleMarksOf(restored)).toEqual(DEFAULT_TITLE_MARKS);
+    expect(restored.earlierTitleMarks).toEqual([star, plus]);
+    expect(setTitleMarks(restored, DEFAULT_TITLE_MARKS)).toBe(restored);
+  });
+
+  test('earlier sets stay bounded, and a pass forgets only the ones it rewrote', () => {
+    let s = defaultSettings();
+    for (let i = 0; i < MAX_EARLIER_TITLE_MARKS + 3; i++) s = setTitleMarks(s, {...DEFAULT_TITLE_MARKS, labels: {show: true, text: `#${i}`}});
+    expect(s.earlierTitleMarks).toHaveLength(MAX_EARLIER_TITLE_MARKS);
+    const [newest, ...older] = s.earlierTitleMarks!;
+    expect(forgetEarlierTitleMarks(s, older).earlierTitleMarks).toEqual([newest]);
+    expect(forgetEarlierTitleMarks(s, s.earlierTitleMarks!).earlierTitleMarks).toBeUndefined();
+  });
+
+  test('a set that cannot be read back is refused, saved or stored', () => {
+    const same: TitleMarks = {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}};
+    expect(() => setTitleMarks(defaultSettings(), same)).toThrow('cannot be read back');
+    const stored = JSON.parse(serializeSettings(defaultSettings()));
+    expect(() => parseSettings(JSON.stringify({...stored, titleMarks: same}))).toThrow('titleMarks');
+    expect(() => parseSettings(JSON.stringify({...stored, titleMarks: {...plus, time: {show: true, format: 'noon'}}}))).toThrow('titleMarks');
+    expect(() => parseSettings(JSON.stringify({...stored, earlierTitleMarks: [plus, 'x']}))).toThrow('earlierTitleMarks');
+  });
 });

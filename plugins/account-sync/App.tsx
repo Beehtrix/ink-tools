@@ -13,6 +13,8 @@ import {
   MODULE_PROVIDERS,
   MODULES,
   setAccount,
+  setTitleMarks,
+  titleMarksOf,
 } from '@ink-tools/sync-core/settings';
 import {
   ModuleRun,
@@ -31,6 +33,7 @@ import {
 import {copy, format} from './src/copy';
 import {lastErrorLine, progressOf} from './src/statusText';
 import {SettingsForm} from './src/SettingsForm';
+import {TitlesPage} from './src/TitlesPage';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
@@ -247,16 +250,22 @@ export default function App({
     <SettingsShell
       state={state}
       onClose={exit}
-      renderForm={onConnect =>
+      renderForm={(onConnect, onOpenTitles) =>
         settings ? (
           <SettingsForm
             settings={settings}
             onChange={change}
             modules={moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect)}
             onConnect={onConnect}
+            onOpenTitles={onOpenTitles}
           />
         ) : (
           <SettingsForm settings={defaultSettings()} onChange={() => {}} loading />
+        )
+      }
+      renderTitles={onBack =>
+        settings && (
+          <TitlesPage marks={titleMarksOf(settings)} onChange={marks => change(setTitleMarks(settings, marks))} onClose={onBack} />
         )
       }
     />

@@ -2,6 +2,7 @@
  * Bridge Settings model: every module and every provider is opt in, off by default.
  * Pure data and rules; the plugin stores the JSON and draws the switches (#40).
  */
+import {DEFAULT_TITLE_MARKS, titleMarksProblems, type TitleMarks} from './titles';
 import {parseUrl} from './url';
 
 export type ModuleId = 'todo' | 'calendar' | 'digest';
@@ -46,7 +47,17 @@ export interface BridgeSettings {
    * service at a sync pass, kept only here, never logged. iCloud's comes from its sign-in instead.
    */
   accounts: Accounts;
+  /** The marks To-Do titles show Todoist's fields with (#681); absent is #680's set. */
+  titleMarks?: TitleMarks;
+  /**
+   * The sets titles were written with before the last changes, newest first, which a pass still
+   * reads and strips until it has rewritten the titles (#681).
+   */
+  earlierTitleMarks?: TitleMarks[];
 }
+
+/** The most earlier title-mark sets kept; an older one drops out, as a pass rewrites titles at once. */
+export const MAX_EARLIER_TITLE_MARKS = 5;
 
 /** The services whose account a pass reads, with no secret part (#433). */
 export type AccountProvider = 'todoist' | 'google';
@@ -144,7 +155,78 @@ export function parseSettings(raw: string): BridgeSettings {
     out.defaultCalendarId = v.defaultCalendarId;
   }
   if (v.accounts !== undefined) out.accounts = parseAccounts(v.accounts, out.icsFeeds);
+  // Came after schema 1 shipped (#681): absent is #680's set; a wrong or ambiguous set throws.
+  const titles = value as {titleMarks?: unknown; earlierTitleMarks?: unknown};
+  if (titles.titleMarks !== undefined) out.titleMarks = parseTitleMarks(titles.titleMarks, 'titleMarks');
+  if (titles.earlierTitleMarks !== undefined) {
+    if (!Array.isArray(titles.earlierTitleMarks) || titles.earlierTitleMarks.length > MAX_EARLIER_TITLE_MARKS) {
+      throw new Error('settings: earlierTitleMarks is not a list of title marks');
+    }
+    out.earlierTitleMarks = titles.earlierTitleMarks.map(set => parseTitleMarks(set, 'earlierTitleMarks'));
+  }
   return out;
+}
+
+/** One stored set of title marks, every field checked against #680's shape and read back without doubt. */
+function parseTitleMarks(raw: unknown, key: string): TitleMarks {
+  const fail = (): never => {
+    throw new Error(`settings: ${key} is not a set of title marks`);
+  };
+  const object = (value: unknown): Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : fail();
+  const flag = (value: unknown): boolean => (typeof value === 'boolean' ? value : fail());
+  const text = (value: unknown): string => (typeof value === 'string' ? value : fail());
+  const count = (value: unknown): number => (typeof value === 'number' ? value : fail());
+  const mark = (value: unknown) => {
+    const m = object(value);
+    return {show: flag(m.show), text: text(m.text)};
+  };
+  const v = object(raw);
+  const priority = object(v.priority);
+  const comments = object(v.comments);
+  const attachments = object(v.attachments);
+  const parent = object(v.parent);
+  const time = object(v.time);
+  const format = time.format === '24h' || time.format === '12h' ? time.format : fail();
+  const marks: TitleMarks = {
+    priority: {p1: mark(priority.p1), p2: mark(priority.p2), p3: mark(priority.p3)},
+    repeat: mark(v.repeat),
+    comments: {...mark(comments), count: flag(comments.count)},
+    attachments: {...mark(attachments), count: flag(attachments.count)},
+    parent: {show: flag(parent.show), separator: text(parent.separator), min: count(parent.min), max: count(parent.max), cut: text(parent.cut)},
+    time: {show: flag(time.show), format},
+    labels: mark(v.labels),
+  };
+  if (titleMarksProblems(marks).length) fail();
+  return marks;
+}
+
+const sameMarks = (a: TitleMarks, b: TitleMarks): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** The marks To-Do titles show now (#681). */
+export const titleMarksOf = (s: BridgeSettings): TitleMarks => s.titleMarks ?? DEFAULT_TITLE_MARKS;
+
+/**
+ * Sets the title marks (#681); a set `titleMarksProblems` refuses throws. The set they replace joins
+ * the earlier ones, so the next pass still reads titles written with it; Restore Defaults is this
+ * call with `DEFAULT_TITLE_MARKS`.
+ */
+export function setTitleMarks(s: BridgeSettings, marks: TitleMarks): BridgeSettings {
+  if (titleMarksProblems(marks).length) throw new Error('settings: the title marks cannot be read back');
+  const now = titleMarksOf(s);
+  if (sameMarks(now, marks)) return s;
+  const earlier = [now, ...(s.earlierTitleMarks ?? [])]
+    .filter((set, i, all) => !sameMarks(set, marks) && all.findIndex(other => sameMarks(other, set)) === i)
+    .slice(0, MAX_EARLIER_TITLE_MARKS);
+  return {...s, titleMarks: marks, earlierTitleMarks: earlier};
+}
+
+/** Forgets the earlier sets a pass has rewritten every title from (#681); a set added since stays. */
+export function forgetEarlierTitleMarks(s: BridgeSettings, rewritten: readonly TitleMarks[]): BridgeSettings {
+  const left = (s.earlierTitleMarks ?? []).filter(set => !rewritten.some(done => sameMarks(done, set)));
+  const next: BridgeSettings = {...s, earlierTitleMarks: left};
+  if (!left.length) delete next.earlierTitleMarks;
+  return next;
 }
 
 /** Came after schema 1 shipped (#433): absent is no name; a wrong type throws, never dropped. */

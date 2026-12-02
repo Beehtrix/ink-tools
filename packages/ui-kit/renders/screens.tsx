@@ -50,6 +50,8 @@ import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
 import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
+import {TitlesPage as AccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
+import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {SettingsForm as AccountSyncForm} from '../../../plugins/account-sync/src/SettingsForm';
 import {lastErrorLine as accountSyncLastError, progressOf as accountSyncProgress, stepLine as accountSyncStep, stepWords as accountSyncStepWords} from '../../../plugins/account-sync/src/statusText';
@@ -663,7 +665,7 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
 const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'} = SYNC) =>
-  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} measureStorage={BRIDGE_STORAGE} />} onClose={noop} />);
+  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} onOpenTitles={noop} now={OWNER_AT} measureStorage={BRIDGE_STORAGE} />} onClose={noop} />);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -788,6 +790,11 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-loading', render: () => mount(<AccountSyncSettings state={{kind: 'loading'}} renderForm={() => <AccountSyncForm settings={accountSyncDefaults()} onChange={noop} loading />} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
+  {name: 'account-sync-titles', render: () => mount(<AccountSyncTitles marks={DEFAULT_TITLE_MARKS} onChange={noop} onClose={noop} />)},
+  // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
+  {name: 'account-sync-titles-all', render: () => mount(<AccountSyncTitles marks={{...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}}} onChange={noop} onClose={noop} />)},
+  // Two marks the same and one empty: the page names the fields and saves nothing (#681).
+  {name: 'account-sync-titles-refused', render: () => mount(<AccountSyncTitles marks={{...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}}} onChange={noop} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},

@@ -1,0 +1,106 @@
+/** The «Todoist titles» page (#681): live preview, refusals naming the fields, Restore Defaults. */
+import React from 'react';
+import {Text, TextInput} from 'react-native';
+import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
+import {CLOSE_TEXT} from '@ink-tools/ui-kit';
+import {ok} from '@ink-tools/sn-adapter/official';
+import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
+import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
+import {TitlesPage} from '../src/TitlesPage';
+import {SettingsShell} from '../src/SettingsShell';
+import {SettingsForm} from '../src/SettingsForm';
+import {copy} from '../src/copy';
+import type {Ask} from '../src/SettingsShell';
+
+function render(marks: TitleMarks = DEFAULT_TITLE_MARKS, ask?: Ask) {
+  const saved: TitleMarks[] = [];
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<TitlesPage marks={marks} onChange={next => saved.push(next)} onClose={() => {}} ask={ask} />);
+  });
+  return {tree, saved};
+}
+const texts = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(node => String(node.props.children));
+const field = (tree: ReactTestRenderer, label: string) => tree.root.findAllByType(TextInput).find(input => input.props.accessibilityLabel === label)!;
+const type = (tree: ReactTestRenderer, label: string, text: string) => act(() => field(tree, label).props.onChangeText(text));
+
+test('the preview shows #680 marks, and a typed mark changes it at once and is saved', () => {
+  const {tree, saved} = render();
+  expect(texts(tree)).toContain('!!! Book flights');
+  expect(texts(tree)).toContain('Water the plants 🔁');
+  type(tree, copy['titles.field.repeat'], '↻');
+  expect(texts(tree)).toContain('Water the plants ↻');
+  expect(saved.at(-1)?.repeat).toEqual({show: true, text: '↻'});
+  // A mark of several characters, any Unicode, as pasted.
+  type(tree, copy['titles.field.p1'], '★★');
+  expect(texts(tree)).toContain('★★ Book flights');
+  expect(screenBreaks(tree.root)).toEqual([]);
+});
+
+test('a set that cannot be read back says why, naming both fields, and is not saved', () => {
+  const {tree, saved} = render();
+  type(tree, copy['titles.field.comments'], '🔁');
+  expect(texts(tree)).toContain('Repeat mark and Comment mark are the same. Change one of them.');
+  expect(saved).toEqual([]);
+  type(tree, copy['titles.field.comments'], '');
+  expect(texts(tree)).toContain('Comment mark is empty. Type its characters or turn it off.');
+  type(tree, copy['titles.field.comments'], '💭');
+  expect(texts(tree).some(t => t.includes('Change one of them') || t.includes('is empty'))).toBe(false);
+  expect(saved.at(-1)?.comments.text).toBe('💭');
+});
+
+test('a parent length that is not a whole number in order is refused', () => {
+  const {tree, saved} = render();
+  type(tree, copy['titles.parent.max'], '4');
+  expect(texts(tree)).toContain('Parent name length needs a shortest of 1 and a longest no shorter than the shortest.');
+  type(tree, copy['titles.parent.max'], '');
+  expect(saved).toEqual([]);
+  type(tree, copy['titles.parent.max'], '20');
+  expect(saved.at(-1)?.parent.max).toBe(20);
+});
+
+test('a mark the keyboard can type warns that typing it reads as the mark; a priority mark does not', () => {
+  const {tree} = render();
+  expect(texts(tree)).not.toContain(copy['titles.typed']);
+  type(tree, copy['titles.field.labels'], '#');
+  type(tree, copy['titles.field.repeat'], '~');
+  expect(texts(tree).filter(t => t === copy['titles.typed'])).toHaveLength(1);
+});
+
+test('Restore defaults asks first, then brings back exactly #680 set', async () => {
+  const mine: TitleMarks = {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '↻'}};
+  const asked: string[] = [];
+  const ask: Ask = async question => {
+    asked.push(question);
+    return ok(true);
+  };
+  const {tree, saved} = render(mine, ask);
+  const restore = tree.root.findAll(n => n.props.label === copy['titles.restore.button'] && typeof n.props.onPress === 'function')[0];
+  await act(async () => restore.props.onPress());
+  expect(asked).toEqual([copy['titles.restore.confirm']]);
+  expect(saved.at(-1)).toEqual(DEFAULT_TITLE_MARKS);
+});
+
+test('the To-Do group opens the page, and its × goes back to the modules', () => {
+  const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <SettingsShell
+        state={{kind: 'ready'}}
+        onClose={() => {}}
+        renderForm={(onConnect, onOpenTitles) => (
+          <SettingsForm settings={settings} onChange={() => {}} onConnect={onConnect} onOpenTitles={onOpenTitles} />
+        )}
+        renderTitles={onBack => <TitlesPage marks={DEFAULT_TITLE_MARKS} onChange={() => {}} onClose={onBack} />}
+      />,
+    );
+  });
+  const open = tree.root.findAll(n => n.props.title === copy['titles.open'] && typeof n.props.onPress === 'function')[0];
+  act(() => open.props.onPress());
+  expect(texts(tree)).toContain(copy['titles.title']);
+  const close = tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
+  act(() => close.props.onPress());
+  expect(texts(tree)).toContain(copy['titles.open']);
+});

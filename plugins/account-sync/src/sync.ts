@@ -46,7 +46,10 @@ import {
   SecretStore,
   setAccount,
   setIcsNames,
+  forgetEarlierTitleMarks,
+  titleMarksOf,
   TimeWindow,
+  TitleSettings,
   TwoWayModule,
 } from '@ink-tools/sync-core';
 import type {CleanupResult, RemovalProgress, SyncStep} from '@ink-tools/sync-core';
@@ -256,6 +259,8 @@ export async function buildModules(
   accounts: AccountReads = noAccountReads(),
   tracker?: PassTracker,
   todoist?: TodoistCache,
+  /** The title marks Settings chose and the earlier sets titles may still carry (#681). */
+  titles?: TitleSettings,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
   // Without the content providers the probe cannot have passed, so no module is in the plan.
@@ -301,7 +306,7 @@ export async function buildModules(
       provider =
         token === null
           ? null
-          : createTodoistProvider({token, fetch: device.fetch, cache: todoist});
+          : createTodoistProvider({token, fetch: device.fetch, cache: todoist, titles});
       if (token !== null) {
         const options = {token, fetch: device.fetch};
         accounts.readers.todoist = () => fetchTodoistAccount(options);
@@ -382,7 +387,8 @@ const availability = (statuses: CapabilityStatus[]): ModuleAvailability =>
  * Keep what a pass learned in Settings, re-read first so no switch is lost: each module's first-link
  * time, once, and the account each service is signed in to (#433). An account read that fails keeps
  * the name an earlier pass read, and the log says why, without the name; a service whose sign-in was
- * just moved in forgets the old name first, so a row never names the account signed out of.
+ * just moved in forgets the old name first, so a row never names the account signed out of. A
+ * To-Do run with no error has rewritten every title, so the earlier title marks it read go (#681).
  */
 async function keepSettings(
   device: SyncDevice,
@@ -390,6 +396,7 @@ async function keepSettings(
   accounts: AccountReads,
   movedIn: string[],
   log: (line: string) => void,
+  rewrote: readonly TitleSettings['marks'][] = [],
 ): Promise<void> {
   if (!device.saveSettings) {
     return;
@@ -418,6 +425,7 @@ async function keepSettings(
     }
   }
   next = setIcsNames(next, accounts.ics);
+  if (rewrote.length) next = forgetEarlierTitleMarks(next, rewrote);
   if (JSON.stringify(next) === JSON.stringify(fresh.value)) {
     return;
   }
@@ -515,6 +523,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     let lastError = current.lastError;
     if (plan.modules.length) {
       const accounts = noAccountReads();
+      const titles: TitleSettings = {marks: titleMarksOf(settings.value), earlier: settings.value.earlierTitleMarks};
       const modules = await buildModules(
         device,
         plan.providers,
@@ -523,12 +532,15 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         accounts,
         tracker,
         todoist,
+        titles,
       );
       const done = await runBridgeSync(plan, modules, state, device.now);
       state = done.state;
       lastError = lastErrorOf(tracker.failures(), Object.values(done.runs) as ModuleRun[]);
       tracker.phase('accounts');
-      await keepSettings(device, state, accounts, movedIn, log);
+      const todo = done.runs.todo;
+      const rewrote = todo && !todo.notRun && !todo.errors.length ? titles.earlier ?? [] : [];
+      await keepSettings(device, state, accounts, movedIn, log, rewrote);
       log(tracker.finish());
       for (const [id, r] of Object.entries(done.runs) as [
         ModuleId,

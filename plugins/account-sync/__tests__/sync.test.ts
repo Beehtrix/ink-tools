@@ -4,7 +4,9 @@ import {
   defaultSettings,
   setModule,
   setProvider,
+  setTitleMarks,
 } from '@ink-tools/sync-core/settings';
+import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {Row} from '@ink-tools/sn-adapter';
 import {ContentRows, createDeviceStores} from '../src/deviceStores';
@@ -765,6 +767,27 @@ describe('the account each service is signed in to (#433)', () => {
     // Google's read reuses the pass's one access token.
     expect(net.calls.filter(c => c.includes('oauth2'))).toHaveLength(1);
     expect(d.lines.join('\n')).not.toContain(EMAIL);
+  });
+
+  test('a To-Do pass with no error forgets the earlier title marks it rewrote, and keeps the new ones (#681)', async () => {
+    const marks = {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '↻'}};
+    const kept = keeping(setTitleMarks(settings('google', 'todoist'), marks));
+    expect(kept.get().earlierTitleMarks).toEqual([DEFAULT_TITLE_MARKS]);
+    const runner = createSyncRunner(device({fetch: accounts(true).fetch, ...kept.over}));
+    const done = await runner.syncNow();
+    expect(done.runs.todo?.errors).toEqual([]);
+    expect(kept.get().earlierTitleMarks).toBeUndefined();
+    expect(kept.get().titleMarks).toEqual(marks);
+  });
+
+  test('a To-Do pass that failed keeps the earlier title marks for the next one (#681)', async () => {
+    const kept = keeping(setTitleMarks(settings('google', 'todoist'), {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '↻'}}));
+    const net = accounts(true);
+    const fetch: SyncDevice['fetch'] = async (url, init) =>
+      url.includes('todoist.com') && !url.endsWith('/user') ? {ok: false, status: 503, json: async () => ({}), text: async () => '', headers: NO_HEADERS} : net.fetch(url, init);
+    const done = await createSyncRunner(device({fetch, ...kept.over})).syncNow();
+    expect(done.runs.todo?.errors.length).toBeGreaterThan(0);
+    expect(kept.get().earlierTitleMarks).toEqual([DEFAULT_TITLE_MARKS]);
   });
 
   test('an account that cannot be read keeps the earlier name, and the log says why without it', async () => {

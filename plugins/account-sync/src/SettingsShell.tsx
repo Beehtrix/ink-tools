@@ -83,6 +83,7 @@ export type Connect = (provider: ProviderSignIn) => void;
 export function SettingsShell({
   state,
   renderForm,
+  renderTitles,
   onClose,
 }: {
   state: ShellState;
@@ -90,11 +91,14 @@ export function SettingsShell({
    * The modules (#40, #411); it gets the «Connect» handler. While the settings load it draws the
    * module switches with their defaults (owner D101 A, #528).
    */
-  renderForm?: (onConnect: Connect) => React.ReactNode;
+  renderForm?: (onConnect: Connect, onOpenTitles: () => void) => React.ReactNode;
+  /** The «Todoist titles» page (#681), which its × closes back to the modules. */
+  renderTitles?: (onBack: () => void) => React.ReactNode;
   /** What the title bar's × does: the same as Back (#266). */
   onClose: () => void;
 }): React.JSX.Element {
   const [connecting, setConnecting] = useState<ProviderSignIn | null>(null);
+  const [titles, setTitles] = useState(false);
   if (state.kind === 'error') {
     return (
       <ErrorView
@@ -117,6 +121,9 @@ export function SettingsShell({
       );
     }
     return <Needs problem={connectProblem(connecting)} onClose={() => setConnecting(null)} />;
+  }
+  if (titles && state.kind === 'ready' && renderTitles) {
+    return <>{renderTitles(() => setTitles(false))}</>;
   }
   const sync = state.kind === 'ready' ? state.sync : undefined;
   return (
@@ -148,7 +155,7 @@ export function SettingsShell({
             {format('sync.problem', {reason: sync.problem})}
           </Text>
         )}
-        {renderForm?.(setConnecting)}
+        {renderForm?.(setConnecting, () => setTitles(true))}
       </View>
       {/* Below the form, so a pass's step never moves the paged groups above it (#675). */}
       {sync && <ProgressSlot progress={sync.running ? sync.progress : undefined} />}
