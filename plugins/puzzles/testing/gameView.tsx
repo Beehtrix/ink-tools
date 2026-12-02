@@ -9,7 +9,7 @@ import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {cellCenter, encodePng, PAGE_LAYOUT, placedPageCode, type Grid, type InkStroke, type PageLayoutVersion, type ReadText} from '@ink-tools/puzzle-core';
 import {THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {GameView} from '../src/play/GameView';
-import type {Here, PagePorts} from '../src/play/pages';
+import type {Here, PagePorts, Place} from '../src/play/pages';
 import type {KeptChoices} from '../src/play/kept';
 import type {Choices, PuzzleGame} from '../src/play/puzzle';
 import {playCopy} from '../src/play/copy';
@@ -26,17 +26,19 @@ type FakeOptions = {
   /** The tablet's reading of some strokes; by default it reads nothing. */
   read?: (elements: object[]) => ReadText;
   failHere?: boolean;
+  /** Whether a page with no puzzle reads as empty, so «This page» can be picked (#662). */
+  empty?: boolean;
 };
 
 /**
  * Fake pages: every call is recorded, and every inserted page kept, with the page it went after.
  * `turn` moves to another page, as the page bar does while the view stays mounted (#542).
  */
-export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = () => ({ok: true, text: null}), failHere = false}: FakeOptions = {}) {
+export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = () => ({ok: true, text: null}), failHere = false, empty = false}: FakeOptions = {}) {
   const calls: string[] = [];
   /** What the view wrote to the plugin's log. */
   const lines: string[] = [];
-  const inserted: {code: string; png: Uint8Array; after: number}[] = [];
+  const inserted: {code: string; png: Uint8Array; after: number; place: Place}[] = [];
   /** A page's background name: a page of layout 1 has the bare code. */
   const named = (puzzle: string | null) => (puzzle === null || layout === 1 ? puzzle : placedPageCode(puzzle, layout));
   const on = {here: HERE, code: named(code), failHere};
@@ -52,9 +54,13 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
       calls.push('codeOf');
       return {ok: true, value: on.code};
     },
-    insert: async (here, puzzle, png) => {
+    empty: async () => {
+      calls.push('empty');
+      return {ok: true, value: empty};
+    },
+    insert: async (here, puzzle, png, place = 'after') => {
       calls.push('insert');
-      inserted.push({code: puzzle, png, after: here.page});
+      inserted.push({code: puzzle, png, after: here.page, place});
       return {ok: true, value: true};
     },
     ink: async () => {
@@ -156,7 +162,7 @@ export async function expectSolved(game: PuzzleGame, code: string, ink: InkStrok
 export async function expectAdded(tree: ReactTestRenderer, fake: ReturnType<typeof fakePages>, game: PuzzleGame, code: string, choices: Choices) {
   await press(tree, playCopy['new.add']);
   expect(fake.inserted.map(page => page.code)).toEqual([placedPageCode(code)]);
-  expect(fake.calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
+  expect(fake.calls).toEqual(['clear', 'here', 'codeOf', 'empty', 'here', 'hide', 'insert']);
   const again = game.create(choices, SEED, {orientation: HERE.orientation, hand: 'right'});
   expect(Buffer.from(fake.inserted[0].png).equals(Buffer.from(encodePng(again.page)))).toBe(true);
 }

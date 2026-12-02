@@ -47,7 +47,7 @@ its view is the choices and «Add Page» alone ([#402](https://github.com/marton
 pages: a new puzzle is `<code>.png` in the plugin's hidden folder (`.data/plugin/inktools-puzzles/pages/`,
 never `MyStyle/`, which Supernote Cloud syncs), written by the native module `PuzzlesPages`
 (`native/com/puzzles/view/PageFileModule.java`, as sn-plugin-lib writes no bytes), and inserted as
-the background of a new page after the current one once the note saved. A successful insert reloads
+the background of a new page after the current one once the note saved. A «Place» choice offers «This page» only on an empty page (no element, no puzzle background): the new page goes in after it, then the empty page, read again once saved, is removed ([#662](https://github.com/martonpaulo/ink-tools/issues/662)). A successful insert reloads
 the note and ends the plugin's JavaScript, so the view closes before it; the picture is deleted
 right after the insert when the JavaScript still runs, else by the next game view, which deletes
 the page files an earlier one left ([#541](https://github.com/martonpaulo/ink-tools/issues/541)); each press of the button starts again from the page on

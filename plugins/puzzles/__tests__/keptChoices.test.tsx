@@ -36,7 +36,7 @@ describe('the last choices of a game (#569)', () => {
     await press(first, `${playCopy.size}: ${playCopy.sizeLabel(12)}`);
     await press(first, `${playCopy.difficulty}: ${playCopy.bands.hard}`);
     await press(first, playCopy['new.add']);
-    expect(kept.file.binairo).toEqual({size: '12', band: 'hard'});
+    expect(kept.file.binairo).toEqual({size: '12', band: 'hard', place: 'after'});
 
     const again = await mount(BINAIRO, fakePages().pages, () => {}, kept);
     expect(picked(again, playCopy.size, playCopy.sizeLabel(12))).toBe(true);
@@ -49,7 +49,7 @@ describe('the last choices of a game (#569)', () => {
     await press(before, `${playCopy.size}: ${playCopy.sizeLabel(12)}`);
     await press(before, `${playCopy.difficulty}: ${playCopy.bands.hard}`);
     await press(before, playCopy['new.add']);
-    expect(JSON.parse(disk.text!)).toEqual({binairo: {size: '12', band: 'hard'}});
+    expect(JSON.parse(disk.text!)).toEqual({binairo: {size: '12', band: 'hard', place: 'after'}});
 
     // A new runtime: a new store over the same file.
     const after = await mount(BINAIRO, fakePages().pages, () => {}, deviceKept(modules));

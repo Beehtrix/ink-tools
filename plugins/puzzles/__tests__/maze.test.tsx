@@ -52,7 +52,7 @@ describe('the maze game (#386)', () => {
     const expected = generateMaze(SEED, mazePageSize('circle', 'hard', 'portrait'), 'hard');
     expect(inserted.map(page => page.code)).toEqual([placedPageCode(puzzleCode(expected.id))]);
     // The note reload of the insert can end the view's JavaScript, so the view is closed before it.
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'empty', 'here', 'hide', 'insert']);
     expect(back).toHaveBeenCalled();
     const again = MAZE.create({shape: 'circle', band: 'hard'}, SEED, {orientation: 'portrait', hand: 'right'});
     expect(Buffer.from(inserted[0].png).equals(Buffer.from(encodePng(again.page)))).toBe(true);

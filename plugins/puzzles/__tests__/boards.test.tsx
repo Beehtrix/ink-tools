@@ -26,7 +26,7 @@ describe('the pass-and-play boards (#402)', () => {
     await press(tree, playCopy['new.add']);
     expect(inserted.map(page => page.code)).toEqual([placedPageCode(`${game}-${SEED}`)]);
     expect(Buffer.from(inserted[0].png).equals(Buffer.from(encodePng(renderBoardPage(game, {orientation: 'portrait', hand: 'right'}))))).toBe(true);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'hide', 'insert']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'empty', 'here', 'hide', 'insert']);
     expect(back).toHaveBeenCalled();
   });
 
@@ -34,7 +34,8 @@ describe('the pass-and-play boards (#402)', () => {
     const {pages} = fakePages({code: `gomoku-${SEED}`});
     const tree = await mount(BOARDS[0], pages);
     const texts = shownTexts(tree.root);
-    expect(texts).not.toContain(playCopy['here.caption']);
+    // «This page» shows once, as the place of the new board (#662), never as the page's group.
+    expect(texts.filter(text => text === playCopy['here.caption'])).toEqual([playCopy['place.this']]);
     expect(pressables(tree.root, playCopy['here.check'])).toHaveLength(0);
     expect(pressables(tree.root, playCopy['here.answer'])).toHaveLength(0);
   });
