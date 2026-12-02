@@ -418,3 +418,15 @@ export function layoutBreaks(measured: Measured, {textContrast}: LayoutLimits): 
   }
   return found;
 }
+
+/**
+ * The pages of one screen the renders turn to, at most: a safety cap only, high above any screen's
+ * pages, so every page is checked; a screen that still has a next page there breaks, never stops
+ * unchecked (#645, when a cap of 6 left Smart Pen's pages 7 to 9 unseen).
+ */
+export const MAX_PAGES = 20;
+
+/** The break of a screen whose next arrow still acts on page `shown`, the cap: none below it. */
+export function pageCapBreaks(shown: number, nextRemains: boolean, cap = MAX_PAGES): string[] {
+  return shown >= cap && nextRemains ? [`pages go on past page ${cap}, the most the renders turn to: page them shorter or raise MAX_PAGES`] : [];
+}

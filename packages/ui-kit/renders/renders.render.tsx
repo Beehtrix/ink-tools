@@ -19,7 +19,7 @@ import {textStyles} from '../src/metrics';
 import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
 import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
-import {breaksOf, emptyPageBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
+import {breaksOf, emptyPageBreaks, pageCapBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
 import {KIT_SCREENS} from './kitScreens';
 import type {ReactTestRenderer} from 'react-test-renderer';
@@ -92,8 +92,6 @@ const LAYOUT_ROUNDS = 8;
 const KNOWN: Record<string, string[]> = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'known-breaks.json'), 'utf8'),
 ).screens;
-/** The pages of one screen the renders turn to, at most (#548). */
-const MAX_PAGES = 6;
 const SCROLL_TO_END =
   "document.querySelectorAll('[data-scroll]').forEach(el => { el.scrollTop = el.scrollHeight; })";
 
@@ -207,13 +205,16 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     // Every later page of a paged list, checked as the first (#548): its next arrow pressed.
     // Each page's room and use are kept, to find a page left mostly empty (#594).
     const usage = [...(measured.pagedPages ?? []).slice(0, 1)];
-    for (let shown = 2; shown <= MAX_PAGES; shown++) {
+    // Every page until the next arrow no longer acts; past the cap the screen breaks (#645).
+    for (let shown = 2; ; shown++) {
       const next = tree.root
         .findAll(node => node.props.testID === PAGED_LIST_ID)
         .flatMap(list =>
           list.findAll(node => node.props.accessibilityLabel === NEXT_PAGE_LABEL && typeof node.props.onPress === 'function' && !node.props.disabled),
         )[0];
-      if (!next) {
+      const capped = pageCapBreaks(shown - 1, Boolean(next));
+      if (!next || capped.length) {
+        report[screen.name].push(...capped);
         break;
       }
       await act(async () => next.props.onPress());
