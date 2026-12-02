@@ -821,12 +821,15 @@ meet() { # two inkctl runs at once, then the meets the stub recorded, sorted
 check "two taps at once never press together: the second waits for the first" "$(meet tap 1 2)" ""
 check "two screen reads at once never dump together" "$(meet snapshot)" ""
 rm -f "$files"/met-wait-* "$files"/meets
+# The screen reads on, so neither run presses the wake key: that press holds the screen lock, and
+# the snapshot's could wait for the tap, making the meet depend on which run starts first.
+printf 'mWakefulness=Awake\n' > "$files/power"
 ADB_MEET=1 run tap 1 2 >/dev/null 2>&1 &
 tapping=$!
 ADB_MEET=1 run snapshot >/dev/null 2>&1
 wait "$tapping"
 check "a tap and a screen read use two resources, so they run at once" "$(grep -c ' met started-' "$files/meets" | sed 's/^[1-9][0-9]*$/met/')" "met"
-rm -f "$files"/met-wait-* "$files"/meets
+rm -f "$files"/met-wait-* "$files"/meets "$files/power"
 run click @e2 >/dev/null
 check "click presses the element's centre" "$(called 'shell input tap 200 300')" "1"
 run click @e99 >/dev/null 2>&1
