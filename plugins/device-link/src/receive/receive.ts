@@ -721,7 +721,9 @@ export async function receiveOne(
           continue;
         }
         if (decision.taken.kind === 'refuse') {
+          // Its reason shows at once: a background receive has no window end to show it at (#677).
           refused = decision.taken;
+          landed(refusedLine(refused));
         }
       }
     }
