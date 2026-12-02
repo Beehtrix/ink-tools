@@ -1,4 +1,4 @@
-import { binairoFromCode, bridgesFromCode, digest, kakuroFromCode, slitherlinkFromCode, starBattleFromCode } from '../src';
+import { binairoFromCode, bridgesFromCode, digest, kakuroFromCode, killerFromCode, slitherlinkFromCode, starBattleFromCode, sudokuFromCode } from '../src';
 
 /**
  * Page codes made before a game's generation changed keep their puzzle (#561). The seed banks of
@@ -25,6 +25,14 @@ const OLDER: readonly [string, (code: string) => unknown, string][] = [
   ['SB-5S1-H-7K2Q9X', starBattleFromCode, 'f30e7faa'],
   ['SB-8S2-M-7K2Q9X', starBattleFromCode, '6dc0e81a'],
   ['SB-5S1-H-B0', starBattleFromCode, '07545bfe'],
+  // The sudoku bands of #660 changed the bank and the rating; these decoded so at 5d70ce50, before
+  // them. Killer Sudoku draws its grid from that older sudoku bank, so it keeps its puzzles too.
+  ['SU-9-E-7K2Q9X', sudokuFromCode, '9307cc6b'],
+  ['SU-9-H-7K2Q9X', sudokuFromCode, 'f2c27e64'],
+  ['SU-9-X-B0', sudokuFromCode, '1c0dfbb7'],
+  ['SU-16-M-7K2Q9X', sudokuFromCode, 'eaabcf77'],
+  ['SU-4-E-B0', sudokuFromCode, '4261ccff'],
+  ['KS-9-M-7K2Q9X', killerFromCode, '3d2c8db6'],
 ];
 
 describe('a page code made before a generation change keeps its puzzle (#561)', () => {

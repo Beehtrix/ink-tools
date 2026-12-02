@@ -13,12 +13,14 @@ import { maskedClueBank } from '../testing/clue-bank';
  * A changed value here means every page already in a note under that game's codes now names
  * another puzzle, so its «Check» and «Show Solution» go wrong (#384). Change the generator only
  * with a new mark in the code for what it now makes, and keep the old codes drawing as before,
- * as `nonogramFromCode` reads `V2`; the nonogram value changed in #384 for that mark alone.
+ * as `nonogramFromCode` reads `V2`; the nonogram value changed in #384 for that mark alone, and the
+ * sudoku values in #660, whose codes carry `V2` while the older ones keep their puzzle
+ * (`older-codes.test.ts`).
  */
 const PINNED: readonly [string, () => unknown, string][] = [
-  ['sudoku 4 x 4 easy', () => generateSudoku('P1', 4, 'easy'), 'd653eef1'],
-  ['sudoku 9 x 9 hard', () => generateSudoku('P1', 9, 'hard'), '7d6b66a0'],
-  ['sudoku 16 x 16 medium', () => generateSudoku('P1', 16, 'medium'), 'dfbecd6a'],
+  ['sudoku 4 x 4 easy', () => generateSudoku('P1', 4, 'easy'), '0f7f63ca'],
+  ['sudoku 9 x 9 hard', () => generateSudoku('P1', 9, 'hard'), '10e055f1'],
+  ['sudoku 16 x 16 medium', () => generateSudoku('P1', 16, 'medium'), 'efca0921'],
   ['nonogram 15 x 10 medium', () => generateNonogram('P1', { width: 15, height: 10 }, 'medium'), '7aba7333'],
   ['maze 20 x 27 hard', () => generateMaze('P1', { shape: 'rectangle', width: 20, height: 27 }, 'hard'), '05d4c8e9'],
   ['maze 12 rings medium', () => generateMaze('P1', { shape: 'circle', rings: 12 }, 'medium'), 'a8c651b9'],

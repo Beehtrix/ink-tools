@@ -1,18 +1,30 @@
-import { countSudokuSolutions, decodeSudoku, digSudoku, encodeSudoku, generateSudoku, solveSudoku, sudokuFromCode, SUDOKU_SIZES } from '../src/sudoku';
-import { puzzleCode } from '../src/code';
+import { countSudokuSolutions, decodeSudoku, digSudoku, encodeSudoku, generateSudoku, minimumGivens, solveSudoku, sudokuFromCode, SUDOKU_SIZES } from '../src/sudoku';
+import { DIFFICULTIES, puzzleCode } from '../src/code';
 import { SUDOKU_BANK } from '../src/sudoku-bank';
-import { finishSudoku, geometry, isSingleAt, nextSudokuStep, rateSudoku, solvesWithin, type SudokuShape } from '../src/sudoku-techniques';
+import { SUDOKU_BANK_V1 } from '../src/sudoku-bank-v1';
+import {
+  finishSudoku,
+  geometry,
+  isSingleAt,
+  nextSudokuStep,
+  rateSudoku,
+  solvesWithin,
+  TECHNIQUE_BANDS,
+  TECHNIQUE_BANDS_V1,
+  type SudokuShape,
+} from '../src/sudoku-techniques';
 import { createRandom } from '../src/random';
 
 const NINE: SudokuShape = { size: 9, boxRows: 3, boxCols: 3 };
 const grid = (text: string): number[] => [...text].map(ch => (ch === '.' ? 0 : Number(ch)));
 
-// Puzzles this generator made (seed FIXTURE), pinned with their band and hardest technique.
+// Puzzles this generator made (seed FIXTURE), pinned with their band and hardest technique, by
+// the bands of #660; `before` is the band of #380 they had.
 const KNOWN = [
-  { text: '...1...8.6..5.....35..84..9..1..7.4.7.......8.9.4..6.......5........1.2.4.....93.', band: 'easy', hardest: 'hidden single' },
-  { text: '...17..8.6..5.....35..84.....1..7.4.7......98.9.4..6.......5........1.2.4.....93.', band: 'medium', hardest: 'locked candidates' },
-  { text: '9.385....75.......4.......2...26.1......9..28....1..76......3.13....9...671...5..', band: 'hard', hardest: 'naked pair' },
-  { text: '..5.283..6.31......1.............5....2.45....4.97....47.3...8....4.17.6.2......5', band: 'expert', hardest: 'xy-wing' },
+  { text: '...1...8.6..5.....35..84..9..1..7.4.7.......8.9.4..6.......5........1.2.4.....93.', band: 'medium', hardest: 'hidden single', before: 'easy' },
+  { text: '...17..8.6..5.....35..84.....1..7.4.7......98.9.4..6.......5........1.2.4.....93.', band: 'hard', hardest: 'locked candidates', before: 'medium' },
+  { text: '9.385....75.......4.......2...26.1......9..28....1..76......3.13....9...671...5..', band: 'hard', hardest: 'locked candidates', before: 'hard' },
+  { text: '..5.283..6.31......1.............5....2.45....4.97....47.3...8....4.17.6.2......5', band: 'expert', hardest: 'xy-wing', before: 'expert' },
 ] as const;
 
 /** True when every row, column and box holds each value once. */
@@ -59,10 +71,34 @@ describe('solution count', () => {
 });
 
 describe('rating', () => {
-  test.each(KNOWN)('the known puzzle rates $band by $hardest', ({ text, band, hardest }) => {
+  test('each technique has the band common sudoku apps give it (#660)', () => {
+    expect(Object.fromEntries(TECHNIQUE_BANDS)).toEqual({
+      'naked single': 'easy',
+      'hidden single': 'medium',
+      'locked candidates': 'hard',
+      'naked pair': 'hard',
+      'hidden pair': 'hard',
+      'naked triple': 'expert',
+      'hidden triple': 'expert',
+      'x-wing': 'expert',
+      'xy-wing': 'expert',
+      swordfish: 'expert',
+    });
+    // The solver tries every table's techniques in one order.
+    expect(TECHNIQUE_BANDS_V1.map(([technique]) => technique)).toEqual(TECHNIQUE_BANDS.map(([technique]) => technique));
+  });
+
+  test.each(KNOWN)('the known puzzle rates $band by $hardest, and $before by the bands of #380', ({ text, band, hardest, before }) => {
     const rating = rateSudoku(NINE, grid(text));
     expect(rating.difficulty).toBe(band);
     expect(rating.hardest).toBe(hardest);
+    expect(rateSudoku(NINE, grid(text), 'expert', TECHNIQUE_BANDS_V1).difficulty).toBe(before);
+  });
+
+  test('an Easy ceiling has no hidden singles', () => {
+    expect(rateSudoku(NINE, grid(KNOWN[0].text), 'easy').difficulty).toBeNull();
+    expect(finishSudoku(NINE, grid(KNOWN[0].text), 'easy')).toBeNull();
+    expect(finishSudoku(NINE, grid(KNOWN[0].text), 'medium')).toEqual(solveSudoku(NINE, grid(KNOWN[0].text)));
   });
 
   test('a ceiling below the need rates null', () => {
@@ -101,7 +137,14 @@ describe('generateSudoku', () => {
     expect(countSudokuSolutions(puzzle.shape, puzzle.givens)).toBe(1);
     expect(valid(puzzle.shape, puzzle.solution)).toBe(true);
     puzzle.givens.forEach((v, cell) => v && expect(v).toBe(puzzle.solution[cell]));
-    expect(puzzle.id).toEqual({ game: 'sudoku', size: String(size), difficulty: band, seed: 'BANDS' });
+    expect(puzzle.id).toEqual({ game: 'sudoku', size: `${size}V2`, difficulty: band, seed: 'BANDS' });
+    expect(puzzle.givens.filter(Boolean).length).toBeGreaterThanOrEqual(minimumGivens(size, band));
+  });
+
+  test('a band keeps a minimum of givens, 36, 30, 26 and 22 at 9 x 9, the same share at other sizes (#660)', () => {
+    expect(DIFFICULTIES.map(band => minimumGivens(9, band))).toEqual([36, 30, 26, 22]);
+    expect(DIFFICULTIES.map(band => minimumGivens(16, band))).toEqual([114, 95, 83, 70]);
+    expect(minimumGivens(4, 'easy')).toBe(8);
   });
 
   test('the same seed gives the same puzzle, another seed another', () => {
@@ -131,7 +174,7 @@ describe('generateSudoku', () => {
 describe('the sudoku bank', () => {
   const offered = Object.values(SUDOKU_SIZES).flatMap(({ bands, ...shape }) => bands.map(band => [shape.size, band, shape] as const));
 
-  test.each(offered)('every size %i %s entry is distinct, finished by its band and rated that band', (_size, band, shape) => {
+  test.each(offered)('every size %i %s entry is distinct, finished by its band, rated that band and keeps its givens', (_size, band, shape) => {
     const entries = SUDOKU_BANK[`${shape.size}:${band}`];
     expect(entries.length).toBeGreaterThan(0);
     expect(new Set(entries).size).toBe(entries.length);
@@ -141,6 +184,13 @@ describe('the sudoku bank', () => {
       expect(encodeSudoku(givens)).toBe(text);
       expect(solvesWithin(shape, givens, band)).toBe(true);
       expect(rateSudoku(shape, givens).difficulty).toBe(band);
+      expect(givens.filter(Boolean).length).toBeGreaterThanOrEqual(minimumGivens(shape.size, band));
+    }
+  });
+
+  test.each(offered)('the frozen bank of #380 still rates size %i %s by its own bands', (_size, band, shape) => {
+    for (const text of SUDOKU_BANK_V1[`${shape.size}:${band}`]) {
+      expect(rateSudoku(shape, decodeSudoku(text), 'expert', TECHNIQUE_BANDS_V1).difficulty).toBe(band);
     }
   });
 
@@ -165,10 +215,12 @@ describe('the fast checks agree with the full rating', () => {
       const shape = { size, boxRows, boxCols };
       for (let i = 0; i < 25; i++) {
         const values = holed(shape, `H${i}`, 45 + i);
-        for (const ceiling of ['easy', 'medium', 'hard', 'expert'] as const) {
-          const finished = finishSudoku(shape, values, ceiling);
-          expect(finished !== null).toBe(rateSudoku(shape, values, ceiling).difficulty !== null);
-          if (finished) expect(finished).toEqual(solveSudoku(shape, values));
+        for (const table of [TECHNIQUE_BANDS, TECHNIQUE_BANDS_V1]) {
+          for (const ceiling of DIFFICULTIES) {
+            const finished = finishSudoku(shape, values, ceiling, table);
+            expect(finished !== null).toBe(rateSudoku(shape, values, ceiling, table).difficulty !== null);
+            if (finished) expect(finished).toEqual(solveSudoku(shape, values));
+          }
         }
       }
     }
@@ -188,6 +240,15 @@ describe('the fast checks agree with the full rating', () => {
     expect(isSingleAt(NINE, full, 40, solution[40])).toBe(true);
     // The empty grid forces nothing.
     expect(isSingleAt(NINE, new Array(81).fill(0), 0, 1)).toBe(false);
+    // A hidden single that is no naked single holds only when hidden singles count (#660).
+    const hiddenOnly = (() => {
+      for (let cell = 0; cell < 81; cell++) {
+        if (values[cell] || !isSingleAt(NINE, values, cell, solution[cell])) continue;
+        if (!isSingleAt(NINE, values, cell, solution[cell], false)) return cell;
+      }
+      return -1;
+    })();
+    expect(hiddenOnly).toBeGreaterThanOrEqual(0);
   });
 });
 

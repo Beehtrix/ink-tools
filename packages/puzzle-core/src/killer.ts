@@ -13,7 +13,7 @@
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
 import { KILLER_BANK } from './killer-bank';
-import { generateSudoku } from './sudoku';
+import { generateSudokuBeforeBands } from './sudoku';
 import { type SudokuShape } from './sudoku-techniques';
 
 export const KILLER_SHAPE: SudokuShape = { size: 9, boxRows: 3, boxCols: 3 };
@@ -341,7 +341,7 @@ function growCages(solution: readonly number[], band: (typeof KILLER_BANDS)[Diff
 
 function attempt(seed: string, difficulty: Difficulty): Omit<KillerSudoku, 'id' | 'shape'> | null {
   const band = KILLER_BANDS[difficulty];
-  const solution = generateSudoku(childSeed(seed, 'grid'), N, 'easy').solution;
+  const solution = generateSudokuBeforeBands(childSeed(seed, 'grid'), N, 'easy').solution;
   const random = createRandom(childSeed(seed, 'cages'));
   const cages = growCages(solution, band, random)
     .map(cells => ({ cells, sum: cells.reduce((total, cell) => total + solution[cell], 0) }))

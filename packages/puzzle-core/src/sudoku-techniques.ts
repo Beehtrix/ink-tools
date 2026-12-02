@@ -28,8 +28,32 @@ export type Technique =
   | 'xy-wing'
   | 'swordfish';
 
-/** The band each technique belongs to; the order of this table is the order they are tried. */
-export const TECHNIQUE_BANDS: readonly (readonly [Technique, Difficulty])[] = [
+/** A band for each technique, in the order they are tried; every table keeps that one order. */
+export type BandTable = readonly (readonly [Technique, Difficulty])[];
+
+/**
+ * The band each technique belongs to, the order of this table being the order they are tried
+ * (#660): Easy needs naked singles only, Medium hidden singles, Hard locked candidates and pairs,
+ * Expert triples and the fish and wing patterns, as common sudoku apps band them.
+ */
+export const TECHNIQUE_BANDS: BandTable = [
+  ['naked single', 'easy'],
+  ['hidden single', 'medium'],
+  ['locked candidates', 'hard'],
+  ['naked pair', 'hard'],
+  ['hidden pair', 'hard'],
+  ['naked triple', 'expert'],
+  ['hidden triple', 'expert'],
+  ['x-wing', 'expert'],
+  ['xy-wing', 'expert'],
+  ['swordfish', 'expert'],
+];
+
+/**
+ * The table of #380, one band higher: it still rates the bank behind page codes made before #660,
+ * which carry no `V2` mark, so an older page keeps the puzzle it printed (#561).
+ */
+export const TECHNIQUE_BANDS_V1: BandTable = [
   ['naked single', 'easy'],
   ['hidden single', 'easy'],
   ['locked candidates', 'medium'],
@@ -447,17 +471,39 @@ const FINDERS: Record<Technique, Finder> = {
   swordfish: fish(3, 'swordfish'),
 };
 
-/** TECHNIQUE_BANDS as parallel arrays, read by index in the solver's loop. */
+/** The finders in the one order every band table keeps, read by index in the solver's loop. */
 const ORDERED_FINDERS: readonly Finder[] = TECHNIQUE_BANDS.map(([technique]) => FINDERS[technique]);
-const ORDERED_RANKS: readonly number[] = TECHNIQUE_BANDS.map(([, band]) => bandRank(band));
-/** How many techniques at the head of TECHNIQUE_BANDS are singles. */
+/** How many techniques at the head of a band table are singles. */
 const SINGLES = 2;
-const RANK_OF = new Map<Technique, number>(TECHNIQUE_BANDS.map(([technique, band]) => [technique, bandRank(band)]));
 
-function findStep(board: Board, ceiling: Difficulty): SudokuStep | null {
+interface Ranks {
+  /** The band rank of each technique, by its index in the table. */
+  ordered: readonly number[];
+  of: ReadonlyMap<Technique, number>;
+}
+
+const RANKS = new Map<BandTable, Ranks>(
+  [TECHNIQUE_BANDS, TECHNIQUE_BANDS_V1].map(table => [
+    table,
+    { ordered: table.map(([, band]) => bandRank(band)), of: new Map(table.map(([technique, band]) => [technique, bandRank(band)])) },
+  ]),
+);
+
+function ranksOf(table: BandTable): Ranks {
+  const ranks = RANKS.get(table);
+  if (!ranks) throw new RangeError('a band table must be TECHNIQUE_BANDS or TECHNIQUE_BANDS_V1');
+  return ranks;
+}
+
+/** The band a technique belongs to in a table. */
+export const techniqueBand = (technique: Technique, table: BandTable = TECHNIQUE_BANDS): Difficulty =>
+  BAND_ORDER[ranksOf(table).of.get(technique) as number];
+
+function findStep(board: Board, ceiling: Difficulty, table: BandTable): SudokuStep | null {
   const top = bandRank(ceiling);
+  const { ordered } = ranksOf(table);
   for (let i = 0; i < ORDERED_FINDERS.length; i++) {
-    if (ORDERED_RANKS[i] > top) break;
+    if (ordered[i] > top) break;
     const step = ORDERED_FINDERS[i](board);
     if (step) return step;
   }
@@ -468,16 +514,22 @@ function findStep(board: Board, ceiling: Difficulty): SudokuStep | null {
  * Rates a puzzle by solving it with the techniques up to `ceiling` (all by default). A puzzle the
  * techniques cannot finish rates null: the generator never offers one.
  */
-export function rateSudoku(shape: SudokuShape, values: readonly number[], ceiling: Difficulty = 'expert'): SudokuRating {
+export function rateSudoku(
+  shape: SudokuShape,
+  values: readonly number[],
+  ceiling: Difficulty = 'expert',
+  table: BandTable = TECHNIQUE_BANDS,
+): SudokuRating {
   const board = new Board(geometry(shape), values);
+  const rankOf = ranksOf(table).of;
   let hardest: Technique | null = null;
   let hardestRank = -1;
   let steps = 0;
   while (!board.solved()) {
     if (board.broken()) return { difficulty: null, hardest, steps };
-    const step = findStep(board, ceiling);
+    const step = findStep(board, ceiling, table);
     if (!step) return { difficulty: null, hardest, steps };
-    const rank = RANK_OF.get(step.technique) as number;
+    const rank = rankOf.get(step.technique) as number;
     if (rank > hardestRank) {
       hardestRank = rank;
       hardest = step.technique;
@@ -488,8 +540,11 @@ export function rateSudoku(shape: SudokuShape, values: readonly number[], ceilin
   return { difficulty: hardestRank < 0 ? 'easy' : BAND_ORDER[hardestRank], hardest, steps };
 }
 
-/** Places every naked and hidden single the board shows, pass after pass, until none is left. */
-function placeSingles(board: Board): void {
+/**
+ * Places every naked single the board shows, and every hidden single when `hidden`, pass after
+ * pass, until none is left.
+ */
+function placeSingles(board: Board, hidden: boolean): void {
   const { values, candidates } = board;
   const { units } = board.geo;
   for (let progress = true; progress; ) {
@@ -501,7 +556,7 @@ function placeSingles(board: Board): void {
         progress = true;
       }
     }
-    for (let u = 0; u < units.length; u++) {
+    for (let u = 0; hidden && u < units.length; u++) {
       const unit = units[u];
       let once = 0;
       let twice = 0;
@@ -532,17 +587,24 @@ function placeSingles(board: Board): void {
  * they are placed in batches; a harder technique is still applied one step at a time, after the
  * singles run out, as `rateSudoku` applies it (#380, tablet speed).
  */
-export function finishSudoku(shape: SudokuShape, values: readonly number[], ceiling: Difficulty = 'expert'): number[] | null {
+export function finishSudoku(
+  shape: SudokuShape,
+  values: readonly number[],
+  ceiling: Difficulty = 'expert',
+  table: BandTable = TECHNIQUE_BANDS,
+): number[] | null {
   const board = new Board(geometry(shape), values);
   const top = bandRank(ceiling);
+  const { ordered, of } = ranksOf(table);
+  const hidden = (of.get('hidden single') as number) <= top;
   for (;;) {
-    placeSingles(board);
+    placeSingles(board, hidden);
     if (board.broken()) return null;
     if (board.solved()) return board.values;
     let step: SudokuStep | null = null;
     // Singles are spent, so the search starts at the first harder technique.
     for (let i = SINGLES; i < ORDERED_FINDERS.length && !step; i++) {
-      if (ORDERED_RANKS[i] > top) break;
+      if (ordered[i] > top) break;
       step = ORDERED_FINDERS[i](board);
     }
     if (!step) return null;
@@ -551,17 +613,22 @@ export function finishSudoku(shape: SudokuShape, values: readonly number[], ceil
 }
 
 /** Whether the techniques up to `ceiling` finish the puzzle. */
-export const solvesWithin = (shape: SudokuShape, values: readonly number[], ceiling: Difficulty): boolean =>
-  finishSudoku(shape, values, ceiling) !== null;
+export const solvesWithin = (
+  shape: SudokuShape,
+  values: readonly number[],
+  ceiling: Difficulty,
+  table: BandTable = TECHNIQUE_BANDS,
+): boolean => finishSudoku(shape, values, ceiling, table) !== null;
 
 /**
  * True when the empty `cell` of `values` must hold `value` by a naked or hidden single read
  * straight from the filled cells: its peers hold every other value, or every other empty cell of
- * one of its units sees `value`. The generator uses it to keep a removal without a full rating:
+ * one of its units sees `value`; with `hidden` false, only the first, for a band that has no hidden
+ * singles (#660). The generator uses it to keep a removal without a full rating:
  * these techniques reach the same end in any order, so a grid the techniques finish stays finished
  * after one such cell is emptied (#380).
  */
-export function isSingleAt(shape: SudokuShape, values: readonly number[], cell: number, value: number): boolean {
+export function isSingleAt(shape: SudokuShape, values: readonly number[], cell: number, value: number, hidden = true): boolean {
   const geo = geometry(shape);
   const { peers, units, unitsOf } = geo;
   const b = bit(value);
@@ -573,6 +640,7 @@ export function isSingleAt(shape: SudokuShape, values: readonly number[], cell: 
   };
   const all = (1 << shape.size) - 1;
   if ((seen(cell) | b) === all && !(seen(cell) & b)) return true;
+  if (!hidden) return false;
   for (const u of unitsOf[cell]) {
     let alone = true;
     for (const other of units[u]) {
@@ -595,5 +663,5 @@ export function isSingleAt(shape: SudokuShape, values: readonly number[], cell: 
 export function nextSudokuStep(shape: SudokuShape, values: readonly number[]): SudokuStep | null {
   const board = new Board(geometry(shape), values);
   if (board.solved() || board.broken()) return null;
-  return findStep(board, 'expert');
+  return findStep(board, 'expert', TECHNIQUE_BANDS);
 }

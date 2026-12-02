@@ -10,7 +10,20 @@ import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { searchExactCover, type ExactCoverProblem } from './exact-cover';
 import { childSeed, createRandom, type Random } from './random';
 import { SUDOKU_BANK } from './sudoku-bank';
-import { bandRank, finishSudoku, isSingleAt, rateSudoku, solvesWithin, type SudokuRating, type SudokuShape } from './sudoku-techniques';
+import { SUDOKU_BANK_V1 } from './sudoku-bank-v1';
+import {
+  bandRank,
+  finishSudoku,
+  isSingleAt,
+  rateSudoku,
+  solvesWithin,
+  techniqueBand,
+  TECHNIQUE_BANDS,
+  TECHNIQUE_BANDS_V1,
+  type BandTable,
+  type SudokuRating,
+  type SudokuShape,
+} from './sudoku-techniques';
 
 /**
  * The sizes offered and their boxes (rows x columns), with the bands each one can reach: a band is
@@ -34,6 +47,17 @@ export interface Sudoku {
   solution: number[];
   rating: SudokuRating;
 }
+
+/**
+ * The fewest givens a 9 x 9 of each band keeps (#660), so even a Hard grid is not sparse; another
+ * size keeps the same share of its cells, rounded up.
+ */
+const NINE_BY_NINE_GIVENS: Readonly<Record<Difficulty, number>> = { easy: 36, medium: 30, hard: 26, expert: 22 };
+const NINE_BY_NINE_CELLS = 81;
+
+/** The fewest givens a sudoku of this size and band keeps. */
+export const minimumGivens = (size: number, difficulty: Difficulty): number =>
+  Math.ceil((NINE_BY_NINE_GIVENS[difficulty] * size * size) / NINE_BY_NINE_CELLS);
 
 /** How many seeded attempts a band gets before generation gives up with an error. */
 const SUDOKU_ATTEMPTS = 230;
@@ -110,14 +134,23 @@ function attempt(shape: SudokuShape, seed: string, difficulty: Difficulty): { gi
   const solution = fullGrid(shape, childSeed(seed, 'grid'));
   const givens = solution.slice();
   const random = createRandom(childSeed(seed, 'remove'));
+  // A band below hidden singles may keep a removal only a naked single refills (#660).
+  const hidden = bandRank(techniqueBand('hidden single')) <= bandRank(difficulty);
+  const floor = minimumGivens(shape.size, difficulty);
+  let count = givens.length;
   for (const cell of random.shuffle(givens.map((_, i) => i))) {
+    if (count <= floor) break;
     const value = givens[cell];
     givens[cell] = 0;
+    count--;
     // A grid the techniques finish has exactly one solution: each step is forced, and the givens
     // come from a full grid, so no separate uniqueness count is needed. The givens so far are
     // finished by the techniques, so a cell they force at once needs no new rating (#380, tablet speed).
-    if (isSingleAt(shape, givens, cell, value)) continue;
-    if (!solvesWithin(shape, givens, difficulty)) givens[cell] = value;
+    if (isSingleAt(shape, givens, cell, value, hidden)) continue;
+    if (!solvesWithin(shape, givens, difficulty)) {
+      givens[cell] = value;
+      count++;
+    }
   }
   return { givens, solution, rating: rateSudoku(shape, givens) };
 }
@@ -189,33 +222,59 @@ function transformSudoku(shape: SudokuShape, values: readonly number[], random: 
 /** How many seeded views of bank entries are tried before giving up; one is expected to do. */
 const BANK_TRIES = 8;
 
-/**
- * A sudoku of the given size and band from the seed: the same three arguments always give the same
- * puzzle. It takes a dug puzzle of that size and band from the bank and shows it another way, both
- * chosen by the seed, so it is ready at once on the tablet (#380). Throws on a size not offered or
- * a band the size cannot reach.
- */
-export function generateSudoku(seed: string, size: number, difficulty: Difficulty): Sudoku {
+/** The mark a page code of a sudoku made by the bands of #660 carries after its size (`SU-9V2-H-…`). */
+const BANDS_MARK = 'V2';
+
+/** A bank and the band table that rated it: one per generation a page code can name. */
+interface Generation {
+  bank: Readonly<Record<string, readonly string[]>>;
+  table: BandTable;
+  mark: string;
+}
+
+const CURRENT: Generation = { bank: SUDOKU_BANK, table: TECHNIQUE_BANDS, mark: BANDS_MARK };
+/** The bank and bands of #380, for page codes with no mark, so they keep their puzzle (#561). */
+const BEFORE_BANDS: Generation = { bank: SUDOKU_BANK_V1, table: TECHNIQUE_BANDS_V1, mark: '' };
+
+function fromBank(generation: Generation, seed: string, size: number, difficulty: Difficulty): Sudoku {
   const shape = offeredShape(size, difficulty);
-  const entries = SUDOKU_BANK[`${size}:${difficulty}`];
+  const entries = generation.bank[`${size}:${difficulty}`];
   if (!entries?.length) throw new Error(`the sudoku bank has no ${difficulty} ${size} x ${size} puzzle`);
   for (let i = 0; i < BANK_TRIES; i++) {
     const random = createRandom(childSeed(seed, `bank/${i}`));
     const givens = transformSudoku(shape, decodeSudoku(random.pick(entries)), random);
-    const rating = rateSudoku(shape, givens);
+    const rating = rateSudoku(shape, givens, 'expert', generation.table);
     // The techniques finish every bank puzzle, and what they find is its one solution.
     const solution = finishSudoku(shape, givens);
     // The views keep the band; the check keeps a puzzle of another band from ever reaching a player.
     if (solution && rating.difficulty === difficulty) {
-      return { id: { game: 'sudoku', size: String(size), difficulty, seed }, shape, givens, solution, rating };
+      return { id: { game: 'sudoku', size: `${size}${generation.mark}`, difficulty, seed }, shape, givens, solution, rating };
     }
   }
   throw new Error(`no ${difficulty} ${size} x ${size} sudoku from seed «${seed}» in ${BANK_TRIES} views of the bank`);
 }
 
-/** The sudoku a puzzle code names (`SU-9-H-7K2Q9X`), the same one every time (#383). */
+/**
+ * A sudoku of the given size and band from the seed: the same three arguments always give the same
+ * puzzle. It takes a dug puzzle of that size and band from the bank and shows it another way, both
+ * chosen by the seed, so it is ready at once on the tablet (#380). Its code carries the `V2` mark of
+ * the bands of #660. Throws on a size not offered or a band the size cannot reach.
+ */
+export const generateSudoku = (seed: string, size: number, difficulty: Difficulty): Sudoku =>
+  fromBank(CURRENT, seed, size, difficulty);
+
+/**
+ * The sudoku an unmarked code named before #660, from the bank and bands of #380. Killer Sudoku
+ * draws its grid here, so its puzzles stay as they were.
+ */
+export const generateSudokuBeforeBands = (seed: string, size: number, difficulty: Difficulty): Sudoku =>
+  fromBank(BEFORE_BANDS, seed, size, difficulty);
+
+/** The sudoku a puzzle code names (`SU-9V2-H-7K2Q9X`, or `SU-9-H-…` before #660), the same one every time (#383). */
 export function sudokuFromCode(code: string): Sudoku {
   const id = parsePuzzleCode(code);
   if (id.game !== 'sudoku') throw new RangeError(`«${code}» is not a sudoku code`);
-  return generateSudoku(id.seed, Number(id.size), id.difficulty);
+  const match = new RegExp(`^(\\d+)(${BANDS_MARK})?$`).exec(id.size);
+  if (!match) throw new RangeError(`«${id.size}» is not a sudoku size`);
+  return fromBank(match[2] ? CURRENT : BEFORE_BANDS, id.seed, Number(match[1]), id.difficulty);
 }

@@ -31,26 +31,26 @@ const offered = Object.values(SUDOKU_SIZES).flatMap(shape => shape.bands.map(ban
 
 /**
  * Pinned per size and band for seed G1: the solution count, and the digest of the puzzle. They
- * change only when generation changes on purpose.
+ * change only when generation changes on purpose, as the bands of #660 changed them.
  */
 const PINNED: Readonly<Record<string, string>> = {
-  '4:easy': 'a39caaba',
-  '6:easy': '158b38f0',
-  '8:easy': '77a632fc',
-  '8:medium': 'c2b7a6b3',
-  '9:easy': '7ab919e6',
-  '9:medium': 'eb50e4d1',
-  '9:hard': '28bb4c8e',
-  '9:expert': '2b64449f',
-  '10:easy': '06c703db',
-  '10:medium': '10dd7085',
-  '10:hard': '8ae1572c',
-  '12:easy': '8ada3477',
-  '12:medium': '753ac1d7',
-  '12:hard': 'd80334b1',
-  '16:easy': 'c77a1de3',
-  '16:medium': '1131f7df',
-  '16:hard': 'a980f5fd',
+  '4:easy': 'b6f0a51f',
+  '6:easy': '98606d28',
+  '8:easy': 'f884e14d',
+  '8:medium': '2429a229',
+  '9:easy': '9982b8c8',
+  '9:medium': 'b5a5e2e0',
+  '9:hard': 'fa7f02ce',
+  '9:expert': 'c547e253',
+  '10:easy': 'fd6442d9',
+  '10:medium': 'e6a00523',
+  '10:hard': '7b262e39',
+  '12:easy': '884b4897',
+  '12:medium': 'da1c174a',
+  '12:hard': 'b6dacc30',
+  '16:easy': '2794eb73',
+  '16:medium': 'efc66f53',
+  '16:hard': '820e08d5',
 };
 
 describe('generation for fixed seeds', () => {
@@ -62,7 +62,7 @@ describe('generation for fixed seeds', () => {
 
   test('a 4 x 4 is pinned cell by cell', () => {
     const puzzle = generateSudoku('G1', 4, 'easy');
-    expect(encodeSudoku(puzzle.givens)).toBe('3000140000020040');
+    expect(encodeSudoku(puzzle.givens)).toBe('3200140040020041');
     expect(encodeSudoku(puzzle.solution)).toBe('3214142341322341');
   });
 });
@@ -71,7 +71,7 @@ describe('the sudoku page', () => {
   test('the same seed gives the same page bytes, pinned', () => {
     const bytes = sudokuPagePng(generateSudoku('G1', 9, 'easy'), OPTIONS);
     expect(Buffer.from(bytes).equals(Buffer.from(sudokuPagePng(generateSudoku('G1', 9, 'easy'), OPTIONS)))).toBe(true);
-    expect(crc32(bytes)).toBe(3472269048);
+    expect(crc32(bytes)).toBe(1477418882);
   });
 
   test('the solution is never drawn: a page with the solution blanked has the same pixels', () => {
