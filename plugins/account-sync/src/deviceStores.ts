@@ -310,12 +310,16 @@ export function createDeviceCalendar(
  * link, and for a value this cannot read, which then leaves the detail as it is.
  */
 export function noteLinkOf(value: unknown): NoteLink | null {
-  if (typeof value !== 'string' || value === '') return null;
+  if (typeof value !== 'string' || value === '') {
+    return null;
+  }
   try {
     // The bytes are UTF-8: each one percent-escaped, decodeURIComponent reads them, on any runtime.
     const text = decodeURIComponent(Array.from(fromBase64(value), b => `%${b.toString(16).padStart(2, '0')}`).join(''));
     const {filePath, page} = JSON.parse(text) as {filePath?: unknown; page?: unknown};
-    if (typeof filePath !== 'string' || typeof page !== 'number' || !Number.isInteger(page) || page < 1) return null;
+    if (typeof filePath !== 'string' || typeof page !== 'number' || !Number.isInteger(page) || page < 1) {
+      return null;
+    }
     const note = filePath.slice(filePath.lastIndexOf('/') + 1).replace(/\.note$/i, '');
     return note ? {note, page} : null;
   } catch {
