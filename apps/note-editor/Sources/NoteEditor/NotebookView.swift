@@ -209,6 +209,11 @@ struct NotebookView: View {
                 page: navigator.index, share: share
             ) { pageFocused = true }
         }
+        // Get Info (#468), under the toolbar's right end, where its button stands; anchored to the
+        // window, so Tools › Show Inspector opens it also with the button taken out of the toolbar.
+        .popover(isPresented: $viewer.infoShown, attachmentAnchor: .point(.topTrailing), arrowEdge: .top) {
+            NoteInfoView(info: NoteInfo(note: pages.note, modified: modified))
+        }
         .navigationSubtitle(subtitle)
         // Edit › Select All and Escape, by the menu or by the keys when no menu holds them (#324).
         .onCommand(#selector(NSResponder.selectAll(_:))) { selectAll() }
@@ -280,6 +285,16 @@ struct NotebookView: View {
             file: file, note: pages.note, page: navigator.index,
             name: text.map { $0.name.isEmpty ? Copy.untitledNote : $0.name } ?? Copy.untitledNote,
             editsOnTheirWay: editor?.pending.count ?? 0)
+    }
+
+    /// The note file's own date for Get Info (#468), which its bytes do not hold: the tablet's
+    /// listing for a note opened from the tablet, else the Mac file's.
+    private var modified: Date? {
+        if let stamp = live?.watch.copied { return try? Date(stamp.modified, strategy: .iso8601) }
+        guard let file, let values = try? file.resourceValues(forKeys: [.contentModificationDateKey]) else {
+            return nil
+        }
+        return values.contentModificationDate
     }
 
     /// «Page 2 of 4», and how many elements are selected when any are.

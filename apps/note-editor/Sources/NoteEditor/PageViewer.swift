@@ -58,6 +58,8 @@ final class PageViewer {
     }
     /// The Style inspector beside the pages (#510): View › Show Style.
     var styleShown = false
+    /// Get Info's popover (#468): the toolbar's Get Info button or Tools › Show Inspector.
+    var infoShown = false
     /// The Text tool (#509): while it is on, a click on a page opens a text box there and a drag
     /// sets its width; it stays on for the next box until another tool is picked. Turning it off
     /// commits the box being typed.

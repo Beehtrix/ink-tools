@@ -13,7 +13,7 @@ extension RenderTests {
         let sizes: [(name: String, size: CGSize)] = [
             ("small", KeyboardShortcutsView.minimumSize),
             ("default", KeyboardShortcutsView.defaultSize),
-            ("large", CGSize(width: 720, height: 2100)),
+            ("large", CGSize(width: 720, height: 2400)),
         ]
         try await render("keyboard-shortcuts", sizes) { KeyboardShortcutsView() }
     }

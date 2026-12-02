@@ -15,7 +15,7 @@ enum MenuKey: CaseIterable {
     case showStyle
     case insertPicture, insertTextBox
     case previousPage, nextPage, firstPage, lastPage
-    case rotateLeft, rotateRight, cropImage
+    case rotateLeft, rotateRight, cropImage, showInspector
 
     var shortcut: KeyboardShortcut {
         switch self {
@@ -56,6 +56,8 @@ enum MenuKey: CaseIterable {
         case .rotateLeft: KeyboardShortcut("l")
         case .rotateRight: KeyboardShortcut("r")
         case .cropImage: KeyboardShortcut("k")
+        // Preview's key for Tools › Show Inspector (#468).
+        case .showInspector: KeyboardShortcut("i")
         }
     }
 
@@ -71,7 +73,7 @@ enum MenuKey: CaseIterable {
             .view
         case .insertPicture, .insertTextBox: .insert
         case .previousPage, .nextPage, .firstPage, .lastPage: .go
-        case .rotateLeft, .rotateRight, .cropImage: .tools
+        case .rotateLeft, .rotateRight, .cropImage, .showInspector: .tools
         }
     }
 
@@ -109,6 +111,7 @@ enum MenuKey: CaseIterable {
         case .rotateLeft: SelectionChange.rotateLeft.title
         case .rotateRight: SelectionChange.rotateRight.title
         case .cropImage: Copy.cropImage
+        case .showInspector: Copy.showInspector
         }
     }
 

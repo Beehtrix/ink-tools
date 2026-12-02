@@ -234,6 +234,11 @@ private struct ToolCommands: View {
         // Remove Background and Straighten of the selected image, each through its preview (#357).
         previewButton(.subject)
         previewButton(.page)
+        Divider()
+        // Get Info, as Preview's Tools › Show Inspector (#468).
+        Button(viewer?.infoShown == true ? Copy.hideInspector : Copy.showInspector) { viewer?.infoShown.toggle() }
+            .keyboardShortcut(MenuKey.showInspector)
+            .disabled(viewer == nil)
     }
 
     /// Remove Image Background… or Straighten Image…: Vision looks at the one selected image, then
