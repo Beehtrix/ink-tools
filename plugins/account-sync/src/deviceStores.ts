@@ -252,6 +252,25 @@ export function createDeviceCalendar(
         warnings.push(`event ${eventId} had ${all.length} tablet rows: removed them all`);
       }
     },
+    // One read of our rows for the whole removal, not one per event (#685).
+    async removeAll(events, removed) {
+      const live = (await ours()).filter(r => !cancelled(r));
+      for (const e of events) {
+        try {
+          const all = live.filter(r => isRowOf(r, e.calendarId, e.eventId));
+          if (!all.length) {
+            throw new Error(`event ${e.eventId} has 0 tablet rows`);
+          }
+          await removeRows(all, `remove ${e.eventId}`);
+          if (all.length > 1) {
+            warnings.push(`event ${e.eventId} had ${all.length} tablet rows: removed them all`);
+          }
+          removed(e);
+        } catch (err) {
+          removed(e, err as Error);
+        }
+      }
+    },
     async relink(from, to) {
       // The tablet-made row is found by its content, as it has no id of ours yet (#65). A cancelled
       // row is never sent, so it never takes a link, even with the same title and times (#630).
@@ -302,6 +321,21 @@ export function createDeviceTasks(
       throw new Error(`the tablet has no task ${localId}`);
     }
     return row;
+  };
+  /** Soft delete with hasSync=0, as the native app does, so its sync uploads the delete. */
+  const softDelete = async (row: Row, localId: string) => {
+    one(
+      await rows.update(
+        tasks,
+        {[rowId]: row[rowId]},
+        {
+          [col('deleted')]: 1,
+          [col('modified')]: now(),
+          [col('hasSync')]: d.todo.rules.writeHasSync,
+        },
+      ),
+      `remove task ${localId}`,
+    );
   };
   /**
    * The id of the open tablet list named `name`, created when missing (#212). A list is matched by
@@ -622,20 +656,29 @@ export function createDeviceTasks(
     // A row made from a service task carries its id in its own id, so a restart keeps the proof (#423).
     fromService: task => task.localId.startsWith(SERVICE_TASK_PREFIX),
     async remove(localId) {
-      const row = await find(localId);
-      // Soft delete with hasSync=0, as the native app does, so its sync uploads the delete.
-      one(
-        await rows.update(
-          tasks,
-          {[rowId]: row[rowId]},
-          {
-            [col('deleted')]: 1,
-            [col('modified')]: now(),
-            [col('hasSync')]: d.todo.rules.writeHasSync,
-          },
-        ),
-        `remove task ${localId}`,
-      );
+      await softDelete(await find(localId), localId);
+    },
+    // One read of the table for the whole removal, not one per task (#685).
+    async removeAll(localIds, removed) {
+      const byId = new Map<string, Row>();
+      for (const r of await rows.query(tasks, {})) {
+        const id = rowToTodoTask(d, r).localId;
+        if (!byId.has(id)) {
+          byId.set(id, r);
+        }
+      }
+      for (const localId of localIds) {
+        try {
+          const row = byId.get(localId);
+          if (!row) {
+            throw new Error(`the tablet has no task ${localId}`);
+          }
+          await softDelete(row, localId);
+          removed(localId);
+        } catch (err) {
+          removed(localId, err as Error);
+        }
+      }
     },
   };
 }

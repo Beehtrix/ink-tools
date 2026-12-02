@@ -1,6 +1,6 @@
 /** The Calendar and To-Do stores over an in-memory content provider (#28, #29, #44). */
 import type {Row} from '@ink-tools/sn-adapter';
-import {removeCalendarRows} from '@ink-tools/sync-core';
+import {removeCalendarRows, removeImportedTasks} from '@ink-tools/sync-core';
 import {
   ContentRows,
   createDeviceCalendar,
@@ -751,5 +751,52 @@ describe('the To-Do store', () => {
         found: [{remoteId: 'r1', localId: serviceTaskId('r1')}],
       });
     });
+  });
+});
+
+describe('removing what Account Sync wrote (#685)', () => {
+  /** The provider with a count of the reads of one table. */
+  const counted = (start: Record<string, Row[]>, uri: string) => {
+    const p = provider(start);
+    let reads = 0;
+    const query = p.rows.query;
+    p.rows.query = async (u, where) => {
+      if (u === uri) {reads++;}
+      return query(u, where);
+    };
+    return {...p, reads: () => reads};
+  };
+
+  test('500 To-Do tasks go from a fixed number of table reads, and the owner\'s own tasks stay', async () => {
+    const {tables, rows, reads} = counted({}, TASKS);
+    const tasks = createDeviceTasks(rows, () => NOW);
+    for (let i = 0; i < 500; i++) {
+      await tasks.create({title: `task ${i}`, detail: '', due: null, completed: false}, undefined, `r${i}`);
+    }
+    const mine = await tasks.create({title: 'my own', detail: '', due: null, completed: false});
+    const before = reads();
+    const steps: string[] = [];
+    const out = await removeImportedTasks(tasks, [], (done, total) => steps.push(`${done}/${total}`));
+    expect(out.removed).toBe(500);
+    expect(out.errors).toEqual([]);
+    expect(reads() - before).toBeLessThanOrEqual(2);
+    expect(tables[TASKS].filter(r => r.deleted === 1)).toHaveLength(500);
+    expect(tables[TASKS].find(r => r.taskId === mine.localId)?.deleted).toBe(0);
+    expect(steps[0]).toBe('0/500');
+    expect(steps[steps.length - 1]).toBe('500/500');
+  });
+
+  test('the Calendar reads Account Sync\'s rows once for the whole removal, and cancels each one', async () => {
+    const {tables, rows, reads} = counted({}, EVENTS);
+    const cal = createDeviceCalendar(rows, () => NOW);
+    for (let i = 0; i < 50; i++) {
+      await cal.create({...event, eventId: `g${i}`});
+    }
+    const before = reads();
+    const out = await removeCalendarRows(cal);
+    expect(out).toEqual({removed: 50, errors: []});
+    // The repair and the listing read the table as before; the removal adds one read, not 50.
+    expect(reads() - before).toBeLessThanOrEqual(3);
+    expect(live(tables[EVENTS])).toEqual([]);
   });
 });

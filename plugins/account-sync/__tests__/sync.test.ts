@@ -636,6 +636,8 @@ describe('Remove what Account Sync wrote (#423)', () => {
       remove: async (id: string) => {
         removed.push(id);
       },
+      // This fake lists its own tasks, so the real one-read removal (#685) is not used.
+      removeAll: undefined,
     };
     const runner = createSyncRunner(device({stores: {...real, tasks}}));
     expect(await runner.removeWritten('todo')).toEqual({removed: 1, errors: []});

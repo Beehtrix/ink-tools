@@ -119,6 +119,11 @@ export interface DeviceTaskStore {
   update(localId: string, content: TaskContent): Promise<DeviceTask>;
   /** Soft delete. */
   remove(localId: string): Promise<void>;
+  /**
+   * Removes every task of `localIds` from one read of the table, never one read per task (#685), and
+   * calls `removed` once per task, with its error when it failed.
+   */
+  removeAll?(localIds: string[], removed: (localId: string, error?: Error) => void): Promise<void>;
   /** Every tablet list (#680). The list operations come as a set: all or none. */
   lists?(): Promise<DeviceList[]>;
   createList?(name: string): Promise<DeviceList>;

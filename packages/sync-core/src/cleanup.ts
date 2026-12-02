@@ -6,11 +6,14 @@
  * from the service. A task the owner wrote on the tablet stays, even when it was synced to the service.
  */
 import {eventKey} from './calendar';
-import type {DeviceCalendarStore, TimeWindow} from './calendar';
+import type {CalendarEvent, DeviceCalendarStore, TimeWindow} from './calendar';
 import type {DeviceTask, DeviceTaskStore, TaskLink} from './tasks';
 
 /** Every time the device store can hold, so no row of ours is left outside the window. */
 export const ALL_TIME: TimeWindow = {from: 0, to: Number.MAX_SAFE_INTEGER};
+
+/** How many of the removal's rows are done, of how many, after each one (#685). */
+export type RemovalProgress = (done: number, total: number) => void;
 
 export interface CleanupResult {
   removed: number;
@@ -23,17 +26,28 @@ export interface CleanupResult {
  * An event listed twice, as duplicated rows are (#218), is removed once: the store's remove takes every
  * row of the event.
  */
-export async function removeCalendarRows(store: DeviceCalendarStore): Promise<CleanupResult> {
+export async function removeCalendarRows(store: DeviceCalendarStore, progress?: RemovalProgress): Promise<CleanupResult> {
   const result: CleanupResult = {removed: 0, errors: []};
   // A row an older build wrote is listed only once it has its current shape (#28).
   if (store.repair) await store.repair();
-  const events = new Map((await store.listOurs(ALL_TIME)).map(e => [eventKey(e), e]));
-  for (const e of events.values()) {
+  const events = [...new Map((await store.listOurs(ALL_TIME)).map(e => [eventKey(e), e])).values()];
+  let done = 0;
+  const removed = (e: CalendarEvent, err?: Error) => {
+    if (err) result.errors.push(`remove ${e.title}: ${err.message}`);
+    else result.removed++;
+    progress?.(++done, events.length);
+  };
+  progress?.(0, events.length);
+  if (store.removeAll) {
+    await store.removeAll(events, removed);
+    return result;
+  }
+  for (const e of events) {
     try {
       await store.remove(e.calendarId, e.eventId);
-      result.removed++;
+      removed(e);
     } catch (err) {
-      result.errors.push(`remove ${e.title}: ${(err as Error).message}`);
+      removed(e, err as Error);
     }
   }
   return result;
@@ -51,24 +65,36 @@ export interface TaskCleanupResult extends CleanupResult {
  * on the tablet or a link written before #89, stays with its link: without proof, nothing is
  * removed. The service is not touched: the module is off.
  */
-export async function removeImportedTasks(store: DeviceTaskStore, links: TaskLink[]): Promise<TaskCleanupResult> {
+export async function removeImportedTasks(store: DeviceTaskStore, links: TaskLink[], progress?: RemovalProgress): Promise<TaskCleanupResult> {
   const result: TaskCleanupResult = {removed: 0, errors: [], links: []};
   const tasks = await store.list();
   const byId = new Map(links.map(link => [link.localId, link]));
   const ours = (task: DeviceTask) => byId.get(task.localId)?.origin === 'service' || store.fromService?.(task) === true;
-  const kept = new Set<string>();
-  for (const task of tasks) {
-    if (!ours(task)) {
-      kept.add(task.localId);
-      continue;
-    }
-    if (task.deleted) continue; // already gone on the tablet; only the link is left to drop
-    try {
-      await store.remove(task.localId);
+  const kept = new Set(tasks.filter(task => !ours(task)).map(task => task.localId));
+  // A deleted task is already gone on the tablet; only its link is left to drop.
+  const doomed = tasks.filter(task => !kept.has(task.localId) && !task.deleted);
+  const titles = new Map(doomed.map(task => [task.localId, task.title]));
+  let done = 0;
+  const removed = (localId: string, err?: Error) => {
+    if (err) {
+      kept.add(localId);
+      result.errors.push(`remove ${titles.get(localId)}: ${err.message}`);
+    } else {
       result.removed++;
-    } catch (err) {
-      kept.add(task.localId);
-      result.errors.push(`remove ${task.title}: ${(err as Error).message}`);
+    }
+    progress?.(++done, doomed.length);
+  };
+  progress?.(0, doomed.length);
+  if (store.removeAll) {
+    await store.removeAll(doomed.map(task => task.localId), removed);
+  } else {
+    for (const task of doomed) {
+      try {
+        await store.remove(task.localId);
+        removed(task.localId);
+      } catch (err) {
+        removed(task.localId, err as Error);
+      }
     }
   }
   // A link whose task the tablet no longer lists is kept, as before: nothing proves it is ours to drop.

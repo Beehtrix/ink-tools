@@ -42,6 +42,11 @@ export interface DeviceCalendarStore {
   update(event: CalendarEvent): Promise<void>;
   remove(calendarId: string, eventId: string): Promise<void>;
   /**
+   * Removes every event of `events` from one read of the rows, never one read per event (#685), and
+   * calls `removed` once per event, with its error when it failed.
+   */
+  removeAll?(events: CalendarEvent[], removed: (event: CalendarEvent, error?: Error) => void): Promise<void>;
+  /**
    * Give rows an older build wrote the shape the tablet's app shows, in place; answers how many rows
    * changed (#28). Runs before each pass, so the pass reads every row in its current shape.
    */
