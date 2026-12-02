@@ -91,6 +91,8 @@ struct NoteInfoView: View {
             }
         }
         .formStyle(.grouped)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Copy.getInfo)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -206,13 +206,8 @@ struct NotebookView: View {
         .toolbar(id: ViewerToolbar.id) {
             ViewerToolbar(
                 viewer: viewer, columns: $styleRoom.asked($columns, viewer: viewer), editor: editor, text: text,
-                page: navigator.index, share: share
+                page: navigator.index, share: share, info: NoteInfo(note: pages.note, modified: modified)
             ) { pageFocused = true }
-        }
-        // Get Info (#468), under the toolbar's right end, where its button stands; anchored to the
-        // window, so Tools › Show Inspector opens it also with the button taken out of the toolbar.
-        .popover(isPresented: $viewer.infoShown, attachmentAnchor: .point(.topTrailing), arrowEdge: .top) {
-            NoteInfoView(info: NoteInfo(note: pages.note, modified: modified))
         }
         .navigationSubtitle(subtitle)
         // Edit › Select All and Escape, by the menu or by the keys when no menu holds them (#324).

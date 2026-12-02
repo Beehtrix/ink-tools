@@ -77,6 +77,8 @@ struct KeyboardShortcutsTests {
         #expect(modes.contains(ModeKeys.sendText))
         #expect(modes.contains(ShortcutKeys(ModeKeys.endText)))
         #expect(modes.contains(ShortcutKeys(ModeKeys.placeShape)))
+        #expect(modes.contains(ShortcutKeys(ModeKeys.applyBar)))
+        #expect(modes.contains(ShortcutKeys(ModeKeys.cancelBar)))
         for arrow in ModeKeys.handleArrows {
             #expect(modes.contains(ShortcutKeys(arrow)))
             #expect(modes.contains(ShortcutKeys(arrow, modifiers: .shift)))

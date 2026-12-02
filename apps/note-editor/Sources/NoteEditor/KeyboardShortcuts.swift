@@ -39,6 +39,11 @@ enum ModeKeys {
 
     /// The arrows move a focused size handle one step; Shift moves it ten.
     static let handleArrows: [KeyEquivalent] = [.leftArrow, .upArrow, .rightArrow, .downArrow]
+
+    /// The keys of a crop's or a placed picture's bar: its Crop or Insert button is the default
+    /// action and its Cancel the cancel action, which macOS gives Return and Escape.
+    static let applyBar = KeyEquivalent.return
+    static let cancelBar = KeyEquivalent.escape
 }
 
 /// The groups of Help › Keyboard Shortcuts: the menus in the menu bar's order, the keys of a
@@ -170,6 +175,8 @@ enum ShortcutList {
             ShortcutEntry(
                 title: Copy.sendTextBox, keys: [ModeKeys.sendText, ShortcutKeys(ModeKeys.endText)]),
             ShortcutEntry(title: Copy.placeShape, keys: [ShortcutKeys(ModeKeys.placeShape)]),
+            ShortcutEntry(title: Copy.applyBar, keys: [ShortcutKeys(ModeKeys.applyBar)]),
+            ShortcutEntry(title: Copy.cancelBar, keys: [ShortcutKeys(ModeKeys.cancelBar)]),
             ShortcutEntry(title: Copy.moveHandle, keys: arrows),
             ShortcutEntry(title: Copy.moveHandleFar, keys: arrows.map { ShortcutKeys($0.key, modifiers: .shift) }),
         ]

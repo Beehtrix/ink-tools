@@ -18,6 +18,8 @@ struct ViewerToolbar: CustomizableToolbarContent {
     let page: Int?
     /// What Share offers: nil while the window has no note file.
     let share: NoteShare?
+    /// What Get Info shows (#468).
+    let info: NoteInfo
     /// Gives the keyboard focus back to the pages when Escape ends a find.
     let findClosed: () -> Void
 
@@ -83,8 +85,12 @@ struct ViewerToolbar: CustomizableToolbarContent {
         }
         .defaultCustomization(.hidden)
         ToolbarItem(id: "info") {
+            // The popover points at its button, as a Mac popover does; Tools › Show Inspector opens
+            // it there too. shortcut: with the button taken out of the toolbar, the menu item opens
+            // nothing; give the window an anchor of its own if owners customize it away.
             Button(Copy.getInfo, systemImage: "info.circle") { viewer.infoShown.toggle() }
                 .help(Copy.getInfoHelp)
+                .popover(isPresented: $viewer.infoShown, arrowEdge: .bottom) { NoteInfoView(info: info) }
         }
         ToolbarItem(id: "share") {
             Menu {

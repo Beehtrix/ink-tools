@@ -41,11 +41,15 @@ nonisolated extension Copy {
     static let whileEditing = String(
         localized: "While Editing", comment: "A group of Keyboard Shortcuts: a mode's keys")
     static let sendTextBox = String(localized: "Send Text Box")
-    static let placeShape = String(localized: "Place Waiting Shape in the Middle")
+    static let placeShape = String(localized: "Put Shape in Middle of Page")
+    static let applyBar = String(localized: "Crop Image or Insert Picture")
+    static let cancelBar = String(localized: "Cancel Crop or Picture")
     static let moveHandle = String(localized: "Move Size Handle")
     static let moveHandleFar = String(localized: "Move Size Handle Ten Steps")
     static let modeKeysFooter = String(
-        localized: "A text box, a shape, a crop or a picture also names its keys in its own bar. Escape ends each one.")
+        localized:
+            "A text box, a shape, a crop or a picture also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or a picture."
+    )
 
     /// A key's spoken name, for VoiceOver in Help › Keyboard Shortcuts (#521).
     static let keyControl = String(localized: "Control", comment: "A modifier key's name for VoiceOver")

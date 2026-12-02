@@ -376,12 +376,12 @@
         }
       }
     },
-    "A text box, a shape, a crop or a picture also names its keys in its own bar. Escape ends each one." : {
+    "A text box, a shape, a crop or a picture also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or a picture." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A text box, a shape, a crop or a picture also names its keys in its own bar. Escape ends each one."
+            "value" : "A text box, a shape, a crop or a picture also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or a picture."
           }
         }
       }
@@ -750,6 +750,16 @@
         }
       }
     },
+    "Cancel Crop or Picture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Crop or Picture"
+          }
+        }
+      }
+    },
     "Change" : {
       "comment" : "Confirms a colour or width change",
       "localizations" : {
@@ -1094,6 +1104,16 @@
         }
       }
     },
+    "Crop Image or Insert Picture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crop Image or Insert Picture"
+          }
+        }
+      }
+    },
     "Custom" : {
       "localizations" : {
         "en" : {
@@ -1269,12 +1289,12 @@
         }
       }
     },
-    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins." : {
+    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins."
+            "value" : "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
           }
         }
       }
@@ -2971,16 +2991,6 @@
         }
       }
     },
-    "Place Waiting Shape in the Middle" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place Waiting Shape in the Middle"
-          }
-        }
-      }
-    },
     "Placed picture" : {
       "comment" : "Accessibility label of a picture placed on the page",
       "localizations" : {
@@ -3028,6 +3038,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Previous Page"
+          }
+        }
+      }
+    },
+    "Put Shape in Middle of Page" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put Shape in Middle of Page"
           }
         }
       }
