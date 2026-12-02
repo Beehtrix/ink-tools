@@ -18,8 +18,8 @@ export const copy = {
   /** The Error state's reason under a failed conversion or undo (#257); the details go to the log. */
   'error.again': closeThen('press the button again.'),
   'settings.start': 'Start with Real-Time Text on',
-  'settings.spacing': 'Word spacing',
-  'settings.wait': 'Wait before converting',
+  'settings.spacing': 'Word Spacing',
+  'settings.wait': 'Wait Before Converting',
   'settings.font': 'Font',
   'settings.fontNote':
     "Text uses the tablet's default font. Choosing a font comes after the device check.",

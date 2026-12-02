@@ -2,7 +2,7 @@
 export const copy = {
   'toast.permission':
     'Allow Read Files and Modify Files so Smart Shapes can replace the stroke',
-  'settings.minSize': 'Smallest shape',
+  'settings.minSize': 'Smallest Shape',
   'settings.minSizeNote':
     'A smaller figure stays handwriting, so a held letter never changes.',
   'settings.shapes': 'Shapes',

@@ -134,10 +134,10 @@ test("an off module's settings leave the view", async () => {
 test("each module's settings change and are saved", async () => {
   const {tree, save} = await mount();
   section(tree, 'Real-Time Text');
-  act(() => control(tree, 'Word spacing: Wide').props.onPress());
+  act(() => control(tree, 'Word Spacing: Wide').props.onPress());
   expect(save.mock.calls[0][0].text.spacing).toBe('wide');
   section(tree, 'Smart Shapes');
-  act(() => control(tree, 'Smallest shape: 24 mm').props.onPress());
+  act(() => control(tree, 'Smallest Shape: 24 mm').props.onPress());
   expect(save.mock.calls[1][0].shapes.minSizeMm).toBe(24);
   act(() => control(tree, 'Arrow').props.onPress());
   expect(save.mock.calls[2][0].shapes.shapes.arrow).toBe(false);
@@ -255,9 +255,9 @@ test('the view arms its own Back key module once, so Back never reaches the note
 test('a gesture maps to a tool and is saved (#270)', async () => {
   const {tree, save} = await mount();
   section(tree, 'Gestures');
-  expect(control(tree, 'Double tap: Pen 1').props.accessibilityState.checked).toBe(true);
-  expect(control(tree, 'Triple tap: Eraser 1').props.accessibilityState.checked).toBe(true);
-  act(() => control(tree, 'Two-finger tap: Lasso').props.onPress());
+  expect(control(tree, 'Double Tap: Pen 1').props.accessibilityState.checked).toBe(true);
+  expect(control(tree, 'Triple Tap: Eraser 1').props.accessibilityState.checked).toBe(true);
+  act(() => control(tree, 'Two-Finger Tap: Lasso').props.onPress());
   expect(save.mock.calls[0][0].gestures.twoFingerTap).toBe('lasso');
   expect(shownTexts(tree.root)).toContain(gestureCopy['settings.needs']);
 });
@@ -277,7 +277,7 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   // No step names a service the shipped Handwriting Language leaves out (#617, #270).
   expect(shown.join(' ')).not.toMatch(/Accessibility/);
   // Unmet, the lists are grey and choose nothing (#270).
-  const pen = control(tree, 'Two-finger tap: Lasso');
+  const pen = control(tree, 'Two-Finger Tap: Lasso');
   expect(pen.props.accessibilityState.disabled).toBe(true);
   expect(pen.props.disabled).toBe(true);
   expect(screenBreaks(tree.root)).toEqual([]);

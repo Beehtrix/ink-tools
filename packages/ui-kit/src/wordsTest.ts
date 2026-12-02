@@ -1,0 +1,33 @@
+/**
+ * Test support for the Words rule of `README.md` (#529, owner D99 A): a name (a title, a caption,
+ * a row's title or a button) takes title case and has no closing mark. Kept out of the entry, so
+ * out of the bundle, as `backKeyTest` is.
+ */
+
+/** Words a name keeps in lower case inside it: articles, conjunctions and short prepositions. */
+const SMALL_WORDS = new Set([
+  'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'for', 'so', 'yet',
+  'as', 'at', 'by', 'in', 'of', 'off', 'on', 'per', 'to', 'up', 'via', 'with',
+]);
+
+function titleCasePart(part: string, first: boolean): boolean {
+  const letter = part.match(/\p{L}/u)?.[0];
+  if (letter === undefined) return true; // «1», «…», «{mm}»
+  if (letter === letter.toUpperCase()) return true;
+  return !first && SMALL_WORDS.has(part.toLowerCase());
+}
+
+/** Whether `name` is in title case, each hyphen-joined part too («Two-Finger Tap»). */
+export function isTitleCase(name: string): boolean {
+  const words = name.trim().split(/\s+/);
+  return words.every((word, index) =>
+    word.split('-').every((part, partIndex) => titleCasePart(part, index === 0 && partIndex === 0)),
+  );
+}
+
+/** The names, by key, that break the rule: not in title case, or ending with a closing mark. */
+export function namesBreakingRule(names: Record<string, string>): string[] {
+  return Object.entries(names)
+    .filter(([, name]) => !isTitleCase(name) || /[.!:;]$/.test(name.trim()))
+    .map(([key, name]) => `${key}: ${name}`);
+}

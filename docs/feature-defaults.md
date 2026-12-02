@@ -37,12 +37,12 @@ show only while that module is on.
 | :--- | :--- | :--- | :--- |
 | Real-Time Text | on | Smart Pen › Modules › Real-Time Text | `modules.text` |
 | Real-Time Text › Start with Real-Time Text on | off | Smart Pen › Real-Time Text › Start with Real-Time Text on | `text.startOn` |
-| Real-Time Text › Word spacing | Normal | Smart Pen › Word spacing | `text.spacing` |
-| Real-Time Text › Wait before converting | Normal (2 s) | Smart Pen › Wait before converting | `text.wait` |
+| Real-Time Text › Word Spacing | Normal | Smart Pen › Word Spacing | `text.spacing` |
+| Real-Time Text › Wait Before Converting | Normal (2 s) | Smart Pen › Wait Before Converting | `text.wait` |
 | Real-Time Text › Font | the tablet's default font | fixed: choosing a font comes after the device check | - |
 | Undo Conversion | in the sidebar while Real-Time Text is on | Smart Pen › Modules › Real-Time Text | - |
 | Smart Shapes | on | Smart Pen › Modules › Smart Shapes | `modules.shapes` |
-| Smart Shapes › Smallest shape | 16 mm | Smart Pen › Smallest shape | `shapes.minSizeMm` |
+| Smart Shapes › Smallest Shape | 16 mm | Smart Pen › Smallest Shape | `shapes.minSizeMm` |
 | Smart Shapes › Triangle | on | Smart Pen › Shapes › Triangle | `shapes.shapes.triangle` |
 | Smart Shapes › Circle | on | Smart Pen › Shapes › Circle | `shapes.shapes.circle` |
 | Smart Shapes › Square | on | Smart Pen › Shapes › Square | `shapes.shapes.square` |
@@ -52,10 +52,10 @@ show only while that module is on.
 | Smart Shapes › Tolerance | 3 of 5 | fixed: Snap's middle tolerance | - |
 | Smart Shapes › Straighten to the page axes | within 8° | fixed: no setting yet; the owner decides whether one is needed | - |
 | Gestures | on; unavailable until Handwriting Language's accessibility service runs ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | Smart Pen › Modules › Gestures | `modules.gestures` |
-| Gestures › Double tap | Pen 1 | Smart Pen › Double tap | `gestures.doubleTap` |
-| Gestures › Triple tap | Eraser 1 | Smart Pen › Triple tap | `gestures.tripleTap` |
-| Gestures › Two-finger tap | Nothing | Smart Pen › Two-finger tap | `gestures.twoFingerTap` |
-| Gestures › Three-finger tap | Nothing | Smart Pen › Three-finger tap | `gestures.threeFingerTap` |
+| Gestures › Double Tap | Pen 1 | Smart Pen › Double Tap | `gestures.doubleTap` |
+| Gestures › Triple Tap | Eraser 1 | Smart Pen › Triple Tap | `gestures.tripleTap` |
+| Gestures › Two-Finger Tap | Nothing | Smart Pen › Two-Finger Tap | `gestures.twoFingerTap` |
+| Gestures › Three-Finger Tap | Nothing | Smart Pen › Three-Finger Tap | `gestures.threeFingerTap` |
 
 ## Lasso Actions
 
