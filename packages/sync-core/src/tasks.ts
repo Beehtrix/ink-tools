@@ -163,11 +163,15 @@ const NOTE_LINE_START = 'Linked to Supernote › ';
 /** The last detail line a linked task carries on the service: `Linked to Supernote › <note> › Page <n>` (#680). */
 export const noteLine = (link: NoteLink): string => `${NOTE_LINE_START}${link.note} › Page ${link.page}`;
 
-/** The detail without its last line when that line is a note link line (#680). */
+/**
+ * The detail without its note link lines, wherever they stand (#680): text added below the line on
+ * the service must not keep it on the tablet, where the next read would add it a second time.
+ */
 export function withoutNoteLine(detail: string): string {
-  const cut = detail.lastIndexOf('\n');
-  const last = detail.slice(cut + 1);
-  return last.startsWith(NOTE_LINE_START) ? detail.slice(0, Math.max(cut, 0)) : detail;
+  return detail
+    .split('\n')
+    .filter(line => !line.startsWith(NOTE_LINE_START))
+    .join('\n');
 }
 
 /**

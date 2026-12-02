@@ -393,6 +393,8 @@ describe('the To-Do store', () => {
 
   test('reads the note page of a lasso task from its links column, UTF-8 names too, and nothing else (#680)', () => {
     expect(noteLinkOf(linksOf('/storage/emulated/0/Note/Plano de Ação.note', 2))).toEqual({note: 'Plano de Ação', page: 2});
+    // Android's Base64.DEFAULT wraps at 76 characters.
+    expect(noteLinkOf(linksOf('/Note/Plan.note', 1).replace(/(.{76})/g, '$1\n'))).toEqual({note: 'Plan', page: 1});
     expect(noteLinkOf(null)).toBeNull();
     expect(noteLinkOf('')).toBeNull();
     expect(noteLinkOf('not base64!')).toBeNull();

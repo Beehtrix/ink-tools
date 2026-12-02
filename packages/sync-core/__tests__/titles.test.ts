@@ -243,8 +243,9 @@ describe('the note link line (#680)', () => {
     expect(withNoteLine('Linked to Supernote › Week 49 › Page 3', {note: 'Week 50', page: 1})).toBe('Linked to Supernote › Week 50 › Page 1');
   });
 
-  test('leaves a detail whose last line is not a link line as it is', () => {
-    expect(withoutNoteLine('Linked to Supernote › A › Page 1\nmore')).toBe('Linked to Supernote › A › Page 1\nmore');
+  test('drops a link line wherever it stands, so text added below it never doubles it (#680)', () => {
+    expect(withoutNoteLine('Linked to Supernote › A › Page 1\nmore')).toBe('more');
+    expect(withNoteLine('own\nLinked to Supernote › A › Page 1\nmore', {note: 'A', page: 1})).toBe('own\nmore\nLinked to Supernote › A › Page 1');
     expect(withoutNoteLine('Ask first')).toBe('Ask first');
   });
 });

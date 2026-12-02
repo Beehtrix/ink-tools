@@ -315,7 +315,8 @@ export function noteLinkOf(value: unknown): NoteLink | null {
   }
   try {
     // The bytes are UTF-8: each one percent-escaped, decodeURIComponent reads them, on any runtime.
-    const text = decodeURIComponent(Array.from(fromBase64(value), b => `%${b.toString(16).padStart(2, '0')}`).join(''));
+    // A wrapped value (Android's Base64.DEFAULT ends lines at 76 characters) reads as one line.
+    const text = decodeURIComponent(Array.from(fromBase64(value.replace(/\s+/g, '')), b => `%${b.toString(16).padStart(2, '0')}`).join(''));
     const {filePath, page} = JSON.parse(text) as {filePath?: unknown; page?: unknown};
     if (typeof filePath !== 'string' || typeof page !== 'number' || !Number.isInteger(page) || page < 1) {
       return null;
