@@ -17,6 +17,7 @@ import {
   getElements,
   getPageSize,
   insertPageAfter,
+  jumpToPage,
   NO_TEXT_MESSAGE,
   ok,
   onSavedPage,
@@ -149,6 +150,11 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
       if (inserted.ok) {log(`${code}: insert ${since(at)}`);}
       if (!inserted.ok) {return inserted;}
       if (!inserted.value) {return fail(THROWN_CODE, 'insertNotePage answered false');}
+      // The note reloads on the page it showed, so the new page was one turn away (device round,
+      // #602): show it. The page is in the note either way, so a refused jump is only logged.
+      at = clock();
+      const shown = await jumpToPage(here.page + 1);
+      log(`${code}: show page ${here.page + 1} ${shown.ok ? since(at) : `refused: ${shown.message}`}`);
       // The note keeps its own copy of the background (device round, #541), so the picture goes now;
       // when the note reload ended this JavaScript first, the next game view's `clear` deletes it.
       // The page is in the note either way, so a refused delete is logged, never the insert's failure.

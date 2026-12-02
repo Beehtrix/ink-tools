@@ -15,6 +15,14 @@ export function getCurrentPageNum(): Promise<Result<number>> {
   return attempt(() => PluginCommAPI.getCurrentPageNum());
 }
 
+/**
+ * Shows page `page` (from 0) of the open note. `getCurrentPageNum` read right after it may still
+ * answer the page before (`docs/supernote.md`, #220).
+ */
+export function jumpToPage(page: number): Promise<Result<boolean>> {
+  return attempt(() => PluginCommAPI.jumpToPage(page));
+}
+
 /** Replaces the deprecated `getPageDisplaySize`, as `sn-plugin-lib` 0.2.3 advises. */
 export function getPageSize(
   notePath: string,

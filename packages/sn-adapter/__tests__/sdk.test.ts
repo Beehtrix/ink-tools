@@ -123,6 +123,13 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown, unknow
     [],
   ],
   [
+    'jumpToPage (#602)',
+    mocked(PluginCommAPI.jumpToPage),
+    () => page.jumpToPage(3),
+    true,
+    [3],
+  ],
+  [
     'getPageSize',
     mocked(PluginFileAPI.getPageSize),
     () => page.getPageSize('/Note/a.note', 2),

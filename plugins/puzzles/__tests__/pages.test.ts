@@ -93,6 +93,22 @@ describe('a new page', () => {
     ]);
   });
 
+  test('shows the new page after the insert, as the note reloads on the page it showed (#602)', async () => {
+    mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue({success: true, result: true});
+    mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});
+    mocked(PluginCommAPI.jumpToPage).mockResolvedValue({success: true, result: true});
+    await expect(devicePages(modules).insert(HERE, CODE, PNG)).resolves.toEqual({ok: true, value: true});
+    expect(PluginCommAPI.jumpToPage).toHaveBeenCalledWith(3);
+  });
+
+  test('a refused jump keeps the insert a success, as the page is in the note (#602)', async () => {
+    mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue({success: true, result: true});
+    mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});
+    mocked(PluginCommAPI.jumpToPage).mockResolvedValue({success: false, error: {code: 904, message: 'no'}});
+    await expect(devicePages(modules).insert(HERE, CODE, PNG)).resolves.toEqual({ok: true, value: true});
+    expect(cleared).toEqual([PAGE_FOLDER]);
+  });
+
   test('deletes its picture right after the insert, as the note keeps its own copy (#541)', async () => {
     mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue({success: true, result: true});
     mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});
