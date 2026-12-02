@@ -39,8 +39,13 @@ export type SplitSettingsProps = {
  */
 export const MIN_SPLIT_WIDTH = 3 * metrics.navPaneWidth;
 
-/** The `nativeID` of the left pane, which tests and the renders find it by. */
+/** The `nativeID` of the left pane, which tests find it by. */
 export const SECTIONS_PANE_ID = 'sections-pane';
+/**
+ * The `nativeID` of the right pane: the renders hold its rows to the native inset from its own
+ * leading edge, not the screen's.
+ */
+export const SECTION_PANE_ID = 'section-pane';
 
 /**
  * The last section open in each plugin's Settings, by its title, so the next open shows it again.
@@ -83,7 +88,7 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
               onOpen={open}
             />
           </View>
-          <View style={styles.right}>
+          <View nativeID={SECTION_PANE_ID} style={styles.right}>
             <PagedColumn key={shownKey}>{shown?.content}</PagedColumn>
           </View>
         </View>
@@ -119,11 +124,9 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
 
 const styles = StyleSheet.create({
   panes: {flex: 1, flexDirection: 'row'},
-  // From the screen's edge, under the bar's pane title, to its bottom, as the native left pane.
+  // Under the bar's pane title, the divider where the pane title's part of the bar ends.
   left: {
-    width: metrics.navPaneWidth,
-    marginLeft: -metrics.screenPadding,
-    marginBottom: -metrics.screenPadding,
+    width: metrics.navPaneWidth - metrics.screenPadding,
     borderRightWidth: metrics.separator,
     borderColor: metrics.ink,
   },

@@ -97,6 +97,21 @@ describe('nativeBreaks (#411)', () => {
     ]);
   });
 
+  it('holds a row in the right pane of two-pane Settings to the inset from that pane (#668)', () => {
+    const pane = box(300, 80, 1000, 1300);
+    expect(
+      nativeBreaks(
+        page({
+          rows: [
+            {name: 'In pane', box: box(327, 100, 973, 186), pane},
+            {name: 'Off pane', box: box(27, 200, 973, 286), pane},
+          ],
+        }),
+        NATIVE,
+      ),
+    ).toEqual(['row «Off pane» starts off the native inset 27']);
+  });
+
   describe('the first caption under the title bar (#416)', () => {
     const bar = {name: 'the title bar', box: box(0, 0, 1000, 80)};
     const caption = (top: number) => ({name: 'Modules', box: box(27, top, 973, top + 60)});

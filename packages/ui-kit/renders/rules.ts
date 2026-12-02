@@ -61,7 +61,8 @@ export type Measured = {
   /** Every visible title bar, by its box. */
   bars: {name: string; box: Box}[];
   /** Every visible ui-kit list row, by its box (#411). */
-  rows: {name: string; box: Box; clip?: Box}[];
+  /** `pane`: the right pane of ui-kit's two-pane Settings a row sits in, whose edge its inset starts from (#668). */
+  rows: {name: string; box: Box; clip?: Box; pane?: Box}[];
   /** Every visible section caption's box, ui-kit's `SECTION_CAPTION_ID` (#416). */
   captions: {name: string; box: Box}[];
   /** Every visible list of radio rows, ui-kit's `RADIO_LIST_ID` (#299). */
@@ -304,7 +305,7 @@ export function nativeBreaks(measured: Measured, native: Native): string[] {
     if (row.box.bottom - row.box.top + TOLERANCE < native.rowHeight) {
       found.push(`row «${row.name.slice(0, 40)}» is under the native row height ${native.rowHeight}`);
     }
-    if (Math.abs(row.box.left - (screen.left + native.screenPadding)) > TOLERANCE) {
+    if (Math.abs(row.box.left - ((row.pane ?? screen).left + native.screenPadding)) > TOLERANCE) {
       found.push(`row «${row.name.slice(0, 40)}» starts off the native inset ${native.screenPadding}`);
     }
   }

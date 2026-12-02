@@ -91,7 +91,11 @@ export function measurePage() {
   };
   const rows = [...document.querySelectorAll(ROW)]
     .filter(shown)
-    .map(el => ({name: nameOf(el), box: boxOf(el.getBoundingClientRect()), clip: clipOf(el)}));
+    .map(el => {
+      // A row in the right pane of two-pane Settings keeps the inset from that pane's edge (#668).
+      const pane = el.closest('[data-kind="section-pane"]');
+      return {name: nameOf(el), box: boxOf(el.getBoundingClientRect()), clip: clipOf(el), pane: pane ? boxOf(pane.getBoundingClientRect()) : undefined};
+    });
 
   // Each scroll view whose content runs past its end, with the list rows inside it (#548).
   const scrolled = [...document.querySelectorAll('[data-scroll]')]
