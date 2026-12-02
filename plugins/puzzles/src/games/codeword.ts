@@ -8,10 +8,11 @@
 import {
   checkCodeword,
   CODEWORD_BANDS,
-  codewordAnswers,
+  CODEWORD_FOOTER,
   codewordFromCode,
-  drawCellAnswers,
+  codewordNumbered,
   drawCellCheck,
+  drawCodewordAnswer,
   drawCodewordPage,
   generateCodeword,
   puzzleCode,
@@ -24,7 +25,8 @@ import {unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/p
 
 export const codewordCopy = {
   title: 'Codeword',
-  subtitle: 'Each number stands for one letter: find the letters and fill the grid with words',
+  // The page's rule is a sentence; the game list's subtitles carry no full stop.
+  subtitle: CODEWORD_FOOTER.rule.replace(/\.$/, ''),
 } as const;
 
 /** The grid's side: the size the generator's bands are tuned on, under 0.1 s of CPU under `--jitless` at every band (#552). */
@@ -33,6 +35,7 @@ export const CODEWORD_SIDE = 13;
 function board(puzzle: Codeword, shape: PageShape): Puzzle {
   const {raster: page, layout} = drawCodewordPage(puzzle, {orientation: shape.orientation, hand: shape.hand});
   const {grid} = layout;
+  const numbered = codewordNumbered(puzzle);
   return {
     code: puzzleCode(puzzle.id),
     page,
@@ -40,9 +43,9 @@ function board(puzzle: Codeword, shape: PageShape): Puzzle {
       const found = await checkCodeword(puzzle, grid, ink, read);
       const unread = found.unread.map(cell => cell.index);
       const solved = found.wrong.length === 0 && found.empty.length === 0 && unread.length === 0;
-      return {picture: drawCellCheck(page, grid, ink, found.wrong, unread), wrong: found.wrong.length, unread: unread.length, why: unreadWhy(found.unread, grid.columns), solved};
+      return {picture: drawCellCheck(page, grid, ink, found.wrong, unread, numbered), wrong: found.wrong.length, unread: unread.length, why: unreadWhy(found.unread, grid.columns), solved};
     },
-    answer: () => drawCellAnswers(page, grid, codewordAnswers(puzzle)),
+    answer: () => drawCodewordAnswer(page, layout, puzzle),
   };
 }
 

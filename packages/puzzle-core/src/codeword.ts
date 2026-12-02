@@ -27,6 +27,7 @@ import {
 } from './page';
 import type { CellPreset, Grid, Hand, Orientation, PageLayout, Raster } from './page';
 import { childSeed, createRandom, type Random } from './random';
+import { drawCellAnswers } from './page/view';
 import { languageOfToken, type WordLanguage, type WordList } from './words';
 
 export const CODEWORD_BANDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
@@ -447,8 +448,12 @@ export interface CodewordPageOptions {
   cellMm?: CellPreset;
 }
 
-/** The key: each number with a box, its letter printed for a given. */
-function drawKey(raster: Raster, layout: PageLayout, puzzle: Codeword): void {
+/**
+ * The key: each number with a box, its letter printed for a given in bold black; with `answer`,
+ * every other letter too, in the grid lines' grey and a regular weight, as `drawCellAnswers` writes
+ * the grid's answers, so the givens still read as the puzzle's.
+ */
+function drawKey(raster: Raster, layout: PageLayout, puzzle: Codeword, answer = false): void {
   const panel = layout.sidePanel;
   if (!panel) throw new Error('a codeword page needs its key panel');
   const perColumn = Math.ceil(puzzle.key.length / KEY.columns);
@@ -461,13 +466,18 @@ function drawKey(raster: Raster, layout: PageLayout, puzzle: Codeword): void {
     const x = panel.x + column * columnWidth;
     const y = panel.y + (i % perColumn) * step;
     const boxX = x + columnWidth - box - Math.round(step * KEY.gap);
+    const given = puzzle.givens.includes(i + 1);
+    if (answer) {
+      if (!given) drawCentredText(raster, letter, boxX + box / 2, y + box / 2, { size: textSize, weight: FONT_WEIGHTS.regular, tone: 'line' });
+      return;
+    }
     drawCentredText(raster, String(i + 1), x + Math.round((boxX - x) / 2), y + box / 2, { size: textSize, weight: FONT_WEIGHTS.regular, tone: 'ink' });
     const w = LINE_PX.grid;
     fillRect(raster, boxX, y, box, w, 'line');
     fillRect(raster, boxX, y + box - w, box, w, 'line');
     fillRect(raster, boxX, y, w, box, 'line');
     fillRect(raster, boxX + box - w, y, w, box, 'line');
-    if (puzzle.givens.includes(i + 1)) drawCentredText(raster, letter, boxX + box / 2, y + box / 2, { size: textSize, weight: FONT_WEIGHTS.bold, tone: 'ink' });
+    if (given) drawCentredText(raster, letter, boxX + box / 2, y + box / 2, { size: textSize, weight: FONT_WEIGHTS.bold, tone: 'ink' });
   });
 }
 
@@ -500,6 +510,21 @@ export function codewordAnswers(puzzle: Codeword): Map<number, string> {
     if (n > 0 && !puzzle.givens.includes(n)) answers.set(i, puzzle.key[n - 1]);
   });
   return answers;
+}
+
+/** The white cells: each holds its number in its corner, which a «Check» ring and an answer leave clear. */
+export function codewordNumbered(puzzle: Codeword): Set<number> {
+  return new Set(puzzle.numbers.flatMap((n, i) => (n > 0 ? [i] : [])));
+}
+
+/**
+ * The page with the answer written in (#399), for the plugin's view only: each open cell's letter,
+ * clear of its number, and every letter of the key that is not a given.
+ */
+export function drawCodewordAnswer(page: Raster, layout: PageLayout, puzzle: Codeword): Raster {
+  const answer = drawCellAnswers(page, layout.grid, codewordAnswers(puzzle), codewordNumbered(puzzle));
+  drawKey(answer, layout, puzzle, true);
+  return answer;
 }
 
 /** «Check»: reads the player's letters from the page's strokes and names the wrong cells. */

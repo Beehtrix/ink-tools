@@ -5,6 +5,8 @@ import {
   checkCodeword,
   codewordAnswers,
   codewordFromCode,
+  codewordNumbered,
+  drawCodewordAnswer,
   createRandom,
   drawCodewordPage,
   generateCodeword,
@@ -131,6 +133,24 @@ describe('the codeword page', () => {
     const puzzle = generateCodeword('W1DE', 15, 'easy', WORD_LISTS.fr);
     const { layout } = drawCodewordPage(puzzle, { orientation: 'landscape', hand: 'left' });
     expect(layout.sidePanel?.x).toBeGreaterThan(layout.grid.x);
+  });
+
+  test('the answer writes every open letter into the key as well as the grid, on a copy of the page', () => {
+    const puzzle = generateCodeword('KEY', 9, 'hard', WORD_LISTS.en);
+    const { layout, raster } = drawCodewordPage(puzzle, { orientation: 'portrait', hand: 'right', cellMm: 10 });
+    const before = Buffer.from(raster.pixels);
+    const answer = drawCodewordAnswer(raster, layout, puzzle);
+    expect(Buffer.from(raster.pixels).equals(before)).toBe(true);
+    const panel = layout.sidePanel;
+    if (!panel) throw new Error('no panel');
+    const changed = (x0: number, y0: number, width: number, height: number) => {
+      let count = 0;
+      for (let y = y0; y < y0 + height; y++) for (let x = x0; x < x0 + width; x++) if (answer.pixels[y * raster.width + x] !== raster.pixels[y * raster.width + x]) count++;
+      return count;
+    };
+    expect(changed(panel.x, panel.y, panel.width, panel.height)).toBeGreaterThan(0);
+    expect(changed(layout.grid.x, layout.grid.y, layout.grid.cell * 9, layout.grid.cell * 9)).toBeGreaterThan(0);
+    expect(codewordNumbered(puzzle).size).toBe(puzzle.numbers.filter(n => n > 0).length);
   });
 
   test('the same puzzle draws the same page', () => {
