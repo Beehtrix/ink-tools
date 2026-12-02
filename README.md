@@ -148,10 +148,10 @@ flowchart TB
 | Device Link | LocalSend app<br>on an iPhone or a Mac | LocalSend v2 protocol<br>sn-adapter | the page<br>notes<br>files | 1️⃣ 5️⃣ |
 | Account Sync | Todoist<br>Google Calendar<br>iCloud (CalDAV)<br>ICS links<br>Telegram Saved Messages (planned) | TaskProvider<br>CalendarProvider<br>Digest source (planned)<br>sn-adapter | the tablet's own apps<br>To-Do<br>Calendar<br>Digest (planned) | 1️⃣ 2️⃣ 5️⃣ |
 | Puzzles | nothing from outside | sn-adapter | a new page<br>the grid as its background | 1️⃣ |
-| Handwriting Language | nothing from outside | Java reader | the handwriting language | 2️⃣ 3️⃣ |
+| Handwriting Language | nothing from outside | Java reader | the handwriting language | 1️⃣ 2️⃣ 3️⃣ |
 | Note Editor | note files on the Mac | Swift reader | notes<br>through inkctl | 1️⃣ 2️⃣ 5️⃣ |
 | Ink Tools Control | nothing from outside | Python reader | screens<br>settings<br>notes<br>for tests and setup | 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ |
-| Ink Tools Helper | nothing from outside | Java reader | plugin settings | 2️⃣ 3️⃣ 5️⃣ |
+| Ink Tools Helper | nothing from outside | Java reader | plugin settings | 1️⃣ 2️⃣ 3️⃣ 5️⃣ |
 
 <!-- tool-map:end -->
 
@@ -165,7 +165,7 @@ Use the highest level that delivers the outcome at acceptable cost and quality.
 
 | Level | Examples | When it breaks | Where it is tested | Registry items |
 | :--- | :--- | :--- | :--- | ---: |
-| 1️⃣ Official plugin API | lasso, insert an image, pages, files, buttons, dialogs | rarely, with Ratta's notice; affects the person | Mac tests, with the simulated adapter | 7 |
+| 1️⃣ Official plugin API | lasso, insert an image, pages, files, buttons, dialogs | rarely, with Ratta's notice; affects the person | Mac tests, with the simulated adapter | 8 |
 | 2️⃣ Device data | Calendar, To-Do and Digest entries; the handwriting language; the note file format | any firmware update; the probe sees it; affects the person | a tablet probe of fields, paths and versions | 13 |
 | 3️⃣ System screens and components | native switches and bars, the helper app, Settings shortcuts | any firmware update; a call fails; affects the person | a tablet probe that loads and checks each one | 7 |
 | 4️⃣ Screen automation | find buttons by their text in Settings and in notes | any interface change; a step fails; affects only our tests | `inkctl doctor` before each test round | 3 |
