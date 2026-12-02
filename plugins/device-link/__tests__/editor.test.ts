@@ -471,6 +471,65 @@ describe('a Heading is made from a lasso on the page on screen (#345)', () => {
   });
 });
 
+describe('a text element with `heading` is also a Heading, in the same operation (#404)', () => {
+  const heading = (level: unknown) => ({op: 'insertElements', page: 1, elements: [{...text, heading: level}, {...text, text: 'Body', rect: {left: 100, top: 500, right: 300, bottom: 600}}]});
+
+  it('inserts the boxes, then lassoes the heading box by its rect and titles it with the level\'s style', async () => {
+    const {fake, calls} = host(NOTE);
+    const answer = await editAction(fake)({path: NOTE, ops: [heading(2)]});
+    const m = HEADING_LASSO_MARGIN;
+    const lassoed = {left: RECT.left - m, top: RECT.top - m, right: RECT.right + m, bottom: RECT.bottom + m};
+    expect(calls.filter(call => !call.startsWith('build'))).toEqual([
+      expect.stringMatching(/^insertOpen /),
+      `lasso ${JSON.stringify([lassoed])}`,
+      `setTitle ${JSON.stringify([headingStyle(2)])}`,
+    ]);
+    expect(answer).toMatchObject({results: [{ok: true, op: 'insertElements', inserted: 2, headings: 1, numsMoved: true}]});
+  });
+
+  it('a text element without `heading` inserts as before, with no lasso', async () => {
+    const {fake, calls} = host(NOTE);
+    const answer = await editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 1, elements: [text]}]});
+    expect(calls.filter(call => call.startsWith('lasso') || call.startsWith('setTitle'))).toEqual([]);
+    expect((answer as unknown as {results: object[]}).results[0]).not.toHaveProperty('headings');
+  });
+
+  it.each([
+    ['a closed note', OTHER, {}, 'not-open'],
+    ['a page not on screen', NOTE, {currentPage: async () => ok(0)}, 'page-not-shown'],
+  ] as const)('on %s it is refused before any box is written', async (_name, open, overrides, name) => {
+    const {fake, calls} = host(open, overrides as Partial<EditHost>);
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [heading(1)]}));
+    expect(refused.detail).toMatchObject({refusal: name, step: 1, results: []});
+    expect(calls.filter(call => call.startsWith('insert') || call.startsWith('build'))).toEqual([]);
+  });
+
+  it.each([
+    ['a level above 4', 5],
+    ['level 0', 0],
+    ['a level that is not a number', 'h1'],
+  ])('%s is a bad request', async (_name, level) => {
+    const {fake, calls} = host(NOTE);
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [heading(level)]}));
+    expect(refused.detail).toMatchObject({refusal: 'bad-request'});
+    expect(calls).toEqual([]);
+  });
+
+  it('`heading` on a picture is a bad request', async () => {
+    const {fake} = host(NOTE);
+    const picture = {kind: 'picture', file: `${EDITOR_FOLDER}a.png`, rect: RECT, heading: 1};
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 1, elements: [picture]}]}));
+    expect(refused.message).toContain('heading goes only on a text element');
+  });
+
+  it('numbers on the page after it in the same request are refused, as after setHeading (#606)', async () => {
+    const {fake, calls} = host(NOTE);
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [heading(1), {op: 'deleteElements', page: 1, nums: [3]}]}));
+    expect(refused.message).toContain('the Heading of operation 1 moved the element numbers of page 1');
+    expect(calls).toEqual([]);
+  });
+});
+
 describe('each refusal is named, with the open note', () => {
   it.each([
     ['a path outside Note/', {path: '/storage/emulated/0/Document/a.note', ops: [{op: 'openNote'}]}, 'not-a-note'],

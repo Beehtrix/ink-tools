@@ -66,7 +66,7 @@ export const REFUSAL = {
 } as const;
 
 export type Operation =
-  | {op: 'insertElements'; page: number; elements: NewElement[]; layer?: number}
+  | {op: 'insertElements'; page: number; elements: NewElement[]; layer?: number; headings?: TextHeading[]}
   | {op: 'modifyElements'; page: number; num: number; rect: EditRect; file?: string; text?: TextChange; layer?: number}
   | {op: 'transformElements'; page: number; nums: number[]; matrix: Matrix}
   | {op: 'deleteElements'; page: number; nums: number[]}
@@ -90,6 +90,9 @@ export const NO_HEADING = 0;
 export type TextChange = {text: string; fontSize: number; style?: TextStyle};
 
 export type EditRequest = {path: string; ops: Operation[]};
+
+/** A text element sent with `heading` (#404): its rect, lassoed once it is on the page, and the Heading level it gets. */
+export type TextHeading = {rect: EditRect; level: HeadingLevel};
 
 /** What the helper needs of the tablet, in our words; `device.ts` maps each to sn-adapter. */
 export interface EditHost {
@@ -332,12 +335,34 @@ function parseElement(value: unknown): NewElement {
   }
 }
 
+/**
+ * The Headings a text element asks for with `heading` 1 to 4 (#404): a Markdown heading the Note
+ * Editor sends as a text box that is also a Heading, so the Mac needs no element number it cannot know.
+ */
+function parseTextHeadings(raws: unknown[], elements: NewElement[]): TextHeading[] {
+  const headings: TextHeading[] = [];
+  raws.forEach((value, index) => {
+    const heading = ((value ?? {}) as Record<string, unknown>).heading;
+    if (heading === undefined) {
+      return;
+    }
+    const element = elements[index];
+    check(element.kind === 'text', 'heading goes only on a text element');
+    check(HEADING_LEVELS.includes(heading as HeadingLevel), `heading must be a Heading level, ${HEADING_LEVELS.join(', ')}`);
+    headings.push({rect: (element as {rect: EditRect}).rect, level: heading as HeadingLevel});
+  });
+  return headings;
+}
+
 function parseOperation(value: unknown): Operation {
   const raw = (value ?? {}) as Record<string, unknown>;
   switch (raw.op) {
-    case 'insertElements':
+    case 'insertElements': {
       check(Array.isArray(raw.elements) && raw.elements.length > 0 && raw.elements.length <= LIMITS.elements, `elements must hold 1 to ${LIMITS.elements}`);
-      return {op: 'insertElements', page: parsePage(raw.page), elements: (raw.elements as unknown[]).map(parseElement), ...parseLayer(raw.layer)};
+      const elements = (raw.elements as unknown[]).map(parseElement);
+      const headings = parseTextHeadings(raw.elements as unknown[], elements);
+      return {op: 'insertElements', page: parsePage(raw.page), elements, ...parseLayer(raw.layer), ...(headings.length ? {headings} : {})};
+    }
     case 'modifyElements':
       check(wholeIn(raw.num, 1, Number.MAX_SAFE_INTEGER), 'num must be an element number from 1');
       // A new text and font size come together, for a text box only, never with a picture's file (#264).
@@ -432,7 +457,7 @@ function headingMovesNumbers(ops: Operation[]): void {
     if (heading !== undefined && (named.num !== undefined || named.nums !== undefined)) {
       throw new BadRequest(`operation ${index + 1}: the Heading of operation ${heading} moved the element numbers of page ${named.page as number}: read the page again and send it in a new request`);
     }
-    if (operation.op === 'setHeading') {
+    if (operation.op === 'setHeading' || (operation.op === 'insertElements' && operation.headings)) {
       headed.set(operation.page, index + 1);
     }
   });
@@ -464,13 +489,25 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
   }
   switch (operation.op) {
     case 'insertElements': {
+      if (operation.headings) {
+        // Checked before the insert, so no box is written without its Heading.
+        await requireShown(host, operation.page, open);
+      }
       const built: object[] = [];
       for (const spec of operation.elements) {
         built.push(await must('createElement', host.build(spec)));
       }
       const at = layerArg(operation);
       await must('insert', open ? host.insertOpen(operation.page, built, ...at) : host.insertByPath(path, operation.page, built, ...at));
-      return {page: operation.page, inserted: built.length, ...(operation.layer === undefined ? {} : {layer: operation.layer})};
+      for (const heading of operation.headings ?? []) {
+        await titleRect(host, lassoMargin(heading.rect), headingStyle(heading.level));
+      }
+      return {
+        page: operation.page,
+        inserted: built.length,
+        ...(operation.layer === undefined ? {} : {layer: operation.layer}),
+        ...(operation.headings ? {headings: operation.headings.length, numsMoved: true} : {}),
+      };
     }
     case 'modifyElements': {
       const element = await must(`element ${operation.num}`, host.getElement(path, operation.page, operation.num), REFUSAL.noElement);
@@ -580,6 +617,27 @@ function lassoMargin(rect: EditRect): EditRect {
   };
 }
 
+/** A Heading is made from a lasso, which the tablet takes only on the note open on screen at that page. */
+async function requireShown(host: EditHost, page: number, open: boolean): Promise<void> {
+  if (!open) {
+    throw new Stopped(REFUSAL.notOpen, 'a Heading is made on the note open on screen: the tablet makes it from a lasso');
+  }
+  const shown = await must('getCurrentPageNum', host.currentPage());
+  if (shown !== page) {
+    throw new Stopped(REFUSAL.pageNotShown, `page ${page} is not on screen, page ${shown} is (pages count from 0, nums from 1): the lasso reaches only the page shown`);
+  }
+}
+
+/** Lassoes `rect` of the page on screen and titles what it holds with `style`. */
+async function titleRect(host: EditHost, rect: EditRect, style: TitleStyle): Promise<void> {
+  if (!(await must('lassoElements', host.lasso(rect)))) {
+    throw new Stopped(REFUSAL.tabletRefused, 'lassoElements answered false: nothing was lassoed');
+  }
+  if (!(await must('setLassoTitle', host.setTitle(style)))) {
+    throw new Stopped(REFUSAL.tabletRefused, 'setLassoTitle answered false: the Heading was not set');
+  }
+}
+
 /**
  * A Heading is made from a lasso, which the tablet takes only on the page on screen, so the note
  * must be the open one at that page. The elements' union rect is lassoed, then titled with the
@@ -595,13 +653,7 @@ async function setHeading(
   host: EditHost,
 ): Promise<Record<string, unknown>> {
   const {page, nums, level} = operation;
-  if (!open) {
-    throw new Stopped(REFUSAL.notOpen, 'a Heading is made on the note open on screen: the tablet makes it from a lasso');
-  }
-  const shown = await must('getCurrentPageNum', host.currentPage());
-  if (shown !== page) {
-    throw new Stopped(REFUSAL.pageNotShown, `page ${page} is not on screen, page ${shown} is (pages count from 0, nums from 1): the lasso reaches only the page shown`);
-  }
+  await requireShown(host, page, open);
   let rect: EditRect | null = null;
   for (const num of nums) {
     const element = await readElement(host, path, page, num);
@@ -618,13 +670,7 @@ async function setHeading(
       : bounds;
   }
   const union = lassoMargin(rect as EditRect);
-  if (!(await must('lassoElements', host.lasso(union)))) {
-    throw new Stopped(REFUSAL.tabletRefused, 'lassoElements answered false: nothing was lassoed');
-  }
-  const style = level === NO_HEADING ? TITLE_STYLE.none : headingStyle(level);
-  if (!(await must('setLassoTitle', host.setTitle(style)))) {
-    throw new Stopped(REFUSAL.tabletRefused, 'setLassoTitle answered false: the Heading was not set');
-  }
+  await titleRect(host, union, level === NO_HEADING ? TITLE_STYLE.none : headingStyle(level));
   // The title block took a number on the page: later numbers there moved by one (#606).
   return {page, nums, level, rect: union, numsMoved: true};
 }
