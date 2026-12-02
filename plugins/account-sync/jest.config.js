@@ -18,4 +18,6 @@ module.exports = {
     '^@ink-tools/sync-core/(.*)$': path.join(SYNC_CORE, '$1'),
   },
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.scratch/'],
+  // Every test's renderers unmount when it ends, so nothing renders after the suite (#702).
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
 };
