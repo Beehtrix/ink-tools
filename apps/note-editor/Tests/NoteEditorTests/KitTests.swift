@@ -293,4 +293,22 @@ import Testing
         #expect(Self.stack.keeping(0, at: 173, in: zoomed) == 298)
         #expect(Self.stack.keeping(20, at: 0, in: zoomed) >= 0)
     }
+
+    /// A pinch of 2 around the fingers doubles the zoom and keeps the place under them (#518):
+    /// the point 300 across and 20 down a view whose origin is (100, 153), on pages 600 wide,
+    /// is on the same place of the pages at twice the size.
+    @Test func aPinchOfTwoAroundAPointDoublesTheZoomAndKeepsThePointUnderTheFingers() {
+        #expect(PageZoom.pinched(from: 0.75, by: 2) == .magnification(1.5))
+        let zoomed = PageStack(heights: Self.stack.heights.map { $0 * 2 }, margin: Self.stack.margin)
+        let fingers = CGPoint(x: 300, y: 20)
+        let origin = CGPoint(x: 100, y: 153)
+        let kept = Self.stack.keeping(fingers, at: origin, width: 600, in: zoomed, zoomedWidth: 1200)
+        // Across: 400 of 600 before, so 800 of 1200 after, still under the fingers.
+        #expect(abs(kept.x + fingers.x - 800) < 0.0001)
+        // Down: the same page at the same fraction of its height.
+        let before = Self.stack.place(at: origin.y + fingers.y)
+        let after = zoomed.place(at: kept.y + fingers.y)
+        #expect(before?.page == after?.page)
+        #expect(abs((before?.fraction ?? 0) - (after?.fraction ?? 1)) < 0.0001)
+    }
 }

@@ -44,4 +44,16 @@ public struct PageStack: Sendable, Equatable {
         guard let place = place(at: y + anchor) else { return 0 }
         return max(zoomed.offset(of: place.page, fraction: place.fraction) - anchor, 0)
     }
+
+    /// The new scroll origin, from `origin` in a document `width` points wide, so the point `anchor`
+    /// of the view (from its top left) stays on the same place of the pages in `zoomed`, `zoomedWidth`
+    /// wide: down the pages as `keeping(_:at:in:)` does, across them at the same share of the
+    /// width (#319, #518).
+    public func keeping(
+        _ anchor: CGPoint, at origin: CGPoint, width: CGFloat, in zoomed: PageStack, zoomedWidth: CGFloat
+    ) -> CGPoint {
+        let share = width > 0 ? (origin.x + anchor.x) / width : 0.5
+        return CGPoint(
+            x: max(share * zoomedWidth - anchor.x, 0), y: keeping(anchor.y, at: origin.y, in: zoomed))
+    }
 }

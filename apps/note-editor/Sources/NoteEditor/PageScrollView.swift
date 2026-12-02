@@ -170,9 +170,10 @@ struct PageScrollView<Content: View>: NSViewRepresentable {
             // margin below the toolbar (#657); a zoom or a pinch there keeps its place.
             let center = anchor ?? CGPoint(x: area.width / 2 - insets.leading, y: area.height / 2 - insets.top)
             let offset = CGPoint(x: old.x + insets.leading, y: old.y + insets.top)
-            let y = fits && anchor == nil && kept.y <= 0.5 ? 0 : before.keeping(center.y, at: offset.y, in: stack)
-            let share = oldContent.width > 0 ? (offset.x + center.x) / oldContent.width : 0.5
-            scroller.move(scroll, to: CGPoint(x: max(share * documentSize.width - center.x, 0), y: y))
+            let place = before.keeping(
+                center, at: offset, width: oldContent.width, in: stack, zoomedWidth: documentSize.width)
+            let y = fits && anchor == nil && kept.y <= 0.5 ? 0 : place.y
+            scroller.move(scroll, to: CGPoint(x: place.x, y: y))
         }
         scroller.applyPending()
         coordinator.reportSoon()
