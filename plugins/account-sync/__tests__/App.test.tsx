@@ -116,7 +116,7 @@ test('a failed save is said on the screen; a failed load offers a retry', async 
   });
   // The Error state (#256): what failed, then the reason under it.
   expect(texts(broken)).toEqual(
-    expect.arrayContaining(['The settings did not load', 'getPluginDirPath returned nothing']),
+    expect.arrayContaining(['Unable to Load the Settings', 'getPluginDirPath returned nothing']),
   );
 });
 

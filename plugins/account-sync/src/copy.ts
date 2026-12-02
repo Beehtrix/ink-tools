@@ -7,7 +7,7 @@ export const copy = {
   'settings.storage': STORAGE_CAPTION,
   'settings.about': ABOUT_TEXT,
   /** The Error state's title (#256); the reason is the read's own message. */
-  'settings.error': 'The settings did not load',
+  'settings.error': 'Unable to Load the Settings',
   'settings.saveError': 'The change was not saved, so it is lost when Account Sync restarts: {reason}',
   /** What each module does, under its switch while it is off (#411). */
   'about.todo': 'Syncs To-Do with {providers}, both ways.',
