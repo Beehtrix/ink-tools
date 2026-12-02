@@ -71,12 +71,12 @@ jobs:
             plugins/ink-tools-probe/node_modules
           key: node-modules-${{ runner.os }}-node24-plugins/ink-tools-probe-${{ hashFiles('plugins/ink-tools-probe/package-lock.json') }}
 
-      - name: Restore the native toolchain, keyed on its script (#301)
+      - name: Restore the checkout's one native toolchain, keyed on its script (#301, #682)
         if: steps.tag.outputs.publish == 'true'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: plugins/ink-tools-probe/.toolchain
-          key: toolchain-${{ runner.os }}-plugins/ink-tools-probe-${{ hashFiles('packages/native-build/native-toolchain.sh') }}
+          path: .toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('packages/native-build/native-toolchain.sh') }}
 
       - name: Install dependencies
         if: steps.tag.outputs.publish == 'true' && steps.modules.outputs.cache-hit != 'true'

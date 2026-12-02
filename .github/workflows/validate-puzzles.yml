@@ -45,11 +45,11 @@ jobs:
             plugins/puzzles/node_modules
           key: node-modules-${{ runner.os }}-node24-plugins/puzzles-${{ hashFiles('plugins/puzzles/package-lock.json') }}
 
-      - name: Restore the native toolchain, keyed on its script (#301)
+      - name: Restore the checkout's one native toolchain, keyed on its script (#301, #682)
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: plugins/puzzles/.toolchain
-          key: toolchain-${{ runner.os }}-plugins/puzzles-${{ hashFiles('packages/native-build/native-toolchain.sh') }}
+          path: .toolchain
+          key: toolchain-${{ runner.os }}-${{ hashFiles('packages/native-build/native-toolchain.sh') }}
 
       - name: Install dependencies
         if: steps.modules.outputs.cache-hit != 'true'

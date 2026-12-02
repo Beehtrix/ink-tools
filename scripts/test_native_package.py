@@ -113,6 +113,14 @@ class NativePackageTest(unittest.TestCase):
                     watched = f"'packages/{package}/" in text
                     self.assertTrue(watched, f"{workflow.name} paths miss packages/{package}/")
 
+    def test_workflows_cache_the_checkout_toolchain(self):
+        # The toolchain is one folder per checkout (#682): a cache of a plugin's own .toolchain
+        # restores and saves a folder no build writes.
+        for workflow in sorted((ROOT / ".github/workflows").glob("*.yml")):
+            with self.subTest(workflow=workflow.name):
+                stale = re.findall(r"path: \S+/\.toolchain\b", workflow.read_text())
+                self.assertEqual(stale, [], f"{workflow.name} caches a toolchain other than the checkout's .toolchain")
+
     def test_app_validate_workflow_builds_the_apk(self):
         apps = [
             folder
