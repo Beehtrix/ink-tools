@@ -24,8 +24,12 @@ export function buttonNameProblem(name: string, opensView: boolean): string | nu
   if (/^settings\b/i.test(name.replace(VIEW_MARK, '').trim())) {
     return `«${name}»: settings open from Supernote's Settings, never from a note button`;
   }
-  if (opensView && !name.endsWith(VIEW_MARK)) return `«${name}» opens a view, so its name ends with «${VIEW_MARK}»`;
-  if (!opensView && name.includes(VIEW_MARK)) return `«${name}» opens no view, so its name has no «${VIEW_MARK}»`;
+  if (opensView && !name.endsWith(VIEW_MARK)) {
+    return `«${name}» opens a view, so its name ends with «${VIEW_MARK}»`;
+  }
+  if (!opensView && name.includes(VIEW_MARK)) {
+    return `«${name}» opens no view, so its name has no «${VIEW_MARK}»`;
+  }
   return null;
 }
 
@@ -41,7 +45,9 @@ export function registerButton(
   options: {opensView?: boolean} = {},
 ): Promise<Result<true>> {
   const problem = buttonNameProblem(config.name ?? '', config.showType === SHOW_FULL_VIEW || options.opensView === true);
-  if (problem) return Promise.resolve(fail(THROWN_CODE, `registerButton refused: ${problem}`));
+  if (problem) {
+    return Promise.resolve(fail(THROWN_CODE, `registerButton refused: ${problem}`));
+  }
   return attempt(
     () => PluginManager.registerButton(type, appTypes, config),
     raw =>

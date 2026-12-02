@@ -115,7 +115,7 @@ export const BUTTONS: readonly LassoButton[] = [
   {
     switch: {key: 'choose'},
     id: CHOOSE_BUTTON_ID,
-    name: copy['button.chooseView'],
+    name: CHOOSE_BUTTON_NAME,
     icon: 'choose.png',
     opensView: true,
     needs: [

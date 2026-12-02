@@ -82,9 +82,8 @@ export const copy = {
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
   'button.image': 'Insert Image',
-  'button.choose': 'Choose Image',
-  /** The lasso button, whose press opens the Choose Image view (#666). */
-  'button.chooseView': 'Choose Image…',
+  /** The lasso button, whose press opens the Choose Image view, so it ends with «…» (#666). */
+  'button.choose': 'Choose Image…',
   'button.define': 'Insert Definition',
   /** A 3-sentence bio or topic summary from Wikipedia (#114). */
   'button.summary': 'Insert Summary',
