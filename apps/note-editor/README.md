@@ -34,8 +34,15 @@ brew install --cask martonpaulo/tap/note-editor
 - **Get Info** (Tools › Show Inspector, Command-I, or a Get Info button added with View › Customize
   Toolbar). The note's pages, file size, page size, orientation, templates, device and dates, read
   from the file; a fact the file does not hold reads Unknown ([#468](https://github.com/martonpaulo/ink-tools/issues/468)).
-- **Export the ink as vectors.** File › Export as Vector PDF… writes the note, and Export Page as
+- **Export the ink as vectors.** File › Export as PDF… writes the note, and Export Page as
   SVG… the page in view: each stroke is the outline the tablet fills, over the page's template.
+  The PDF holds the recognised words as invisible text at their place, so it can be searched and
+  copied ([#364](https://github.com/martonpaulo/ink-tools/issues/364)); before the handwriting is
+  read, it asks whether to export without them.
+- **Export as Markdown.** File › Export as Markdown… writes each page's Headings as `#` lines by
+  level, its text boxes and its recognised handwriting in reading order, pages apart by a `---`
+  line, as `.md` or `.txt` from the save panel's File Format menu; pictures have no text and are
+  left out, and it waits until the handwriting is read.
 - **Share.** The toolbar's Share button and File › Share Note and Share Page send the note's file,
   or the page in view as PNG or PDF, to another app with the Mac's share menu.
 

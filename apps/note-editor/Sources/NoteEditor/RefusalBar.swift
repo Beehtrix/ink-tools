@@ -54,7 +54,7 @@ struct EditorRefusalBar: View {
                 action: (
                     Copy.saveHeldCopy,
                     {
-                        ExportCommands.save(name: editor.heldCopyName, type: .inkNote) { editor.heldCopy }
+                        ExportCommands.save(name: editor.heldCopyName, types: [.inkNote]) { editor.heldCopy }
                     }
                 )
             ) { askingDrop = true }

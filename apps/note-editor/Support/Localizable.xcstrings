@@ -1728,12 +1728,42 @@
         }
       }
     },
-    "Export as Vector PDF…" : {
+    "Export Without Words" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Export as Vector PDF…"
+            "value" : "Export Without Words"
+          }
+        }
+      }
+    },
+    "Export as Markdown…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export as Markdown…"
+          }
+        }
+      }
+    },
+    "Export as PDF…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export as PDF…"
+          }
+        }
+      }
+    },
+    "Export the PDF now and its handwriting cannot be searched or copied. Wait until the reading ends to include it." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export the PDF now and its handwriting cannot be searched or copied. Wait until the reading ends to include it."
           }
         }
       }
@@ -4028,6 +4058,16 @@
         }
       }
     },
+    "The Headings, text boxes and recognised words, page by page, as Markdown or plain text." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The Headings, text boxes and recognised words, page by page, as Markdown or plain text."
+          }
+        }
+      }
+    },
     "The Keywords cannot be read" : {
       "localizations" : {
         "en" : {
@@ -4168,6 +4208,16 @@
         }
       }
     },
+    "The handwriting is still being read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The handwriting is still being read"
+          }
+        }
+      }
+    },
     "The handwriting is still being read." : {
       "localizations" : {
         "en" : {
@@ -4204,6 +4254,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The ink as sharp outlines, over the page's template."
+          }
+        }
+      }
+    },
+    "The ink as sharp outlines, over the page's template; its recognised words can be searched and copied." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The ink as sharp outlines, over the page's template; its recognised words can be searched and copied."
           }
         }
       }

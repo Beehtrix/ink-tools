@@ -54,8 +54,10 @@ nonisolated enum VectorExport {
         }
     }
 
-    /// The whole note as a PDF, one page per note page, each as large as the page on paper.
-    static func pdf(note: NoteFile) throws -> Data {
+    /// The whole note as a PDF, one page per note page, each as large as the page on paper, with
+    /// `words`, the note's recognised words, as an invisible text layer at their boxes, so the PDF
+    /// is searchable (#364).
+    static func pdf(note: NoteFile, words: [IndexedWord] = []) throws -> Data {
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data), let context = CGContext(consumer: consumer, mediaBox: nil, nil)
         else { throw PageExport.ExportError.noImage }
@@ -86,10 +88,34 @@ nonisolated enum VectorExport {
                     TextPreview.draw(text, fontSize: fontSize, in: element.bounds, on: context)
                 }
             }
+            for word in ReadingOrder.sorted(words.filter { $0.page == index }) {
+                drawInvisible(word.text, in: word.box, on: context)
+            }
             context.endPDFPage()
         }
         context.closePDF()
         return data as Data
+    }
+
+    /// `text` drawn invisible across `box` (page pixels, a context whose y runs down): Helvetica at
+    /// the box's height, stretched to its width, its baseline at the box's bottom less the font's
+    /// descent, so a PDF reader finds and selects the word where the ink is (#364).
+    static func drawInvisible(_ text: String, in box: CGRect, on context: CGContext) {
+        guard !text.isEmpty, box.width > 0, box.height > 0 else { return }
+        let font = CTFontCreateWithName(NoteWriter.textFont as CFString, box.height, nil)
+        let line = CTLineCreateWithAttributedString(
+            NSAttributedString(string: text, attributes: [.font: font]) as CFAttributedString)
+        let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+        guard width > 0 else { return }
+        context.saveGState()
+        context.setTextDrawingMode(.invisible)
+        context.textMatrix = .identity
+        context.translateBy(x: box.minX, y: box.maxY - CTFontGetDescent(font))
+        // The page runs down; text runs up.
+        context.scaleBy(x: box.width / width, y: -1)
+        context.textPosition = .zero
+        CTLineDraw(line, context)
+        context.restoreGState()
     }
 
     /// Page `index` as an SVG document in page pixels.
@@ -182,8 +208,10 @@ nonisolated enum VectorExport {
     }
 }
 
-/// File › Export as Vector PDF… (the note) and Export Page as SVG… (the page in view; an SVG holds
-/// one page), each to a file the save panel names after the note (#365).
+/// File › Export as PDF… (the note, its words searchable, #364), Export as Markdown… (#364)
+/// and Export Page as SVG… (the page in view; an SVG holds one page), each to a file the save panel
+/// names after the note (#365). The Markdown waits for the note's words, as Copy Note as Text does;
+/// the PDF goes without them only on the person's yes.
 struct ExportCommands: View {
     @FocusedValue(\.pageImages) private var pages
     @FocusedValue(\.pageNavigator) private var navigator
@@ -196,15 +224,27 @@ struct ExportCommands: View {
 
     var body: some View {
         let page = navigator?.wrappedValue.index
-        Button(Copy.exportVectorPDF) {
+        let words = text?.index
+        Button(Copy.exportPDF) {
             guard let note = pages?.note else { return }
-            Self.save(name: name, type: .pdf) { try VectorExport.pdf(note: note) }
+            // While the handwriting is read, the PDF can still go out now, its words not searchable,
+            // when the person says so: never without saying it (#364).
+            guard words != nil || Self.exportWithoutWords() else { return }
+            Self.save(name: name, types: [.pdf]) {
+                try VectorExport.pdf(note: note, words: words?.textWords(pages: nil) ?? [])
+            }
         }
         .disabled(pages == nil)
-        .help(Copy.exportVectorHelp)
+        .help(Copy.exportPDFHelp)
+        Button(Copy.exportMarkdown) {
+            guard let note = pages?.note, let text, words != nil else { return }
+            Self.save(name: name, types: Self.markdownTypes) { Data(try Self.markdown(note, text: text).utf8) }
+        }
+        .disabled(pages == nil || words == nil)
+        .help(words == nil ? Copy.textNotReady : Copy.exportMarkdownHelp)
         Button(Copy.exportPageSVG) {
             guard let note = pages?.note, let page else { return }
-            Self.save(name: PageExport.name(note: name, page: page), type: .svg) {
+            Self.save(name: PageExport.name(note: name, page: page), types: [.svg]) {
                 Data(try VectorExport.svg(note: note, page: page).utf8)
             }
         }
@@ -212,10 +252,46 @@ struct ExportCommands: View {
         .help(Copy.exportVectorHelp)
     }
 
-    /// Asks where to save, then writes what `make` gives; a failure says why in an alert.
-    static func save(name: String, type: UTType, make: () throws -> Data) {
+    /// Markdown, or plain text: the same words, the file's kind the person picks in the save panel.
+    static let markdownTypes = [UTType(filenameExtension: "md", conformingTo: .plainText) ?? .plainText, .plainText]
+
+    /// The note as Markdown (#364): each page's Headings with their words and levels, text boxes and
+    /// handwriting, from the note and its words in `text`. A Heading block that cannot be read fails.
+    static func markdown(_ note: NoteFile, text: NoteText) throws -> String {
+        let headings = try text.headings(of: note).get()
+        let index = text.index
+        let pages = try note.pages.indices.map { page in
+            NoteMarkdown.Page(
+                headings: headings.filter { $0.page == page }.map { heading in
+                    .init(
+                        level: heading.level, box: NoteText.rect(heading.box), text: text.words(in: heading))
+                },
+                textBoxes: try note.elements(page: page).compactMap { element in
+                    guard case .textBox(let words, _) = element.content else { return nil }
+                    return .init(box: element.bounds, text: words)
+                },
+                words: index?.textWords(pages: [page]) ?? [])
+        }
+        return NoteMarkdown.text(pages, untitled: Copy.heading)
+    }
+
+    /// Asks whether to export the PDF before the handwriting is read, its words not searchable;
+    /// true for Export Without Words.
+    static func exportWithoutWords() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = Copy.wordsNotReadTitle
+        alert.informativeText = Copy.wordsNotReadNext
+        alert.addButton(withTitle: Copy.exportWithoutWords)
+        alert.addButton(withTitle: Copy.cancel)
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Asks where to save, then writes what `make` gives; a failure says why in an alert. With more
+    /// than one kind of file, the panel shows its File Format menu.
+    static func save(name: String, types: [UTType], make: () throws -> Data) {
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [type]
+        panel.allowedContentTypes = types
+        panel.showsContentTypes = types.count > 1
         panel.nameFieldStringValue = name
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {

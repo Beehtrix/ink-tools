@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import NoteEditorKit
 import PDFKit
 import Testing
 
@@ -39,6 +40,36 @@ struct VectorExportTests {
             PDFDocument(data: try VectorExport.pdf(note: try Fixtures.note("landscape-tablet.note"))))
         let box = try #require(wide.page(at: 0)).bounds(for: .mediaBox)
         #expect(abs(box.width - 2560 * 72 / 300) < 1 && abs(box.height - 1920 * 72 / 300) < 1)
+    }
+
+    /// The recognised words are an invisible text layer (#364): the PDF's text holds them in reading
+    /// order, accents kept, and a word selects where its box is; the page still draws the same.
+    @Test func theWordsAreAnInvisibleTextLayerAtTheirBoxes() throws {
+        let note = try Fixtures.note("landscape-tablet.note")
+        let words = [
+            IndexedWord(page: 0, text: "segunda", box: CGRect(x: 300, y: 900, width: 400, height: 90), source: .mac),
+            IndexedWord(page: 0, text: "café", box: CGRect(x: 300, y: 600, width: 260, height: 90), source: .tablet),
+            IndexedWord(page: 0, text: "manhã", box: CGRect(x: 700, y: 610, width: 300, height: 90), source: .tablet),
+        ]
+        let page = try #require(PDFDocument(data: try VectorExport.pdf(note: note, words: words))?.page(at: 0))
+        let text = try #require(page.string)
+        #expect(text.contains("café") && text.contains("manhã") && text.contains("segunda"))
+        let order = ["café", "manhã", "segunda"].compactMap { text.range(of: $0)?.lowerBound }
+        #expect(order.count == 3 && order == order.sorted(), "reading order: \(text)")
+        // A word's selection lies on its box: page pixels at 300 dpi, the PDF in points from the bottom.
+        let scale = 72.0 / 300
+        let height = page.bounds(for: .mediaBox).height
+        let range = (text as NSString).range(of: "café")
+        let found = try #require(page.selection(for: range)).bounds(for: page)
+        let box = words[1].box
+        #expect(abs(found.minX - box.minX * scale) < 2 && abs(found.maxX - box.maxX * scale) < 2, "\(found)")
+        let middle = height - box.midY * scale
+        #expect(found.minY - 2 < middle && middle < found.maxY + 2, "\(found)")
+        // Invisible: the drawn page is the same with and without the words.
+        let plain = try #require(PDFDocument(data: try VectorExport.pdf(note: note))?.page(at: 0))
+        let size = (width: 640, height: 480)
+        let withWords = try Self.greys(page, width: size.width, height: size.height)
+        #expect(withWords == (try Self.greys(plain, width: size.width, height: size.height)))
     }
 
     /// Drawn back at 300 dpi, the vector page covers the ink the reader draws, inside the strokes'

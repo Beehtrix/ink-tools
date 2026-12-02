@@ -52,9 +52,27 @@ nonisolated extension Copy {
     static let pageHasNoWords = String(localized: "This page has no recognised words.")
     static let selectionHasNoWords = String(localized: "The selection has no recognised words.")
     static let untitledNote = String(localized: "Note")
-    static let exportVectorPDF = String(localized: "Export as Vector PDF…")
+    /// The note as a PDF of vector ink with its words searchable, named as Preview's File › Export
+    /// as PDF… (#365, #364).
+    static let exportPDF = String(localized: "Export as PDF…")
     static let exportPageSVG = String(localized: "Export Page as SVG…")
     static let exportVectorHelp = String(localized: "The ink as sharp outlines, over the page's template.")
+    static let exportPDFHelp = String(
+        localized: """
+            The ink as sharp outlines, over the page's template; its recognised words can be \
+            searched and copied.
+            """)
+    static let exportMarkdown = String(localized: "Export as Markdown…")
+    /// The PDF export before the handwriting is read (#364).
+    static let wordsNotReadTitle = String(localized: "The handwriting is still being read")
+    static let wordsNotReadNext = String(
+        localized: """
+            Export the PDF now and its handwriting cannot be searched or copied. Wait until the \
+            reading ends to include it.
+            """)
+    static let exportWithoutWords = String(localized: "Export Without Words")
+    static let exportMarkdownHelp = String(
+        localized: "The Headings, text boxes and recognised words, page by page, as Markdown or plain text.")
     static let exportFailed = String(localized: "The note could not be exported")
 
     // MARK: Share (#467)

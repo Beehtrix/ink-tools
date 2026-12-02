@@ -125,4 +125,18 @@ struct NoteTextTests {
         #expect(text.search.matches.isEmpty && text.search.currentMatch == nil)
         #expect(text.scope == .keywords, "the scope is kept while the window is open")
     }
+
+    /// Export as Markdown (#364) over a note the tablet made with Headings: one `#` line per Heading,
+    /// at its level, and the page's recognised words; a note whose words are not read yet has none.
+    @Test func testTheMarkdownExportHasEveryHeadingAtItsLevelAndTheWords() async throws {
+        let (text, folder) = try await Self.read("headings-tablet.note")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let note = try Fixtures.note("headings-tablet.note")
+        let headings = try note.headings()
+        #expect(!headings.isEmpty)
+        let markdown = try ExportCommands.markdown(note, text: text)
+        let marks = markdown.split(separator: "\n").filter { $0.hasPrefix("#") }
+        #expect(marks.map { $0.prefix { $0 == "#" }.count } == headings.map(\.level))
+        #expect(markdown.contains("word"), "the fake recognizer's word on each page")
+    }
 }
