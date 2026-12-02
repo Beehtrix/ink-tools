@@ -34,6 +34,8 @@ Status: <sub><sup>🟢</sup></sub>&nbsp;Working&emsp;<sub><sup>🟡</sup></sub>&
 
 ## Developer tools
 
+For people who build or test Ink Tools. With [Homebrew](https://brew.sh), `brew install --cask martonpaulo/tap/note-editor` installs the same signed Note Editor, and `brew upgrade` updates it.
+
 <table>
   <tr><th>Name</th><th>What it does</th></tr>
   <tr><td align="center"><br><p align="center"><img src="design/icons/readme/inkctl.png" width="48" height="48" alt=""></p><sub><sup>🟢</sup></sub>&nbsp;<b>Ink Tools Control</b><br><a href="cli/inkctl/">CLI</a><br><br></td><td><br><ul><li><b>Control</b>: <code>inkctl</code> controls the tablet over Wi-Fi ADB or USB with direct calls, JSON answers and stable exit codes, without root.</li><li><b>Plugins</b>: install, enable, permit and uninstall plugins with no screen.</li><li><b>Notes and ink</b>: open notes, write synthetic ink, lasso and read the screen for tests.</li><li><b>Firmware watch</b>: on connect, check every device dependency and report what a firmware update broke.</li></ul><br></td></tr>

@@ -2,7 +2,7 @@
   "about": "The one owner of every tool row the README shows: its Tools and Developer tools tables and the tool map diagram. scripts/readme_figures.py writes them; status is a word of AGENTS.md's README Status values; map.sources lists each outside service group, one item per line, with the service adapter it enters through (via) when it has one; supernote names the runtime whose adapter reads the registry; registry names the registry tools whose items give the row's levels (#407, #412); network lists each service a plugin sends data to, which its release notes print, an empty list for none (#373). credits holds the README Credits section: the Supernote projects whose code Ink Tools uses or whose ideas it follows, in two groups; notCredited lists the general libraries and data a NOTICE.md links that stay out of it, so --check fails when a NOTICE.md links a repository in neither (#424).",
   "sections": [
     {"id": "tools", "title": "Tools", "intro": "For people who use the tablet."},
-    {"id": "developer", "title": "Developer tools", "intro": ""}
+    {"id": "developer", "title": "Developer tools", "intro": "For people who build or test Ink Tools. With [Homebrew](https://brew.sh), `brew install --cask martonpaulo/tap/note-editor` installs the same signed Note Editor, and `brew upgrade` updates it."}
   ],
   "tools": [
     {

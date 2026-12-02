@@ -143,6 +143,17 @@ class PageChecks(unittest.TestCase):
     def test_a_link_to_the_home_page_stays_on_the_page(self):
         self.assertEqual(site_figures.inline("[the tools](https://inktools.martonpaulo.com/#tools)"), '<a href="#tools">the tools</a>')
 
+    def test_a_section_intro_renders_its_inline_markdown(self):
+        data = {"sections": [{"id": "developer", "title": "Developer tools", "intro": "Run `brew install x` with [Homebrew](https://brew.sh)."}],
+                "tools": []}
+        html = "\n".join(site_figures.tools_block(data, [], {}))
+        self.assertIn('<p class="lead">Run <code>brew install x</code> with <a href="https://brew.sh"', html)
+
+    def test_the_developer_section_shows_the_note_editor_cask(self):
+        page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        developer = page.split('id="developer"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("<code>brew install --cask martonpaulo/tap/note-editor</code>", developer)
+
     def test_every_tool_has_its_page_icon(self):
         data = json.loads((ROOT / "docs/tools.json").read_text(encoding="utf-8"))
         self.assertEqual(site_figures.icon_problems(ROOT, data), [])

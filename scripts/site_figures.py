@@ -252,7 +252,7 @@ def tools_block(data, releases, media, broken=None):
         out += ["", f'<section class="section" id="{section["id"]}" aria-labelledby="{section["id"]}-title">',
                 '  <div class="container">', f'  <h2 id="{section["id"]}-title">{esc(section["title"])}</h2>']
         if section["intro"]:
-            out.append(f'  <p class="lead">{esc(section["intro"])}</p>')
+            out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
         out.append(f'  <ul class="{flow_class(len(tools), "cards")}">')
         for tool in tools:
