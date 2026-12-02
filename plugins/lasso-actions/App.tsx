@@ -7,11 +7,11 @@ import {
   useArmOnRoot,
   RowGroup,
   shared,
-  StorageGroup,
   SwitchGroup,
   SwitchRow,
   TitleBar,
   useBackKey,
+  useStorageGroup,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
@@ -141,6 +141,18 @@ function SettingsScreen({
       ))}
     </RowGroup>
   );
+  // A RowGroup element, so the column splits its rows over pages (#645).
+  const storage = useStorageGroup({
+    tool: copy.title,
+    measure: measureStorage,
+    free: freeStorage,
+    ask,
+    places: PLACES,
+    removed: copy['storage.removed'],
+    // Always shown: the old folders slow every file sync, Lookup on or off.
+    notes: [copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])],
+    log: lookupLog,
+  });
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={close} />
@@ -207,17 +219,7 @@ function SettingsScreen({
             />
           </>
         )}
-        <StorageGroup
-          tool={copy.title}
-          measure={measureStorage}
-          free={freeStorage}
-          ask={ask}
-          places={PLACES}
-          removed={copy['storage.removed']}
-          // Always shown: the old folders slow every file sync, Lookup on or off.
-          notes={[copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])]}
-          log={lookupLog}
-        />
+        {storage}
         <ReportBugGroup config={plugin} />
       </PagedColumn>
     </View>

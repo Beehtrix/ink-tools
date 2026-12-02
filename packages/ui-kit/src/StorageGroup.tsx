@@ -80,7 +80,17 @@ const describe = (error: unknown) => String((error as Error)?.message ?? error);
  * says so, never 0 KB, and its reason goes to the log; a measure that failed as a whole keeps the
  * known places, each not measured.
  */
-export function StorageGroup({
+export function StorageGroup(props: StorageGroupProps): React.JSX.Element {
+  return useStorageGroup(props);
+}
+
+/**
+ * The Storage group as a `RowGroup` element, for a `PagedColumn` to split over pages like any other
+ * group: a `StorageGroup` element is one part that never splits, so with many places and notes it ran
+ * under the pager on a short window (the Manta turned, the Nomad, #645). Call it in the view that
+ * draws the column and put the element there.
+ */
+export function useStorageGroup({
   tool,
   measure,
   free,

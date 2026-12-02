@@ -7,7 +7,7 @@ import {
   PagedColumn,
   ReportBugGroup,
   RowGroup,
-  StorageGroup,
+  useStorageGroup,
   SwitchRow,
   type ConfirmAsk,
   type StorageFree,
@@ -49,6 +49,15 @@ export function EditsForm({
         debugDeps.log,
       ),
     );
+  // A RowGroup element, so the column splits its rows over pages (#645).
+  const storage = useStorageGroup({
+    tool: copy.title,
+    measure: measureStorage,
+    free: freeStorage,
+    ask,
+    places: IMAGE_PLACE_LABELS,
+    log: debugDeps.log,
+  });
   return (
     // Its groups page with the native pager, never scroll (#548).
     <PagedColumn>
@@ -79,14 +88,7 @@ export function EditsForm({
           onChange={toggleDebug}
         />
       </RowGroup>
-      <StorageGroup
-        tool={copy.title}
-        measure={measureStorage}
-        free={freeStorage}
-        ask={ask}
-        places={IMAGE_PLACE_LABELS}
-        log={debugDeps.log}
-      />
+      {storage}
       <ReportBugGroup config={plugin} />
     </PagedColumn>
   );

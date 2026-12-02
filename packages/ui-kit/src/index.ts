@@ -26,7 +26,7 @@ export {forgetOpenSections, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, 
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
 export {ListRow} from './ListRow';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).
-export {sizeText, StorageGroup} from './StorageGroup';
+export {sizeText, StorageGroup, useStorageGroup} from './StorageGroup';
 export type {StorageFree, StorageGroupProps, StorageMeasure, StoragePlaceLabel, StorageShownItem} from './StorageGroup';
 // «Report a bug» on every plugin's Settings, opening the prefilled bug form (#659).
 export {REPORT_REPOSITORY, REPORT_SHORT_URL, REPORT_TEXT, ReportBugGroup, ReportBugRow, reportBugUrl} from './ReportBugRow';

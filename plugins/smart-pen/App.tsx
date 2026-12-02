@@ -7,11 +7,11 @@ import {
   ChoiceList,
   RowGroup,
   shared,
-  StorageGroup,
   SwitchRow,
   TitleBar,
   useArmOnRoot,
   useBackKey,
+  useStorageGroup,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
@@ -184,6 +184,15 @@ function Settings({
       setProblem(copy['settings.changeFailed']);
     });
   };
+  // A RowGroup element, so the column splits its rows over pages (#645).
+  const storage = useStorageGroup({
+    tool: copy.title,
+    measure: measureStorage,
+    free: freeStorage,
+    ask,
+    places: PEN_PLACE_LABELS,
+    log: penLog,
+  });
   return (
     <View style={shared.screen}>
       <TitleBar title={copy.title} onClose={close} />
@@ -312,14 +321,7 @@ function Settings({
             )}
           </>
         )}
-        <StorageGroup
-          tool={copy.title}
-          measure={measureStorage}
-          free={freeStorage}
-          ask={ask}
-          places={PEN_PLACE_LABELS}
-          log={penLog}
-        />
+        {storage}
         <ReportBugGroup config={plugin} />
       </PagedColumn>
     </View>

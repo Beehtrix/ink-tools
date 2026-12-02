@@ -6,7 +6,8 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {Text} from 'react-native';
-import {sizeText, StorageGroup} from '../src';
+import {sizeText, StorageGroup, useStorageGroup} from '../src';
+import {partsOf} from '../src/PagedList';
 import type {ConfirmAsk, StorageFree, StorageGroupProps, StorageMeasure, StorageShownItem} from '../src';
 
 const yes: ConfirmAsk = async () => ({ok: true, value: true});
@@ -144,4 +145,19 @@ test('a measure that throws keeps every known place, not measured, never «keeps
   expect(shown.filter(text => text === 'Not measured; the reason is in the log').length).toBe(4);
   expect(shown.join(' ')).not.toContain('0 KB on the tablet');
   expect(log).toHaveBeenCalledWith('storage: not measured: no module');
+});
+
+it('gives a PagedColumn one part per row through useStorageGroup, so a long group splits over pages (#645)', async () => {
+  const places = ['Settings', 'Downloads', 'Thumbnails'].map((label, i) => ({label, rebuildable: i > 0}));
+  let element: React.ReactElement | null = null;
+  function Column() {
+    element = useStorageGroup({tool: 'Sample Tool', measure: () => new Promise(() => {}), free: freed, ask: yes, places});
+    return null;
+  }
+  await act(async () => {
+    renderer.create(<Column />);
+  });
+  // Three places and the Free row, each its own part; a StorageGroup element stays one part.
+  expect(partsOf(element)).toHaveLength(4);
+  expect(partsOf(<StorageGroup tool="Sample Tool" measure={() => new Promise(() => {})} free={freed} ask={yes} places={places} />)).toHaveLength(1);
 });
