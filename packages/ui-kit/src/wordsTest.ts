@@ -12,8 +12,9 @@ const SMALL_WORDS = new Set([
 
 function titleCasePart(part: string, first: boolean): boolean {
   const letter = part.match(/\p{L}/u)?.[0];
-  if (letter === undefined) return true; // «1», «…», «{mm}»
-  if (letter === letter.toUpperCase()) return true;
+  if (letter === undefined || letter === letter.toUpperCase()) {
+    return true; // «Pen 1», «{mm}» and capitals
+  }
   return !first && SMALL_WORDS.has(part.toLowerCase());
 }
 
