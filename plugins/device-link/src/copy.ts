@@ -13,8 +13,9 @@ export const copy = {
   sendSelection: 'Send Selection',
   sendText: 'Send Text',
   /**
-   * The button names of the views they open, with «…» (#666): Send Page, Send Selection and Send
-   * Note open the device list, or the text-or-image choice, after the press.
+   * The button names of the views they open, with «…» (#666): after the press, Send Page, Send
+   * Selection and Send Note open a view: the device list, or Settings or the Needs state when none
+   * can be listed.
    */
   sendPageButton: 'Send Page…',
   sendSelectionButton: 'Send Selection…',

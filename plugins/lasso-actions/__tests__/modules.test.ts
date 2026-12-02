@@ -273,11 +273,11 @@ describe("metro.config.js's Collection flag (#671)", () => {
 
 test('each button of every module has the name of its kind, as the device checks it (#666)', async () => {
   resetButtonsForTests();
+  afterThis = resetButtonsForTests;
   const deps = fakeDeps();
   const buttons = MODULES.flatMap(row => row.buttons);
   await syncStates(buttons.map(button => ({button, on: true})), deps);
   const calls = deps.register.mock.calls as unknown as Parameters<ButtonDeps['register']>[];
   expect(calls).toHaveLength(buttons.length);
   expect(calls.map(([, , config, options]) => buttonKindProblem(config, options)).filter(Boolean)).toEqual([]);
-  resetButtonsForTests();
 });
