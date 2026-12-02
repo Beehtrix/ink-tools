@@ -7,9 +7,10 @@
  * keyword goes in and out by path, the open note too (#346).
  */
 import {PluginFileAPI} from 'sn-plugin-lib';
-import {createTextBox, readAll, rebuildStroke, STROKE_TYPE, TEXT_TYPE, textStyleFields} from './elements';
+import {createTextBox, readAll, rebuildStroke, textStyleFields} from './elements';
+import {FINELINER_PEN_TYPE, GEOMETRY_TYPE, PICTURE_TYPE, STROKE_TYPE, TEXT_TYPE} from './elementValues';
 import type {TextBoxInput, TextStyle} from './note';
-import {createElement, PICTURE_TYPE} from './page';
+import {createElement} from './page';
 import type {PenPoint} from './pen';
 import {attempt, fail, fromResponse, ok, Result, THROWN_CODE} from './result';
 
@@ -29,11 +30,6 @@ export type NewElement =
   | {kind: 'picture'; file: string; rect: EditRect}
   | {kind: 'geometry'; shape: GeometryShape; points: PenPoint[]; ellipse: EllipseSpec | null; penColor: number; penWidth: number};
 
-/** `Element.TYPE_GEO` in sn-plugin-lib 0.2.3: a line, polygon, circle or ellipse the tablet keeps as a shape (#463). */
-export const GEOMETRY_TYPE = 700;
-
-/** The fineliner, sn-plugin-lib 0.2.3's pen type 10: a new stroke's penType 0 is refused (code 302, #249). */
-const FINELINER = 10;
 
 export function insertElements(notePath: string, page: number, elements: object[]): Promise<Result<boolean>> {
   return attempt(() => PluginFileAPI.insertElements(notePath, page, elements));
@@ -101,7 +97,7 @@ export async function buildElement(spec: NewElement): Promise<Result<object>> {
   switch (spec.kind) {
     case 'stroke':
       return rebuildStroke(
-        {points: spec.points, pressures: [], penType: FINELINER, penColor: spec.penColor, thickness: spec.thickness},
+        {points: spec.points, pressures: [], penType: FINELINER_PEN_TYPE, penColor: spec.penColor, thickness: spec.thickness},
         createElement,
       );
     case 'text':
@@ -123,7 +119,7 @@ export async function buildElement(spec: NewElement): Promise<Result<object>> {
       made.value.geometry = {
         type: spec.shape,
         penColor: spec.penColor,
-        penType: FINELINER,
+        penType: FINELINER_PEN_TYPE,
         penWidth: spec.penWidth,
         points: spec.points,
         ellipseCenterPoint: spec.ellipse?.center ?? null,

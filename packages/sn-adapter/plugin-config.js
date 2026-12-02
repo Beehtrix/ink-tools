@@ -41,8 +41,8 @@ exports.jvmTests = {
 /**
  * Adds the package to another Metro config part, such as ui-kit's: Metro's mergeConfig replaces
  * `watchFolders` and `extraNodeModules` rather than joining them. `/official` resolves to this
- * folder's `official.ts`, `/registry` to `registry.ts` (#294), `/actions` to `actions.ts` (#283) and `/buttons` to
- * `buttons.ts` (#295).
+ * folder's `official.ts`, `/registry` to `registry.ts` (#294), `/actions` to `actions.ts` (#283), `/buttons` to
+ * `buttons.ts` and `/elements` to `elements.ts` (#295).
  */
 exports.metro = part => ({
   ...part,
@@ -63,4 +63,5 @@ exports.jestModuleNameMapper = {
   [`^${NAME}/registry$`]: path.join(__dirname, 'registry'),
   [`^${NAME}/actions$`]: path.join(__dirname, 'src', 'official', 'actions'),
   [`^${NAME}/buttons$`]: path.join(__dirname, 'src', 'official', 'buttonValues'),
+  [`^${NAME}/elements$`]: path.join(__dirname, 'src', 'official', 'elementValues'),
 };

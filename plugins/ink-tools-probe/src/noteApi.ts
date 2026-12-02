@@ -1,17 +1,9 @@
 import {FileUtils, PluginCommAPI, PluginFileAPI, PluginManager, PluginNoteAPI} from 'sn-plugin-lib';
+import {DEFAULT_PRESSURE, FINELINER_PEN_TYPE, PICTURE_TYPE, STROKE_TYPE, TEXT_TYPE} from '@ink-tools/sn-adapter/elements';
 import {HelperError, type HelperApi, type Point, type Rect} from './helper';
 import {TAG} from './probe';
 
-/** sn-plugin-lib 0.2.3 element types and the pen values the 2026-11-16 round measured (docs/supernote.md › Plugins). */
-const STROKE = 0;
-const PICTURE = 200;
-const TEXT = 500;
-const PRESSURE = 2000;
-/**
- * The fineliner (sn-plugin-lib's pen types) and the width the 2026-11-16 round drew with: a new
- * element's penType is 0, which the host refuses as «Invalid pen type» (code 302, #249).
- */
-const FINELINER = 10;
+/** The width the 2026-11-16 round drew its fineliner strokes with (docs/supernote.md › Plugins). */
 const THICKNESS = 400;
 /** `generateNotePng` at the page's own size, on white (sn-adapter's `pageImage` uses the same). */
 const PAGE_SCALE = 1;
@@ -84,7 +76,7 @@ async function picturesOn(notePath: string, page: number): Promise<number | null
   try {
     const answer = (await PluginFileAPI.getElements(page, notePath)) as Response | null | undefined;
     const elements = answer?.success === true ? answer.result : null;
-    return Array.isArray(elements) ? elements.filter(e => (e as Element)?.type === PICTURE).length : null;
+    return Array.isArray(elements) ? elements.filter(e => (e as Element)?.type === PICTURE_TYPE).length : null;
   } catch {
     return null;
   }
@@ -103,15 +95,15 @@ export const noteApi: HelperApi = {
   async insertStrokes(strokes, page) {
     const elements: Element[] = [];
     for (const points of strokes) {
-      const element = unwrap<Element>('createElement', await PluginCommAPI.createElement(STROKE));
+      const element = unwrap<Element>('createElement', await PluginCommAPI.createElement(STROKE_TYPE));
       if (!element.stroke) {
         throw new HelperError(1, 'createElement gave no stroke');
       }
-      element.stroke.penType = FINELINER;
+      element.stroke.penType = FINELINER_PEN_TYPE;
       element.thickness = THICKNESS;
       for (let index = 0; index < points.length; index += 1) {
         await element.stroke.points.add(index, points[index]);
-        await element.stroke.pressures.add(index, PRESSURE);
+        await element.stroke.pressures.add(index, DEFAULT_PRESSURE);
         await element.stroke.flagDraw.add(index, true);
       }
       elements.push(element);
@@ -174,10 +166,10 @@ export const noteApi: HelperApi = {
 
   async lastElementRect() {
     const element = unwrap<Element>('getLastElement', await PluginFileAPI.getLastElement());
-    if (element.type === PICTURE && element.picture) {
+    if (element.type === PICTURE_TYPE && element.picture) {
       return element.picture.rect;
     }
-    if (element.type === TEXT && element.textBox) {
+    if (element.type === TEXT_TYPE && element.textBox) {
       return element.textBox.textRect;
     }
     const points = await strokePoints(element);
@@ -192,7 +184,7 @@ export const noteApi: HelperApi = {
   async lassoStrokes() {
     const elements = unwrap<Element[]>('getLassoElements', await PluginCommAPI.getLassoElements());
     const strokes: Point[][] = [];
-    for (const element of elements.filter(item => item.type === STROKE)) {
+    for (const element of elements.filter(item => item.type === STROKE_TYPE)) {
       strokes.push(await strokePoints(element));
     }
     return strokes;

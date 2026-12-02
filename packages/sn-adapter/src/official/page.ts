@@ -31,9 +31,6 @@ export function getPageSize(
   return attempt(() => PluginFileAPI.getPageSize(notePath, page));
 }
 
-/** `Element.TYPE_PICTURE` in sn-plugin-lib 0.2.3 (brief section 4.7). */
-export const PICTURE_TYPE = 200;
-
 /** A new element with its native cache, as the official docs require before an insert. */
 export function createElement(
   type: number,

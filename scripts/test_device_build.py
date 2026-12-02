@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import contextlib
+import importlib.machinery
+import importlib.util
 import io
 import json
 import pathlib
@@ -151,6 +153,16 @@ ISSUES = [
     {"number": 14, "title": "Lookup places an insert", "body": "Other words."},
     {"number": 15, "title": "Something else", "body": None},
 ]
+
+
+class PluginConfigNameTest(unittest.TestCase):
+    def test_reads_the_package_config_inkctl_reads(self):
+        # inkctl owns the name of a .snplg's config file; this script's copy must match it (#295).
+        loader = importlib.machinery.SourceFileLoader("inkctl_config", str(device_build.INKCTL))
+        spec = importlib.util.spec_from_loader(loader.name, loader)
+        inkctl = importlib.util.module_from_spec(spec)
+        loader.exec_module(inkctl)
+        self.assertEqual(device_build.CONFIG, inkctl.PLUGIN_CONFIG_FILE)
 
 
 class FakeGitHub:

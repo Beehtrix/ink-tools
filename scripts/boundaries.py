@@ -41,6 +41,10 @@ The rules are `docs/architecture.md` › Layer rules:
 - `buttons`: no plugin declares its own sn-plugin-lib button, show or lasso-data value (a constant
   named `BUTTON_TYPE_…`, `SHOW_…VIEW`, `EDIT_DATA_…`, `SIDEBAR`, `LASSO`, `NO_VIEW` or
   `ANY_LASSO_DATA`); it imports them from `@ink-tools/sn-adapter/official` or `/buttons` (#295).
+- `elements`: no tablet code outside sn-adapter declares its own sn-plugin-lib element type, pen type
+  or pressure (a `STROKE`, `PICTURE`, `TEXT` or `GEOMETRY` constant, with or without `_TYPE`, a
+  `FINELINER…`, `…PEN_TYPE…` or `…PRESSURE` constant set to a number, or a `penType:` number); it
+  imports them from `@ink-tools/sn-adapter/official` (#295).
 - `page-text`: no plugin declares its own text-box typography (a `CHAR_WIDTH`, `CHAR_SHARE`,
   `LINE_SHARE` or `LINE_HEIGHT` constant set to 0.55, 1.5 or a font size times 1.5); it imports
   `charsPerLine`, `lineHeight` and `TEXT_FONT_SIZE` from `@ink-tools/ink-core` (#295).
@@ -143,6 +147,11 @@ PENDING_CONTROLS: frozenset[str] = frozenset()
 # A plugin's own copy of an SDK button value (#295): sn-adapter's buttonValues.ts owns each one.
 OWN_BUTTON_VALUE = re.compile(
     r"\b(?:const|let|var)\s+(?:BUTTON_TYPE_\w+|SHOW_\w*VIEW|EDIT_DATA_\w+|SIDEBAR|LASSO|NO_VIEW|ANY_LASSO_DATA)\s*=")
+# Tablet code's own copy of an SDK element type, pen type or pressure (#295): sn-adapter owns each one.
+OWN_ELEMENT_VALUE = re.compile(
+    r"\b(?:const|let|var)\s+(?:(?:STROKE|PICTURE|TEXT|GEOMETRY)(?:_TYPE)?|FINELINER\w*|\w*PEN_TYPE\w*|\w*PRESSURE)\s*=\s*\d"
+    r"|\bpenType:\s*\d")
+ELEMENT_OWNER = "packages/sn-adapter/"
 # A plugin's own copy of the text-box typography (#295): ink-core's pageText.ts owns it.
 OWN_PAGE_TEXT = re.compile(
     r"\b(?:const|let|var)\s+(?:CHAR_WIDTH|CHAR_SHARE|LINE_SHARE|LINE_HEIGHT)\s*=\s*"
@@ -623,6 +632,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                 found.append((rel, number, "close", "a reason line says «Close, then»; name the title bar's × with ui-kit's closeThen"))
             if suffix in SCRIPT and not test and PLUGIN_CODE.match(rel) and OWN_BUTTON_VALUE.search(line):
                 found.append((rel, number, "buttons", "declares its own SDK button value; import it from @ink-tools/sn-adapter/official or /buttons"))
+            if tablet and not rel.startswith(ELEMENT_OWNER) and OWN_ELEMENT_VALUE.search(line):
+                found.append((rel, number, "elements", "declares its own SDK element or pen value; import it from @ink-tools/sn-adapter/official"))
             if suffix in SCRIPT and not test and PLUGIN_CODE.match(rel) and OWN_PAGE_TEXT.search(line):
                 found.append((rel, number, "page-text", "declares its own text-box typography; import it from @ink-tools/ink-core's pageText"))
             if tablet and URL_USE.search(line):

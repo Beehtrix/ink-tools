@@ -30,6 +30,7 @@ import {
   convertElement2Sticker,
   createElement,
   fail,
+  FINELINER_PEN_TYPE,
   getDeviceType,
   insertSticker,
   makeFolder,
@@ -76,9 +77,9 @@ export const PICTURE_SVG_MESSAGE = 'the SVG original holds raster pictures, not 
 
 /**
  * The pen a sticker stroke is written with: the probe stroke of #148 showed as ink with
- * `penType` 10 and `thickness` 400; `penColor` 0 is black [unverified on a sticker].
+ * the fineliner's `penType` and `thickness` 400; `penColor` 0 is black [unverified on a sticker].
  */
-export const STICKER_PEN = {penType: 10, penColor: 0, thickness: 400};
+export const STICKER_PEN = {penType: FINELINER_PEN_TYPE, penColor: 0, thickness: 400};
 
 /** A sticker is at most this many times as tall as it is wide. */
 const MAX_ASPECT = 2;

@@ -7,6 +7,7 @@
 import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
 import {TEXT_ALIGNS, type TextBoxInput, type TextStyle} from './note';
 import {createElement, type Size} from './page';
+import {DEFAULT_PRESSURE, TEXT_TYPE} from './elementValues';
 import type {PenPoint} from './pen';
 import {REGISTRY} from '../registry.generated';
 import {onSavedPage} from './openPage';
@@ -120,10 +121,6 @@ export function onLayer(elements: object[], layer?: number): object[] {
   return layer === undefined ? elements : elements.map(element => Object.assign(element, {layerNum: layer}));
 }
 
-/** `Element.TYPE_STROKE` and `Element.TYPE_TEXT` in sn-plugin-lib 0.2.3 (#187). */
-export const STROKE_TYPE = 0;
-export const TEXT_TYPE = 500;
-
 /**
  * Deletes the elements numbered `deleteNums` on `page`, then inserts `elements`, in one host call
  * (sn-plugin-lib 0.2.3; a picture replaced in place, #130). `layer` null lets the host choose.
@@ -182,9 +179,6 @@ export type SavedStroke = {
   penColor: number;
   thickness: number;
 };
-
-/** The pressure #148 wrote for a stroke whose pressures could not be read. */
-export const DEFAULT_PRESSURE = 2000;
 
 /** Reads what saveStroke keeps; a failed read of the points is a failure, never an empty stroke. */
 export async function saveStroke(element: object): Promise<Result<SavedStroke>> {

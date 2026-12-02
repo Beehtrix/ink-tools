@@ -16,7 +16,7 @@
  */
 import {FileUtils} from 'sn-plugin-lib';
 import {REGISTRY} from '../registry.generated';
-import {PICTURE_TYPE} from './page';
+import {PICTURE_TYPE} from './elementValues';
 import {hasPermission, PERMISSION_FILE_DELETE} from './plugin';
 import {attempt, ok, Result} from './result';
 import {FolderEntry, listFolder, SHARED_ROOT} from './storage';

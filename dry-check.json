@@ -168,8 +168,7 @@
     "owner": "cli/inkctl/src/inkctl",
     "other": "scripts/device_build.py",
     "pattern": "PluginConfig.json",
-    "golden": "",
-    "open": 295
+    "golden": "cli/inkctl/src/inkctl"
    },
    {
     "rule": "LocalSend API path: /api/localsend/v2",
@@ -267,7 +266,7 @@
    },
    {
     "rule": "Not one value, two that only match: sn-adapter's geometry element type (sn-plugin-lib TYPE_GEO, 700) and ink-core's word pause of 700 ms (#463)",
-    "owner": "packages/sn-adapter/src/official/noteEdit.ts",
+    "owner": "packages/sn-adapter/src/official/elementValues.ts",
     "other": "packages/ink-core/src/conversion/words.ts",
     "pattern": "(?:GEOMETRY_TYPE|WORD_PAUSE_MS) = 700;",
     "golden": "",
@@ -574,14 +573,14 @@
     "packages/picture-search/native/com/inktools/files/Decolor.java": {
      "number": 31
     },
+    "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": {
+     "number": 4
+    },
     "packages/plugin-files/native/com/inktools/files/FileWrites.java": {
      "repeated": 2
     },
     "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
      "number": 2
-    },
-    "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": {
-     "number": 4
     },
     "plugins/account-sync/native/com/bridge/providers/BridgeProvidersModule.java": {
      "number": 2
@@ -636,7 +635,6 @@
     "packages/picture-search/native/com/inktools/files/Contour.java": 3,
     "packages/picture-search/native/com/inktools/files/Decolor.java": 1,
     "packages/picture-search/native/com/inktools/files/EinkPixels.java": 5,
-    "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": 2,
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,
@@ -645,13 +643,14 @@
     "packages/picture-search/src/insert/measure.ts": 2,
     "packages/picture-search/src/insert/strokes.ts": 2,
     "packages/picture-search/src/insert/thumbs.ts": 1,
-    "packages/plugin-files/src/log.ts": 2,
     "packages/picture-search/src/measures.ts": 3,
     "packages/picture-search/src/picks.ts": 1,
     "packages/picture-search/src/search.ts": 1,
+    "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": 2,
+    "packages/plugin-files/src/log.ts": 2,
     "packages/plugin-files/src/settings.ts": 1,
-    "packages/sn-adapter/src/official/elements.ts": 3,
-    "packages/sn-adapter/src/official/page.ts": 1,
+    "packages/sn-adapter/src/official/elementValues.ts": 3,
+    "packages/sn-adapter/src/official/elements.ts": 1,
     "packages/sn-adapter/src/official/pen.ts": 1,
     "packages/sn-adapter/src/official/storage.ts": 1,
     "plugins/account-sync/src/settingsStore.ts": 1,
@@ -662,7 +661,7 @@
     "plugins/image-editing/src/edits.ts": 2,
     "plugins/image-editing/src/working.ts": 1,
     "plugins/ink-tools-probe/src/helper.ts": 4,
-    "plugins/ink-tools-probe/src/noteApi.ts": 4,
+    "plugins/ink-tools-probe/src/noteApi.ts": 1,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,
     "plugins/smart-pen/src/modules/shapes/geometry.ts": 1,

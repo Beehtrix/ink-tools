@@ -10,6 +10,7 @@ export * from './buttons';
 export * from './collection';
 export * from './dialog';
 export * from './elements';
+export * from './elementValues';
 export * from './file';
 export * from './headings';
 export * from './hostCopies';

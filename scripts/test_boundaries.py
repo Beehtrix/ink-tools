@@ -190,6 +190,20 @@ class Boundaries(unittest.TestCase):
         }), [("plugins/a/index.js", "buttons"), ("plugins/b/src/c.ts", "buttons"),
              ("plugins/ink-tools-probe/src/register.ts", "buttons")])
 
+    def test_tablet_code_takes_the_sdk_element_values_from_sn_adapter(self):
+        # Allowed: sn-adapter's owner file, an import, a plain width, a test (#295).
+        self.assertEqual(self.tree({
+            "packages/sn-adapter/src/official/elementValues.ts": "export const STROKE_TYPE = 0;\n",
+            "plugins/a/src/b.ts": "import {FINELINER_PEN_TYPE} from '@ink-tools/sn-adapter/elements';\nconst THICKNESS = 400;\n",
+            "plugins/a/__tests__/b.test.ts": "const element = {penType: 10};\n",
+        }), [])
+        # The Probe is exempt from most rules, not this one; a package is held to it too.
+        self.assertEqual(self.tree({
+            "plugins/ink-tools-probe/src/noteApi.ts": "const PICTURE = 200;\nconst FINELINER = 10;\n",
+            "packages/c/src/d.ts": "export const PEN = {penType: 10};\nconst DEFAULT_PRESSURE = 2000;\n",
+        }), [("packages/c/src/d.ts", "elements"), ("packages/c/src/d.ts", "elements"),
+             ("plugins/ink-tools-probe/src/noteApi.ts", "elements"), ("plugins/ink-tools-probe/src/noteApi.ts", "elements")])
+
     def test_plugins_take_the_page_text_typography_from_ink_core(self):
         # Allowed: ink-core's owner file, an import, a derived line height, a test (#295).
         self.assertEqual(self.tree({
