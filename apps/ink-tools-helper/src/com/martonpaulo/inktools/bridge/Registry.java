@@ -77,7 +77,6 @@ public final class Registry {
       new Item("settings.language-page", 3, "user", "handwriting-language", null, "#293 adds a resolve of the activity without starting it", "handwriting-language SettingsActivity.java", null),
       new Item("settings.plugin-install-screens", 4, "tests", "inkctl", null, "walking the screens is the test itself", "inkctl plugin install", null),
       new Item("settings.plugin-detail-labels", 4, "tests", "inkctl", null, "walking the screens is the test itself", "inkctl plugin allow and uninstall", null),
-      new Item("storage.cloud-conflict-folder", 5, "user", "picture-search", null, "a conflict appears only after two devices sync", "plugin-files src/settings.ts", null),
       new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", null, "#293 adds a read of the folder", "account-sync src/secretStore.ts", null),
       new Item("storage.helper-channel", 2, "tests", "ink-tools-probe", "inkctl helper", null, "ink-tools-probe src/helper.ts", null),
       new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null),

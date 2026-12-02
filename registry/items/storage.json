@@ -2,35 +2,6 @@
   "area": "storage",
   "items": [
     {
-      "id": "storage.cloud-conflict-folder",
-      "title": "Supernote Cloud renames a folder it cannot merge to <folder>_CONFLICT_<17 digits>",
-      "level": 5,
-      "impact": "user",
-      "owner": "picture-search",
-      "readers": [
-        "picture-search"
-      ],
-      "reason": "the cloud's conflict rule is not documented; device rounds showed it",
-      "evidence": {
-        "source": "device rounds (#22); packages/plugin-files/src/settings.ts",
-        "date": "2026-11-15"
-      },
-      "upgradePath": "keep plugin state only in the private folder",
-      "lastVerified": "unverified",
-      "publicApiRequest": "not asked",
-      "probe": {
-        "unprobed": "a conflict appears only after two devices sync"
-      },
-      "active": "plugin-files src/settings.ts",
-      "issues": [
-        22
-      ],
-      "values": {
-        "marker": "_CONFLICT_",
-        "digits": 17
-      }
-    },
-    {
       "id": "storage.sign-in-drop-folder",
       "title": "Account Sync's sign-in drop folder in .data/plugin/",
       "level": 2,

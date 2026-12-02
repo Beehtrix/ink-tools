@@ -37,7 +37,6 @@ public final class Registry {
   /** The items this app reads. */
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
       new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),
-      new Item("storage.cloud-conflict-folder", 5, "user", "picture-search", null, "a conflict appears only after two devices sync", "plugin-files src/settings.ts", null),
       new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", null, "#293 adds a read of the folder", "account-sync src/secretStore.ts", null),
       new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null)));
 
@@ -53,14 +52,6 @@ public final class Registry {
     public static final List<String> STICKER_IMPORT_FOLDERS = Collections.unmodifiableList(Arrays.asList("Document", "EXPORT", "MyStyle", "Note", "SCREENSHOT", "INBOX"));
 
     private PluginhostFileSandbox() {}
-  }
-
-  /** Supernote Cloud renames a folder it cannot merge to <folder>_CONFLICT_<17 digits> (storage.cloud-conflict-folder). */
-  public static final class StorageCloudConflictFolder {
-    public static final String MARKER = "_CONFLICT_";
-    public static final int DIGITS = 17;
-
-    private StorageCloudConflictFolder() {}
   }
 
   /** Account Sync's sign-in drop folder in .data/plugin/ (storage.sign-in-drop-folder). */

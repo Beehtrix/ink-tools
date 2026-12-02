@@ -1298,7 +1298,9 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
 - A sync conflict renames a folder to `<name>_CONFLICT_<17 digits>` [measured, [#22](https://github.com/martonpaulo/ink-tools/issues/22)]. It takes a
   child changed on the tablet since the last sync and the folder deleted and recreated on the
   cloud side (the launcher's `SingleSyncTask`, [#22](https://github.com/martonpaulo/ink-tools/issues/22)), so Word Lookup keeps
-  `settings.json` in the private folder and read the newest conflict copy's when theirs is gone.
+  `settings.json` in the private folder. Its reader of a conflict copy left once Smart Pen and
+  Lasso Actions logged their private read after a host restart and `MyStyle/` held no conflict
+  folder [measured, Manta, 2026-12-02, [#296](https://github.com/martonpaulo/ink-tools/issues/296)].
 - The tablet's own watcher picks up a copied file; Android refuses the sync broadcast from ADB
   [measured, `cli/inkctl/README.md`].
 - **A note the Mac pushed** [measured, Manta, firmware `Chauvet.E103.2610191001.2559_release`,

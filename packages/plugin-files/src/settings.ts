@@ -5,18 +5,15 @@
  * for the session. A failed read is kept as state (#99): the session runs on the defaults and
  * never writes them over the person's file, which the next runtime reads again.
  *
- * Builds before #22 kept the file in `MyStyle/<plugin>/`, which Supernote Cloud syncs: each write
- * there is a changed child, which turns a cloud-side delete and recreate of the folder into a
- * `<folder>_CONFLICT_<17 digits>` copy. So the first runtime with no private file copies the
- * shared one, or else the newest conflict copy's, into the private folder once, and never writes
- * in `MyStyle/` again; the shared file is left as it is. Without a private folder the shared path
- * is used, as before.
+ * Builds before #22 kept the file in `MyStyle/<plugin>/`, which Supernote Cloud syncs. So the first
+ * runtime with no private file copies the shared one into the private folder once, and never
+ * writes in `MyStyle/` again; the shared file is left as it is. Without a private folder the
+ * shared path is used, as before. The reader of a cloud conflict copy of that folder left once
+ * every plugin had logged its private read (#296).
  */
 import { log, logged } from "./log";
 import { systemLanguage, ok, Result } from "@ink-tools/sn-adapter/official";
-import { REGISTRY } from "@ink-tools/sn-adapter/registry";
-import { listDir as deviceListDir } from "./files";
-import { pluginPath, SHARED_ROOT, settingsPath } from "./paths";
+import { SHARED_ROOT, settingsPath } from "./paths";
 import type { TextStore } from "./text";
 import { deviceStorage, storageFailure } from "./text";
 import { pluginFolder } from "./session";
@@ -101,61 +98,28 @@ async function keepAside(
 export type SettingsPlace = {
   storage: TextStore;
   privateDir: () => Promise<Result<string>>;
-  /** The names in a folder, null when it does not exist. */
-  listDir: (path: string) => Promise<Result<string[] | null>>;
   sharedRoot: string;
 };
 
-/** The file name, the one a conflict copy keeps inside its renamed folder too. */
 const SETTINGS_FILE = "settings.json";
 
-/**
- * A folder Supernote's sync renamed: `<name>_CONFLICT_<yyyyMMddHHmmssSSS>` (#22; registry item
- * storage.cloud-conflict-folder).
- */
-export function conflictCopies(folder: string, names: readonly string[]): string[] {
-  const {marker, digits} = REGISTRY.storageCloudConflictFolder;
-  const pattern = new RegExp(
-    `^${folder.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${marker}(\\d{${digits}})$`
-  );
-  // Newest first: the digits are a time, so they sort as text.
-  return names.filter((name) => pattern.test(name)).sort().reverse();
-}
-
-/**
- * The text of the settings an earlier build left in shared storage, and its path: the plugin's
- * own `settings.json`, else the newest conflict copy's that holds one, else null (#22).
- */
+/** The text of the settings an earlier build left in shared storage, and its path, or null (#22). */
 async function legacySettings(
   place: SettingsPlace
 ): Promise<{ path: string; text: string } | null> {
-  const shared = settingsPath(place.sharedRoot);
-  const candidates = [shared];
-  const folder = pluginPath("", place.sharedRoot).replace(/\/+$/, "");
-  const parent = folder.slice(0, folder.lastIndexOf("/"));
-  const name = folder.slice(folder.lastIndexOf("/") + 1);
-  const listed = await place.listDir(parent);
-  if (listed.ok && listed.value) {
-    for (const copy of conflictCopies(name, listed.value)) {
-      candidates.push(`${parent}/${copy}/${SETTINGS_FILE}`);
-    }
+  const path = settingsPath(place.sharedRoot);
+  try {
+    const text = await place.storage.readText(path);
+    return text === null ? null : { path, text };
+  } catch (error) {
+    log(`settings: cannot read ${path}: ${storageFailure(error).message}`);
+    return null;
   }
-  for (const path of candidates) {
-    try {
-      const text = await place.storage.readText(path);
-      if (text !== null) {
-        return { path, text };
-      }
-    } catch (error) {
-      log(`settings: cannot read ${path}: ${storageFailure(error).message}`);
-    }
-  }
-  return null;
 }
 
 /**
  * The path this runtime reads and writes: the private `settings.json`, filled once from the
- * shared one or a conflict copy when it is missing; the shared path when there is no private
+ * shared one when it is missing; the shared path when there is no private
  * folder or the copy could not be written (#22).
  */
 export async function settingsFile(place: SettingsPlace): Promise<string> {
@@ -194,7 +158,6 @@ export async function settingsFile(place: SettingsPlace): Promise<string> {
 export const DEVICE_SETTINGS_PLACE: SettingsPlace = {
   storage: deviceStorage,
   privateDir: pluginFolder,
-  listDir: deviceListDir,
   sharedRoot: SHARED_ROOT,
 };
 

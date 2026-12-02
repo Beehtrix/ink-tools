@@ -10,7 +10,6 @@ import {
   TEST_SETTINGS,
 } from '../testing/settings';
 import {
-  conflictCopies,
   createSettingsStore,
   loadSettings,
   SettingsPlace,
@@ -156,7 +155,6 @@ describe('settings live in the private folder, out of MyStyle (#22)', () => {
 
   function place(
     files: Record<string, string>,
-    names: string[] | null = null,
     dir = ok(PRIVATE),
   ): SettingsPlace & {written: string[]} {
     const written: string[] = [];
@@ -170,7 +168,6 @@ describe('settings live in the private folder, out of MyStyle (#22)', () => {
         },
       },
       privateDir: async () => dir,
-      listDir: async () => ok(names),
       sharedRoot: ROOT,
     };
   }
@@ -190,25 +187,9 @@ describe('settings live in the private folder, out of MyStyle (#22)', () => {
     expect(where.written).toEqual([OWN, OWN]);
   });
 
-  it('reads the newest conflict copy when the shared file is gone', async () => {
-    const old = `${ROOT}/MyStyle/Test_CONFLICT_20261109223635230/settings.json`;
-    const newer = `${ROOT}/MyStyle/Test_CONFLICT_20261110080000000/settings.json`;
-    const files: Record<string, string> = {[old]: small, [newer]: large};
-    const names = [
-      'Test',
-      'Test_CONFLICT_20261109223635230',
-      'Test_CONFLICT_20261110080000000',
-      'Lookup_CONFLICT_20261111000000000',
-    ];
-    const store = createSettingsStore(TEST_SETTINGS, place(files, names));
-    expect((await store.getSettings()).size).toBe('large');
-    expect(files[OWN]).toBe(large);
-    expect(logLines().join('\n')).toContain(`settings: moved from ${newer}`);
-  });
-
   it('keeps the shared path with no private folder, and the defaults with no file anywhere', async () => {
     const files: Record<string, string> = {[SHARED]: large};
-    const shared = place(files, null, fail(1, 'no dir'));
+    const shared = place(files, fail(1, 'no dir'));
     const store = createSettingsStore(TEST_SETTINGS, shared);
     expect((await store.getSettings()).size).toBe('large');
     await store.saveSettings({size: 'small'});
@@ -218,16 +199,5 @@ describe('settings live in the private folder, out of MyStyle (#22)', () => {
     const fresh = createSettingsStore(TEST_SETTINGS, empty);
     expect(await fresh.getSettings()).toEqual(defaultTestSettings());
     expect(empty.written).toEqual([]);
-  });
-
-  it("conflictCopies takes only this folder's copies, newest first", () => {
-    expect(
-      conflictCopies('Test', [
-        'Test_CONFLICT_20261109223635230',
-        'Test_CONFLICT_2026',
-        'Test_CONFLICT_20261201000000000',
-        'Testx_CONFLICT_20261201000000000',
-      ]),
-    ).toEqual(['Test_CONFLICT_20261201000000000', 'Test_CONFLICT_20261109223635230']);
   });
 });

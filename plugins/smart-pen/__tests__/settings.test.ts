@@ -89,7 +89,6 @@ test('a module switch survives a restart', async () => {
       },
     },
     privateDir: async () => ok('/private/SmartPen'),
-    listDir: async () => ok(null),
     sharedRoot: '/shared',
   };
   const before = createSettingsStore(PEN_SETTINGS, place);

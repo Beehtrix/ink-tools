@@ -57,7 +57,6 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `settings.language-page` | 3 | handwriting-language | unprobed |
 | `settings.plugin-install-screens` | 4 | inkctl | unprobed |
 | `settings.plugin-detail-labels` | 4 | inkctl | unprobed |
-| `storage.cloud-conflict-folder` | 5 | picture-search | unprobed |
 | `storage.sign-in-drop-folder` | 2 | account-sync | unprobed |
 | `storage.helper-channel` | 2 | ink-tools-probe | unprobed |
 | `storage.shared-folder` | 2 | sn-adapter | unprobed |
@@ -71,3 +70,4 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `todo.twin-repair` | 5 | account-sync | unprobed |
 | `todo.sync-trigger` | 5 | inkctl | ok |
 | `ui.measured-tokens` | 5 | ui-kit | unprobed |
+| `storage.cloud-conflict-folder` |  | not in the registry | unprobed |
