@@ -1,7 +1,7 @@
 /**
  * The calls Headings makes (#252): a lasso made a native title and the lasso box resized; Collection
- * (#249) also moves each pasted piece with the resize. Kept apart from lasso.ts and page.ts, whose every wrapper Ink2Pic calls (its sdk-boundary test),
- * as shapes.ts is for Smart Pen's Smart Shapes.
+ * (#249) also moves each pasted piece with the resize. Kept apart from lasso.ts and page.ts, as
+ * shapes.ts is for Smart Pen's Smart Shapes, so each file holds one feature's calls.
  */
 import {PluginCommAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {attempt, Result} from './result';

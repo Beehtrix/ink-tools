@@ -1,8 +1,8 @@
 /**
  * The page elements Smart Pen's Real-Time Text reads and writes (#187, #188, #206): pen-up points turned
  * from EMR into page pixels, a text box element, a stroke saved and
- * rebuilt, and the one-call delete-and-insert. Kept apart from page.ts and pen.ts, whose every
- * wrapper Ink2Pic calls (its sdk-boundary test), as image.ts and file.ts are.
+ * rebuilt, and the one-call delete-and-insert. Kept apart from page.ts and pen.ts, as image.ts and
+ * file.ts are, so each file holds one feature's calls.
  */
 import {PluginCommAPI, PointUtils} from 'sn-plugin-lib';
 import {TEXT_ALIGNS, type TextBoxInput, type TextStyle} from './note';

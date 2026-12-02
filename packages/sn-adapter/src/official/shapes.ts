@@ -1,7 +1,7 @@
 /**
  * The calls Smart Pen's Smart Shapes alone makes (#253): a geometry insert, a delete by element number and the
- * lasso box state. Kept apart from lasso.ts and page.ts, whose every wrapper Ink2Pic calls (its
- * sdk-boundary test), as elements.ts is for Real-Time Text.
+ * lasso box state. Kept apart from lasso.ts and page.ts, as elements.ts is for Real-Time Text, so
+ * each file holds one feature's calls.
  */
 import {PluginCommAPI} from 'sn-plugin-lib';
 import {onSavedPage} from './openPage';

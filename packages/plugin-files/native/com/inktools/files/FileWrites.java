@@ -8,7 +8,7 @@ import java.io.OutputStream;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * How every Ink2Pic native module writes a file. Plain Java, so the JVM tests run it (#111): the
+ * How every native module built on plugin-files writes a file. Plain Java, so the JVM tests run it (#111): the
  * image module has two or three threads since #101, and two of them may write one path at once.
  */
 final class FileWrites {
