@@ -11,6 +11,7 @@ tablet, and installs the other tools ([#373](https://github.com/martonpaulo/ink-
 - [Update a plugin](#update-a-plugin)
 - [Remove a plugin](#remove-a-plugin)
 - [Install the Mac app](#install-the-mac-app)
+- [For developers](#for-developers)
 
 ## Before you install
 
@@ -63,3 +64,13 @@ Note Editor is in beta. It needs a Mac with Apple silicon and macOS 27 or later.
 1. Download the ZIP from the Note Editor card at inktools.martonpaulo.com.
 2. Open the ZIP and move **Note Editor** to the Applications folder.
 3. Open Note Editor from the Applications folder.
+
+## For developers
+
+A developer with [Homebrew](https://brew.sh) can install the same signed beta of Note Editor
+with one command, and `brew upgrade` installs each new version
+([#445](https://github.com/martonpaulo/ink-tools/issues/445)):
+
+```bash
+brew install --cask martonpaulo/tap/note-editor
+```
