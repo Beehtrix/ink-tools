@@ -191,7 +191,7 @@ test('Collection registers two lasso rows and one toolbar button with a view, an
   ).toEqual([
     [BUTTON_TYPE_LASSO, 'Add to Collection', SHOW_NO_VIEW, [EDIT_DATA_STROKES]],
     [BUTTON_TYPE_LASSO, 'Cut to Collection', SHOW_NO_VIEW, [EDIT_DATA_STROKES]],
-    [BUTTON_TYPE_SIDEBAR, 'Paste Collection', SHOW_FULL_VIEW, undefined],
+    [BUTTON_TYPE_SIDEBAR, 'Paste Collection…', SHOW_FULL_VIEW, undefined],
   ]);
   resetButtonsForTests();
 

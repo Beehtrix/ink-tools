@@ -95,7 +95,7 @@ test('one switch per lasso button: both image modes on, the definition off, by d
     true,
   ]);
   expect(isChecked(toggle(tree, 'Insert Definition'))).toBe(false);
-  expect(isChecked(toggle(tree, 'Choose Image'))).toBe(true);
+  expect(isChecked(toggle(tree, 'Choose Image…'))).toBe(true);
 });
 
 test('the «Insert Definition» switch registers its lasso button and saves the switch', async () => {

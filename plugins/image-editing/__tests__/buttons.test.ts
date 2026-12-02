@@ -33,7 +33,7 @@ test('the plugin registers one lasso button, «Image Editing», for any lasso, w
     ['NOTE'],
     {
       id: EDITOR_BUTTON_ID,
-      name: 'Image Editing',
+      name: 'Image Editing…',
       editDataTypes: [...EDIT_DATA_ANY],
       showType: SHOW_FULL_VIEW,
       icon: 'file:///editor.png',
@@ -49,7 +49,7 @@ test('the same «Image Editing» is a toolbar button with its icon, which the ow
     ['NOTE'],
     {
       id: EDITOR_TOOLBAR_ID,
-      name: 'Image Editing',
+      name: 'Image Editing…',
       showType: SHOW_FULL_VIEW,
       icon: 'file:///editor.png',
     },

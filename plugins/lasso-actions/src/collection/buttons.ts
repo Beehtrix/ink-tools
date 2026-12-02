@@ -33,7 +33,7 @@ export const COLLECTION_BUTTONS: readonly PluginButton[] = [
   },
   {
     id: PASTE_ID,
-    name: copy['button.collectionPaste'],
+    name: copy['button.collectionPasteView'],
     icon: 'collection-paste.png',
     needs: NEEDS,
     kind: 'sidebar',

@@ -115,7 +115,7 @@ export const BUTTONS: readonly LassoButton[] = [
   {
     switch: {key: 'choose'},
     id: CHOOSE_BUTTON_ID,
-    name: CHOOSE_BUTTON_NAME,
+    name: copy['button.chooseView'],
     icon: 'choose.png',
     opensView: true,
     needs: [
@@ -207,7 +207,7 @@ export async function syncStates(
             ...(sidebar ? {} : {editDataTypes: [EDIT_DATA_STROKES]}),
             showType: button.showView ? SHOW_FULL_VIEW : SHOW_NO_VIEW,
           },
-          {opensView: button.opensView},
+          ...(button.opensView ? [{opensView: true}] : []),
         )
       : await deps.unregister(button.id);
     deps.log(
