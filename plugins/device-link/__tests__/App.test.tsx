@@ -492,6 +492,42 @@ test('Settings has «Receive in the background», off by default, and turning it
   expect(receivingInBackground()).toBe(false);
 });
 
+test('turning «Receive in the background» on in Settings starts the receiver and keeps Settings in front (#559)', async () => {
+  // A receiver that keeps running until the switch stops it, as on the tablet.
+  let release = () => {};
+  const files: Record<string, string> = {};
+  const {api} = fakeRelay({
+    readText: jest.fn(async (path: string) => files[path] ?? null),
+    writeText: jest.fn(async (path: string, text: string) => {
+      files[path] = text;
+      return null;
+    }),
+    nextReceived: jest.fn(() => new Promise(resolve => (release = () => resolve({kind: 'stopped'})))),
+    stopReceive: jest.fn(async () => {
+      release();
+      return true;
+    }),
+  });
+  // Every permission granted, so the receiver starts as on a tablet that allowed them.
+  const {PluginManager} = require('sn-plugin-lib');
+  PluginManager.hasPermission = jest.fn(async () => 1);
+  // Settings is opened from the host's Settings entry, which presses Settings.
+  requestSettings();
+  const tree = await render(api);
+  await pressBackground(tree, 5);
+  expect(receivingInBackground()).toBe(true);
+  // Still Settings, with the switch on: no Receive view and no «Stop».
+  expect(backgroundOn(tree)).toBe(true);
+  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+  // Off again, so no receiver outlives the test.
+  await pressBackground(tree, 5);
+  expect(receivingInBackground()).toBe(false);
+  await act(async () => {
+    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+  });
+  delete PluginManager.hasPermission;
+});
+
 test('Settings shows the switch off again when the background receiver it started cannot run (#289)', async () => {
   // Files kept in memory, so the switch saved on is read back when the receiver starts.
   const files: Record<string, string> = {};
