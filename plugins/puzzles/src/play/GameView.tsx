@@ -549,7 +549,7 @@ function Ready({
   // The «New page» caption heads the choices, so they never read as the open puzzle's (#549).
   const onThis = placeOf(choices) === 'this';
   const note = game.open ? (onThis ? playCopy['new.noteThis'] : playCopy['new.note']) : onThis ? playCopy['new.noteBoardThis'] : playCopy['new.noteBoard'];
-  const newPage = <RowGroup caption={playCopy['new.caption']} note={note} />;
+  const newPage = <RowGroup caption={playCopy[onThis ? 'new.captionThis' : 'new.caption']} note={note} />;
   const hasChoices = options.length > 0;
   return (
     <View style={shared.screen}>
@@ -567,7 +567,7 @@ function Ready({
           {options.map(option => (
             <ChoiceList
               key={option.id}
-              title={option.title}
+              title={playCopy.newTitle(option.title, onThis)}
               choices={offered(option, choices)}
               value={choices[option.id]}
               note={option.note?.(choices)}

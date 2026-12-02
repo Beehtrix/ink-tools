@@ -14,6 +14,9 @@ export const playCopy = {
   gridLabel: (width: number, height: number) => `${width} x ${height}`,
   bands: {easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert'} as Record<string, string>,
   'new.caption': 'New page',
+  /** On «This page», the caption and the choices' «New page» words say «New puzzle», so no label promises a new page (#697). */
+  'new.captionThis': 'New puzzle',
+  newTitle: (title: string, onThis: boolean) => (onThis ? title.replace(/^New page\b/, 'New puzzle') : title),
   'new.add': 'Add Page',
   'new.note': 'The puzzle goes on a new page after this one, as its background, so erasing never erases the grid.',
   'new.noteBoard': 'The board goes on a new page after this one, as its background, so erasing never erases the board.',

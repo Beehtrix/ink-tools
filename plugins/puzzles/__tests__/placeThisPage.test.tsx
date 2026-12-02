@@ -119,3 +119,21 @@ describe('«This page» on the tablet (#662)', () => {
     expect(PluginFileAPI.removeNotePage).not.toHaveBeenCalled();
   });
 });
+
+describe('the «New page» words with «This page» picked (#697)', () => {
+  test('no label promises a new page on «This page», and the «New page» words return on «New page after»', async () => {
+    const tree = await mount(BINAIRO, fakePages({empty: true}).pages);
+    const titles = BINAIRO.options.map(option => option.title);
+    expect(titles.some(title => title.startsWith('New page'))).toBe(true);
+    expect(shownTexts(tree.root)).toContain(playCopy['new.caption']);
+    await press(tree, choice(playCopy['place.this']));
+    const texts = shownTexts(tree.root);
+    expect(texts).toContain('New puzzle');
+    expect(texts).toContain('New puzzle size');
+    expect(texts).toContain('New puzzle difficulty');
+    expect(texts.filter(text => String(text).startsWith('New page') && text !== playCopy['place.after'])).toEqual([]);
+    await press(tree, choice(playCopy['place.after']));
+    expect(shownTexts(tree.root)).toContain(playCopy['new.caption']);
+    expect(shownTexts(tree.root)).toContain(playCopy.size);
+  });
+});
