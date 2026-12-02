@@ -40,6 +40,27 @@ describe('the place of a new puzzle in the game view', () => {
     await press(elsewhere, playCopy['new.add']);
     expect(full.inserted.map(page => page.place)).toEqual(['after']);
   });
+
+  test('a page that cannot be read keeps «This page» back and says why', async () => {
+    const tree = await mount(BINAIRO, fakePages({empty: 'fail'}).pages);
+    expect(thisPage(tree).props.accessibilityState?.disabled).toBe(true);
+    expect(shownTexts(tree.root)).toContain(playCopy['place.unread']);
+  });
+
+  test('«This page» on a page written on since the view read it reads the page again, with no Error', async () => {
+    const fake = fakePages({empty: true});
+    const tree = await mount(BINAIRO, fake.pages);
+    await press(tree, choice(playCopy['place.this']));
+    fake.fill(false);
+    await press(tree, playCopy['new.add']);
+    expect(fake.inserted).toEqual([]);
+    expect(shownTexts(tree.root)).not.toContain(playCopy['error.add']);
+    expect(thisPage(tree).props.accessibilityState?.disabled).toBe(true);
+    expect(pressables(tree.root, choice(playCopy['place.after']))[0].props.accessibilityState?.checked).toBe(true);
+    // The next Add Page goes after the page, as the view now offers.
+    await press(tree, playCopy['new.add']);
+    expect(fake.inserted.map(page => page.place)).toEqual(['after']);
+  });
 });
 
 const mocked = (fn: unknown) => fn as jest.Mock;
@@ -58,14 +79,20 @@ describe('«This page» on the tablet (#662)', () => {
     mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});
     mocked(PluginFileAPI.removeNotePage).mockResolvedValue({success: true, result: true});
     mocked(PluginFileAPI.getNotePageTemplate).mockResolvedValue({success: true, result: {name: 'style_white', md5: ''}});
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: []});
   });
 
-  test('an empty page is one with no element and no puzzle background', async () => {
+  test('an empty page is one with no element, no keyword and no puzzle background', async () => {
     mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: []});
     await expect(devicePages(modules).empty(HERE)).resolves.toEqual({ok: true, value: true});
     mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: [{type: 0}]});
     await expect(devicePages(modules).empty(HERE)).resolves.toEqual({ok: true, value: false});
     mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: []});
+    // A typed keyword is a footer entry, not an element: the page still holds it.
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: [{keyword: 'plan', index: 1}]});
+    await expect(devicePages(modules).empty(HERE)).resolves.toEqual({ok: true, value: false});
+    expect(PluginFileAPI.getKeyWords).toHaveBeenCalledWith(NOTE, [HERE.page]);
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: []});
     mocked(PluginFileAPI.getNotePageTemplate).mockResolvedValue({success: true, result: {name: `user_${CODE}`, md5: ''}});
     await expect(devicePages(modules).empty(HERE)).resolves.toEqual({ok: true, value: false});
   });

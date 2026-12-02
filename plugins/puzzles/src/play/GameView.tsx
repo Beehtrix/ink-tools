@@ -38,7 +38,7 @@ import type {Game, GameViewProps} from '../games';
 import {playCopy} from './copy';
 import {devicePages, type Here, type PagePorts} from './pages';
 import {deviceKept, type KeptChoices} from './kept';
-import {placeOf, placeOption} from './place';
+import {placeOf, placeOption, type PageFill} from './place';
 import {clock, offered, stepTimes, recalled, settle, type Choices, type GamePage, type Hint, type PageShape, type Puzzle, type PuzzleGame, type PuzzleOption, type Verdict} from './puzzle';
 
 /** A fresh seed for each new puzzle: 40 bits, eight characters of the code's alphabet. */
@@ -159,12 +159,12 @@ export function GameView({
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
   const [screen, setScreen] = useState<Screen>({kind: 'reading', quiet: opened !== undefined});
   // Whether the page on screen is empty, so «This page» can take the new puzzle (#662).
-  const [empty, setEmpty] = useState(false);
-  const options = useMemo(() => [...game.options, placeOption(empty)], [game.options, empty]);
+  const [fill, setFill] = useState<PageFill>('full');
+  const options = useMemo(() => [...game.options, placeOption(fill)], [game.options, fill]);
   // The kept «This page» is recalled as offered, so an empty page opens on it; what the view shows,
   // adds and keeps is `settled`, which reads «New page after» on a page with content, so an Add Page
   // there keeps «New page after».
-  const [choices, setChoices] = useState<Choices>(() => recalled([...game.options, placeOption(true)], null));
+  const [choices, setChoices] = useState<Choices>(() => recalled([...game.options, placeOption('empty')], null));
   const settled = useMemo(() => settle(options, choices), [options, choices]);
 
   const failed = useCallback(
@@ -220,7 +220,7 @@ export function GameView({
     // A page that cannot be read as empty only keeps «This page» back, never fails the view (#662).
     const blank = code.value === null ? await pages.empty(here.value) : null;
     if (blank && !blank.ok) {pages.log(`${game.id}: page ${here.value.page} not read as empty: ${blank.message}`);}
-    setEmpty(blank?.ok === true && blank.value);
+    setFill(blank === null ? 'full' : !blank.ok ? 'unread' : blank.value ? 'empty' : 'full');
     show(here.value, code.value);
   }, [failed, game, pages, show]);
 
@@ -230,7 +230,7 @@ export function GameView({
     // The game's last choices first, so the view never shows its defaults and then changes (#569).
     kept.recall(game.id).then(last => {
       if (last.ok) {
-        setChoices(recalled([...game.options, placeOption(true)], last.value));
+        setChoices(recalled([...game.options, placeOption('empty')], last.value));
       } else {
         pages.log(`${game.id}: the last choices were not read, so the defaults show: ${last.message}`);
       }
@@ -309,6 +309,17 @@ export function GameView({
       const [here] = await Promise.all([pages.here(), nextFrame()]);
       pages.log(`${game.id}: page read ${Math.round(clock() - reading)} ms`);
       if (!here.ok) {return failed(playCopy['error.here'], retry, here.message);}
+      // «This page» was offered for the page the view read; the page may have turned or been written
+      // on since. Not empty now, the view reads the page again, so its Place shows what it allows,
+      // instead of an Error whose Retry would fail the same way (#662 review).
+      const place = placeOf(settled);
+      if (place === 'this') {
+        const blank = await pages.empty(here.value);
+        if (!blank.ok || !blank.value) {
+          pages.log(`${game.id}: page ${here.value.page} is no longer empty, so it is read again`);
+          return read();
+        }
+      }
       let board: GamePage;
       let png: Uint8Array;
       const started = clock();
@@ -327,7 +338,6 @@ export function GameView({
       // The view closes first: the note reload of a successful insert can end this JavaScript, and a
       // view left open then stays frozen on Loading over a dead bridge (device round, #386). The note
       // shows the new page after the current one; only a failure opens the view again, on its Error.
-      const place = placeOf(settled);
       pages.log(`${game.id}: adding ${board.code} ${place === 'this' ? 'on' : 'after'} page ${here.value.page}`);
       // Kept before the insert, whose note reload can end this JavaScript; a failure only logs (#569).
       const keptNow = await kept.keep(game.id, settled);
@@ -341,7 +351,7 @@ export function GameView({
       pages.log(`${game.id}: added ${board.code}`);
       onBack();
     },
-    [failed, game, kept, onBack, pages, seed, settled],
+    [failed, game, kept, onBack, pages, read, seed, settled],
   );
 
   /**

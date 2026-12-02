@@ -26,6 +26,8 @@ export const playCopy = {
   'place.this': 'This page',
   /** Why «This page» cannot be picked on a page that holds ink, an element or a puzzle. */
   'place.notEmpty': 'Only on an empty page',
+  /** Why «This page» cannot be picked when the page could not be read. */
+  'place.unread': 'Puzzles could not read this page',
   'here.caption': 'This page',
   'here.check': 'Check',
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */

@@ -167,11 +167,11 @@ below are what a game never used opens on ([#569](https://github.com/martonpaulo
 | Light Up | 5 x 5, Easy | Puzzles › Light Up › Size, Difficulty | `light-up` |
 | Word Search | English, Easy | Puzzles › Word Search › Language, Difficulty | `word-search` |
 | Fill-in | English, Easy | Puzzles › Fill-in › Language, Difficulty | `fill-in` |
-| Dots and Boxes | no choices | fixed: a pass-and-play board has one layout | `dots-and-boxes` |
-| Gomoku | no choices | fixed: a pass-and-play board has one layout | `gomoku` |
-| Ultimate Tic-Tac-Toe | no choices | fixed: a pass-and-play board has one layout | `ultimate-tic-tac-toe` |
+| Dots and Boxes | New page after | Puzzles › Dots and Boxes › Place; the board itself has one layout | `dots-and-boxes` |
+| Gomoku | New page after | Puzzles › Gomoku › Place; the board itself has one layout | `gomoku` |
+| Ultimate Tic-Tac-Toe | New page after | Puzzles › Ultimate Tic-Tac-Toe › Place; the board itself has one layout | `ultimate-tic-tac-toe` |
 | Page hand | right | fixed: every page is laid out for the right hand until a player asks for the choice | - |
-| New page place | after the current page | fixed: the page a puzzle goes on is always new, so erasing never erases the grid | - |
+| New page place | New page after | Puzzles › <game> › Place; «This page» only on an empty page ([#662](https://github.com/martonpaulo/ink-tools/issues/662)) | the game's key |
 
 ## Handwriting Language
 

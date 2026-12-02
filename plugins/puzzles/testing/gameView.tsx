@@ -26,8 +26,8 @@ type FakeOptions = {
   /** The tablet's reading of some strokes; by default it reads nothing. */
   read?: (elements: object[]) => ReadText;
   failHere?: boolean;
-  /** Whether a page with no puzzle reads as empty, so «This page» can be picked (#662). */
-  empty?: boolean;
+  /** Whether a page with no puzzle reads as empty, so «This page» can be picked, or fails to read (#662). */
+  empty?: boolean | 'fail';
 };
 
 /**
@@ -41,7 +41,7 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
   const inserted: {code: string; png: Uint8Array; after: number; place: Place}[] = [];
   /** A page's background name: a page of layout 1 has the bare code. */
   const named = (puzzle: string | null) => (puzzle === null || layout === 1 ? puzzle : placedPageCode(puzzle, layout));
-  const on = {here: HERE, code: named(code), failHere};
+  const on = {here: HERE, code: named(code), failHere, empty};
   const turn = (page: number, pageCode: string | null = null) => {
     Object.assign(on, {here: {...HERE, page}, code: named(pageCode)});
   };
@@ -56,7 +56,7 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
     },
     empty: async () => {
       calls.push('empty');
-      return {ok: true, value: empty};
+      return on.empty === 'fail' ? {ok: false, code: THROWN_CODE, message: 'getElements failed'} : {ok: true, value: on.empty};
     },
     insert: async (here, puzzle, png, place = 'after') => {
       calls.push('insert');
@@ -85,7 +85,11 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
   const failReads = (fail: boolean) => {
     on.failHere = fail;
   };
-  return {pages, calls, lines, inserted, turn, failReads};
+  /** Makes the page read as empty, holding something, or failing to read, as a pen stroke or a turn does (#662). */
+  const fill = (value: boolean | 'fail') => {
+    on.empty = value;
+  };
+  return {pages, calls, lines, inserted, turn, failReads, fill};
 }
 
 /** Kept choices in memory (#569): `file` is what the device keeps, shared by every view given it. */

@@ -19,6 +19,7 @@ import {
   getCurrentFilePath,
   getCurrentPageNum,
   getElements,
+  getPageKeyWords,
   getPageSize,
   insertPageAfter,
   jumpToPage,
@@ -67,7 +68,7 @@ export type PagePorts = {
   here: () => Promise<Result<Here>>;
   /** The puzzle code the page's background names, or null for a page no game made. */
   codeOf: (here: Here) => Promise<Result<string | null>>;
-  /** Whether the page holds no element and no puzzle background, so a puzzle may go on it (#662). */
+  /** Whether the page holds no element, no keyword and no puzzle background, so a puzzle may go on it (#662). */
   empty: (here: Here) => Promise<Result<boolean>>;
   /**
    * Puts `png`, named by `code`, on a new page after `here`, or with `place` «this» in the place of
@@ -120,11 +121,18 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
     const template = await pageTemplate(here.notePath, here.page);
     return template.ok ? ok(codeOfTemplate(template.value.name)) : template;
   };
+  // A keyword is a footer entry, not an element, so it is read on its own: «This page» removes the
+  // page, and a page that holds only a typed keyword would lose it (#662 review).
   const empty = async (here: Here): Promise<Result<boolean>> => {
-    const [elements, code] = await Promise.all([getElements(here.page, here.notePath), codeOf(here)]);
+    const [elements, keywords, code] = await Promise.all([
+      getElements(here.page, here.notePath),
+      getPageKeyWords(here.notePath, here.page),
+      codeOf(here),
+    ]);
     if (!elements.ok) {return elements;}
+    if (!keywords.ok) {return keywords;}
     if (!code.ok) {return code;}
-    return ok(elements.value.length === 0 && code.value === null);
+    return ok(elements.value.length === 0 && keywords.value.length === 0 && code.value === null);
   };
   return {
     log,
