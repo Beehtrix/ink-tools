@@ -3,7 +3,8 @@
  * and a second tap on «Receive» starts nothing.
  */
 import {Relay} from '../native';
-import {NoteHost, ReceiveHeld, receiveOne} from './receive';
+import {mayHavePending} from './pending';
+import {NoteHost, placePending, ReceiveHeld, receiveOne} from './receive';
 
 export type ReceiveState = 'idle' | 'starting' | 'ready';
 
@@ -63,6 +64,9 @@ export async function runReceive(
   wantSettings(false);
   if (state !== 'idle') {
     showView();
+    // An item kept while no note was open goes in at this tap, as at a pen-up: with the background
+    // receive on, no new window starts to place it (device round, 2026-12-02).
+    await placeKept(native, host, onItem);
     return null;
   }
   setState('starting');
@@ -73,6 +77,17 @@ export async function runReceive(
   } finally {
     stopAsked = false;
     setState('idle');
+  }
+}
+
+/** Places what waits from a receive with no note open (#289); nothing when the list is known empty. */
+async function placeKept(native: Relay, host: NoteHost, onItem: (line: string) => void): Promise<void> {
+  if (!mayHavePending()) {
+    return;
+  }
+  const dir = await host.pluginDir();
+  if (dir.ok) {
+    await placePending(native, host, dir.value, onItem);
   }
 }
 

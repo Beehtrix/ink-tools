@@ -500,8 +500,13 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
     restarted. No «no note open» line was logged, so the page-size read is the likely call that
     never answered (an inference). Device Link now gives a page read `PAGE_READ_MS` (4.5 s, on the
     native tick) and keeps the item for the next open note; its device check is tablet queue row 58.
-  - Not measured: the receiver after 10 min idle with the screen off, an iPhone send, and the
-    battery cost over one hour (the cable charges the tablet).
+  - After 10 minutes with the screen off (Wi-Fi on, the cable in, the tablet asleep), the
+    background receiver still answered `/api/localsend/v2/info` and took a text in 2 s. With the
+    screen off no note counts as open, so the text waited (`receive: no note open: the item
+    waits`) and went in at the next «Receive» tap once the note showed again [measured, Manta,
+    firmware 2559, Device Link built from `main` d27fb306, 2026-12-02,
+    [#289](https://github.com/martonpaulo/ink-tools/issues/289)].
+  - Not measured: an iPhone send, and the battery cost over one hour (the cable charges the tablet).
 - A plugin's detail page in Settings › Apps › Plugins has a «Settings» row only when the plugin has
   a config button: on Probe's page, which has none, «Uninstall» sits where Account Sync's page has
   «Settings» (y about 920), and a blind tap there opened the uninstall dialog [measured, 2026-11-17,

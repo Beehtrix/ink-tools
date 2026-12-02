@@ -115,6 +115,25 @@ test('a tap on «Receive» while the background receive runs shows it, and start
   await untilIdle();
 });
 
+test('with no note open the item waits, and a tap on «Receive» while the background receive runs places it', async () => {
+  let noteOpen = false;
+  const host = note({pageSize: jest.fn(async () => (noteOpen ? ok(PAGE) : fail(-1, 'no note'))), pluginDir: jest.fn(async () => ok('/plugin'))});
+  const {api, files} = receiver([text('asleep')], settingsOn());
+  const deps = {native: api, host, alias: 'Supernote', onItem: jest.fn()};
+  await startBackgroundIfOn(deps);
+  await settle();
+  expect(JSON.parse(files[pendingPath('/plugin')])).toEqual([{kind: 'text', text: 'asleep'}]);
+
+  noteOpen = true;
+  const lines: string[] = [];
+  await expect(runReceive(api, host, 'Supernote', jest.fn(), line => lines.push(line))).resolves.toBeNull();
+  expect(host.insertText).toHaveBeenCalledWith(expect.objectContaining({text: 'asleep'}));
+  expect(lines).toEqual([copy.receivedText]);
+  expect(JSON.parse(files[pendingPath('/plugin')])).toEqual([]);
+  await setBackground(deps, false);
+  await untilIdle();
+});
+
 test('with no note open the item waits, and the next pen-up with a note open places it once', async () => {
   let noteOpen = false;
   const host = note({pageSize: jest.fn(async () => (noteOpen ? ok(PAGE) : fail(-1, 'no note')))});
