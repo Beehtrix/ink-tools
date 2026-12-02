@@ -3,7 +3,7 @@ import NoteEditorKit
 import SwiftUI
 
 /// The Insert menu, as Pages holds one: a picture from a file or the screen, a text box typed in
-/// place (#264, #509) and a shape drawn by a drag on the page (#350).
+/// place (#264, #509), the date and time (#354) and a shape drawn by a drag on the page (#350).
 struct InsertCommands: View {
     @FocusedValue(\.pageViewer) private var viewer: PageViewer?
     @FocusedValue(\.noteEditor) private var editor
@@ -28,6 +28,12 @@ struct InsertCommands: View {
                 viewer?.startText(page: page, editor: editor)
             }
             .keyboardShortcut(MenuKey.insertTextBox)
+            // As a pasted text: a text box in the page's middle, drawn at once and sent (#354).
+            Button(Copy.insertDateAndTime) {
+                guard let editor, let page else { return }
+                // A refused insert beeps, as a refused key does.
+                if !editor.pasteText(DateText.text(.now), page: page) { NSSound.beep() }
+            }
             Menu(Copy.insertShape) {
                 ForEach(ShapeKind.allCases, id: \.self) { kind in
                     Button(Copy.shapeName(kind), systemImage: kind.symbol) {

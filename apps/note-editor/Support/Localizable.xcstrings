@@ -1167,6 +1167,17 @@
         }
       }
     },
+    "Date and Time" : {
+      "comment" : "Insert menu item: the date and time as a text box",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Date and Time"
+          }
+        }
+      }
+    },
     "Delete" : {
       "comment" : "A key's name for VoiceOver",
       "localizations" : {

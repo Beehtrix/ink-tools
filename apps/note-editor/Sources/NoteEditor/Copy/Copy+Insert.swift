@@ -13,6 +13,9 @@ nonisolated extension Copy {
     static let insertPictureEllipsis = String(localized: "Picture…")
     static let insertScreenshot = String(localized: "Screenshot")
     static let insertTextBox = String(localized: "Text Box", comment: "Insert menu item: the Text tool and a box")
+    /// Insert › Date and Time: today's date and the time as a text box (#354).
+    static let insertDateAndTime = String(
+        localized: "Date and Time", comment: "Insert menu item: the date and time as a text box")
     /// Edit › Edit Text Box, opening the box in place (#264, #509).
     static let editTextBox = String(
         localized: "Edit Text Box", comment: "Edit menu item, undo name and accessibility action")
