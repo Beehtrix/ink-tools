@@ -213,7 +213,7 @@ an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
 A macOS app that **reads and edits** the owner's `.note` files **without breaking the format**: a
-computer editor for one note at a time, with mouse and keyboard. **The Mac shows, the tablet
+computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The Mac shows, the tablet
 writes**: by default each edit is one request to a helper on the tablet, whose own file API applies it; the
 Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
