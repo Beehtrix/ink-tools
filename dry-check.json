@@ -216,6 +216,20 @@
     "golden": "plugins/device-link/src/localsend/localsend-golden.json"
    },
    {
+    "rule": "The repository URL a tool names as its contact page: Word Lookup's User-Agent and inkctl's help",
+    "owner": "plugins/lasso-actions/src/userAgent.ts",
+    "other": "cli/inkctl/src/inkctl",
+    "pattern": "(?m)https://github\\.com/martonpaulo/ink-tools(?:'|$)",
+    "golden": "plugins/lasso-actions/src/userAgent.ts"
+   },
+   {
+    "rule": "Probe's listen window after a command (LISTEN_MS) and inkctl's no-press wait, which ends inside it (HELPER_LISTEN_SECONDS)",
+    "owner": "plugins/ink-tools-probe/src/command.ts",
+    "other": "cli/inkctl/src/inkctl",
+    "pattern": "LISTEN_(?:MS|SECONDS) = ",
+    "golden": "plugins/ink-tools-probe/src/command.ts"
+   },
+   {
     "rule": "A failure log's word for a firmware or app version it could not read: unread",
     "owner": "cli/inkctl/src/inkctl",
     "other": "apps/note-editor/NoteFormat/Sources/NoteFormat/InternalFailure.swift",

@@ -2841,6 +2841,17 @@ reset_device
 localsend_golden="$repo_root/../../plugins/device-link/src/localsend/localsend-golden.json"
 check "inkctl's LocalSend port and API base are the golden ones" "$(python3 -c 'import json,re,sys; g=json.load(open(sys.argv[1])); s=open(sys.argv[2]).read(); print(int(re.search(r"^LOCALSEND_PORT = (\d+)", s, re.M).group(1)) == g["port"], re.search(r"^LOCALSEND_INFO = \"([^\"]+)/info\"", s, re.M).group(1) == g["apiBase"])' "$localsend_golden" "$repo_root/src/inkctl")" "True True"
 
+# The repository URL and Probe's listen window have one owner each, which this test reads (#295).
+cat > "$work/twins.py" <<'PY'
+import re, sys
+plugins, inkctl = sys.argv[1], open(sys.argv[2]).read()
+url = re.search(r"REPOSITORY_URL = '([^']+)'", open(plugins + "/lasso-actions/src/userAgent.ts").read()).group(1)
+listen_ms = int(re.search(r"LISTEN_MS = ([\d_]+);", open(plugins + "/ink-tools-probe/src/command.ts").read()).group(1).replace("_", ""))
+wait = float(re.search(r"^HELPER_LISTEN_SECONDS = ([\d.]+)", inkctl, re.M).group(1))
+print(re.search(rf"^{re.escape(url)}$", inkctl, re.M) is not None, 0 < wait < listen_ms / 1000)
+PY
+check "inkctl's help names Word Lookup's repository URL, and its no-press wait ends inside Probe's listen window" "$(python3 "$work/twins.py" "$repo_root/../../plugins" "$repo_root/src/inkctl")" "True True"
+
 check "no test reached the real browser opener" "$([ -f "$work/real-browser-reached" ] && echo reached || echo never)" "never"
 
 [ "$failures" -eq 0 ]
