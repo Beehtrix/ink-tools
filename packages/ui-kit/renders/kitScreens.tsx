@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, forgetOpenSections, ListRow, MediaFrame, PagedList, RowGroup, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -192,22 +192,24 @@ const LINK_ITEMS: StorageShownItem[] = [
 export const LINK_STORAGE = async () => ({items: LINK_ITEMS});
 
 /**
- * One plugin's Storage group alone, as the last page of its Settings shows it (#645); `measuring`
- * holds it in its «Measuring…» state, each place's row kept.
+ * One plugin's Storage group alone, in the paged column its Settings put it in, so its rows split
+ * over pages on a short window as they do there (#645); `measuring` holds it in its «Measuring…»
+ * state, each place's row kept.
  */
 function PluginStorage({tool, items, measuring = false, removed}: {tool: string; items: StorageShownItem[]; measuring?: boolean; removed?: string}): React.JSX.Element {
+  const storage = useStorageGroup({
+    tool,
+    measure: measuring ? () => new Promise(noop) : async () => ({items}),
+    free: FREED,
+    ask: NO,
+    places: items.map(({label, rebuildable}) => ({label, rebuildable})),
+    removed,
+    log: noop,
+  });
   return (
     <View style={shared.screen}>
       <TitleBar title={tool} onClose={noop} />
-      <StorageGroup
-        tool={tool}
-        measure={measuring ? () => new Promise(noop) : async () => ({items})}
-        free={FREED}
-        ask={NO}
-        places={items.map(({label, rebuildable}) => ({label, rebuildable}))}
-        removed={removed}
-        log={noop}
-      />
+      <PagedColumn>{storage}</PagedColumn>
     </View>
   );
 }
