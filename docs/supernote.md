@@ -563,6 +563,14 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   a pulled row that kept its `inktools…` `taskId` [measured rows, Account Sync 0.1.0 beta 18; their
   origin inferred, [#212](https://github.com/martonpaulo/ink-tools/issues/212)]. The repair soft-deletes such a twin (`deleted = 1`), so
   it is never read as a tablet-only task.
+- A task made from a lasso on a note page («New Task» in the lasso list) holds its page link in
+  `links`: Base64 of one JSON object, such as
+  `{"appName":"note","fileId":"F2026…","filePath":"/storage/emulated/0/Note/Tests/Picture 571 2026-12-02.note","page":1,"pageId":"P2026…"}`,
+  where `page` counts from 1 (1 for the first page, 2 for the second), and `fileId` and `pageId` are
+  the note's own ids. The row was written with `taskId` set and `hasSync = 1` at once; a task with
+  no link has `links` NULL. Such a row set to `deleted = 1` was gone from the table 17 minutes later
+  [measured, Manta, firmware 2559, 2026-12-02,
+  [#680](https://github.com/martonpaulo/ink-tools/issues/680)].
 - A To-Do row in `tasks_table` or `task_group_table` is removed by `deleted = 1`, which hides it
   from the app's lists: Account Sync's old «Inbox» list, soft-deleted that way, left the app while
   its tasks moved to the unfiled Inbox [measured, Account Sync 0.1.0 beta 18, 2026-11-17,
