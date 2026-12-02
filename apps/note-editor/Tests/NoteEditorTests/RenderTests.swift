@@ -677,7 +677,14 @@ final class RenderTests {
 /// band across the toolbar in both appearances, past the page's sides where only the window's
 /// background lies under it, so a dark render of the continuous scroll hides the subtitle «Page 2 of
 /// 4» (white on white). The grid, a SwiftUI scroll, draws the band dark with the subtitle legible.
-/// Judge the subtitle of a dark notebook by a grid render, never by a scroll one (#652).
+/// Judge the subtitle of a dark notebook by a grid render, never by a scroll one (#652). The band is
+/// the capture's alone: on screen, a dark 1000 x 720 window with a white page scrolled under the
+/// toolbar keeps the band dark and «Page 2 of 4» legible (2026-12-02, #652, #472).
+///
+/// For the same reason the find bar's field under the toolbar of a narrow window, in the pages'
+/// `safeAreaBar` with the vibrant dark appearance, draws as a blank white capsule in a dark capture
+/// (`find-*-dark-small`). On screen, a dark 640 x 520 window during a find shows its query, magnifier,
+/// clear button and «1 of 1» (2026-12-02, #482). Judge that field by a light render.
 ///
 /// Two runs of the renders differed in a loading wait that ended, a page caught before its resample, a
 /// sync line's seconds and the toolbar's glass ([#472](https://github.com/martonpaulo/ink-tools/issues/472)),
