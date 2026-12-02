@@ -54,3 +54,35 @@ export function toBase64(bytes: ArrayLike<number>): string {
   }
   return text;
 }
+
+/** Each character code's alphabet value, -1 for a character outside the alphabet. */
+const VALUES = (() => {
+  const values = new Int8Array(128).fill(-1);
+  CODES.forEach((code, value) => (values[code] = value));
+  return values;
+})();
+const BYTE_MASK = (1 << BYTE_BITS) - 1;
+
+/**
+ * The bytes of base64 text (RFC 4648, with padding), such as a tablet column's value (#680). Text
+ * whose length is not a multiple of four, or that holds a character outside the alphabet, is refused
+ * with a RangeError, never read as some other bytes.
+ */
+export function fromBase64(text: string): Uint8Array {
+  if (text.length % CHARS_PER_GROUP !== 0) throw new RangeError(`base64 text has ${text.length} characters, not a multiple of ${CHARS_PER_GROUP}`);
+  const padding = text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0;
+  const bytes = new Uint8Array((text.length / CHARS_PER_GROUP) * GROUP - padding);
+  let at = 0;
+  for (let i = 0; i < text.length; i += CHARS_PER_GROUP) {
+    let word = 0;
+    for (let k = 0; k < CHARS_PER_GROUP; k++) {
+      const code = text.charCodeAt(i + k);
+      const pad = code === PAD && i + k >= text.length - padding;
+      const value = pad ? 0 : code < VALUES.length ? VALUES[code] : -1;
+      if (value < 0) throw new RangeError(`«${text[i + k]}» at ${i + k} is not base64`);
+      word = (word << CHAR_BITS) | value;
+    }
+    for (let shift = (GROUP - 1) * BYTE_BITS; shift >= 0 && at < bytes.length; shift -= BYTE_BITS) bytes[at++] = (word >> shift) & BYTE_MASK;
+  }
+  return bytes;
+}

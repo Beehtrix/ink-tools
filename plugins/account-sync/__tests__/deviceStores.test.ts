@@ -5,6 +5,7 @@ import {
   ContentRows,
   createDeviceCalendar,
   createDeviceTasks,
+  noteLinkOf,
   serviceTaskId,
 } from '../src/deviceStores';
 
@@ -384,6 +385,33 @@ describe('the To-Do store', () => {
     expect((await tasks.list()).map(t => t.localId)).toEqual([
       serviceTaskId('r9'),
     ]);
+  });
+
+  /** A `links` value as the tablet writes it for a lasso task: Base64 of one JSON object (docs/supernote.md). */
+  const linksOf = (filePath: string, page: number) =>
+    Buffer.from(JSON.stringify({appName: 'note', fileId: 'F1', filePath, page, pageId: 'P1'}), 'utf8').toString('base64');
+
+  test('reads the note page of a lasso task from its links column, UTF-8 names too, and nothing else (#680)', () => {
+    expect(noteLinkOf(linksOf('/storage/emulated/0/Note/Plano de Ação.note', 2))).toEqual({note: 'Plano de Ação', page: 2});
+    expect(noteLinkOf(null)).toBeNull();
+    expect(noteLinkOf('')).toBeNull();
+    expect(noteLinkOf('not base64!')).toBeNull();
+    expect(noteLinkOf(Buffer.from('{"page":1}').toString('base64'))).toBeNull();
+    expect(noteLinkOf(linksOf('/Note/Plan.note', 0))).toBeNull();
+  });
+
+  test('a linked task shows its note line as the last detail line, and the tablet detail never holds it (#680)', async () => {
+    const {tables, rows} = provider({
+      [TASKS]: [{id: '7', taskId: 't7', title: 'Call back', detail: 'Ask about the dates', status: 'needsAction', lastModified: NOW, deleted: 0, links: linksOf('/storage/emulated/0/Note/Week 49.note', 3)}],
+    });
+    const tasks = createDeviceTasks(rows, () => NOW);
+    const [task] = await tasks.list();
+    expect(task.detail).toBe('Ask about the dates\nLinked to Supernote › Week 49 › Page 3');
+    await tasks.update('t7', {...open('Call back'), detail: 'Ask about the dates first\nLinked to Supernote › Week 49 › Page 3'});
+    expect(tables[TASKS][0].detail).toBe('Ask about the dates first');
+    // The link is removed on the tablet: the line goes with it.
+    tables[TASKS][0].links = null;
+    expect((await tasks.list())[0].detail).toBe('Ask about the dates first');
   });
 
   test('lists are read, made, renamed, removed and a task moved between them (#680)', async () => {

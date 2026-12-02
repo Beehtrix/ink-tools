@@ -1,4 +1,7 @@
 import {
+  noteLine,
+  withNoteLine,
+  withoutNoteLine,
   DEFAULT_TITLE_MARKS,
   TABLET_TITLE_MAX,
   UNTITLED,
@@ -225,5 +228,23 @@ describe('configured title marks (#681)', () => {
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min: 9, max: 8}})).toEqual([{problem: 'length', fields: ['parentLength']}]);
     const p1Bang = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '!'}, p3: {show: true, text: '★'}}};
     expect(at(p1Bang)).toContainEqual({problem: 'same', fields: ['p1', 'p3']});
+  });
+});
+
+describe('the note link line (#680)', () => {
+  const link = {note: 'Week 49', page: 3};
+
+  test('is the last detail line, added once, and goes with the link', () => {
+    expect(noteLine(link)).toBe('Linked to Supernote › Week 49 › Page 3');
+    expect(withNoteLine('', link)).toBe('Linked to Supernote › Week 49 › Page 3');
+    expect(withNoteLine('Ask first', link)).toBe('Ask first\nLinked to Supernote › Week 49 › Page 3');
+    expect(withNoteLine(withNoteLine('Ask first', link), link)).toBe('Ask first\nLinked to Supernote › Week 49 › Page 3');
+    expect(withNoteLine('Ask first\nLinked to Supernote › Week 49 › Page 3', null)).toBe('Ask first');
+    expect(withNoteLine('Linked to Supernote › Week 49 › Page 3', {note: 'Week 50', page: 1})).toBe('Linked to Supernote › Week 50 › Page 1');
+  });
+
+  test('leaves a detail whose last line is not a link line as it is', () => {
+    expect(withoutNoteLine('Linked to Supernote › A › Page 1\nmore')).toBe('Linked to Supernote › A › Page 1\nmore');
+    expect(withoutNoteLine('Ask first')).toBe('Ask first');
   });
 });
