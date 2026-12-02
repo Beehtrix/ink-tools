@@ -28,6 +28,8 @@ brew install --cask martonpaulo/tap/note-editor
   (Automatic picks the best available), and «Where edits are saved» picks the save place.
 - **Page through it.** The page list beside the page, which scales to the window. The arrow keys,
   Page Up and Page Down turn pages; Home and End go to the first and last page; the Go menu names them.
+- **Keyboard Shortcuts** (Help menu). Every shortcut in one window, grouped as the menus are, with
+  the page keys no menu holds, read from the same tables the menus and keys read ([#521](https://github.com/martonpaulo/ink-tools/issues/521)).
 - **Export the ink as vectors.** File › Export as Vector PDF… writes the note, and Export Page as
   SVG… the page in view: each stroke is the outline the tablet fills, over the page's template.
 - **Share.** The toolbar's Share button and File › Share Note and Share Page send the note's file,

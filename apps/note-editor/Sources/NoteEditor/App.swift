@@ -86,9 +86,17 @@ struct NoteEditorApp: App {
                 ToolCommands()
             }
             CommandGroup(replacing: .help) {
+                KeyboardShortcutsCommand()
                 ReportIssueCommand()
             }
         }
+
+        // Help › Keyboard Shortcuts (#521).
+        Window(Copy.keyboardShortcuts, id: KeyboardShortcutsView.windowID) {
+            KeyboardShortcutsView()
+        }
+        .windowResizability(.contentMinSize)
+        .defaultSize(KeyboardShortcutsView.defaultSize)
 
         Window(Copy.openFromTabletTitle, id: OpenFromTabletView.windowID) {
             OpenFromTabletView(browser: tablet, connection: connection)

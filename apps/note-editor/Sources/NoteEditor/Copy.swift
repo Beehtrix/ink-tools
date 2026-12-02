@@ -110,6 +110,16 @@ nonisolated enum Copy {
     static let copyFailedTitle = String(localized: "The note could not be copied")
     static let openFailedTitle = String(localized: "The note could not be opened")
     static let reportIssue = String(localized: "Report an Issue…")
+
+    // MARK: Help › Keyboard Shortcuts (#521)
+
+    static let keyboardShortcuts = String(localized: "Keyboard Shortcuts")
+    static let nudgeSelection = String(localized: "Move Selection")
+    static let nudgeSelectionFar = String(localized: "Move Selection Ten Steps")
+    static let openPageFromSheet = String(localized: "Open Page from Contact Sheet")
+    static let clearSelection = String(localized: "Clear Selection")
+    static let deleteSelection = String(localized: "Delete Selection")
+    static let arrowsMove = String(localized: "With a selection, the arrows move it; else they turn pages.")
     static let cannotBeDrawn = String(localized: "cannot be drawn")
     static let tryAgain = String(localized: "Try Again")
     static let refresh = String(localized: "Refresh")
@@ -562,6 +572,10 @@ nonisolated enum Copy {
 
     // MARK: Insert (#264)
 
+    /// The File, Edit and View menus' names, as Help › Keyboard Shortcuts groups them (#521).
+    static let fileMenu = String(localized: "File", comment: "A group of Keyboard Shortcuts: the File menu")
+    static let editMenu = String(localized: "Edit", comment: "A group of Keyboard Shortcuts: the Edit menu")
+    static let viewMenu = String(localized: "View", comment: "A group of Keyboard Shortcuts: the View menu")
     static let insertMenu = String(localized: "Insert")
     static let insertPictureEllipsis = String(localized: "Picture…")
     static let insertScreenshot = String(localized: "Screenshot")

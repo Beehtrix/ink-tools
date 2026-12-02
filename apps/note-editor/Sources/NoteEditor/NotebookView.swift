@@ -218,7 +218,7 @@ struct NotebookView: View {
             viewer.textTool = false
             viewer.selection.clear()
         }
-        .onKeyPress(.escape) {
+        .onKeyPress(PageKeys.clear) {
             // A placed picture is dropped and nothing is sent (#511); a waiting shape is put away.
             if viewer.pictureDraft != nil || viewer.shapeTool != nil {
                 viewer.cancelPicture()
@@ -261,8 +261,8 @@ struct NotebookView: View {
         }
         // The arrows nudge a selection on a note from the tablet, a run of them sent as one move
         // when the key is released (#325); with no selection they turn pages.
-        .onKeyPress(keys: Set(Self.nudges.keys), phases: [.down, .repeat, .up], action: nudge)
-        .onKeyPress(keys: Set(PageKeys.moves.keys).union([.return]), action: turn)
+        .onKeyPress(keys: Set(PageKeys.nudges.keys), phases: [.down, .repeat, .up], action: nudge)
+        .onKeyPress(keys: Set(PageKeys.moves.keys).union([PageKeys.openPage]), action: turn)
         .onChange(of: navigator.index, initial: true) { _, index in
             if let index { viewer.page = pages.size(of: index) }
         }
@@ -300,7 +300,7 @@ struct NotebookView: View {
         if viewer.layout == .grid, let index = navigator.index {
             // In the grid, the arrows move by a cell and by a row, and Return opens the page.
             switch press.key {
-            case .return:
+            case PageKeys.openPage:
                 viewer.layout = .scroll
                 return .handled
             case .upArrow, .downArrow:
@@ -353,18 +353,13 @@ struct NotebookView: View {
         if editor.deleteElements(page: page, elements: items.map(MovedElement.init)) { viewer.selection.clear() }
     }
 
-    /// Each arrow's direction, for a nudge.
-    static let nudges: [KeyEquivalent: (dx: Int, dy: Int)] = [
-        .leftArrow: (-1, 0), .rightArrow: (1, 0), .upArrow: (0, -1), .downArrow: (0, 1),
-    ]
-
     /// Nudges the selection on the page in front by one step, Shift for ten; the release ends the
     /// run. Ignored with no selection there, or on a note opened from a file.
     private func nudge(_ press: KeyPress) -> KeyPress.Result {
         // A release ends the run, even when the selection went away during it.
         if press.phase == .up { editor?.endNudges() }
         guard let editor, editor.canEdit, viewer.layout == .scroll, let page = viewer.selection.page,
-            page == navigator.index, let direction = Self.nudges[press.key],
+            page == navigator.index, let direction = PageKeys.nudges[press.key],
             let items = pages.selectable(page)?.filter({ viewer.selection.ids.contains($0.id) }), !items.isEmpty
         else { return .ignored }
         if press.phase == .up { return .handled }
@@ -824,15 +819,6 @@ struct DrawKey: Hashable {
 struct VisibleKey: Hashable {
     let pages: Set<Int>
     let generation: Int
-}
-
-/// The keys that turn pages in a notebook window: the arrows, Page Up and Page Down, Home and End.
-enum PageKeys {
-    static let moves: [KeyEquivalent: PageMove] = [
-        .leftArrow: .previous, .upArrow: .previous, .pageUp: .previous,
-        .rightArrow: .next, .downArrow: .next, .pageDown: .next,
-        .home: .first, .end: .last,
-    ]
 }
 
 /// One page in the page list: its thumbnail and number. The page's size comes from the list, never

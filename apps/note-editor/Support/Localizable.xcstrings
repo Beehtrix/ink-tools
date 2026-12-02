@@ -871,6 +871,16 @@
         }
       }
     },
+    "Clear Selection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Selection"
+          }
+        }
+      }
+    },
     "Click on the page where the text goes, or drag to set its width. Escape ends the Text tool." : {
       "localizations" : {
         "en" : {
@@ -1141,6 +1151,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete Page…"
+          }
+        }
+      }
+    },
+    "Delete Selection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Selection"
           }
         }
       }
@@ -1429,6 +1449,17 @@
         }
       }
     },
+    "Edit" : {
+      "comment" : "A group of Keyboard Shortcuts: the Edit menu",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit"
+          }
+        }
+      }
+    },
     "Edit Text Box" : {
       "comment" : "Edit menu item, undo name and accessibility action",
       "localizations" : {
@@ -1526,6 +1557,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export as Vector PDF…"
+          }
+        }
+      }
+    },
+    "File" : {
+      "comment" : "A group of Keyboard Shortcuts: the File menu",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File"
           }
         }
       }
@@ -1887,6 +1929,16 @@
         }
       }
     },
+    "Keyboard Shortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard Shortcuts"
+          }
+        }
+      }
+    },
     "Keywords" : {
       "localizations" : {
         "en" : {
@@ -2077,6 +2129,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move Page Up"
+          }
+        }
+      }
+    },
+    "Move Selection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Selection"
+          }
+        }
+      }
+    },
+    "Move Selection Ten Steps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Selection Ten Steps"
           }
         }
       }
@@ -2419,6 +2491,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open Conflict Note"
+          }
+        }
+      }
+    },
+    "Open Page from Contact Sheet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Page from Contact Sheet"
           }
         }
       }
@@ -4177,6 +4259,17 @@
         }
       }
     },
+    "View" : {
+      "comment" : "A group of Keyboard Shortcuts: the View menu",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View"
+          }
+        }
+      }
+    },
     "Wait until every edit reached the tablet." : {
       "localizations" : {
         "en" : {
@@ -4225,6 +4318,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Width"
+          }
+        }
+      }
+    },
+    "With a selection, the arrows move it; else they turn pages." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a selection, the arrows move it; else they turn pages."
           }
         }
       }

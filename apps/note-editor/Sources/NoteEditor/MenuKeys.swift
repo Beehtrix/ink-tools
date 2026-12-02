@@ -5,8 +5,10 @@ import SwiftUI
 /// a key set anywhere else.
 enum MenuKey: CaseIterable {
     case openFromTablet
-    case undo, redo, find, findNext, findPrevious
+    // The Edit menu's order (#521): Find follows the items after the pasteboard's.
+    case undo, redo
     case addToClipboard, copyAsText, copyNoteAsText, movePageUp, movePageDown
+    case find, findNext, findPrevious
     case pages, headings, keywords
     case continuousScroll, contactSheet
     case actualSize, zoomIn, zoomOut, zoomToFit, zoomToWidth
@@ -54,6 +56,59 @@ enum MenuKey: CaseIterable {
         case .rotateLeft: KeyboardShortcut("l")
         case .rotateRight: KeyboardShortcut("r")
         case .cropImage: KeyboardShortcut("k")
+        }
+    }
+
+    /// The menu that holds the item, for Help › Keyboard Shortcuts (#521).
+    var menu: ShortcutGroup {
+        switch self {
+        case .openFromTablet: .file
+        case .undo, .redo, .find, .findNext, .findPrevious, .addToClipboard, .copyAsText, .copyNoteAsText,
+            .movePageUp, .movePageDown:
+            .edit
+        case .pages, .headings, .keywords, .continuousScroll, .contactSheet, .actualSize, .zoomIn, .zoomOut,
+            .zoomToFit, .zoomToWidth, .showStyle:
+            .view
+        case .insertPicture, .insertTextBox: .insert
+        case .previousPage, .nextPage, .firstPage, .lastPage: .go
+        case .rotateLeft, .rotateRight, .cropImage: .tools
+        }
+    }
+
+    /// The item's name, the words its menu shows when it has nothing selected (#521).
+    var title: String {
+        switch self {
+        case .openFromTablet: Copy.openFromTablet
+        case .undo: Copy.undoBare
+        case .redo: Copy.redoBare
+        case .find: Copy.findItem
+        case .findNext: Copy.findNext
+        case .findPrevious: Copy.findPrevious
+        case .addToClipboard: Copy.addToClipboard
+        case .copyAsText: Copy.copyPageAsText
+        case .copyNoteAsText: Copy.copyNoteAsText
+        case .movePageUp: Copy.movePageUp
+        case .movePageDown: Copy.movePageDown
+        case .pages: SidebarMode.pages.title
+        case .headings: SidebarMode.headings.title
+        case .keywords: SidebarMode.keywords.title
+        case .continuousScroll: Copy.continuousScroll
+        case .contactSheet: Copy.contactSheet
+        case .actualSize: Copy.actualSize
+        case .zoomIn: Copy.zoomIn
+        case .zoomOut: Copy.zoomOut
+        case .zoomToFit: Copy.zoomToFit
+        case .zoomToWidth: Copy.zoomToWidth
+        case .showStyle: Copy.showStyle
+        case .insertPicture: Copy.insertPictureEllipsis
+        case .insertTextBox: Copy.insertTextBox
+        case .previousPage: Copy.previousPage
+        case .nextPage: Copy.nextPage
+        case .firstPage: Copy.firstPage
+        case .lastPage: Copy.lastPage
+        case .rotateLeft: SelectionChange.rotateLeft.title
+        case .rotateRight: SelectionChange.rotateRight.title
+        case .cropImage: Copy.cropImage
         }
     }
 

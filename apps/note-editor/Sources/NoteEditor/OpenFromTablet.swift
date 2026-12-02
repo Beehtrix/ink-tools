@@ -113,6 +113,10 @@ struct OpenFromTabletView: View {
     @State private var copy: Task<Void, Never>?
 
     static let windowID = "open-from-tablet"
+    /// The keys of the window's Enclosing Folder and Refresh buttons, listed in Help › Keyboard
+    /// Shortcuts (#521).
+    static let upKey = KeyboardShortcut(.upArrow, modifiers: .command)
+    static let refreshKey = KeyboardShortcut("r", modifiers: .command)
 
     var body: some View {
         VStack(spacing: 0) {
@@ -141,7 +145,7 @@ struct OpenFromTabletView: View {
             .help(Copy.enclosingFolder)
             .accessibilityLabel(Copy.enclosingFolder)
             .disabled(!browser.canGoUp)
-            .keyboardShortcut(.upArrow, modifiers: .command)
+            .keyboardShortcut(Self.upKey)
             Text(browser.path)
                 .font(.headline)
                 .lineLimit(1)
@@ -157,7 +161,7 @@ struct OpenFromTabletView: View {
             }
             .help(Copy.refresh)
             .accessibilityLabel(Copy.refresh)
-            .keyboardShortcut("r", modifiers: .command)
+            .keyboardShortcut(Self.refreshKey)
         }
         .padding(12)
     }
