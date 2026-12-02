@@ -22,7 +22,7 @@
       ]
     },
     {
-      "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.2778, "width": 0.4167},
+      "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.1367, "width": 0.4167},
       "alt": "The handwritten word «apple» on a Supernote page, with the photo of apple trees that Insert Image placed below it.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.6, "width": 0.5},
+      "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.61, "width": 0.6},
       "alt": "The Image Editing buttons on a Supernote: Enhance, Lighter, Darker, Remove background, Make sticker, Crop and Erase.",
       "steps": [
         {"inkctl": ["note", "new", "{shot_note}"]},

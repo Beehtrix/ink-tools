@@ -2446,11 +2446,19 @@ def open_lasso_list(device: Device, limit: float) -> None:
         return
     if len(find_selector(elements, LASSO_MORE)) != 1:
         raise Failure(EXIT_UNEXPECTED_SCREEN, "unexpected_screen", "no lasso toolbar on the screen: lasso something first; nothing was pressed")
-    press_element(device, find_selector(elements, LASSO_MORE)[0])
+    more = find_selector(elements, LASSO_MORE)[0]
+    press_element(device, more)
     started = time.monotonic()
+    pressed_again = False
     while not lasso_list(device.elements()):
-        if time.monotonic() - started >= limit:
+        waited = time.monotonic() - started
+        if waited >= limit:
             raise Failure(EXIT_UNEXPECTED_SCREEN, "unexpected_screen", f"the lasso «⋯» list stayed closed for {limit:g} seconds; the press opened nothing")
+        # The first press on a picture's lasso toolbar, drawn a moment before, opened nothing twice
+        # on the Manta, and a second press opened the list (#689): press once more, halfway.
+        if not pressed_again and waited >= limit / 2:
+            press_element(device, more)
+            pressed_again = True
         time.sleep(WAIT_INTERVAL)
 
 

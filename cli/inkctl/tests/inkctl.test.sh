@@ -1584,6 +1584,13 @@ echo 1 > "$files/advance-after"
 touch "$files/no-return"
 check "lasso rows opens a closed list first" "$(run lasso rows --json | field "['rows']")$(called 'input tap 1428 207')" "['Flip Horizontal', 'Flip Vertical']1"
 rm -f "$files/no-return" "$files/advance-after"
+# A first press the screen ignored: the list opens on the second press of «⋯», halfway through the wait (#689).
+echo 1 > "$files/page"
+echo 2 > "$files/advance-after"
+touch "$files/no-return"
+INKCTL_POLL_SECONDS=0.05 run lasso rows --step-timeout 1 >/dev/null 2>&1
+check "lasso rows presses «⋯» once more when the list stays closed" "$?$(called 'input tap 1428 207')" "02"
+rm -f "$files/no-return" "$files/advance-after"
 stop_pages
 reset_device
 
