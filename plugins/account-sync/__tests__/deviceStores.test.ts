@@ -800,3 +800,16 @@ describe('removing what Account Sync wrote (#685)', () => {
     expect(live(tables[EVENTS])).toEqual([]);
   });
 });
+
+test('a task pulled again after its removal takes its deleted row back, and later edits reach that row (#423)', async () => {
+  const {tables, rows} = provider();
+  const tasks = createDeviceTasks(rows, () => NOW);
+  const c = {title: 'Buy milk', detail: '', due: null, completed: false};
+  await tasks.create(c, undefined, 'r1');
+  await removeImportedTasks(tasks, []);
+  await tasks.create(c, undefined, 'r1');
+  expect(tables[TASKS]).toHaveLength(1);
+  expect(tables[TASKS][0].deleted).toBe(0);
+  await tasks.update(serviceTaskId('r1'), {...c, title: 'Buy oat milk'});
+  expect((await tasks.list()).map(t => [t.title, t.deleted])).toEqual([['Buy oat milk', false]]);
+});

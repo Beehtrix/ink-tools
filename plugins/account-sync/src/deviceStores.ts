@@ -312,11 +312,16 @@ export function createDeviceTasks(
   const groupId = column(d.todo, 'groups', 'rowId');
   const col = (field: string) => column(d.todo, 'tasks', field);
   const rowId = col('rowId');
-  /** The row whose task id is `localId`, as `rowToTodoTask` reads it. */
+  /**
+   * The row whose task id is `localId`, as `rowToTodoTask` reads it, from `table`. Two rows may share
+   * the id, a deleted copy beside the live one; the live one stands for the task (#423).
+   */
+  const rowOf = (table: Row[], localId: string): Row | undefined => {
+    const hits = table.filter(r => rowToTodoTask(d, r).localId === localId);
+    return hits.find(r => !rowToTodoTask(d, r).deleted) ?? hits[0];
+  };
   const find = async (localId: string) => {
-    const row = (await rows.query(tasks, {})).find(
-      r => rowToTodoTask(d, r).localId === localId,
-    );
+    const row = rowOf(await rows.query(tasks, {}), localId);
     if (!row) {
       throw new Error(`the tablet has no task ${localId}`);
     }
@@ -621,6 +626,25 @@ export function createDeviceTasks(
       const name = tabletListName(list);
       const listId = name === null ? null : await listFor(name, at);
       const taskId = remoteId ? serviceTaskId(remoteId) : newId(at);
+      // A task pulled again after «Remove what Account Sync wrote» takes its deleted row back, so the
+      // tablet never holds two rows of one id (#423).
+      const gone = remoteId ? rowOf(await rows.query(tasks, {[col('taskId')]: taskId}), taskId) : undefined;
+      if (gone) {
+        one(
+          await rows.update(
+            tasks,
+            {[rowId]: gone[rowId]},
+            {
+              ...todoTaskToRow(d, c, at),
+              [col('listId')]: listId,
+              [col('deleted')]: 0,
+              [col('hasSync')]: d.todo.rules.writeHasSync,
+            },
+          ),
+          `restore task ${taskId}`,
+        );
+        return saved(taskId, c, at);
+      }
       const row = toTodoInsert(
         d,
         {
@@ -660,16 +684,10 @@ export function createDeviceTasks(
     },
     // One read of the table for the whole removal, not one per task (#685).
     async removeAll(localIds, removed) {
-      const byId = new Map<string, Row>();
-      for (const r of await rows.query(tasks, {})) {
-        const id = rowToTodoTask(d, r).localId;
-        if (!byId.has(id)) {
-          byId.set(id, r);
-        }
-      }
+      const table = await rows.query(tasks, {});
       for (const localId of localIds) {
         try {
-          const row = byId.get(localId);
+          const row = rowOf(table, localId);
           if (!row) {
             throw new Error(`the tablet has no task ${localId}`);
           }
