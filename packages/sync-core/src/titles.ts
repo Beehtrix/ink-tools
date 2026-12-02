@@ -104,9 +104,14 @@ export function parentLabel(name: string, marks: TitleMarks['parent'] = DEFAULT_
 
 const separatorOf = (marks: TitleMarks): string => ` ${marks.parent.separator} `;
 
-/** The priority mark of the API's priority 4, 3 or 2, when the title shows it. */
+/** Todoist's P1, P2 and P3 and the API's priority each one is: 4, 3 and 2. */
+const PRIORITY_LEVELS = {p1: 4, p2: 3, p3: 2} as const;
+const PRIORITY_KEYS = Object.keys(PRIORITY_LEVELS) as (keyof typeof PRIORITY_LEVELS)[];
+
+/** The priority mark of the API's priority, when the title shows it. */
 function priorityMark(marks: TitleMarks, priority: number): string {
-  const mark = ({4: marks.priority.p1, 3: marks.priority.p2, 2: marks.priority.p3} as Record<number, Mark | undefined>)[priority];
+  const key = PRIORITY_KEYS.find(k => PRIORITY_LEVELS[k] === priority);
+  const mark = key ? marks.priority[key] : undefined;
   return mark?.show ? mark.text : '';
 }
 
@@ -175,7 +180,7 @@ export function readTabletTitle(title: string, subtask: boolean, marks: TitleMar
     rest = title.slice(group[0].length);
   } else {
     const heads = sets
-      .flatMap(set => ([[4, set.priority.p1], [3, set.priority.p2], [2, set.priority.p3]] as const).filter(([, mark]) => mark.show && mark.text))
+      .flatMap(set => PRIORITY_KEYS.map(key => [PRIORITY_LEVELS[key], set.priority[key]] as const).filter(([, mark]) => mark.show && mark.text))
       .sort((a, b) => b[1].text.length - a[1].text.length);
     const head = heads.find(([, mark]) => title.startsWith(`${mark.text} `));
     if (head) {
