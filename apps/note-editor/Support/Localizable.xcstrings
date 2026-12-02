@@ -255,6 +255,16 @@
         }
       }
     },
+    "%lld × %lld pixels" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld × %2$lld pixels"
+          }
+        }
+      }
+    },
     "1 stroke" : {
       "localizations" : {
         "en" : {
@@ -362,6 +372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A text box needs text. To remove it, press Escape, select the text box and choose Edit › Delete."
+          }
+        }
+      }
+    },
+    "A text box, a shape, a crop or a picture also names its keys in its own bar. Escape ends each one." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text box, a shape, a crop or a picture also names its keys in its own bar. Escape ends each one."
           }
         }
       }
@@ -902,6 +922,17 @@
         }
       }
     },
+    "Command" : {
+      "comment" : "A modifier key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command"
+          }
+        }
+      }
+    },
     "Connect the tablet by cable or Wi-Fi and unlock it." : {
       "localizations" : {
         "en" : {
@@ -948,6 +979,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Continuous Scroll"
+          }
+        }
+      }
+    },
+    "Control" : {
+      "comment" : "A modifier key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Control"
           }
         }
       }
@@ -1018,6 +1060,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copying %@ from the tablet…"
+          }
+        }
+      }
+    },
+    "Created" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created"
           }
         }
       }
@@ -1096,6 +1148,7 @@
       }
     },
     "Delete" : {
+      "comment" : "A key's name for VoiceOver",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1206,6 +1259,16 @@
         }
       }
     },
+    "Device" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        }
+      }
+    },
     "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins." : {
       "localizations" : {
         "en" : {
@@ -1294,6 +1357,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dotted"
+          }
+        }
+      }
+    },
+    "Down Arrow" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down Arrow"
           }
         }
       }
@@ -1541,12 +1615,34 @@
         }
       }
     },
+    "End" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End"
+          }
+        }
+      }
+    },
     "End Text Tool" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "End Text Tool"
+          }
+        }
+      }
+    },
+    "Escape" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escape"
           }
         }
       }
@@ -1685,6 +1781,16 @@
         }
       }
     },
+    "Firmware" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Firmware"
+          }
+        }
+      }
+    },
     "First Page" : {
       "localizations" : {
         "en" : {
@@ -1767,6 +1873,17 @@
         }
       }
     },
+    "Get Info" : {
+      "comment" : "The toolbar button that shows a note's facts",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Info"
+          }
+        }
+      }
+    },
     "Go" : {
       "localizations" : {
         "en" : {
@@ -1828,6 +1945,17 @@
         }
       }
     },
+    "Hide Inspector" : {
+      "comment" : "Tools menu item that hides Get Info",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Inspector"
+          }
+        }
+      }
+    },
     "Hide Style" : {
       "comment" : "View menu item that hides the Style inspector",
       "localizations" : {
@@ -1835,6 +1963,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hide Style"
+          }
+        }
+      }
+    },
+    "Home" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Home"
           }
         }
       }
@@ -1959,6 +2098,16 @@
         }
       }
     },
+    "Landscape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landscape"
+          }
+        }
+      }
+    },
     "Lasso Selection" : {
       "localizations" : {
         "en" : {
@@ -1975,6 +2124,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last Page"
+          }
+        }
+      }
+    },
+    "Left Arrow" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left Arrow"
           }
         }
       }
@@ -2082,6 +2242,16 @@
         }
       }
     },
+    "Manta (%@)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manta (%@)"
+          }
+        }
+      }
+    },
     "Measuring…" : {
       "localizations" : {
         "en" : {
@@ -2099,6 +2269,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mixed"
+          }
+        }
+      }
+    },
+    "Modified" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modified"
           }
         }
       }
@@ -2159,6 +2339,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move Selection Ten Steps"
+          }
+        }
+      }
+    },
+    "Move Size Handle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Size Handle"
+          }
+        }
+      }
+    },
+    "Move Size Handle Ten Steps" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Size Handle Ten Steps"
           }
         }
       }
@@ -2586,6 +2786,27 @@
         }
       }
     },
+    "Option" : {
+      "comment" : "A modifier key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option"
+          }
+        }
+      }
+    },
+    "Orientation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orientation"
+          }
+        }
+      }
+    },
     "Other pages may still open. Copy the note from the tablet again." : {
       "localizations" : {
         "en" : {
@@ -2636,7 +2857,40 @@
         }
       }
     },
+    "Page Down" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page Down"
+          }
+        }
+      }
+    },
+    "Page Size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page Size"
+          }
+        }
+      }
+    },
+    "Page Up" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page Up"
+          }
+        }
+      }
+    },
     "Pages" : {
+      "comment" : "Get Info: how many pages the note has",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2717,6 +2971,16 @@
         }
       }
     },
+    "Place Waiting Shape in the Middle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Place Waiting Shape in the Middle"
+          }
+        }
+      }
+    },
     "Placed picture" : {
       "comment" : "Accessibility label of a picture placed on the page",
       "localizations" : {
@@ -2724,6 +2988,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Placed picture"
+          }
+        }
+      }
+    },
+    "Portrait" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portrait"
+          }
+        }
+      }
+    },
+    "Portrait and landscape" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Portrait and landscape"
           }
         }
       }
@@ -2988,6 +3272,17 @@
         }
       }
     },
+    "Return" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return"
+          }
+        }
+      }
+    },
     "Revert" : {
       "localizations" : {
         "en" : {
@@ -3024,6 +3319,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reverting the note on the tablet to the backup"
+          }
+        }
+      }
+    },
+    "Right Arrow" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right Arrow"
           }
         }
       }
@@ -3171,6 +3477,16 @@
         }
       }
     },
+    "Send Text Box" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send Text Box"
+          }
+        }
+      }
+    },
     "Send the picture to the tablet at this size. Return or a click outside it does the same." : {
       "localizations" : {
         "en" : {
@@ -3231,6 +3547,28 @@
         }
       }
     },
+    "Shift" : {
+      "comment" : "A modifier key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift"
+          }
+        }
+      }
+    },
+    "Show Inspector" : {
+      "comment" : "Tools menu item that shows Get Info",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Inspector"
+          }
+        }
+      }
+    },
     "Show Pages As" : {
       "localizations" : {
         "en" : {
@@ -3252,6 +3590,16 @@
         }
       }
     },
+    "Shows the note's pages, size, templates and dates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the note's pages, size, templates and dates"
+          }
+        }
+      }
+    },
     "Sidebar" : {
       "localizations" : {
         "en" : {
@@ -3268,6 +3616,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sideloading turned on on the tablet"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "comment" : "Get Info: the note file's size",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Size"
           }
         }
       }
@@ -3451,6 +3810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Template %@ cannot be drawn"
+          }
+        }
+      }
+    },
+    "Templates" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Templates"
           }
         }
       }
@@ -4259,6 +4628,27 @@
         }
       }
     },
+    "Unknown" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unknown"
+          }
+        }
+      }
+    },
+    "Up Arrow" : {
+      "comment" : "A key's name for VoiceOver",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up Arrow"
+          }
+        }
+      }
+    },
     "Use a size handle to resize the picture. It keeps its shape and is shown in the tablet's greys. Press Return to insert it or Escape to cancel." : {
       "localizations" : {
         "en" : {
@@ -4306,6 +4696,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Where edits are saved"
+          }
+        }
+      }
+    },
+    "While Editing" : {
+      "comment" : "A group of Keyboard Shortcuts: a mode's keys",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While Editing"
           }
         }
       }

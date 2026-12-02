@@ -77,7 +77,7 @@ extension ShapeKind {
 extension View {
     /// Return puts the shape Insert › Shape waits with in the middle of `page`, with no drag (#350).
     func shapeReturn(viewer: PageViewer, editor: NoteEditor?, page index: Int?) -> some View {
-        onKeyPress(.return) {
+        onKeyPress(ModeKeys.placeShape) {
             guard let kind = viewer.shapeTool, let editor, editor.canEdit, let index else { return .ignored }
             let size = editor.pageSize(index)
             let page = CGSize(width: size.width, height: size.height)

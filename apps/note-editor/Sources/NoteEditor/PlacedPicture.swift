@@ -143,7 +143,7 @@ struct PlacedPicture: View {
             .focusable()
             .focused($focused, equals: handle)
             .focusEffectDisabled()
-            .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            .onKeyPress(keys: Set(ModeKeys.handleArrows)) { press in
                 let step = press.modifiers.contains(.shift) ? Self.shiftStep : Self.step
                 let (dx, dy): (CGFloat, CGFloat) =
                     switch press.key {

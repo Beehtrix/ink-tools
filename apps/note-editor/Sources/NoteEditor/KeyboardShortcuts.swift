@@ -26,10 +26,25 @@ enum PageKeys {
     static let delete = KeyEquivalent.delete
 }
 
+/// The keys of a mode, read by that mode's handlers and listed in Help › Keyboard Shortcuts under
+/// While Editing (#521): the text box typed in place, a shape waiting for its drag, and the size
+/// handles of a crop or a picture placed on the page.
+enum ModeKeys {
+    /// Command-Return sends the text box; Escape sends it too, or drops an empty one.
+    static let sendText = ShortcutKeys(.return, modifiers: .command)
+    static let endText = KeyEquivalent.escape
+
+    /// Return puts the waiting shape in the middle of the page, with no drag.
+    static let placeShape = KeyEquivalent.return
+
+    /// The arrows move a focused size handle one step; Shift moves it ten.
+    static let handleArrows: [KeyEquivalent] = [.leftArrow, .upArrow, .rightArrow, .downArrow]
+}
+
 /// The groups of Help › Keyboard Shortcuts: the menus in the menu bar's order, the keys of a
 /// notebook window's pages that no menu holds, then the Open from Tablet window's own (#521).
 enum ShortcutGroup: CaseIterable {
-    case file, edit, view, insert, go, tools, pages, openFromTablet
+    case file, edit, view, insert, go, tools, pages, modes, openFromTablet
 
     var title: String {
         switch self {
@@ -40,6 +55,7 @@ enum ShortcutGroup: CaseIterable {
         case .go: Copy.goMenu
         case .tools: Copy.toolsMenu
         case .pages: Copy.pages
+        case .modes: Copy.whileEditing
         case .openFromTablet: Copy.openFromTabletTitle
         }
     }
@@ -82,17 +98,34 @@ struct ShortcutKeys: Equatable {
         Self.modifierGlyphs.filter { modifiers.contains($0.0) }.map(\.1).joined()
             + (Self.keyGlyphs[key] ?? String(key.character).uppercased())
     }
+
+    /// The modifiers' and the key's names, for VoiceOver, which reads the glyphs poorly or not at
+    /// all: «Option Command 9», «Page Up».
+    var spoken: String {
+        let names: [(EventModifiers, String)] = [
+            (.control, Copy.keyControl), (.option, Copy.keyOption), (.shift, Copy.keyShift),
+            (.command, Copy.keyCommand),
+        ]
+        let keyNames: [KeyEquivalent: String] = [
+            .upArrow: Copy.keyUpArrow, .downArrow: Copy.keyDownArrow, .leftArrow: Copy.keyLeftArrow,
+            .rightArrow: Copy.keyRightArrow, .pageUp: Copy.keyPageUp, .pageDown: Copy.keyPageDown,
+            .home: Copy.keyHome, .end: Copy.keyEnd, .return: Copy.keyReturn, .escape: Copy.keyEscape,
+            .delete: Copy.keyDelete,
+        ]
+        let key = keyNames[key] ?? String(key.character).uppercased()
+        return (names.filter { modifiers.contains($0.0) }.map(\.1) + [key]).joined(separator: " ")
+    }
 }
 
 /// Every shortcut of the app, read from the tables the menus and the windows' handlers read:
-/// `MenuKey` for the menu items, `PageKeys` for the pages' own keys and `OpenFromTabletView`'s keys
-/// for its buttons, never a second list (#521). A key of a mode, such as the text box's or a crop
-/// handle's, is named in that mode's own bar.
+/// `MenuKey` for the menu items, `PageKeys` for the pages' own keys, `ModeKeys` for a mode's and
+/// `OpenFromTabletView`'s keys for its buttons, never a second list (#521).
 enum ShortcutList {
     static var groups: [(group: ShortcutGroup, entries: [ShortcutEntry])] {
         ShortcutGroup.allCases.map { group in
             switch group {
             case .pages: (group, pageEntries)
+            case .modes: (group, modeEntries)
             case .openFromTablet:
                 (
                     group,
@@ -127,6 +160,18 @@ enum ShortcutList {
             ShortcutEntry(title: Copy.openPageFromSheet, keys: [ShortcutKeys(PageKeys.openPage)]),
             ShortcutEntry(title: Copy.clearSelection, keys: [ShortcutKeys(PageKeys.clear)]),
             ShortcutEntry(title: Copy.deleteSelection, keys: [ShortcutKeys(PageKeys.delete)]),
+        ]
+    }
+
+    /// The keys of a mode, which its own bar also names.
+    static var modeEntries: [ShortcutEntry] {
+        let arrows = ModeKeys.handleArrows.map { ShortcutKeys($0) }
+        return [
+            ShortcutEntry(
+                title: Copy.sendTextBox, keys: [ModeKeys.sendText, ShortcutKeys(ModeKeys.endText)]),
+            ShortcutEntry(title: Copy.placeShape, keys: [ShortcutKeys(ModeKeys.placeShape)]),
+            ShortcutEntry(title: Copy.moveHandle, keys: arrows),
+            ShortcutEntry(title: Copy.moveHandleFar, keys: arrows.map { ShortcutKeys($0.key, modifiers: .shift) }),
         ]
     }
 
@@ -169,6 +214,7 @@ struct KeyboardShortcutsView: View {
                             Text(entry.keys.map(\.text).joined(separator: "  "))
                                 .monospacedDigit()
                                 .foregroundStyle(.primary)
+                                .accessibilityLabel(entry.keys.map(\.spoken).joined(separator: ", "))
                         }
                         .accessibilityElement(children: .combine)
                     }
@@ -177,6 +223,7 @@ struct KeyboardShortcutsView: View {
                 } footer: {
                     // The arrows do two things: the footer says which, where they are listed.
                     if group == .pages { Text(Copy.arrowsMove) }
+                    if group == .modes { Text(Copy.modeKeysFooter) }
                 }
             }
         }

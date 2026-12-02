@@ -86,12 +86,12 @@ struct InlineTextBox: View {
             .background(.white)
             .focused($focused)
             .accessibilityLabel(Copy.textBoxDraft)
-            .onKeyPress(.escape) {
+            .onKeyPress(ModeKeys.endText) {
                 viewer.escapeText()
                 return .handled
             }
-            .onKeyPress(.return, phases: .down) { press in
-                guard press.modifiers.contains(.command) else { return .ignored }
+            .onKeyPress(ModeKeys.sendText.key, phases: .down) { press in
+                guard press.modifiers.contains(ModeKeys.sendText.modifiers) else { return .ignored }
                 viewer.commitText()
                 return .handled
             }

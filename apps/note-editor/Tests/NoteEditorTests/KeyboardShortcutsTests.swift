@@ -30,6 +30,7 @@ struct KeyboardShortcutsTests {
         let listed = Set(all.map(\.key))
         let handled = Set(PageKeys.moves.keys).union(PageKeys.nudges.keys)
             .union([PageKeys.openPage, PageKeys.clear, PageKeys.delete])
+            .union(ModeKeys.handleArrows).union([ModeKeys.endText, ModeKeys.placeShape])
         #expect(listed == handled)
         // Shift moves a selection ten steps, with each nudge arrow.
         let far = Set(pageEntries.flatMap(\.keys).filter { $0.modifiers == .shift }.map(\.key))
@@ -37,7 +38,7 @@ struct KeyboardShortcutsTests {
     }
 
     @Test func theListHoldsNoEntryTheAppDoesNotHandle() {
-        let menus = groups.filter { $0.group != .pages && $0.group != .openFromTablet }.flatMap(\.entries)
+        let menus = groups.filter { ![.pages, .modes, .openFromTablet].contains($0.group) }.flatMap(\.entries)
         #expect(menus.count == MenuKey.allCases.count)
         #expect(groups.map(\.group) == ShortcutGroup.allCases)
         #expect(groups.allSatisfy { !$0.entries.isEmpty })
@@ -48,26 +49,50 @@ struct KeyboardShortcutsTests {
         #expect(browser == [ShortcutKeys(OpenFromTabletView.upKey), ShortcutKeys(OpenFromTabletView.refreshKey)])
     }
 
-    /// A key handler set with its own key escapes the list, so each one reads `PageKeys`, but for a
-    /// mode's keys, which its own bar names: the text box's (Escape, Command-Return), a waiting
-    /// shape's Return, and the arrows of a crop or picture handle. Command-A is Edit › Select All,
-    /// the system's own item (`MenuKey.system`), which the window answers for its pages.
-    @Test func everyKeyHandlerReadsPageKeysOrIsAModes() throws {
+    /// A key handler set with its own key escapes the list, so each one reads `PageKeys` or, for a
+    /// mode, `ModeKeys` (#521). Command-A is Edit › Select All, the system's own item
+    /// (`MenuKey.system`), which the window answers for its pages.
+    @Test func everyKeyHandlerReadsPageKeysOrModeKeys() throws {
         let sources = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Sources/NoteEditor")
-        let modes = ["InlineTextBox.swift", "InsertCommands.swift", "CropLayer.swift", "PlacedPicture.swift"]
         let files = try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" && !modes.contains($0.lastPathComponent) }
+            .filter { $0.pathExtension == "swift" }
         var handlers = 0
         for file in files {
             for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
             where line.contains("onKeyPress(") && !line.contains(#"characters: ["a"]"#) {
                 handlers += 1
-                #expect(line.contains("PageKeys."), "\(file.lastPathComponent) sets its own key: \(line)")
+                #expect(
+                    line.contains("PageKeys.") || line.contains("ModeKeys."),
+                    "\(file.lastPathComponent) sets its own key: \(line)")
             }
         }
-        #expect(handlers >= 3)
+        #expect(handlers >= 8)
+    }
+
+    /// A mode's keys are listed under While Editing, read from `ModeKeys` (#521).
+    @Test func everyModeKeyIsListedUnderWhileEditing() {
+        let modes = groups.first { $0.group == .modes }?.entries.flatMap(\.keys) ?? []
+        #expect(modes.contains(ModeKeys.sendText))
+        #expect(modes.contains(ShortcutKeys(ModeKeys.endText)))
+        #expect(modes.contains(ShortcutKeys(ModeKeys.placeShape)))
+        for arrow in ModeKeys.handleArrows {
+            #expect(modes.contains(ShortcutKeys(arrow)))
+            #expect(modes.contains(ShortcutKeys(arrow, modifiers: .shift)))
+        }
+    }
+
+    /// VoiceOver reads each key by its name, never a glyph it reads poorly (#521 audit).
+    @Test func everyKeyHasASpokenName() {
+        #expect(ShortcutKeys(MenuKey.zoomToWidth.shortcut).spoken == "Option Command 9")
+        #expect(ShortcutKeys(MenuKey.movePageUp.shortcut).spoken == "Control Command Up Arrow")
+        #expect(ShortcutKeys(.pageUp).spoken == "Page Up")
+        #expect(ModeKeys.sendText.spoken == "Command Return")
+        let glyphs = Set("⌃⌥⇧⌘↑↓←→⇞⇟↖↘↩⎋⌫")
+        for key in groups.flatMap(\.entries).flatMap(\.keys) {
+            #expect(!key.spoken.contains { glyphs.contains($0) }, "\(key.text) is spoken as a glyph")
+        }
     }
 
     @Test func aKeyShowsAsTheMenusShowIt() {
