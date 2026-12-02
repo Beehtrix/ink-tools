@@ -1,6 +1,6 @@
 name: Validate Device Link
 
-# Runs only when plugins/device-link/, the shared packages/ui-kit/ and packages/sn-adapter/ it imports (#93, #98), or this file changes; the gate is the subproject's own `npm run validate`.
+# Runs only when plugins/device-link/, the shared packages/ui-kit/ and packages/sn-adapter/ it imports (#93, #98), packages/plugin-files/ for its Storage report (#645), or this file changes; the gate is the subproject's own `npm run validate`.
 on:
   push:
     branches: [main]
