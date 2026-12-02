@@ -1,22 +1,49 @@
 #!/usr/bin/env bash
-# Install the light native toolchain into a plugin's .toolchain/, each archive checked against a
-# pinned SHA-1: the one copy every plugin's native build runs (#40, #153; one owner since #295).
+# Install the light native toolchain into the checkout's one .toolchain/, each archive checked
+# against a pinned SHA-1: the one copy every plugin's native build runs (#40, #153; one owner since
+# #295). Every plugin shares that folder, so a checkout keeps one copy of each file (#682); a zip
+# is removed once unpacked, and its folder keeps the zip's SHA-1 in `.sha1`.
 # Reuses ANDROID_HOME when it already holds build-tools 35.0.0 and platform 35 (a GitHub runner).
 # Prints the paths native-build.cjs reads.
 #
 #   bash packages/native-build/native-toolchain.sh <plugin folder>
 set -euo pipefail
-root="$(cd "${1:?the plugin folder}" && pwd)"
-dir="$root/.toolchain"
+# The plugin folder is still checked, as every caller passes it; the files go to the checkout's root.
+checkout="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "${1:?the plugin folder}" >/dev/null
+dir="$checkout/.toolchain"
 mkdir -p "$dir"
 
 fetch() { # url sha1 file
   local url="$1" sha="$2" file="$dir/$3"
   if [[ ! -f "$file" ]] || ! echo "$sha  $file" | shasum -a 1 -c --status; then
-    curl -fsSL --retry 2 -o "$file.part" "$url"
-    echo "$sha  $file.part" | shasum -a 1 -c --status || { echo "native-toolchain: SHA-1 mismatch for $url" >&2; rm -f "$file.part"; exit 1; }
-    mv "$file.part" "$file"
+    # A part file of this run's own: plugins built at once never write one file together.
+    local part="$file.part.$$"
+    curl -fsSL --retry 2 -o "$part" "$url"
+    echo "$sha  $part" | shasum -a 1 -c --status || { echo "native-toolchain: SHA-1 mismatch for $url" >&2; rm -f "$part"; exit 1; }
+    mv "$part" "$file"
   fi
+}
+
+unpacked() { # folder sha1: the folder holds the zip of that SHA-1, unpacked whole
+  [[ -f "$dir/$1/.sha1" && "$(cat "$dir/$1/.sha1")" == "$2" ]]
+}
+
+unpack() { # url sha1 folder: download, check and unpack the zip into its folder, then drop the zip
+  local url="$1" sha="$2" folder="$3" temp="$dir/$3.tmp.$$"
+  unpacked "$folder" "$sha" && return
+  fetch "$url" "$sha" "$folder.zip"
+  rm -rf "$temp" && mkdir "$temp"
+  unzip -q "$dir/$folder.zip" -d "$temp"
+  local top=("$temp"/*)
+  [[ ${#top[@]} -eq 1 && -d "${top[0]}" ]] || { echo "native-toolchain: $folder.zip holds no single top folder" >&2; exit 1; }
+  echo "$sha" > "${top[0]}/.sha1"
+  if unpacked "$folder" "$sha"; then
+    rm -rf "$temp" # another build unpacked it meanwhile
+  else
+    rm -rf "${dir:?}/$folder" && mv "${top[0]}" "$dir/$folder" && rmdir "$temp"
+  fi
+  rm -f "$dir/$folder.zip"
 }
 
 sdk="${ANDROID_HOME:-}"
@@ -32,10 +59,8 @@ else
     Linux) host=linux sha=2cfaa0bbb2336e9ec18ed3ecea84fa2e2af607bc ;;
     *) echo "native-toolchain: no build-tools archive for $(uname -s)" >&2; exit 1 ;;
   esac
-  fetch "https://dl.google.com/android/repository/build-tools_r35_$host.zip" "$sha" "build-tools-$host.zip"
-  fetch https://dl.google.com/android/repository/platform-35_r02.zip 0bb560a90a7a2cbd0dd8348224d518b638fe7949 platform.zip
-  [[ -d "$dir/build-tools-$host" ]] || { unzip -q "$dir/build-tools-$host.zip" -d "$dir/bt.tmp" && mv "$dir/bt.tmp/"* "$dir/build-tools-$host" && rmdir "$dir/bt.tmp"; }
-  [[ -d "$dir/platform" ]] || { unzip -q "$dir/platform.zip" -d "$dir/pf.tmp" && mv "$dir/pf.tmp/"* "$dir/platform" && rmdir "$dir/pf.tmp"; }
+  unpack "https://dl.google.com/android/repository/build-tools_r35_$host.zip" "$sha" "build-tools-$host"
+  unpack https://dl.google.com/android/repository/platform-35_r02.zip 0bb560a90a7a2cbd0dd8348224d518b638fe7949 platform
   build_tools="$dir/build-tools-$host"
   platform="$dir/platform"
 fi
@@ -43,7 +68,7 @@ fi
 # Google's mirror of Maven Central: repo1.maven.org rate-limits shared cloud IPs (HTTP 429).
 fetch https://maven-central.storage-download.googleapis.com/maven2/com/facebook/react/react-android/0.79.2/react-android-0.79.2-release.aar \
   731432c6e8b55133710e3dd982933f59fc3f9048 react-android.aar
-[[ -f "$dir/react-android.jar" ]] || unzip -p "$dir/react-android.aar" classes.jar > "$dir/react-android.jar"
+[[ -f "$dir/react-android.jar" ]] || { unzip -p "$dir/react-android.aar" classes.jar > "$dir/react-android.jar.$$" && mv "$dir/react-android.jar.$$" "$dir/react-android.jar"; }
 # Compile-only: React Android's classes carry Kotlin annotations; without the Kotlin standard
 # library javac warns «unknown enum constant AnnotationRetention.RUNTIME» (#32). PluginHost
 # provides it at run time, so it is never packaged.

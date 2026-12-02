@@ -32,7 +32,7 @@ const JAVAC = ['--release', '8', '-encoding', 'UTF-8', '-Xlint:-options'];
  * fails the build (Image Editing's Back key, #226).
  */
 const COMPILE_ONLY = path.join(__dirname, 'compile-only');
-/** The one toolchain script, which installs into the plugin's `.toolchain/` (#295). */
+/** The one toolchain script, which installs into the checkout's one `.toolchain/` (#295, #682). */
 const TOOLCHAIN = path.join(__dirname, 'native-toolchain.sh');
 /** The paths native-toolchain.sh prints, each after its `NATIVE_` prefix. */
 const PRINTED = /^[A-Z0-9]+_(BUILD_TOOLS|ANDROID_JAR|REACT_JAR|KOTLIN_JAR)=(.*)$/;

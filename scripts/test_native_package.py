@@ -3,7 +3,7 @@
 - A failed native step leaves no `.snplg` without its `app.npk`: `buildPlugin.sh` writes a JS-only
   package first, and the tablet fails to load it.
 - `packages/native-build/native-toolchain.sh` is the one toolchain script; no plugin keeps a copy
-  (#295), so one fix reaches them all.
+  (#295), so one fix reaches them all, and it installs into the checkout's one `.toolchain/` (#682).
 """
 
 import json
@@ -124,6 +124,53 @@ class NativePackageTest(unittest.TestCase):
                 workflow = ROOT / f".github/workflows/validate-{app.name}.yml"
                 built = "run: node scripts/build.cjs\n" in workflow.read_text()
                 self.assertTrue(built, f"{workflow.name} never builds the APK")
+
+    def run_toolchain_offline(self, temp, plugin):
+        """The toolchain script, copied into `temp`'s checkout, with an SDK that holds build-tools and
+        platform and a `curl` that logs its output path and writes bytes no pinned SHA-1 matches."""
+        script = temp / "packages/native-build" / TOOLCHAIN.name
+        if not script.exists():
+            script.parent.mkdir(parents=True)
+            shutil.copy(TOOLCHAIN, script)
+            for jar in ("build-tools/35.0.0/lib/d8.jar", "platforms/android-35/android.jar"):
+                (temp / "sdk" / jar).parent.mkdir(parents=True, exist_ok=True)
+                (temp / "sdk" / jar).write_text("jar")
+            bin_dir = temp / "bin"
+            bin_dir.mkdir()
+            curl = bin_dir / "curl"
+            curl.write_text(
+                '#!/usr/bin/env bash\n'
+                'while [[ $# -gt 0 ]]; do [[ $1 == -o ]] && out=$2; shift; done\n'
+                'echo "$out" >> "$(dirname "$0")/curl.log"; echo not the archive > "$out"\n'
+            )
+            curl.chmod(0o755)
+        (temp / "plugins" / plugin).mkdir(parents=True, exist_ok=True)
+        env = {"PATH": f"{temp / 'bin'}:/usr/bin:/bin", "ANDROID_HOME": str(temp / "sdk")}
+        return subprocess.run(
+            ["bash", str(script), str(temp / "plugins" / plugin)],
+            capture_output=True, text=True, env=env,
+        )
+
+    def test_toolchain_is_one_folder_per_checkout_and_refuses_a_wrong_sha1(self):
+        # Each plugin kept its own 587 MB copy (#682): every plugin now downloads into one folder.
+        with tempfile.TemporaryDirectory() as name:
+            temp = pathlib.Path(name).resolve()
+            for plugin in ("first", "second"):
+                result = self.run_toolchain_offline(temp, plugin)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("SHA-1 mismatch", result.stderr)
+                self.assertFalse((temp / "plugins" / plugin / ".toolchain").exists())
+            fetched = (temp / "bin/curl.log").read_text().split()
+            self.assertEqual(len(fetched), 2)
+            for path in fetched:
+                self.assertEqual(pathlib.Path(path).parent, temp / ".toolchain")
+            # A mismatch keeps neither the file nor its part.
+            self.assertEqual(sorted((temp / ".toolchain").iterdir()), [])
+
+    def test_toolchain_keeps_no_zip_beside_its_folder(self):
+        code = toolchain_code()
+        self.assertIn('rm -f "$dir/$folder.zip"', code)
+        self.assertIn('unpacked "$folder" "$sha" && return', code)
 
     def test_toolchain_uses_a_checksum_tool_macos_and_linux_both_have(self):
         code = toolchain_code()

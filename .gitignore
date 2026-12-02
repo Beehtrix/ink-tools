@@ -6,3 +6,5 @@ __pycache__/
 .build/
 # Agent worktrees, made by Claude Code sessions, never part of the repository.
 .claude/worktrees/
+# The native toolchain, one per checkout, shared by every plugin (#682).
+.toolchain/
