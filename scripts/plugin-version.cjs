@@ -357,6 +357,26 @@ function allReuseProblems(root, names = pluginFolders(root)) {
   return names.flatMap(name => reuseProblems(currentVersion(root, name), earlier));
 }
 
+/** A build file named with a version, `lingo-app-0.1.0-beta.14.apk`, which goes stale at the next build. */
+const VERSIONED_BUILD = /[\w-]+-\d+\.\d+\.\d+(?:-beta\.\d+)?\.(?:apk|snplg)\b/g;
+
+/**
+ * Each app's or plugin's README that names a build file by its version (#295): it names it by a
+ * glob, `lingo-app-*.apk`, so the next version never leaves it stale.
+ */
+function readmeVersionProblems(root) {
+  return ['apps', 'plugins'].flatMap(kind => {
+    const dir = path.join(root, kind);
+    if (!fs.existsSync(dir)) return [];
+    return fs.readdirSync(dir).flatMap(name => {
+      const file = path.join(dir, name, 'README.md');
+      if (!fs.existsSync(file)) return [];
+      const named = fs.readFileSync(file, 'utf8').match(VERSIONED_BUILD) ?? [];
+      return named.map(build => `${kind}/${name}/README.md: names ${build}; name the build by a glob`);
+    });
+  });
+}
+
 /** Every identity, pin, versionCode and reuse problem under `root`. */
 /** Each plugin's version problems (#155): its versionName follows package.json, its versionCode is a number (#302). */
 function allVersionProblems(root) {
@@ -374,6 +394,7 @@ function allIdentityProblems(root) {
       codeProblems(configHistory(root, name)).map(line => `plugins/${name}/PluginConfig.json: ${line}`),
     ),
     ...allReuseProblems(root),
+    ...readmeVersionProblems(root),
   ];
 }
 
@@ -431,4 +452,5 @@ module.exports = {
   reuseProblems,
   earlierVersions,
   allReuseProblems,
+  readmeVersionProblems,
 };

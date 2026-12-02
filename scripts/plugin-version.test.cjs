@@ -21,6 +21,7 @@ const {
   codeProblems,
   allIdentityProblems,
   allReuseProblems,
+  readmeVersionProblems,
 } = require('./plugin-version.cjs');
 
 const roots = [];
@@ -186,4 +187,17 @@ test('an empty or missing iconPath is a problem (#248)', () => {
 
 test('the repository passes', () => {
   assert.deepEqual(allIdentityProblems(path.join(__dirname, '..')), []);
+});
+
+test('an app README that names a build file by its version fails; a glob passes (#295)', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'readme-version-'));
+  roots.push(root);
+  fs.mkdirSync(path.join(root, 'apps', 'lingo'), {recursive: true});
+  const readme = path.join(root, 'apps', 'lingo', 'README.md');
+  fs.writeFileSync(readme, 'adb install build/outputs/lingo-app-0.1.0-beta.2.apk\n');
+  assert.deepEqual(readmeVersionProblems(root), [
+    'apps/lingo/README.md: names lingo-app-0.1.0-beta.2.apk; name the build by a glob',
+  ]);
+  fs.writeFileSync(readme, 'adb install build/outputs/lingo-app-*.apk\n');
+  assert.deepEqual(readmeVersionProblems(root), []);
 });

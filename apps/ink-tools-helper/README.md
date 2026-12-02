@@ -10,7 +10,7 @@ Status: test build; its version is `app.json`'s `version`, which the build write
 
 ```sh
 node scripts/build.cjs
-adb install build/outputs/ink-tools-helper-0.1.0-beta.2.apk
+adb install build/outputs/ink-tools-helper-*.apk
 adb shell am broadcast -n com.martonpaulo.inktools.bridge/.CommandReceiver -f 32 --es op ping
 ```
 
