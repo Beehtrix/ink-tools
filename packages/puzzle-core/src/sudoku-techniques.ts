@@ -14,8 +14,11 @@ export interface SudokuShape {
   boxCols: number;
 }
 
+/** The single a band below Medium leaves out (#660). */
+export const HIDDEN_SINGLE = 'hidden single';
+
 /** The techniques that place a value. */
-export type SingleTechnique = 'naked single' | 'hidden single';
+export type SingleTechnique = 'naked single' | typeof HIDDEN_SINGLE;
 
 export type Technique =
   | SingleTechnique
@@ -268,7 +271,7 @@ const hiddenSingle: Finder = board => {
     const b = bit(value);
     for (let i = 0; i < unit.length; i++) {
       if (candidates[unit[i]] & b) {
-        return { technique: 'hidden single', placements: [{ cell: unit[i], value }], eliminations: [], unit: unitKind(u, board.geo.shape.size) };
+        return { technique: HIDDEN_SINGLE, placements: [{ cell: unit[i], value }], eliminations: [], unit: unitKind(u, board.geo.shape.size) };
       }
     }
   }
@@ -596,7 +599,7 @@ export function finishSudoku(
   const board = new Board(geometry(shape), values);
   const top = bandRank(ceiling);
   const { ordered, of } = ranksOf(table);
-  const hidden = (of.get('hidden single') as number) <= top;
+  const hidden = (of.get(HIDDEN_SINGLE) as number) <= top;
   for (;;) {
     placeSingles(board, hidden);
     if (board.broken()) return null;

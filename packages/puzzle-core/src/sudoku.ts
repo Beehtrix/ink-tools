@@ -14,6 +14,7 @@ import { SUDOKU_BANK_V1 } from './sudoku-bank-v1';
 import {
   bandRank,
   finishSudoku,
+  HIDDEN_SINGLE,
   isSingleAt,
   rateSudoku,
   solvesWithin,
@@ -135,7 +136,7 @@ function attempt(shape: SudokuShape, seed: string, difficulty: Difficulty): { gi
   const givens = solution.slice();
   const random = createRandom(childSeed(seed, 'remove'));
   // A band below hidden singles may keep a removal only a naked single refills (#660).
-  const hidden = bandRank(techniqueBand('hidden single')) <= bandRank(difficulty);
+  const hidden = bandRank(techniqueBand(HIDDEN_SINGLE)) <= bandRank(difficulty);
   const floor = minimumGivens(shape.size, difficulty);
   let count = givens.length;
   for (const cell of random.shuffle(givens.map((_, i) => i))) {
