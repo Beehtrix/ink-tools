@@ -25,6 +25,8 @@ public final class ReceiverTest {
     try {
       run(folder);
       chunked();
+      lengths();
+      peers();
       extensions();
     } finally {
       for (File file : folder.listFiles()) {
@@ -120,6 +122,20 @@ public final class ReceiverTest {
       check(Arrays.equals(Files.readAllBytes(new File(path).toPath()), content), "it arrives whole");
       check(!path.contains("sent"), "the sender's file name is never used");
 
+      PinnedClient.Response again =
+          PinnedClient.post(base + query + session[1], NO_HEADERS, null, png, pin, null, 3000, 3000);
+      check(again.status == 403, "a finished session takes no second upload, got " + again.status);
+      check(received.poll(300, TimeUnit.MILLISECONDS) == null, "a refused upload hands nothing on");
+
+      PinnedClient.Response next =
+          PinnedClient.post(base + "prepare-upload", NO_HEADERS,
+              bytes("{\"files\":{\"f\":{\"fileType\":\"image/png\"}}}"), null, pin, null, 3000, 3000);
+      check(next.status == 200, "a finished session frees the receiver for the next offer");
+      PinnedClient.Response otherFile =
+          PinnedClient.post(base + "upload?sessionId=" + session[0] + "&fileId=g&token=" + session[1],
+              NO_HEADERS, bytes("x"), null, pin, null, 3000, 3000);
+      check(otherFile.status == 403, "a file id the offer did not name is refused");
+
       PinnedClient.Response missing =
           PinnedClient.post(base + "nothing", NO_HEADERS, bytes("{}"), null, pin, null, 3000, 3000);
       check(missing.status == 404, "an unknown path is 404");
@@ -160,6 +176,39 @@ public final class ReceiverTest {
         new ByteArrayOutputStream(), 100), "a chunk over the limit is refused");
     check(Receiver.readHead(new ByteArrayInputStream(bytes("nonsense\r\n\r\n"))) == null,
         "a malformed request line is refused");
+  }
+
+  /** A body with a Content-Length arrives whole only when it is all there and inside the limit. */
+  private static void lengths() throws Exception {
+    Receiver.Request request =
+        Receiver.readHead(
+            new ByteArrayInputStream(
+                bytes("POST /api/localsend/v2/upload HTTP/1.1\r\nContent-Length: 5\r\n\r\n")));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    check(Receiver.copyBody(new ByteArrayInputStream(bytes("abcde")), request, out, 100),
+        "a body of its Content-Length is read");
+    check(new String(out.toByteArray(), "UTF-8").equals("abcde"), "the body arrives whole");
+    check(!Receiver.copyBody(new ByteArrayInputStream(bytes("abc")), request,
+        new ByteArrayOutputStream(), 100), "a body shorter than its Content-Length is not whole");
+    check(!Receiver.copyBody(new ByteArrayInputStream(bytes("abcde")), request,
+        new ByteArrayOutputStream(), 4), "a Content-Length over the limit is refused");
+  }
+
+  /** Only a LAN or loopback IPv4 peer is served (#302). */
+  private static void peers() throws Exception {
+    check(Receiver.isLocalPeer(InetAddress.getByAddress(new byte[] {(byte) 192, (byte) 168, 1, 5})),
+        "a 192.168 peer is served");
+    check(Receiver.isLocalPeer(InetAddress.getByAddress(new byte[] {10, 0, 0, 7})),
+        "a 10. peer is served");
+    check(Receiver.isLocalPeer(InetAddress.getByAddress(new byte[] {127, 0, 0, 1})),
+        "the loopback peer is served");
+    check(!Receiver.isLocalPeer(InetAddress.getByAddress(new byte[] {(byte) 203, 0, 113, 9})),
+        "a public peer is refused");
+    check(!Receiver.isLocalPeer(InetAddress.getByAddress(new byte[] {(byte) 169, (byte) 254, 1, 1})),
+        "a link-local peer is refused");
+    byte[] six = new byte[16];
+    six[15] = 1;
+    check(!Receiver.isLocalPeer(InetAddress.getByAddress(six)), "an IPv6 peer is refused");
   }
 
   private static byte[] bytes(String text) throws Exception {
