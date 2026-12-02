@@ -210,29 +210,26 @@ public final class RelayModule extends ReactContextBaseJavaModule {
    */
   @ReactMethod
   public void listSizes(final String path, final Promise promise) {
-    worker.execute(
-        new Runnable() {
-          @Override
-          public void run() {
-            try {
-              File[] files = TextFiles.files(new File(path));
-              if (files == null) {
-                promise.resolve(null);
-                return;
-              }
-              WritableArray out = Arguments.createArray();
-              for (File file : files) {
-                WritableMap item = Arguments.createMap();
-                item.putString("name", file.getName());
-                item.putDouble("bytes", file.length());
-                out.pushMap(item);
-              }
-              promise.resolve(out);
-            } catch (Throwable error) {
-              reject(promise, error);
-            }
-          }
-        });
+    // One folder's listing is quick, as `exists` is; PluginHost's refusal must still settle it.
+    File[] files;
+    try {
+      files = TextFiles.files(new File(path));
+    } catch (SecurityException refused) {
+      promise.reject("IO", "listing refused: " + refused.getMessage());
+      return;
+    }
+    if (files == null) {
+      promise.resolve(null);
+      return;
+    }
+    WritableArray out = Arguments.createArray();
+    for (File file : files) {
+      WritableMap item = Arguments.createMap();
+      item.putString("name", file.getName());
+      item.putDouble("bytes", file.length());
+      out.pushMap(item);
+    }
+    promise.resolve(out);
   }
 
   /** Resolves `true` when a file or folder is at `path`; a note's free name is chosen with it. */
