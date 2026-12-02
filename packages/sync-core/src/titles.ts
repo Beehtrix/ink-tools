@@ -150,14 +150,24 @@ export interface TabletTitle {
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/**
+ * Whether the service task has a time of day or labels, the display-only marks: only then is a
+ * trailing `9:30` or `#12` a mark, else it is the person's own text (#681). A new tablet task has
+ * neither.
+ */
+export interface TailShown {
+  time?: boolean;
+  labels?: boolean;
+}
+
 /** The pattern of one trailing mark any of `sets` writes, or null when none writes one. */
-function tailPattern(sets: readonly TitleMarks[]): RegExp | null {
+function tailPattern(sets: readonly TitleMarks[], shown: TailShown): RegExp | null {
   const tokens = new Set<string>();
   for (const marks of sets) {
     if (marks.repeat.show) tokens.add(escaped(marks.repeat.text));
     for (const mark of [marks.comments, marks.attachments]) if (mark.show) tokens.add(`${escaped(mark.text)}${mark.count ? '\\d+' : ''}`);
-    if (marks.time.show) tokens.add('\\d{1,2}:\\d{2}(?: [AP]M)?');
-    if (marks.labels.show) tokens.add(`${escaped(marks.labels.text)}\\S+`);
+    if (marks.time.show && shown.time) tokens.add('\\d{1,2}:\\d{2}(?: [AP]M)?');
+    if (marks.labels.show && shown.labels) tokens.add(`${escaped(marks.labels.text)}\\S+`);
   }
   return tokens.size ? new RegExp(`(?: (?:${[...tokens].join('|')}))+$`, 'u') : null;
 }
@@ -170,7 +180,13 @@ function tailPattern(sets: readonly TitleMarks[]): RegExp | null {
  * run of marks is marks; for a subtask, the text up to the first separator is its parent. A changed
  * or removed mark or parent is ignored: the caller restores it.
  */
-export function readTabletTitle(title: string, subtask: boolean, marks: TitleMarks = DEFAULT_TITLE_MARKS, earlier: readonly TitleMarks[] = []): TabletTitle {
+export function readTabletTitle(
+  title: string,
+  subtask: boolean,
+  marks: TitleMarks = DEFAULT_TITLE_MARKS,
+  earlier: readonly TitleMarks[] = [],
+  shown: TailShown = {},
+): TabletTitle {
   const sets = [marks, ...earlier];
   let priority = 1;
   let rest = title;
@@ -188,7 +204,7 @@ export function readTabletTitle(title: string, subtask: boolean, marks: TitleMar
       rest = title.slice(head[1].text.length + 1);
     }
   }
-  const tail = tailPattern(sets);
+  const tail = tailPattern(sets, shown);
   if (tail) rest = rest.replace(tail, '');
   if (subtask) {
     const ats = sets.filter(set => set.parent.show).map(set => [rest.indexOf(separatorOf(set)), separatorOf(set).length]).filter(([at]) => at >= 0);
@@ -205,6 +221,7 @@ export type TitleField = 'p1' | 'p2' | 'p3' | 'repeat' | 'comments' | 'attachmen
 
 /** Why a set of marks is refused, naming the field or the two fields (#681). */
 export interface TitleMarksProblem {
+  /** `same` also names a priority mark that is another level's always-read `!` group. */
   problem: 'empty' | 'same' | 'contains' | 'separator' | 'length';
   fields: [TitleField] | [TitleField, TitleField];
 }
@@ -229,6 +246,15 @@ export function titleMarksProblems(marks: TitleMarks): TitleMarksProblem[] {
   for (const [field, mark] of on) if (!mark.text.trim()) problems.push({problem: 'empty', fields: [field]});
   if (marks.parent.show && !marks.parent.separator.trim()) problems.push({problem: 'empty', fields: ['separator']});
   if (marks.parent.show && !marks.parent.cut) problems.push({problem: 'empty', fields: ['cut']});
+  // `!`, `!!` and `!!!` and a space always read as P3, P2 and P1, so another level may not use them.
+  for (const key of PRIORITY_KEYS) {
+    const mark = marks.priority[key];
+    const bang = /^(!{1,3})(?: |$)/.exec(mark.text);
+    if (mark.show && bang && bang[1] !== DEFAULT_TITLE_MARKS.priority[key].text) {
+      const other = PRIORITY_KEYS.find(k => DEFAULT_TITLE_MARKS.priority[k].text === bang[1]) as TitleField;
+      problems.push({problem: 'same', fields: [key, other]});
+    }
+  }
   const filled = on.filter(([, mark]) => mark.text.trim());
   const trailing = new Set<TitleField>(['repeat', 'comments', 'attachments', 'labels']);
   for (let i = 0; i < filled.length; i++) {
@@ -253,11 +279,15 @@ export function titleMarksProblems(marks: TitleMarks): TitleMarksProblem[] {
  * Whether a name read from the tablet leaves the service's name as it is: the same text, or its
  * start, as the 199-unit cut leaves it (#680).
  */
-export function sameName(tablet: string, service: string): boolean {
+export function sameName(tablet: string, service: string, cuts: readonly string[] = [ELLIPSIS]): boolean {
   if (!tablet) return !service;
-  const start = tablet.endsWith(ELLIPSIS) ? tablet.slice(0, -ELLIPSIS.length).trimEnd() : tablet;
+  const cut = cuts.find(text => text && tablet.endsWith(text));
+  const start = cut ? tablet.slice(0, -cut.length).trimEnd() : tablet;
   return service.startsWith(start);
 }
+
+/** The cut characters a title of these sets may end with, for `sameName` (#681). */
+export const cutsOf = (sets: readonly TitleMarks[]): string[] => [...new Set(sets.map(set => set.parent.cut))];
 
 /** The service's name for a tablet name, and the rest past its `max` units for the description. */
 export function serviceName(name: string, max: number): {name: string; overflow: string} {

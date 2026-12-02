@@ -166,7 +166,7 @@ describe('configured title marks (#681)', () => {
       custom,
     );
     expect(title).toBe('★★ Compr~ » Pagar com milhas ↻↻ ✎ ⧉3 3:05 PM @casa @viagem');
-    expect(readTabletTitle(title, true, custom)).toEqual({priority: 4, name: 'Pagar com milhas'});
+    expect(readTabletTitle(title, true, custom, [], {time: true, labels: true})).toEqual({priority: 4, name: 'Pagar com milhas'});
   });
 
   test('P3 switched off shows nothing; a hidden parent shows no separator', () => {
@@ -178,7 +178,24 @@ describe('configured title marks (#681)', () => {
     const marks = {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h' as const}, labels: {show: true, text: '#'}};
     const title = tabletTitle({name: 'Ler', priority: 1, time: '09:30', labels: ['casa']}, marks);
     expect(title).toBe('Ler 09:30 #casa');
-    expect(readTabletTitle(title, false, marks).name).toBe('Ler');
+    expect(readTabletTitle(title, false, marks, [], {time: true, labels: true}).name).toBe('Ler');
+  });
+
+  test('a trailing time or #word is text unless the task has a time or labels', () => {
+    const marks = {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h' as const}, labels: {show: true, text: '#'}};
+    expect(readTabletTitle('Call at 9:30', false, marks).name).toBe('Call at 9:30');
+    expect(readTabletTitle('Fix issue #12', false, marks).name).toBe('Fix issue #12');
+    expect(toTodoistBody({title: 'Fix issue #12', detail: '', due: null, completed: false}, {marks}).content).toBe('Fix issue #12');
+    const before = {id: '1', content: 'Call', due: {date: '2026-12-01T09:30:00'}, labels: ['casa']};
+    expect(updateBody(before, {title: 'Call 09:30 #casa', detail: '', due: null, completed: false}, {marks}).content).toBeUndefined();
+  });
+
+  test('a name cut with a custom cut mark stays the whole service name', () => {
+    const marks = {...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, cut: '~'}};
+    const content = 'palavra '.repeat(40).trim();
+    const title = tabletTitle({name: content, priority: 1}, marks);
+    expect(title.endsWith('~')).toBe(true);
+    expect(updateBody({id: '1', content}, {title, detail: '', due: null, completed: false}, {marks})).toEqual({});
   });
 
   test('typing !, !! or !!! always sets P3, P2 or P1, whatever the marks; a configured mark sets it too', () => {
@@ -206,5 +223,7 @@ describe('configured title marks (#681)', () => {
     expect(at({...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '💬💬'}})).toEqual([{problem: 'contains', fields: ['repeat', 'comments']}]);
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, separator: '🔁'}})).toEqual([{problem: 'separator', fields: ['separator', 'repeat']}]);
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min: 9, max: 8}})).toEqual([{problem: 'length', fields: ['parentLength']}]);
+    const p1Bang = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '!'}, p3: {show: true, text: '★'}}};
+    expect(at(p1Bang)).toContainEqual({problem: 'same', fields: ['p1', 'p3']});
   });
 });

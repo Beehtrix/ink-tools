@@ -1,7 +1,7 @@
 import {HttpFetch, requireHttps} from './http';
 import services from './services.json';
 import {RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
-import {DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
+import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
 
 /**
  * Todoist as a TaskProvider, over the REST API v1 (https://developer.todoist.com/api/v1/).
@@ -245,8 +245,10 @@ function withOverflow(overflow: string, detail: string): string {
  */
 export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSettings = DEFAULT_TITLES): Record<string, unknown> {
   const body: Record<string, unknown> = {};
-  const title = readTabletTitle(c.title, Boolean(before.parent_id), titles.marks, titles.earlier);
-  const {name, overflow} = sameName(title.name, before.content) ? {name: before.content, overflow: ''} : serviceName(title.name, services.todoistNameMax);
+  const shown = {time: localTime(before.due) !== undefined, labels: Boolean(before.labels?.length)};
+  const title = readTabletTitle(c.title, Boolean(before.parent_id), titles.marks, titles.earlier, shown);
+  const cuts = cutsOf([titles.marks, ...(titles.earlier ?? [])]);
+  const {name, overflow} = sameName(title.name, before.content, cuts) ? {name: before.content, overflow: ''} : serviceName(title.name, services.todoistNameMax);
   if (name !== before.content) body.content = name;
   const detail = withOverflow(overflow, c.detail);
   if (detail !== (before.description ?? '')) body.description = detail;
