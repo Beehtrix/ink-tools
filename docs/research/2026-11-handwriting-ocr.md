@@ -9,6 +9,7 @@ records how far they agree and how long Vision takes.
 - [Answer in short](#answer-in-short)
 - [Method](#method)
 - [Results](#results)
+- [Against a typed transcript](#against-a-typed-transcript)
 - [What is left](#what-is-left)
 
 ## Answer in short
@@ -45,8 +46,23 @@ By the note's language, with the Mac's preferred languages: Spanish 548 words, 7
 Portuguese of Brazil 194 words, 78.4 %; Chinese 169 words, 36.1 % (29.0 % with Chinese given
 alone).
 
+## Against a typed transcript
+
+One test page, «o rato roeu a roupa» written with the pen in a Real-Time Recognition note
+(`es_ES`) in `Note/Tests/`, measured on 2026-12-02:
+
+| Source | Words read right, of 5 | Difference |
+| :--- | ---: | :--- |
+| The tablet's recognition | 4 | «roeu» read as «roen» |
+| Vision, accurate level, `es-ES` alone, `pt-BR` alone, or four preferred languages | 5 | none |
+
+Vision read the page drawn at 1920 x 2560 by `note-render` in 0.20 to 0.26 s, after a first read
+of 78 s that loaded its model. One short page is no rate; it shows that the editor's index, which
+keeps the tablet's words and adds Vision's where they differ, holds the right word here. The
+tablet's block of that page is the committed fixture `recognition-tablet-block.txt` of
+`NoteFormat`'s tests: its words and boxes only, not the handwriting.
+
 ## What is left
 
-- A typed transcript of handwriting test pages, written on the tablet in `Note/Tests/` during a
-  device round, to measure each source against the truth rather than against each other.
-- A note made on the tablet with recognition on, as a committed fixture of `NoteFormat`'s tests.
+- More handwriting test pages with a typed transcript, written with the pen during a device round,
+  for a rate per language; synthetic strokes are never recognised, so each needs the pen.

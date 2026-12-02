@@ -4,8 +4,8 @@ import Testing
 @testable import NoteFormat
 
 /// The tablet's recognition of a page (#321). The note is `content.note` with a recognition
-/// block added to one page, in the layout measured on Manta notes; a note made on the tablet with
-/// recognition on joins the fixtures in the device round.
+/// block added to one page: a built block, and the block a Manta note stored
+/// (`recognition-tablet-block.txt`).
 @Suite struct RecognitionTests {
     /// Two words, a space with no box between them, and an element of another type.
     static let json = """
@@ -45,6 +45,22 @@ import Testing
             words == [
                 RecognizedWord(text: "Olá", box: PageRect(x: 118, y: 236, width: 150, height: 60)),
                 RecognizedWord(text: "mundo", box: PageRect(x: 300, y: 236, width: 240, height: 60)),
+            ])
+    }
+
+    /// The recognition block the Manta stored for «o rato roeu a roupa», written with the pen in a
+    /// Real-Time Recognition note (`es_ES`), as its bytes are: only the words and their boxes, never
+    /// the handwriting (#321). The tablet read «roeu» as «roen».
+    @Test func testTheTabletsOwnBlockDecodes() throws {
+        let block = try FixtureTests.fixture("recognition-tablet-block.txt")
+        let note = try Self.note(recognition: Array(block), page: 0)
+        #expect(
+            try note.recognizedWords(page: 0) == [
+                RecognizedWord(text: "O", box: PageRect(x: 477, y: 453, width: 83, height: 70)),
+                RecognizedWord(text: "rato", box: PageRect(x: 604, y: 401, width: 177, height: 127)),
+                RecognizedWord(text: "roen", box: PageRect(x: 818, y: 452, width: 212, height: 69)),
+                RecognizedWord(text: "a", box: PageRect(x: 1057, y: 454, width: 62, height: 64)),
+                RecognizedWord(text: "roupa", box: PageRect(x: 1139, y: 451, width: 236, height: 102)),
             ])
     }
 
