@@ -99,6 +99,21 @@ type Native = {
   ): Promise<Edited>;
   /** The debug switch's folder, or null to turn it off (#134). */
   setDebugFolder(folder: string | null): Promise<boolean>;
+  /**
+   * The picture's own PNG from the saved note, for the picture whose frame lies within `tolerance`
+   * of the rect, written to `destPath` (#522); `path` is empty when no saved picture lies there.
+   */
+  notePicture(
+    notePath: string,
+    page: number,
+    pageWidth: number,
+    left: number,
+    top: number,
+    right: number,
+    bottom: number,
+    tolerance: number,
+    destPath: string,
+  ): Promise<NotePicture>;
   readText(path: string): Promise<string | null>;
   writeText(path: string, text: string): Promise<null>;
   deleteFile(path: string): Promise<boolean>;
@@ -111,11 +126,15 @@ const MODULE_OF: Record<keyof Native, string> = {
   crop: IMAGE_MODULE,
   erase: IMAGE_MODULE,
   setDebugFolder: IMAGE_MODULE,
+  notePicture: IMAGE_MODULE,
   readText: FILES_MODULE,
   writeText: FILES_MODULE,
   deleteFile: FILES_MODULE,
   listDir: FILES_MODULE,
 };
+
+/** A picture read from the saved note: its file, empty when none, and its size (#522). */
+export type NotePicture = {path: string; width?: number; height?: number; ms: number};
 
 /** Every call as a Result; MISSING when PluginHost did not load the module. */
 export type RetouchNative = {
@@ -153,6 +172,7 @@ export function retouchNative(
     crop: call('crop'),
     erase: call('erase'),
     setDebugFolder: call('setDebugFolder'),
+    notePicture: call('notePicture'),
     readText: call('readText'),
     writeText: call('writeText'),
     deleteFile: call('deleteFile'),

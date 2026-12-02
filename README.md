@@ -144,7 +144,7 @@ flowchart TB
 | :--- | :--- | :--- | :--- | :--- |
 | Smart Pen | nothing from outside | sn-adapter | the page<br>strokes<br>shapes<br>text boxes | 1️⃣ 5️⃣ |
 | Lasso Actions | Wiktionary<br>Wikipedia<br>Wikimedia Commons<br>Wikidata<br>Openclipart<br>OpenMoji<br>Apertium | DictionaryProvider<br>image sources<br>translator<br>sn-adapter | the page<br>lasso<br>image<br>sticker<br>text | 1️⃣ 2️⃣ 5️⃣ |
-| Image Editing | nothing from outside | sn-adapter | the page<br>a lassoed image | 1️⃣ 5️⃣ |
+| Image Editing | nothing from outside | sn-adapter | the page<br>a lassoed image | 1️⃣ 2️⃣ 5️⃣ |
 | Device Link | LocalSend app<br>on an iPhone or a Mac | LocalSend v2 protocol<br>sn-adapter | the page<br>notes<br>files | 1️⃣ 5️⃣ |
 | Account Sync | Todoist<br>Google Calendar<br>iCloud (CalDAV)<br>ICS links<br>Telegram Saved Messages (planned) | TaskProvider<br>CalendarProvider<br>Digest source (planned)<br>sn-adapter | the tablet's own apps<br>To-Do<br>Calendar<br>Digest (planned) | 1️⃣ 2️⃣ 5️⃣ |
 | Puzzles | nothing from outside | sn-adapter | a new page<br>the grid as its background | 1️⃣ |
@@ -166,7 +166,7 @@ Use the highest level that delivers the outcome at acceptable cost and quality.
 | Level | Examples | When it breaks | Where it is tested | Registry items |
 | :--- | :--- | :--- | :--- | ---: |
 | 1️⃣ Official plugin API | lasso, insert an image, pages, files, buttons, dialogs | rarely, with Ratta's notice; affects the person | Mac tests, with the simulated adapter | 8 |
-| 2️⃣ Device data | Calendar, To-Do and Digest entries; the handwriting language; the note file format | any firmware update; the probe sees it; affects the person | a tablet probe of fields, paths and versions | 13 |
+| 2️⃣ Device data | Calendar, To-Do and Digest entries; the handwriting language; the note file format | any firmware update; the probe sees it; affects the person | a tablet probe of fields, paths and versions | 14 |
 | 3️⃣ System screens and components | native switches and bars, the helper app, Settings shortcuts | any firmware update; a call fails; affects the person | a tablet probe that loads and checks each one | 7 |
 | 4️⃣ Screen automation | find buttons by their text in Settings and in notes | any interface change; a step fails; affects only our tests | `inkctl doctor` before each test round | 3 |
 | 5️⃣ Observed device behaviour | the Back key, pen units, how Calendar and To-Do read entries | **silently**; affects the person | an effect test: write, read back, compare | 23 |

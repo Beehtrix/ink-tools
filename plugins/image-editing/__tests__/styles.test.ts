@@ -37,6 +37,7 @@ function world(stored: Record<string, string> = {}, failing: string[] = []) {
     crop: jest.fn(),
     erase: jest.fn(),
     setDebugFolder: jest.fn(async () => ok(true)),
+    notePicture: jest.fn(async () => ok({path: '', ms: 1})),
     readText: jest.fn(async path => ok(files.get(path) ?? null)),
     writeText: jest.fn(async (path, text) => {
       files.set(path, text);

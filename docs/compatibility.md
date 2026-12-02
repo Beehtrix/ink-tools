@@ -29,6 +29,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `note.screen-ids` | 4 | inkctl | unprobed |
 | `note.fonts-folder` | 5 | inkctl | unprobed |
 | `notefile.format-versions` | 2 | note-editor | unprobed |
+| `notefile.picture-png` | 2 | image-editing | not checked |
 | `notefile.writer-byte-edit` | 5 | note-editor | unprobed |
 | `notefile.greyscale-codes` | 2 | note-editor | not checked |
 | `notefile.text-box-font-sizes` | 1 | note-editor | not checked |

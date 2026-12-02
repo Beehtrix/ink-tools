@@ -11,12 +11,14 @@ import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.WritableMap;
 import com.inktools.files.EinkPixels;
+import com.inktools.files.NotePictures;
 import com.inktools.files.SafePaths;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
@@ -162,6 +164,60 @@ public final class RetouchModule extends ReactContextBaseJavaModule {
       values[i] = count(array.getDouble(i));
     }
     return values;
+  }
+
+  /**
+   * The picture's own PNG, as the saved note `notePath` stores it on page `page` (from 0), for the
+   * picture whose frame lies within `tolerance` page pixels of `left`, `top`, `right`, `bottom`,
+   * written to `destPath` (#522): its pixels without the ink a lasso preview draws over it.
+   * `pageWidth` is the page's drawn width, as getPageSize answers it. Resolves {path, width,
+   * height, ms}, the path empty when no saved picture lies there; a file that is no note, or a note
+   * whose layout the reader does not know, rejects with NOTE_FORMAT and why (registry item
+   * notefile.picture-png). It only reads, and gives back nothing but a picture record's PNG.
+   */
+  @ReactMethod
+  public void notePicture(
+      String notePath,
+      double page,
+      double pageWidth,
+      double left,
+      double top,
+      double right,
+      double bottom,
+      double tolerance,
+      String destPath,
+      Promise promise) {
+    settle(promise, () -> {
+      long started = System.nanoTime();
+      File dest = roots.check(destPath);
+      byte[] png;
+      try {
+        png = NotePictures.pictureAt(
+            Files.readAllBytes(new File(notePath).toPath()),
+            count(page),
+            count(pageWidth),
+            new int[] {(int) Math.round(left), (int) Math.round(top), (int) Math.round(right), (int) Math.round(bottom)},
+            tolerance);
+      } catch (NotePictures.Unreadable unreadable) {
+        throw new SafePaths.Refused("NOTE_FORMAT", unreadable.getMessage());
+      }
+      WritableMap result = Arguments.createMap();
+      result.putString("path", "");
+      if (png != null) {
+        int[] size = NotePictures.pngSize(png);
+        if (size == null) {
+          throw new SafePaths.Refused("NOTE_FORMAT", "the note's picture is not a PNG");
+        }
+        result.putInt("width", size[0]);
+        result.putInt("height", size[1]);
+        try (OutputStream out = new BufferedOutputStream(new FileOutputStream(dest))) {
+          out.write(png);
+        }
+        result.putString("path", dest.getPath());
+      }
+      result.putDouble("ms", (System.nanoTime() - started) / NANOS_PER_MS);
+      return result;
+    });
   }
 
   private interface Work {

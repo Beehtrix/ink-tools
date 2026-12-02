@@ -8,7 +8,8 @@
       "impact": "user",
       "owner": "note-editor",
       "readers": [
-        "note-editor"
+        "note-editor",
+        "picture-search"
       ],
       "reason": "the .note format is not documented; supernotelib and our reader parse it",
       "evidence": {
@@ -26,7 +27,8 @@
         261,
         321,
         324,
-        331
+        331,
+        522
       ],
       "values": {
         "signaturePrefix": "SN_FILE_VER_",
@@ -65,6 +67,35 @@
           "1157254",
           "1201000"
         ]
+      }
+    },
+    {
+      "id": "notefile.picture-png",
+      "title": "A picture's own PNG in a saved .note file, read by Image Editing when ink lies over the picture",
+      "level": 2,
+      "impact": "user",
+      "owner": "image-editing",
+      "readers": [
+        "image-editing",
+        "picture-search"
+      ],
+      "reason": "the lasso preview, the only pixel read the plugin API gives, draws the ink over a picture into its pixels; the note keeps the picture's own PNG",
+      "evidence": {
+        "source": "186 picture PNGs in 28 notes pulled from tablets, each a whole 8-bit grey PNG in the record's data field 12 (Base64); a plugin reads a saved note in Note/ with File read (Probe's getFileMD5 equal to the tablet's md5sum), Manta, firmware Chauvet.E103.2610191001.2559, 2026-11-27 (#522)",
+        "date": "2026-11-27"
+      },
+      "upgradePath": "a plugin API call that gives a picture element's own pixels",
+      "lastVerified": "2026-11-27",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why"
+      },
+      "active": "plugin-files NotePictures.java",
+      "issues": [
+        522
+      ],
+      "values": {
+        "payloadField": 12
       }
     },
     {

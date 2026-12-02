@@ -19,7 +19,9 @@ lassoes the picture again by its rect, runs the same `pressEdit` a lasso row ran
 status line in place of the toast, and shows the picture again from a fresh lasso preview. The edit
 takes the picture whose rect matches, within the registry's `frameTolerance`, out of whatever that
 lasso holds; with ink or shapes in it, the pixels come from the state Image Editing put on the page,
-and a picture never edited before is refused with why, as is a deleted picture or a turned page;
+else from the picture's own PNG in the saved note (`NotePictures.java` of plugin-files, registry
+`notefile.picture-png`); a picture the saved note does not hold is refused with why, as is a deleted
+picture or a turned page;
 after such an edit the view shows the state it wrote, not a lasso preview with the ink drawn in
 ([#522](https://github.com/martonpaulo/ink-tools/issues/522)).
 **Crop** ([#132](https://github.com/martonpaulo/ink-tools/issues/132)) and **Erase** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)) take the pen in the editor: the marks

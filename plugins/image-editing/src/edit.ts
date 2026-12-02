@@ -228,6 +228,55 @@ export function onePicture(elements: object[]): PictureElement | null {
 const why = (what: string, result: {code: number; message: string}) =>
   `${what}: ${result.code} ${result.message}`;
 
+/** A picture's own PNG read from the saved note, and its size (#522). */
+type SavedPicture = {path: string; width: number; height: number};
+
+/**
+ * The picture's own PNG from the saved note, written to `dest`: its frame's size, which for a
+ * picture the Mac inserted lies a few pixels from the rect the lasso reports. Null when the saved
+ * note holds no such picture (one placed since the last save) or cannot be read, which is logged
+ * (#522, registry item notefile.picture-png). Never the lasso preview, which would draw the ink
+ * into the picture.
+ */
+async function savedPicture(
+  place: Place,
+  pageWidth: number,
+  dest: string,
+  deps: EditDeps,
+): Promise<SavedPicture | null> {
+  const {left, top, right, bottom} = place.rect;
+  const read = await deps.native.notePicture(
+    place.note,
+    place.page,
+    pageWidth,
+    left,
+    top,
+    right,
+    bottom,
+    FRAME_TOLERANCE,
+    dest,
+  );
+  if (!read.ok) {
+    deps.log(why('read the picture from the note', read));
+    return null;
+  }
+  if (!read.value.path) {
+    deps.log(`the saved note holds no picture at ${JSON.stringify(place.rect)}`);
+    return null;
+  }
+  const size = sizeOf(place.rect);
+  const {path, width = 0, height = 0} = read.value;
+  if (
+    Math.abs(width - size.width) > 2 * FRAME_TOLERANCE ||
+    Math.abs(height - size.height) > 2 * FRAME_TOLERANCE
+  ) {
+    deps.log(`the saved note's picture is ${width} x ${height}, not ${size.width} x ${size.height}`);
+    await removeFile(path, deps);
+    return null;
+  }
+  return {path, width, height};
+}
+
 /** Deletes `path`; a failure is logged, never thrown, so the press goes on (#182). */
 export async function removeFile(path: string, deps: EditDeps): Promise<void> {
   const removed = await deps.native.deleteFile(path);
@@ -372,27 +421,37 @@ async function pixelEdit(
   const size = sizeOf(place.rect);
   const last = known ? known.states[known.states.length - 1] : null;
   // With ink or another element in the lasso, the preview would draw them into the picture, so
-  // the pixels come from the state Retouch itself put on the page, if any (#522). With the picture
-  // alone, that state is the same pixels at the page size, so an edit after the first reads it too
-  // and asks the host for no lasso preview (#134); a state of another size, as when the host moved
-  // or resized the picture, is read through the preview.
+  // the pixels come from the state Retouch itself put on the page, if any, else from the picture's
+  // own PNG in the saved note (#522). With the picture alone, that state is the same pixels at the
+  // page size, so an edit after the first reads it too and asks the host for no lasso preview
+  // (#134); a state of another size, as when the host moved or resized the picture, is read
+  // through the preview.
   const shown =
     last !== null && (!alone || (last.width === size.width && last.height === size.height))
       ? last.path
       : null;
+  const saved =
+    !alone && shown === null
+      ? await savedPicture(place, width.value, `${work}/${stamp}-note.png`, deps)
+      : null;
   if (!alone && shown === null) {
-    return {kind: 'nothing', why: INK_ON_PICTURE};
+    steps.lap('note');
+    if (saved === null) {
+      return {kind: 'nothing', why: INK_ON_PICTURE};
+    }
   }
+  // The saved PNG is the picture's frame, which may lie a few pixels from the lassoed rect.
+  const pixels = saved ? {width: saved.width, height: saved.height} : size;
   const originalPath = known ? '' : `${work}/${stamp}-original.png`;
   const resultPath = `${work}/${stamp}-${pixel}.png`;
   const preview: Result<string> =
-    shown === null
+    shown === null && saved === null
       ? await deps.preview(`${work}/preview-${stamp}.png`)
-      : {ok: true, value: shown};
+      : {ok: true, value: shown ?? (saved as SavedPicture).path};
   if (!preview.ok) {
     return {kind: 'failed', why: why('generateLassoPreview', preview)};
   }
-  if (shown === null) {
+  if (shown === null && saved === null) {
     steps.lap('preview');
   }
   // The state file stays: the history lists it.
@@ -403,8 +462,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          size.width,
-          size.height,
+          pixels.width,
+          pixels.height,
           marks.points,
           marks.ends,
         )
@@ -413,8 +472,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          size.width,
-          size.height,
+          pixels.width,
+          pixels.height,
           box.left,
           box.top,
           box.width,
@@ -425,8 +484,8 @@ async function pixelEdit(
           preview.value,
           originalPath,
           resultPath,
-          size.width,
-          size.height,
+          pixels.width,
+          pixels.height,
           width.value,
           options.transparent,
           options.thick,
@@ -458,7 +517,7 @@ async function pixelEdit(
       ? null
       : {
           path: originalPath,
-          ...size,
+          ...pixels,
           left: place.rect.left,
           top: place.rect.top,
         };

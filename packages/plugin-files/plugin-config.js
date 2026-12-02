@@ -23,11 +23,12 @@ exports.nativeTests = path.join(__dirname, 'native-tests');
  */
 exports.jvmTests = {
   prefix: 'plugin-files',
-  files: ['Registry', 'SafePaths', 'ThumbGate', 'PngTail', 'Workers', 'FileWrites', 'StickerCollection'].map(name =>
+  files: ['Registry', 'SafePaths', 'ThumbGate', 'PngTail', 'Workers', 'FileWrites', 'StickerCollection', 'NotePictures'].map(name =>
     path.join(exports.nativeSources, `com/inktools/files/${name}.java`),
   ),
   mains: [
     'SafePathsTest', 'ThumbGateTest', 'PngTailTest', 'WorkersTest', 'FileWritesTest', 'StickerCollectionTest',
+    'NotePicturesTest',
   ].map(name => `com.inktools.files.${name}`),
 };
 

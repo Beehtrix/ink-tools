@@ -36,9 +36,36 @@ public final class Registry {
 
   /** The items this app reads. */
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
+      new Item("notefile.format-versions", 2, "user", "note-editor", null, "#293 adds a parse of a fixture note per firmware", "note-editor NoteFile.swift", null),
+      new Item("notefile.picture-png", 2, "user", "image-editing", null, "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why", "plugin-files NotePictures.java", null),
       new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),
       new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", null, "#293 adds a read of the folder", "account-sync src/secretStore.ts", null),
       new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null)));
+
+  /** The .note format and the versions the reader accepts (notefile.format-versions). */
+  public static final class NotefileFormatVersions {
+    public static final String SIGNATURE_PREFIX = "SN_FILE_VER_";
+    public static final List<Integer> KNOWN_VERSIONS = Collections.unmodifiableList(Arrays.asList(20200001, 20200005, 20200006, 20200007, 20200008, 20210009, 20210010, 20220011, 20220013, 20230014, 20230015, 20260016));
+    public static final int FIRST_GREYSCALE_VERSION = 20230015;
+    public static final int RECOGNITION_BOX_DOTS_PER_INCH = 300;
+    public static final String PICTURE_KIND = "bitmap";
+    public static final String STROKE_DOCUMENT = "superNoteNote";
+    public static final int ERASER_COLOUR = 255;
+    public static final int LASSO_ROLE = -5;
+    public static final String TEXT_BOX_KIND = "0000";
+    public static final String HEADING_KIND = "0001";
+    public static final List<String> SHAPE_KINDS = Collections.unmodifiableList(Arrays.asList("straightLine", "GEO_circle", "GEO_ellipse", "GEO_polygon", "fiveStarsSignal"));
+    public static final List<String> HEADING_STYLES = Collections.unmodifiableList(Arrays.asList("1000254", "1000000", "1157254", "1201000"));
+
+    private NotefileFormatVersions() {}
+  }
+
+  /** A picture's own PNG in a saved .note file, read by Image Editing when ink lies over the picture (notefile.picture-png). */
+  public static final class NotefilePicturePng {
+    public static final int PAYLOAD_FIELD = 12;
+
+    private NotefilePicturePng() {}
+  }
 
   /** PluginHost's file rules: a plugin writes only in its private folder and the shared MyStyle folder; picture-search's module allows only the plugin's own folders; the built-in Sticker plugin keeps its library in its own private folder, and its Import lists sticker collections, ZIP files with the stickerCollectionExtension that hold .sticker files, from stickerCollectionFolder; a sticker path in one of the stickerImportFolders is moved to the plugin's own folder (pluginhost.file-sandbox). */
   public static final class PluginhostFileSandbox {

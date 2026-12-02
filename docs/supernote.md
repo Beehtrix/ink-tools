@@ -1554,7 +1554,9 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   bytes) and its Invert result (2454 bytes, 200 x 133), and the same apple has the same bytes in
   another note [measured on the Mac, 2026-11-27,
   [#522](https://github.com/martonpaulo/ink-tools/issues/522)]. So a plugin that can read the
-  saved `.note` can take a picture's own pixels from it, without the ink a lasso preview draws in.
+  saved `.note` can take a picture's own pixels from it, without the ink a lasso preview draws in;
+  Image Editing does so for a picture with ink over it that it never edited (plugin-files'
+  `NotePictures.java`, registry `notefile.picture-png`).
   A plugin can read a saved `.note` in `Note/` with File read: Probe's `FileUtils.getFileMD5` of
   `Note/Tests/Image 522 2026-11-27.note` equalled the tablet's own `md5sum`, with no refusal and no
   whitelist line in the log. A 1920 x 2560 PNG Note Editor inserted is not stored at its source

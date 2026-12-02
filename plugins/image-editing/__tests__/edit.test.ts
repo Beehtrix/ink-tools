@@ -62,6 +62,8 @@ function world() {
       return ok({width, height, left: 0, top: 0, ms: 5});
     }),
     setDebugFolder: jest.fn(async () => ok(true)),
+    // A saved note with no picture at the rect, unless a test says otherwise (#522).
+    notePicture: jest.fn(async () => ok({path: '', ms: 1})),
     readText: jest.fn(async path => ok(files.get(path) ?? null)),
     writeText: jest.fn(async (path, text) => {
       files.set(path, text);
@@ -88,7 +90,7 @@ function world() {
     }),
     native,
     now: () => (clock += 10),
-    log: () => {},
+    log: jest.fn(),
   };
   const history = () => parseHistory(files.get(HISTORY_PATH) ?? null)!;
   const pngs = () => [...files.keys()].filter(k => k.endsWith('.png')).sort();
@@ -496,13 +498,53 @@ describe('an edit on the editor picture, found among what the lasso holds (#522)
     expect(w.history().entries[0].states.map(s => s.path)).toContain(shown);
   });
 
-  test('ink in the lasso on a picture never edited: nothing runs and it says why', async () => {
+  test('ink in the lasso on a picture never edited: its own PNG comes from the saved note, ink left alone', async () => {
+    const w = world();
+    (w.deps.lassoElements as jest.Mock).mockResolvedValue(ok([w.element, ink]));
+    // The Mac-inserted picture's frame, 398 x 301, lies a few pixels from the lassoed rect.
+    (w.native.notePicture as jest.Mock).mockImplementation(async (...args: unknown[]) => {
+      const dest = args[8] as string;
+      w.files.set(dest, 'png');
+      return ok({path: dest, width: 398, height: 301, ms: 40});
+    });
+    const done = await runEdit('invert', w.deps, {...NO_OPTIONS, target: RECT});
+    expect(done.kind).toBe('edited');
+    expect(w.native.notePicture).toHaveBeenCalledWith(
+      '/Note/a.note', 0, 1920, 100, 200, 500, 500, FRAME_TOLERANCE, expect.stringMatching(/-note\.png$/),
+    );
+    // Never the lasso preview, which would draw the ink into the picture (#130).
+    expect(w.deps.preview).not.toHaveBeenCalled();
+    const noted = (w.native.notePicture as jest.Mock).mock.calls[0][8] as string;
+    expect(w.native.edit).toHaveBeenLastCalledWith(
+      'invert', noted, expect.stringMatching(/-original\.png$/), expect.stringMatching(/-invert\.png$/), 398, 301, 1920, false, false,
+    );
+    const written = (w.deps.modify as jest.Mock).mock.calls[0][0] as object[];
+    expect(written).toHaveLength(1);
+    expect((written[0] as {type: number}).type).toBe(PICTURE_TYPE);
+    // The copy read from the note goes with the edit's other temporary files.
+    expect(w.files.has(noted)).toBe(false);
+  });
+
+  test('ink in the lasso on a picture the saved note does not hold: nothing runs and it says why', async () => {
     const w = world();
     (w.deps.lassoElements as jest.Mock).mockResolvedValue(ok([w.element, ink]));
     const done = await runEdit('invert', w.deps, {...NO_OPTIONS, target: RECT});
     expect(done).toEqual({kind: 'nothing', why: INK_ON_PICTURE});
     expect(w.deps.preview).not.toHaveBeenCalled();
     expect(w.modified).toEqual([]);
+  });
+
+  test('ink in the lasso and a note the reader cannot read: nothing runs, and the log says why', async () => {
+    const w = world();
+    (w.deps.lassoElements as jest.Mock).mockResolvedValue(ok([w.element, ink]));
+    (w.native.notePicture as jest.Mock).mockResolvedValue(
+      fail(MODULE_CODE, 'picture 2 holds no data where its PNG is kept', 'NOTE_FORMAT'),
+    );
+    const done = await runEdit('invert', w.deps, {...NO_OPTIONS, target: RECT});
+    expect(done).toEqual({kind: 'nothing', why: INK_ON_PICTURE});
+    expect(w.deps.preview).not.toHaveBeenCalled();
+    expect(w.modified).toEqual([]);
+    expect((w.deps.log as jest.Mock).mock.calls.flat().join('\n')).toContain('holds no data where its PNG is kept');
   });
 
   test('no picture at the target: the picture is gone and nothing runs', async () => {

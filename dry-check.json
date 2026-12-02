@@ -306,6 +306,13 @@
     "pattern": "(?:keyword: 100|maxLength = 100)\\b",
     "golden": "",
     "open": 295
+   },
+   {
+    "rule": "The .note element record's layout (the element block's key and a record's field offsets): Note Editor's reader, ported to the picture reader Image Editing calls on the tablet, which runs no Swift (#522)",
+    "owner": "apps/note-editor/NoteFormat/Sources/NoteFormat/PageElements.swift",
+    "other": "packages/plugin-files/native/com/inktools/files/NotePictures.java",
+    "pattern": "(?:key|ELEMENTS_KEY) = \"TOTALPATH\"|(?:physicalWidth|PHYSICAL_WIDTH) = 136|(?:disabledAreas|DISABLED_AREAS) = 212",
+    "golden": "apps/note-editor/NoteFormat/Tests/NoteFormatTests/Fixtures/picture-tablet.note"
    }
   ]
  },
