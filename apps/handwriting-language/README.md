@@ -40,7 +40,7 @@ For development, with a computer and ADB:
 # The default build has neither of the two permissions below; they are for a `--floating-button` build.
 adb uninstall com.supernotetools.dialect   # only when the old Dialect build is installed
 node scripts/build.cjs
-adb install build/outputs/lingo-app-0.1.0-beta.14.apk
+adb install build/outputs/lingo-app-*.apk
 adb shell appops set com.supernotetools.lingo MANAGE_EXTERNAL_STORAGE allow
 adb shell appops set com.supernotetools.lingo SYSTEM_ALERT_WINDOW allow
 adb shell '
