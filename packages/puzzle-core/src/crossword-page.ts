@@ -34,6 +34,14 @@ interface ClueLine {
   heading?: boolean;
 }
 
+/**
+ * The largest side whose grid and clues fit a page in either orientation (#400): measured on 20
+ * seeds of every language and band, 9 always fit; from 10 the clues overflow a landscape page
+ * (6 of 600 at 10, 528 at 11, all at 12). shortcut: a game offers only these sides, as a size choice
+ * cannot follow the page's orientation; upgrade once the clues can sit beside the grid in landscape.
+ */
+export const CROSSWORD_PAGE_MAX_SIDE = 9;
+
 const COLUMNS = 2;
 /** A clue's text starts this many ems right of its number's column. */
 const NUMBER_GAP_EM = 0.4;

@@ -96,15 +96,16 @@ import {BINAIRO} from '../../../plugins/puzzles/src/games/binairo';
 import {HITORI} from '../../../plugins/puzzles/src/games/hitori';
 import {LIGHT_UP} from '../../../plugins/puzzles/src/games/lightUp';
 import {WORD_SEARCH} from '../../../plugins/puzzles/src/games/wordSearch';
-import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
+import {CLUE_BANKS, WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {FILL_IN, fillInCopy} from '../../../plugins/puzzles/src/games/fillIn';
 import {CODEWORD} from '../../../plugins/puzzles/src/games/codeword';
+import {CROSSWORD, crosswordCopy} from '../../../plugins/puzzles/src/games/crossword';
 import {BOARDS} from '../../../plugins/puzzles/src/games/boards';
 import {GAMES as PUZZLES_LIST, PUZZLE_GAMES} from '../../../plugins/puzzles/src/games';
 import type {PuzzleGame} from '../../../plugins/puzzles/src/play/puzzle';
 import {GameView as PuzzlesGameView, puzzleEntry} from '../../../plugins/puzzles/src/play/GameView';
 import type {PagePorts as PuzzlesPages} from '../../../plugins/puzzles/src/play/pages';
-import {calcudokuFromCode, codewordAnswers, codewordFromCode, drawCodewordPage, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, nextSudokuStep, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
+import {calcudokuFromCode, crosswordAnswers, crosswordFromCode, drawCrosswordPage, codewordAnswers, codewordFromCode, drawCodewordPage, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, nextSudokuStep, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
 
 export type ScreenRender = {
   name: string;
@@ -690,6 +691,20 @@ const codewordInk = () => {
   });
 };
 const puzzlesCodeword = (code: string | null, steps: string[] = []) => puzzlesGame(CODEWORD, codewordInk, code, steps);
+/** The largest English crossword (#400): all but six letters written, the eighth one wrong. */
+const CROSSWORD_CODE = 'CR-9EN-H-1';
+const crosswordInk = () => {
+  const puzzle = crosswordFromCode(CROSSWORD_CODE, CLUE_BANKS);
+  const text = {game: crosswordCopy.title, difficulty: 'Hard', rule: crosswordCopy.rule, across: crosswordCopy.across, down: crosswordCopy.down};
+  const {grid} = drawCrosswordPage(puzzle, {orientation: 'portrait', hand: 'right'}, text).layout;
+  const open = [...crosswordAnswers(puzzle)];
+  return open.slice(0, -6).map(([cell, letter], i) => {
+    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+    const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
+    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
+  });
+};
+const puzzlesCrossword = (code: string | null, steps: string[] = []) => puzzlesGame(CROSSWORD, crosswordInk, code, steps);
 
 const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   const form = ACCOUNT_SYNC_SIGN_IN_FORMS.icloud;
@@ -818,6 +833,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-codeword-page', render: () => puzzlesCodeword(CODEWORD_CODE)},
   {name: 'puzzles-codeword-check', render: () => puzzlesCodeword(CODEWORD_CODE, ['Check'])},
   {name: 'puzzles-codeword-solution', render: () => puzzlesCodeword(CODEWORD_CODE, ['Show Solution'])},
+  {name: 'puzzles-crossword', render: () => puzzlesCrossword(null)},
+  {name: 'puzzles-crossword-page', render: () => puzzlesCrossword(CROSSWORD_CODE)},
+  {name: 'puzzles-crossword-check', render: () => puzzlesCrossword(CROSSWORD_CODE, ['Check'])},
+  {name: 'puzzles-crossword-solution', render: () => puzzlesCrossword(CROSSWORD_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
   {name: 'smart-pen-settings', render: () => smartPen()},
   // One render per section of the two panes (#705).

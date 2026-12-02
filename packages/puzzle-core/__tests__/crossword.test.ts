@@ -4,13 +4,16 @@ import {
   CROSSWORD_GIVEN_SHARE,
   checkCrossword,
   countCrosswordSolutions,
+  crosswordAnswers,
+  crosswordFromCode,
+  crosswordNumbered,
   crosswordSizeToken,
   generateCrossword,
   parseCrosswordSize,
   type CrosswordClueBank,
   type Crossword,
 } from '../src/crossword';
-import { drawCrosswordPage, type CrosswordPageText } from '../src/crossword-page';
+import { CROSSWORD_PAGE_MAX_SIDE, drawCrosswordPage, type CrosswordPageText } from '../src/crossword-page';
 import { type InkStroke, type ReadText } from '../src/check';
 import { FONT_WEIGHTS, foldAccents, measureText, pageText } from '../src/page/font';
 import { cellCenter, type Grid } from '../src/page/grid';
@@ -60,6 +63,17 @@ describe.each(WORD_LANGUAGES)('the %s clue bank', language => {
     }
   });
 
+  test('a page of the largest side a game offers fits either orientation and hand', () => {
+    for (const band of ['easy', 'hard'] as const) {
+      for (const seed of ['F1', 'F2']) {
+        const puzzle = generateCrossword(seed, CROSSWORD_PAGE_MAX_SIDE, band, CLUE_BANKS[language]);
+        for (const orientation of ['portrait', 'landscape'] as const) {
+          for (const hand of ['right', 'left'] as const) expect(() => drawCrosswordPage(puzzle, { orientation, hand }, TEXT)).not.toThrow();
+        }
+      }
+    }
+  });
+
   test('a 13 x 13 page fits the grid and its clues in portrait', () => {
     const page = drawCrosswordPage(generateCrossword('P1', 13, 'hard', bank), { orientation: 'portrait', hand: 'right' }, TEXT);
     expect(page.layout.belowPanel).not.toBeNull();
@@ -93,6 +107,21 @@ describe('generateCrossword', () => {
     expect(parseCrosswordSize(parsePuzzleCode('CR-9PT-E-7K2').size)).toEqual({ size: 9, language: 'pt' });
     expect(crosswordSizeToken(13, 'es')).toBe('13ES');
     expect(() => parseCrosswordSize('13IT')).toThrow('not a crossword size');
+  });
+
+  test('a code gives the same puzzle again, and a code of another game or language is refused', () => {
+    const puzzle = generateCrossword('7K2', 9, 'easy', CLUE_BANKS.pt);
+    expect(crosswordFromCode('cr-9pt-e-7k2', CLUE_BANKS)).toEqual(puzzle);
+    expect(() => crosswordFromCode('CW-9PT-E-7K2', CLUE_BANKS)).toThrow('not a crossword code');
+    expect(() => crosswordFromCode('CR-9PT-E-7K2', { en: CLUE_BANKS.en })).toThrow('needs the pt clue bank');
+  });
+
+  test('the answers are every letter but the givens, and each slot start is numbered', () => {
+    const puzzle = generateCrossword('7K2', 9, 'easy', CLUE_BANKS.pt);
+    const answers = crosswordAnswers(puzzle);
+    expect(answers.size + puzzle.givens.length).toBe(puzzle.letters.filter(letter => letter !== null).length);
+    for (const cell of puzzle.givens) expect(answers.has(cell)).toBe(false);
+    expect([...crosswordNumbered(puzzle)].sort((a, b) => a - b)).toEqual([...new Set(puzzle.slots.map(slot => slot.cells[0]))].sort((a, b) => a - b));
   });
 
   test.each([

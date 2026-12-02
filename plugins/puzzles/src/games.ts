@@ -12,6 +12,7 @@ import {BOARDS} from './games/boards';
 import {BRIDGES} from './games/bridges';
 import {CALCUDOKU} from './games/calcudoku';
 import {CODEWORD} from './games/codeword';
+import {CROSSWORD} from './games/crossword';
 import {FILL_IN} from './games/fillIn';
 import {FUTOSHIKI} from './games/futoshiki';
 import {HITORI} from './games/hitori';
@@ -58,6 +59,6 @@ export type Game = {
 };
 
 /** Every game of the list, in its order: the puzzles, then the pass-and-play boards; each tab lists its own in this order (#665). */
-export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, FILL_IN, CODEWORD, ...BOARDS];
+export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, FILL_IN, CODEWORD, CROSSWORD, ...BOARDS];
 
 export const GAMES: readonly Game[] = PUZZLE_GAMES.map(game => puzzleEntry(game));

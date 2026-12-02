@@ -12,7 +12,7 @@
  * `medium`, none for `hard`.
  */
 
-import { type Difficulty, type PuzzleId } from './code';
+import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize } from './check';
 import { type Grid } from './page/grid';
 import { childSeed, createRandom, type Random } from './random';
@@ -313,6 +313,34 @@ export function generateCrossword(seed: string, size: number, difficulty: Diffic
   return best;
 }
 
+/**
+ * The crossword `code` names, the same as when it was made, from its language's bank in `banks`:
+ * the size token holds the side and the language, `9PT`. Throws on a code of another game, or of a
+ * language `banks` lacks.
+ */
+export function crosswordFromCode(code: string, banks: Partial<Record<WordLanguage, CrosswordClueBank>>): Crossword {
+  const id = parsePuzzleCode(code);
+  if (id.game !== 'crossword') throw new RangeError(`«${code}» is not a crossword code`);
+  const { size, language } = parseCrosswordSize(id.size);
+  const bank = banks[language];
+  if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
+  return generateCrossword(id.seed, size, id.difficulty, bank);
+}
+
+/** Each letter cell the player fills, with its letter: the givens are printed, never checked. */
+export function crosswordAnswers(puzzle: Crossword): Map<number, string> {
+  const answers = new Map<number, string>();
+  puzzle.letters.forEach((letter, cell) => {
+    if (letter !== null && !puzzle.givens.includes(cell)) answers.set(cell, letter);
+  });
+  return answers;
+}
+
+/** The cells that print a slot's number in their corner, which a «Check» ring and an answer leave clear. */
+export function crosswordNumbered(puzzle: Crossword): Set<number> {
+  return new Set(puzzle.slots.map(slot => slot.cells[0]));
+}
+
 /** The read in the grid's letters: a letter of the language's grid stays (Spanish Ñ), others fold (#500). */
 function gridLetter(text: string, language: WordLanguage): string {
   return withoutAccents(text, isGridLetter(language));
@@ -325,10 +353,7 @@ function gridLetter(text: string, language: WordLanguage): string {
  */
 export async function checkCrossword<E>(puzzle: Crossword, grid: Grid, strokes: readonly InkStroke<E>[], recognize: Recognize<E>): Promise<CheckResult> {
   if (grid.columns !== puzzle.size || grid.rows !== puzzle.size) throw new Error(`the grid is ${grid.columns} x ${grid.rows}, not the puzzle's ${puzzle.size} x ${puzzle.size}`);
-  const expected = new Map<number, string>();
-  puzzle.letters.forEach((letter, cell) => {
-    if (letter !== null && !puzzle.givens.includes(cell)) expected.set(cell, letter);
-  });
+  const expected = crosswordAnswers(puzzle);
   const reads = await readCells(grid, strokes, [...expected.keys()], recognize, 'letter');
   const folded = reads.map(read => (read.status === 'read' ? { ...read, text: gridLetter(read.text, puzzle.language) } : read));
   return checkCells(expected, folded, 'letter');
