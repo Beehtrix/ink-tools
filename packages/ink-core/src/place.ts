@@ -23,6 +23,21 @@ export const PLACE_GAP = 24;
  */
 export const FRAME_CLEAR = 2 * PLACE_GAP;
 /**
+ * How the tablet holds a lasso: at least `minHeight` page pixels tall, centred on what it took. A
+ * received text box lassoed from y 432 to 523 was held from y 388 to 568, and a word from y 300 to
+ * 408 from 289 to 469 [measured, Manta, firmware 2559, 2026-12-02, #684].
+ */
+export const TABLET_LASSO = {minHeight: 180} as const;
+
+/**
+ * How far above and below other elements a box `height` tall goes, so that its lasso, PLACE_GAP
+ * wider than the box and drawn at least TABLET_LASSO.minHeight tall, stays PLACE_GAP clear of them (#684).
+ */
+export function lassoClearance(height: number): number {
+  return PLACE_GAP + Math.max(PLACE_GAP, Math.ceil((TABLET_LASSO.minHeight - height) / 2));
+}
+
+/**
  * The smallest band a picture is placed in: the host's own insertImage minimum per side. A lower
  * band would shrink the picture out of sight.
  */

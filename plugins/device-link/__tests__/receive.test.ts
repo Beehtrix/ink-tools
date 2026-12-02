@@ -1,5 +1,5 @@
 /** One receive (#49): from the offer to the note, with a scripted module and note. */
-import {inkUnderRect, isFree, PAGE_BAR_PX, PLACE_GAP} from '@ink-tools/ink-core';
+import {inkUnderRect, isFree, lassoClearance, TABLET_LASSO, PAGE_BAR_PX, PLACE_GAP} from '@ink-tools/ink-core';
 import {fail, MODULE_CODE, ok} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {refusedProblem} from '../src/permissions';
@@ -591,6 +591,24 @@ describe('a received text keeps its lasso frame clear of the writing (#684)', ()
     expect(free).toBe(true);
     const frameTop = rect.top - PLACE_GAP;
     expect(frameTop - word.bottom).toBeGreaterThanOrEqual(PLACE_GAP);
+  });
+
+  // The device round of 2026-12-02: the logged lasso started 24 px under the word, but the tablet
+  // drew it 180 px tall, centred on the text, so its top crossed the word's last letter.
+  test('the lasso the tablet draws, at least TABLET_LASSO.minHeight tall, stays PLACE_GAP from the word', () => {
+    const today = textBox(MANTA, 'one');
+    const word = {left: today.left, top: today.top - 100, right: today.left + 300, bottom: today.top};
+    const {rect} = freeTextBox(MANTA, 'one', null, [word]);
+    const centre = (rect.top + rect.bottom) / 2;
+    const drawnHalf = Math.max(TABLET_LASSO.minHeight, rect.bottom - rect.top + 2 * PLACE_GAP) / 2;
+    expect(centre - drawnHalf - word.bottom).toBeGreaterThanOrEqual(PLACE_GAP);
+  });
+
+  test('a box already free of the word by only PLACE_GAP is moved clear of the drawn lasso', () => {
+    const today = textBox(MANTA, 'one');
+    const word = {left: today.left, top: today.top - 100 - PLACE_GAP, right: today.left + 300, bottom: today.top - PLACE_GAP};
+    const {rect} = freeTextBox(MANTA, 'one', null, [word]);
+    expect(rect.top - word.bottom).toBeGreaterThanOrEqual(lassoClearance(rect.bottom - rect.top));
   });
 });
 

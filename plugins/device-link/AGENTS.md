@@ -44,7 +44,7 @@ discovery cannot see.
 `Identity.java`, for `RECEIVE_WINDOW_MS`; `src/localsend/protocol.ts` decides each offer
 (`decideOffer`), `src/receive/receive.ts` places the item in the note; a second text on the same
 page goes one line below the first. A text goes into the first free band of the page, past its
-strokes, text boxes and pictures, `FRAME_CLEAR` from each so its lasso frame keeps `PLACE_GAP` ([#684](https://github.com/martonpaulo/ink-tools/issues/684)) (`freeTextBox`, `ink-core`'s `freeRect` that Word Lookup uses,
+strokes, text boxes and pictures, `FRAME_CLEAR` beside each and ink-core's `lassoClearance` above and below, so the lasso frame the tablet draws, at least 180 px tall, keeps `PLACE_GAP` ([#684](https://github.com/martonpaulo/ink-tools/issues/684)) (`freeTextBox`, `ink-core`'s `freeRect` that Word Lookup uses,
 [#199](https://github.com/martonpaulo/ink-tools/issues/199)), and is lassoed only when the whole page was read and nothing else is under it
 ([#168](https://github.com/martonpaulo/ink-tools/issues/168)'s rule, ink-core's `inkUnderRect`). On the tablet (2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)), an `application/zip` offer is
 refused at `prepare-upload` with 403, and a received photo is lassoed for a plugin: Image Editing's

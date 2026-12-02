@@ -763,6 +763,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - Right after a plugin's `PluginCommAPI.jumpToPage`, the next press of the plugins button is lost;
   a wait of about 4 s before it works, and 1.5 s was too short on a page with a picture [measured,
   Probe, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)].
+- The tablet holds and draws a lasso at least 180 px tall, centred on what it took: a received text
+  box lassoed by a rect from y 432 to 523 was held from y 388 to 568, and a word from y 300 to 408
+  from 289 to 469. So a short element placed PLACE_GAP under writing gets a lasso frame over that
+  writing; ink-core's `lassoClearance` keeps the drawn frame clear [measured, Manta, firmware 2559,
+  2026-12-02, [#684](https://github.com/martonpaulo/ink-tools/issues/684)].
 - A Lasso Actions or Device Link insert leaves the inserted picture lassoed, but a plugin command
   run after it clears the lasso: `getLassoElementTypeCounts` then answers 904 [measured, Probe,
   2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)]. Lasso again by the element's rect before pressing a row.

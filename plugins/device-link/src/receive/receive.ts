@@ -9,8 +9,10 @@ import {
   charsPerLine,
   freePlaceRect,
   freeRect,
+  FRAME_CLEAR,
   inkUnderRect,
   isFree,
+  lassoClearance,
   lineHeight,
   OccupiedRead,
   PLACE_GAP,
@@ -219,13 +221,15 @@ export function freeTextBox(
   if (occupied === null) {
     return {rect, free: false};
   }
-  // The box is lassoed by its frame grown by PLACE_GAP (`lassoRect`), so it keeps FRAME_CLEAR from
-  // every element and its lasso frame keeps PLACE_GAP, as a placed picture's does (#684, #605).
+  // The box is lassoed by its frame grown by PLACE_GAP (`lassoRect`), and the tablet draws that
+  // lasso at least TABLET_LASSO.minHeight tall: the box keeps `lassoClearance` above and below every
+  // element and FRAME_CLEAR beside it, so the drawn lasso keeps PLACE_GAP from the writing (#684, #605).
+  const vertical = lassoClearance(rect.bottom - rect.top);
   const clear = occupied.map(o => ({
-    left: o.left - PLACE_GAP,
-    top: o.top - PLACE_GAP,
-    right: o.right + PLACE_GAP,
-    bottom: o.bottom + PLACE_GAP,
+    left: o.left - FRAME_CLEAR,
+    top: o.top - vertical,
+    right: o.right + FRAME_CLEAR,
+    bottom: o.bottom + vertical,
   }));
   if (isFree(rect, clear)) {
     return {rect, free: true};
