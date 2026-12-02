@@ -1,0 +1,156 @@
+/**
+ * Settings in two panes (#668): the section list on the left and the open section on the right on a
+ * wide window, a list that opens each section as a page with a ‹ on a narrow one, the last section
+ * remembered, the Back key going back before it closes, and every row within the size rules.
+ */
+import React from 'react';
+import renderer, {act, ReactTestInstance, ReactTestRenderer} from 'react-test-renderer';
+import {BackHandler, Dimensions, Text} from 'react-native';
+import {forgetOpenSections, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
+import {BACK_LABEL} from '../src/controlsCopy';
+import {CLOSE_TEXT} from '../src/problem';
+import {screenBreaks} from '../src/screenBreaks';
+
+const SECTIONS: SettingsSection[] = [
+  {key: 'first', label: 'First sample', content: <Text style={shared.text}>First body</Text>},
+  {key: 'second', label: 'Second sample', content: <Text style={shared.text}>Second body</Text>},
+  {key: 'third', label: 'Third sample', content: <Text style={shared.text}>Third body</Text>},
+];
+
+/** The Manta's window, in layout units, and the Nomad's (renders/html.ts). */
+const MANTA = {width: 1024, height: 1365.3};
+const NOMAD = {width: 748.8, height: 998.4};
+
+function windowOf(size: {width: number; height: number}) {
+  jest.spyOn(Dimensions, 'get').mockReturnValue({...size, scale: 1.875, fontScale: 1});
+}
+
+function mount(onClose = jest.fn()): ReactTestRenderer {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<SplitSettings title="Sample Tool" sections={SECTIONS} onClose={onClose} />);
+  });
+  return tree;
+}
+
+const texts = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAll(node => (node.type as unknown) === 'Text')
+    .map(node => node.props.children)
+    .filter(child => typeof child === 'string');
+const pressable = (tree: ReactTestRenderer, label: string): ReactTestInstance =>
+  tree.root.find(node => node.props.accessibilityLabel === label && typeof node.props.onPress === 'function');
+const press = (tree: ReactTestRenderer, label: string) => act(() => pressable(tree, label).props.onPress());
+const sectionsPane = (tree: ReactTestRenderer) =>
+  tree.root.findAll(node => node.props.nativeID === SECTIONS_PANE_ID && typeof node.type === 'string');
+
+let backPress: (() => boolean | null | undefined) | undefined;
+
+beforeEach(() => {
+  forgetOpenSections();
+  backPress = undefined;
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    backPress = handler;
+    return {remove: () => {}};
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('SplitSettings on a wide window (#668)', () => {
+  beforeEach(() => windowOf(MANTA));
+
+  it('shows the sections on the left and the first one open on the right', () => {
+    const tree = mount();
+    expect(sectionsPane(tree)).toHaveLength(1);
+    const shown = texts(tree);
+    expect(shown).toEqual(expect.arrayContaining(['Sample Tool', 'First sample', 'Second sample', 'Third sample', 'First body']));
+    expect(shown).not.toContain('Second body');
+    expect(pressable(tree, 'First sample').props.accessibilityState).toEqual({selected: true});
+  });
+
+  it('opens the pressed section on the right and marks it in the list', () => {
+    const tree = mount();
+    press(tree, 'Second sample');
+    expect(texts(tree)).toContain('Second body');
+    expect(texts(tree)).not.toContain('First body');
+    expect(pressable(tree, 'Second sample').props.accessibilityState).toEqual({selected: true});
+  });
+
+  it('opens the last section again on the next open', () => {
+    press(mount(), 'Third sample');
+    expect(texts(mount())).toContain('Third body');
+  });
+
+  it('closes on the Back key', () => {
+    const onClose = jest.fn();
+    mount(onClose);
+    act(() => {
+      backPress?.();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps every text and button within the size rules', () => {
+    expect(screenBreaks(mount().root)).toEqual([]);
+  });
+
+  it('splits from the Manta portrait width up, and lists on the Nomad', () => {
+    expect(MIN_SPLIT_WIDTH).toBeLessThanOrEqual(MANTA.width);
+    expect(MIN_SPLIT_WIDTH).toBeGreaterThan(NOMAD.width);
+  });
+});
+
+describe('SplitSettings on a narrow window (#668)', () => {
+  beforeEach(() => windowOf(NOMAD));
+
+  it('lists the sections, no section open, under the plugin title', () => {
+    const tree = mount();
+    expect(sectionsPane(tree)).toHaveLength(0);
+    const shown = texts(tree);
+    expect(shown).toEqual(expect.arrayContaining(['Sample Tool', 'First sample', 'Second sample', 'Third sample']));
+    expect(shown).not.toContain('First body');
+  });
+
+  it('opens a section as its own page with a back control, and goes back to the list', () => {
+    const tree = mount();
+    press(tree, 'Second sample');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Second sample', 'Second body']));
+    expect(texts(tree)).not.toContain('First sample');
+    press(tree, BACK_LABEL);
+    expect(texts(tree)).toContain('First sample');
+    expect(texts(tree)).not.toContain('Second body');
+  });
+
+  it('goes back to the list on the Back key from a section, and closes from the list', () => {
+    const onClose = jest.fn();
+    const tree = mount(onClose);
+    press(tree, 'Second sample');
+    act(() => {
+      backPress?.();
+    });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(texts(tree)).toContain('First sample');
+    act(() => {
+      backPress?.();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the × on a section page', () => {
+    const onClose = jest.fn();
+    const tree = mount(onClose);
+    press(tree, 'Third sample');
+    press(tree, CLOSE_TEXT);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps every text and button within the size rules, on the list and on a page', () => {
+    const tree = mount();
+    expect(screenBreaks(tree.root)).toEqual([]);
+    press(tree, 'First sample');
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+});

@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, ListRow, MediaFrame, PagedList, RowGroup, shared, StorageGroup, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, forgetOpenSections, ListRow, MediaFrame, PagedList, RowGroup, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -109,6 +109,50 @@ function Storage(): React.JSX.Element {
   );
 }
 
+/** Sample Settings of three sections, the second one long enough to page (#668). Synthetic data only. */
+const SPLIT_SECTIONS = [
+  {
+    key: 'general',
+    label: 'General',
+    content: (
+      <RowGroup caption="Modules">
+        <SwitchRow title="Sample module" subtitle="A sample subtitle" value onChange={noop} />
+        <SwitchRow title="Another module" value={false} onChange={noop} />
+      </RowGroup>
+    ),
+  },
+  {
+    key: 'choices',
+    label: 'Sample choices',
+    content: (
+      <>
+        <ChoiceList title="Size" choices={SIZES.slice(0, 4).map(label => ({value: label, label}))} value={SIZES[1]} onChange={noop} />
+        <RowGroup caption="Items">
+          {SAMPLES.slice(0, 12).map(item => (
+            <SwitchRow key={item} title={item} value={false} onChange={noop} />
+          ))}
+        </RowGroup>
+      </>
+    ),
+  },
+  {key: 'about', label: 'About', content: <RowGroup caption="About" note="A sample note about this tool." />},
+];
+
+/**
+ * The two-pane Settings (#668): two panes on the Manta and the Manta turned, the list of sections on
+ * the Nomad; `opens` presses a section first, so a narrow window shows that section's page.
+ */
+async function splitSettings(opens?: string): Promise<ReactTestRenderer> {
+  forgetOpenSections();
+  const tree = await mount(<SplitSettings title="Sample Tool" sections={SPLIT_SECTIONS} onClose={noop} />);
+  if (opens) {
+    await act(async () => {
+      tree.root.find(node => node.props.accessibilityLabel === opens && typeof node.props.onPress === 'function').props.onPress();
+    });
+  }
+  return tree;
+}
+
 const FREED = async () => ({ok: true as const, value: {freedBytes: 0}});
 const NO = async () => ({ok: true as const, value: false});
 const KB = 1024;
@@ -175,6 +219,8 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},
+  {name: 'ui-kit-split-settings', render: () => splitSettings()},
+  {name: 'ui-kit-split-settings-open', render: () => splitSettings('Sample choices')},
   {name: 'ui-kit-media-tall', render: () => mount(<Picture width={1920} height={2560} />)},
 ];
 
