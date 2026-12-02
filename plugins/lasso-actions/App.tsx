@@ -1,20 +1,17 @@
 import React, {useEffect, useState} from 'react';
-import {View} from 'react-native';
 import {
-  PagedColumn,
   ReportBugGroup,
   ChoiceList,
   useArmOnRoot,
   RowGroup,
-  shared,
   SwitchGroup,
   SwitchRow,
-  TitleBar,
-  useBackKey,
+  SplitSettings,
   useStorageGroup,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
+  type SettingsSection,
   type StorageFree,
   type StorageMeasure,
 } from '@ink-tools/ui-kit';
@@ -54,8 +51,10 @@ const sourceLabel = (name: string): string =>
  * registers or removes its button and is saved to the private folder's settings.json (#142, #22). On open, the
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.
  * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156); while a
- * no-view button works, it is the «Loading…» strip (#103). Settings closes by its title bar's ×, as the
- * Choose screen does by its «Close», since Back never reaches the view on the Manta (#204, #266).
+ * no-view button works, it is the «Loading…» strip (#103). Settings shows ui-kit's two panes, General
+ * with the module switches, a section per module that is on, then Storage (#705); it closes by its
+ * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
+ * Manta (#204, #266).
  * While «Paste Collection» has opened it, the view is the collection's screen (#249). The Storage group's notes say where the saved images are kept and why, and name the old
  * synced folders that still hold files, with the File Manager step (#23, #645).
  */
@@ -104,7 +103,6 @@ function SettingsScreen({
   freeStorage = freeLassoStorage,
   ask = confirm,
 }: {close: () => void} & StorageProps) {
-  useBackKey(close);
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
   useEffect(() => {
@@ -153,15 +151,14 @@ function SettingsScreen({
     notes: [copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])],
     log: lookupLog,
   });
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={copy.title} onClose={close} />
-      {/* The rows outgrow the Manta's height once every switch is a row of its own (#274). */}
-      <PagedColumn>
-        {/*
-          One switch per module (#306); an off module's rows leave the view, and none shows until
-          the settings file is read, so the view never shrinks after it opens.
-        */}
+  // The modules' sections follow once the settings file is read, so none flashes in (#705).
+  const read = settings !== null;
+  const sections: SettingsSection[] = [
+    {
+      key: 'general',
+      label: copy['settings.general'],
+      content: (
+        // One switch per module (#306); an off module's section leaves the list.
         <RowGroup caption={copy['settings.modules']}>
           {builtModules().map(row => (
             <SwitchRow
@@ -169,59 +166,83 @@ function SettingsScreen({
               title={row.title}
               subtitle={row.note}
               value={all.modules[row.id]}
-              disabled={settings === null}
+              disabled={!read}
               onChange={on =>
                 changeAll({...all, modules: {...all.modules, [row.id]: on}})
               }
             />
           ))}
         </RowGroup>
-        {settings !== null && all.modules.headings && (
-          <ChoiceList
-            title={copy['settings.headingSize']}
-            choices={HEADING_SIZES.map(size => ({
-              value: size,
-              label: copy[size === 'own' ? 'settings.headingOwn' : 'settings.headingFull'],
-            }))}
-            value={all.headings.size}
-            onChange={size => changeAll({...all, headings: {size}})}
-            note={copy['settings.headingSizeHint']}
-          />
-        )}
-        {settings !== null && all.modules.lookup && (
-          <>
-            {group(
-              copy['settings.modes'],
-              BUTTONS.filter(button => 'key' in button.switch),
-            )}
-            {group(
-              copy['settings.translate'],
-              BUTTONS.filter(button => 'direction' in button.switch),
-            )}
-            <RowGroup caption={copy['settings.sources']}>
-              {SOURCE_NAMES.map(name => (
-                <SwitchRow
-                  key={name}
-                  title={sourceLabel(name)}
-                  value={sourceOn(shown, name)}
-                  disabled={settings === null}
-                  onChange={on => change(withSource(shown, name, on))}
+      ),
+    },
+    ...(read && all.modules.lookup
+      ? [
+          {
+            key: 'lookup',
+            label: copy['module.lookup'],
+            content: (
+              <>
+                {group(
+                  copy['settings.modes'],
+                  BUTTONS.filter(button => 'key' in button.switch),
+                )}
+                {group(
+                  copy['settings.translate'],
+                  BUTTONS.filter(button => 'direction' in button.switch),
+                )}
+                <RowGroup caption={copy['settings.sources']}>
+                  {SOURCE_NAMES.map(name => (
+                    <SwitchRow
+                      key={name}
+                      title={sourceLabel(name)}
+                      value={sourceOn(shown, name)}
+                      onChange={on => change(withSource(shown, name, on))}
+                    />
+                  ))}
+                </RowGroup>
+                {/* A row of its own, so it never reads as one more source (#275). */}
+                <SwitchGroup
+                  title={copy['settings.dataSaver']}
+                  subtitle={copy['settings.dataSaverHint']}
+                  value={shown.dataSaver}
+                  onChange={dataSaver => change({...shown, dataSaver})}
                 />
-              ))}
-            </RowGroup>
-            {/* A row of its own, so it never reads as one more source (#275). */}
-            <SwitchGroup
-              title={copy['settings.dataSaver']}
-              subtitle={copy['settings.dataSaverHint']}
-              value={shown.dataSaver}
-              disabled={settings === null}
-              onChange={dataSaver => change({...shown, dataSaver})}
-            />
-          </>
-        )}
-        {storage}
-        <ReportBugGroup config={plugin} />
-      </PagedColumn>
-    </View>
-  );
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...(read && all.modules.headings
+      ? [
+          {
+            key: 'headings',
+            label: copy['module.headings'],
+            content: (
+              <ChoiceList
+                title={copy['settings.headingSize']}
+                choices={HEADING_SIZES.map(size => ({
+                  value: size,
+                  label: copy[size === 'own' ? 'settings.headingOwn' : 'settings.headingFull'],
+                }))}
+                value={all.headings.size}
+                onChange={size => changeAll({...all, headings: {size}})}
+                note={copy['settings.headingSizeHint']}
+              />
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'storage',
+      label: copy['settings.storage'],
+      content: (
+        <>
+          {storage}
+          <ReportBugGroup config={plugin} />
+        </>
+      ),
+    },
+  ];
+  // Two panes, as the tablet's own Settings (#668, #705); the view owns Back and the ×.
+  return <SplitSettings title={copy.title} sections={sections} onClose={close} />;
 }

@@ -6,7 +6,7 @@
  */
 import React, {useState} from 'react';
 import {ScrollView, StyleSheet, Text, TextInput, View} from 'react-native';
-import {Button, metrics, shared, TitleBar} from '@ink-tools/ui-kit';
+import {Button, metrics, shared, TitleBar, useBackKey} from '@ink-tools/ui-kit';
 import {copy, format} from './copy';
 import type {ProviderSignIn} from './SettingsShell';
 import type {SignInForm} from './signInForms';
@@ -20,6 +20,8 @@ export function ConnectForm({
   form: Extract<SignInForm, {kind: 'typed'}>;
   onClose: () => void;
 }): React.JSX.Element {
+  // Back leaves the form for Settings, as its × does (#705).
+  useBackKey(onClose);
   const [values, setValues] = useState<Record<string, string>>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

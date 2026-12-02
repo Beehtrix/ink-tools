@@ -5,7 +5,7 @@
 import {headingLevel} from '../src/headings/buttons';
 import {ADD_ID} from '../src/collection/buttons';
 import React from 'react';
-import {NativeModules} from 'react-native';
+import {Dimensions, NativeModules} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {PluginManager} from 'sn-plugin-lib';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
@@ -23,6 +23,8 @@ const files = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // The Manta's window, so Settings shows its two panes (#705).
+  jest.spyOn(Dimensions, 'get').mockReturnValue({width: 1024, height: 1365.3, scale: 1.875, fontScale: 1});
   jest.spyOn(console, 'log').mockImplementation(() => {});
   files.readText.mockResolvedValue(null);
   NativeModules.LookupFiles = files;
@@ -38,27 +40,46 @@ async function open(close?: () => void): Promise<ReactTestRenderer> {
   return tree;
 }
 
-/** The switch, or the title bar's ×, with that spoken name: the outermost node that acts. */
+/**
+ * The switch, or the title bar's ×, with that spoken name: the outermost node that acts, a switch
+ * before a section of the same name («Lookup»).
+ */
 function toggle(tree: ReactTestRenderer, label: string) {
-  return tree.root.findAll(
+  const acting = tree.root.findAll(
     node =>
       node.props.accessibilityLabel === label &&
       typeof node.props.onPress === 'function',
-  )[0];
+  );
+  return acting.find(node => node.props.accessibilityRole === 'switch') ?? acting[0];
+}
+
+/** Opens the Settings section with that name from the left pane (#705). */
+async function section(tree: ReactTestRenderer, label: string) {
+  const row = tree.root.find(
+    node =>
+      node.props.accessibilityLabel === label &&
+      node.props.accessibilityRole === 'button' &&
+      typeof node.props.onPress === 'function',
+  );
+  await act(async () => {
+    row.props.onPress();
+  });
 }
 const isChecked = (node: {props: {accessibilityState?: {checked?: boolean}}}) =>
   node.props.accessibilityState?.checked;
 
-test('the Settings view keeps the size rules and has a header', async () => {
+test('the Settings view keeps the size rules, names the plugin and heads the open section (#705)', async () => {
   const tree = await open();
   expect(screenBreaks(tree.root)).toEqual([]);
+  expect(tree.root.findAll(node => node.props.children === 'Lasso Actions').length).toBeGreaterThan(0);
   expect(
     tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children,
-  ).toBe('Lasso Actions');
+  ).toBe('General');
 });
 
 test('Settings keeps only Image sources and Data saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
+  await section(tree, 'Lookup');
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
   expect(labels.map(label => isChecked(toggle(tree, label)))).toEqual([
     true,
@@ -90,6 +111,7 @@ test('Settings keeps only Image sources and Data saver for images, and saves eac
 
 test('one switch per lasso button: both image modes on, the definition off, by default', async () => {
   const tree = await open();
+  await section(tree, 'Lookup');
   expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
     true,
     true,
@@ -100,6 +122,7 @@ test('one switch per lasso button: both image modes on, the definition off, by d
 
 test('the «Insert Definition» switch registers its lasso button and saves the switch', async () => {
   const tree = await open();
+  await section(tree, 'Lookup');
   await act(async () => {
     toggle(tree, 'Insert Definition').props.onPress();
   });
@@ -131,6 +154,7 @@ test('both image switches off: no image button, and Settings still opens (#111)'
     }),
   );
   const tree = await open();
+  await section(tree, 'Lookup');
   expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
     false,
     false,
@@ -147,6 +171,7 @@ test('both image switches off: no image button, and Settings still opens (#111)'
 
 test("one switch per translation direction, the owner's three on, and a tap saves the direction (#174)", async () => {
   const tree = await open();
+  await section(tree, 'Lookup');
   const shown = (name: string) => isChecked(toggle(tree, name));
   expect(
     [
@@ -177,9 +202,11 @@ test("one switch per translation direction, the owner's three on, and a tap save
 test('the Lookup module switch removes every Lookup button and its rows, and is saved (#306)', async () => {
   const tree = await open();
   // Turning a switch on registers its button, so the module switch has one to remove.
+  await section(tree, 'Lookup');
   await act(async () => {
     toggle(tree, 'Insert Definition').props.onPress();
   });
+  await section(tree, 'General');
   await act(async () => {
     toggle(tree, 'Lookup').props.onPress();
   });
@@ -228,7 +255,9 @@ describe('Saved images (#23)', () => {
           : null,
       ),
     };
-    const shown = texts(await open());
+    const tree = await open();
+    await section(tree, 'Storage');
+    const shown = texts(tree);
     expect(shown).toContain('Saved images');
     expect(shown.join('\n')).toMatch(/does not read that folder.*0\.14 s/);
     expect(shown.join('\n')).toContain(
@@ -240,14 +269,17 @@ describe('Saved images (#23)', () => {
     files.readText.mockResolvedValue(
       JSON.stringify({version: 2, modules: {lookup: false}}),
     );
-    const shown = texts(await open());
-    expect(shown).toContain('Saved images');
-    expect(shown).not.toContain('Insert Definition');
+    const tree = await open();
+    await section(tree, 'Storage');
+    expect(texts(tree)).toContain('Saved images');
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Lookup' && node.props.accessibilityRole === 'button')).toEqual([]);
   });
 
   test('shows no old-folder note when no old folder holds a file', async () => {
     NativeModules.LookupFiles = {...files, listSizes: jest.fn(async () => [])};
-    expect(texts(await open()).join('\n')).not.toContain('Earlier versions');
+    const tree = await open();
+    await section(tree, 'Storage');
+    expect(texts(tree).join('\n')).not.toContain('Earlier versions');
   });
 });
 

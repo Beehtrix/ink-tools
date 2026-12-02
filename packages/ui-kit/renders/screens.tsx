@@ -22,9 +22,14 @@ import {
   WorkingStrip,
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
+import {forgetOpenSections} from '@ink-tools/ui-kit';
+import type {TitleMarks} from '@ink-tools/sync-core';
 import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
+import {copy as smartPenCopy} from '../../../plugins/smart-pen/src/copy';
+import {copy as lassoActionsCopy} from '../../../plugins/lasso-actions/src/copy';
+import {copy as accountSyncCopy} from '../../../plugins/account-sync/src/copy';
 
 // Lasso Actions' and Device Link's Storage groups with synthetic sizes (#645).
 import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
@@ -50,10 +55,10 @@ import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
 import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
-import {TitlesPage as AccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
+import {useTitlesSection as useAccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
-import {SettingsForm as AccountSyncForm} from '../../../plugins/account-sync/src/SettingsForm';
+import {settingsSections as accountSyncSections} from '../../../plugins/account-sync/src/SettingsForm';
 import {lastErrorLine as accountSyncLastError, progressOf as accountSyncProgress, stepLine as accountSyncStep, stepWords as accountSyncStepWords} from '../../../plugins/account-sync/src/statusText';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
@@ -116,6 +121,23 @@ async function mount(element: React.ReactElement): Promise<ReactTestRenderer> {
   await act(async () => {
     tree = renderer.create(element);
   });
+  return tree;
+}
+
+/**
+ * A two-pane Settings (#705) with the section named `section` open, pressed in its left pane; the
+ * first section without one.
+ */
+async function settingsAt(element: React.ReactElement, section?: string): Promise<ReactTestRenderer> {
+  forgetOpenSections();
+  const tree = await mount(element);
+  if (section) {
+    await act(async () => {
+      tree.root
+        .find(node => node.props.accessibilityLabel === section && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+        .props.onPress();
+    });
+  }
   return tree;
 }
 
@@ -663,9 +685,27 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   return form;
 })();
 const SYNC = {running: false, onSyncNow: noop};
-/** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
-const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'} = SYNC) =>
-  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} onOpenTitles={noop} now={OWNER_AT} measureStorage={BRIDGE_STORAGE} />} onClose={noop} />);
+/** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
+function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks}) {
+  const titles = useAccountSyncTitles(marks, noop);
+  return (
+    <AccountSyncSettings
+      state={{kind: 'ready', sync}}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles})}
+      onClose={noop}
+    />
+  );
+}
+type AccountSyncSync = typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'};
+const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string, marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
+  settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} />, section);
+const TITLES = accountSyncCopy['titles.title'];
+/** Smart Pen's Settings, read and every module on, with `section` open (#705). */
+const smartPen = (section?: string) =>
+  settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />, section);
+/** Lasso Actions' Settings with `section` open (#705). */
+const lassoActions = (section?: string) =>
+  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, section);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -761,14 +801,23 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-fill-in-check', render: () => puzzlesFillIn(FILL_IN_CODE, ['Check'])},
   {name: 'puzzles-fill-in-solution', render: () => puzzlesFillIn(FILL_IN_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
-  {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
+  {name: 'smart-pen-settings', render: () => smartPen()},
+  // One render per section of the two panes (#705).
+  {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
+  {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},
+  {name: 'smart-pen-gestures', render: () => smartPen(smartPenCopy['module.gestures'])},
+  {name: 'smart-pen-storage', render: () => smartPen(smartPenCopy['settings.storage'])},
   // Gestures unmet: the reason, its step and the grey lists (#270).
   // Only Gestures on, so its group is on the first page.
   // Before its settings file is read: the module switches with their defaults, grey (owner D101 A, #528).
-  {name: 'smart-pen-loading', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
-  {name: 'smart-pen-gestures-unmet', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />)},
+  {name: 'smart-pen-loading', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
+  {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, smartPenCopy['module.gestures'])},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
-  {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
+  {name: 'lasso-actions-settings', render: () => lassoActions()},
+  // One render per section of the two panes (#705).
+  {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
+  {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
+  {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
@@ -777,6 +826,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ink-tools-probe-needs', render: () => diagnostics({lines: [], status: 'needs', need: diagnosticsCopy['needs.native']}), raw: [diagnosticsCopy['needs.native'].command]},
   {name: 'ink-tools-probe-failed', render: () => diagnostics({lines: [], status: 'failed', reason: 'digest query DENIED SecurityException'})},
   {name: 'account-sync-owner', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS)},
+  // One render per section of the two panes (#705).
+  {name: 'account-sync-owner-calendar', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.calendar'])},
+  {name: 'account-sync-owner-digest', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.digest'])},
+  {name: 'account-sync-owner-storage', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['settings.storage'])},
   {name: 'account-sync-settings', render: () => accountSync(accountSyncDefaults())},
   /** A pass sending tablet edits, with its step, count and bar, and the error the pass before left (#675). */
   {name: 'account-sync-removing', render: () => accountSync(TODO_OFF, OWNER_RUNS, OWNER_SIGN_INS, {running: true, removal: 'running', onSyncNow: noop, progress: accountSyncProgress(REMOVING, {state: 'running', module: 'todo'})})},
@@ -785,16 +838,16 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, {running: false, onSyncNow: noop, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)})},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
-  {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}})},
-  {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS)},
-  {name: 'account-sync-loading', render: () => mount(<AccountSyncSettings state={{kind: 'loading'}} renderForm={() => <AccountSyncForm settings={accountSyncDefaults()} onChange={noop} loading />} onClose={noop} />)},
+  {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
+  {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, accountSyncCopy['module.calendar'])},
+  {name: 'account-sync-loading', render: () => settingsAt(<AccountSyncSettings state={{kind: 'loading'}} sections={() => accountSyncSections({settings: accountSyncDefaults(), onChange: noop, loading: true})} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
-  {name: 'account-sync-titles', render: () => mount(<AccountSyncTitles marks={DEFAULT_TITLE_MARKS} onChange={noop} onClose={noop} />)},
+  {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
   // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
-  {name: 'account-sync-titles-all', render: () => mount(<AccountSyncTitles marks={{...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}}} onChange={noop} onClose={noop} />)},
+  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
   // Two marks the same and one empty: the page names the fields and saves nothing (#681).
-  {name: 'account-sync-titles-refused', render: () => mount(<AccountSyncTitles marks={{...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}}} onChange={noop} onClose={noop} />)},
+  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},

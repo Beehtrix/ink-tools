@@ -4,6 +4,8 @@ import {NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
+import {forgetOpenSections} from '@ink-tools/ui-kit';
+import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import App from '../App';
 import {copy} from '../src/copy';
@@ -17,6 +19,8 @@ let files: Record<string, string>;
 let refuseWrites: boolean;
 
 beforeEach(() => {
+  forgetOpenSections();
+  mockMantaWindow();
   files = {};
   refuseWrites = false;
   NativeModules.BridgeFiles = {
@@ -44,20 +48,36 @@ async function mount(
   });
   return tree;
 }
-/** The switch or button with that spoken name: the outermost node that acts. */
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+/**
+ * The switch or button with that spoken name: the outermost node that acts, in whichever Settings
+ * section has it (#705).
+ */
 const toggle = (tree: ReactTestRenderer, label: string) =>
-  tree.root.findAll(
+  findInSections(
+    tree,
     node =>
       ['switch', 'button'].includes(node.props.accessibilityRole) &&
       node.props.accessibilityLabel === label &&
       typeof node.props.onPress === 'function',
-  )[0];
-const texts = (tree: ReactTestRenderer) =>
-  tree.root.findAllByType(Text).map(n => n.props.children);
+  )!;
+/** Presses that switch or button, found before the act so a section it opens has drawn. */
+async function press(tree: ReactTestRenderer, label: string) {
+  const node = toggle(tree, label);
+  await act(async () => node.props.onPress());
+}
+/** The texts of every Settings section, or of the view when it has none. */
+const texts = (tree: ReactTestRenderer) => {
+  const all = textsOfAllSections(tree);
+  return all.length ? all : tree.root.findAllByType(Text).map(n => n.props.children);
+};
 
 test('a change is saved and is still there after a restart (#40)', async () => {
   const first = await mount();
-  await act(async () => toggle(first, 'Sync Calendar').props.onPress());
+  await press(first, 'Sync Calendar');
   expect(JSON.parse(files[`${DIR}/settings.json`]).modules.calendar).toBe(true);
   act(() => first.unmount());
   const second = await mount();
@@ -72,7 +92,7 @@ test('each module says whether it is off or why it does not run (#88)', async ()
   expect(texts(tree)).toEqual(
     expect.arrayContaining([copy['module.calendar'], 'Syncs Calendar with Google, iCloud and ICS.']),
   );
-  await act(async () => toggle(tree, 'Sync Calendar').props.onPress());
+  await press(tree, 'Sync Calendar');
   // Settings never probes (#43): Calendar waits for the device check of the next sync.
   expect(
     texts(tree).some(
@@ -87,7 +107,7 @@ test('each module says whether it is off or why it does not run (#88)', async ()
 test('a failed save is said on the screen; a failed load offers a retry', async () => {
   const tree = await mount();
   refuseWrites = true;
-  await act(async () => toggle(tree, 'Sync To-Do').props.onPress());
+  await press(tree, 'Sync To-Do');
   expect(
     tree.root.findAllByProps({accessibilityRole: 'alert'})[0].props.children,
   ).toMatch(/not saved.*disk full/);
@@ -139,7 +159,7 @@ test('opening Settings and turning a module on never touches a provider; the run
   await act(async () => {
     tree = renderer.create(<App folder={folder as never} sync={runner} />);
   });
-  await act(async () => toggle(tree, 'Sync Calendar').props.onPress());
+  await press(tree, 'Sync Calendar');
   expect(calls).toEqual([]);
   expect(runner.syncNow).not.toHaveBeenCalled();
   await act(async () =>
@@ -155,8 +175,8 @@ test('Sync now runs the plugin host runner and its run shows under the module (#
   await act(async () => {
     tree = renderer.create(<App folder={folder as never} sync={runner} />);
   });
-  await act(async () => toggle(tree, 'Sync Calendar').props.onPress());
-  await act(async () => toggle(tree, copy['sync.button']).props.onPress());
+  await press(tree, 'Sync Calendar');
+  await press(tree, copy['sync.button']);
   expect(runner.syncNow).toHaveBeenCalledTimes(1);
   expect(texts(tree)).toContain(copy['sync.running']);
   // While a pass runs, the title bar's action says so and takes no press (#411).
@@ -246,31 +266,36 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   for (let i = 0; i + 4 <= value.length; i++) {
     expect(shown).not.toContain(value.slice(i, i + 4));
   }
-  const press = (label: string) =>
-    tree.root.findAll(
+  const find = (label: string) =>
+    findInSections(
+      tree,
       n =>
         (n.props.accessibilityLabel === label || n.props.label === label) &&
         typeof n.props.onPress === 'function',
-    )[0];
-  await act(async () => press('Sign out of Todoist').props.onPress());
-  await act(async () => press(copy['signOut.yes']).props.onPress());
+    );
+  const tap = async (label: string) => {
+    const node = find(label)!;
+    await act(async () => node.props.onPress());
+  };
+  await tap('Sign out of Todoist');
+  await tap(copy['signOut.yes']);
   expect(secrets.remove).toHaveBeenCalledWith('todoist');
   expect(texts(tree)).toContain(copy['signIn.out']);
-  expect(press('Connect Todoist')).toBeDefined();
+  expect(find('Connect Todoist')).toBeDefined();
   // The sign-out forgets the account it named (#433).
   expect(JSON.parse(files[`${DIR}/settings.json`]).accounts).toEqual({});
   expect(screenBreaks(tree.root)).toEqual([]);
   // Connect again on the tablet, with no Mac (#487): the typed token is saved and the row reads it.
-  await act(async () => press('Connect Todoist').props.onPress());
+  await tap('Connect Todoist');
   expect(texts(tree)).toContain('Connect Todoist');
   expect(screenBreaks(tree.root)).toEqual([]);
-  await act(async () => press('Connect Todoist').props.onPress());
+  await tap('Connect Todoist');
   expect(texts(tree)).toContain(copy['connect.empty']);
   expect(secrets.write).not.toHaveBeenCalled();
   const field = tree.root.find(n => n.props.accessibilityLabel === copy['connect.todoist.token'] && typeof n.props.onChangeText === 'function');
   expect(field.props.secureTextEntry).toBe(true);
   await act(async () => field.props.onChangeText(' synthetic-token-5678 '));
-  await act(async () => press('Connect Todoist').props.onPress());
+  await tap('Connect Todoist');
   expect(secrets.write).toHaveBeenCalledWith('todoist', 'synthetic-token-5678');
   expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist account', copy['signIn.in']]));
 });
@@ -291,14 +316,19 @@ test('a sign-out that fails says so in one sentence and logs why (#116)', async 
   });
   const log = jest.fn();
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} log={log} />);
-  const press = (label: string) =>
-    tree.root.findAll(
+  const find = (label: string) =>
+    findInSections(
+      tree,
       n =>
         (n.props.accessibilityLabel === label || n.props.label === label) &&
         typeof n.props.onPress === 'function',
-    )[0];
-  await act(async () => press('Sign out of Todoist').props.onPress());
-  await act(async () => press(copy['signOut.yes']).props.onPress());
+    );
+  const tap = async (label: string) => {
+    const node = find(label)!;
+    await act(async () => node.props.onPress());
+  };
+  await tap('Sign out of Todoist');
+  await tap(copy['signOut.yes']);
   expect(texts(tree)).toContain('The Todoist sign-out did not finish. Try again.');
   expect(log).toHaveBeenCalledWith(
     '[Bridge] sign-out: todoist: the file module cannot delete a file',
@@ -318,9 +348,7 @@ test('a module that is on offers Connect for each provider with no connection, a
     expect.arrayContaining(['Google account', 'iCloud account', copy['signIn.out']]),
   );
   expect(texts(tree)).not.toContain('Todoist account');
-  expect(
-    tree.root.findAllByProps({accessibilityLabel: 'Connect Google'}).length,
-  ).toBeGreaterThan(0);
+  expect(findInSections(tree, n => n.props.accessibilityLabel === 'Connect Google')).toBeDefined();
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
@@ -333,8 +361,8 @@ test('an off Calendar and To-Do offer «Remove what Account Sync wrote» with th
   const rows = texts(tree).filter(t => t === copy['remove.title']);
   expect(rows).toHaveLength(2);
   // The host dialog is not there in a test: the row asks itself, and the second press removes.
-  await act(async () => toggle(tree, copy['remove.yes']).props.onPress());
-  await act(async () => toggle(tree, copy['remove.yes']).props.onPress());
+  await press(tree, copy['remove.yes']);
+  await press(tree, copy['remove.yes']);
   expect(runner.removeWritten).toHaveBeenCalledWith('todo');
   expect(texts(tree)).toContain('To-Do: removed 3 tasks Account Sync wrote.');
 });

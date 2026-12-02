@@ -1,23 +1,36 @@
-/** The «Todoist titles» page (#681): live preview, refusals naming the fields, Restore Defaults. */
+/**
+ * The «Todoist titles» section (#681, #705): live preview, refusals naming the fields, Restore
+ * Defaults, and its place in Settings' two panes.
+ */
 import React from 'react';
-import {Text, TextInput} from 'react-native';
+import {Dimensions, Text, TextInput} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {CLOSE_TEXT} from '@ink-tools/ui-kit';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
 import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
-import {TitlesPage} from '../src/TitlesPage';
+import {useTitlesSection} from '../src/TitlesPage';
 import {SettingsShell} from '../src/SettingsShell';
-import {SettingsForm} from '../src/SettingsForm';
+import {settingsSections} from '../src/SettingsForm';
 import {copy} from '../src/copy';
 import type {Ask} from '../src/SettingsShell';
+
+/** The section's fixed slot above its rows, as the two panes draw them. */
+function Titles({marks, onChange, ask}: {marks: TitleMarks; onChange: (next: TitleMarks) => void; ask?: Ask}) {
+  const {fixed, content} = useTitlesSection(marks, onChange, ask);
+  return (
+    <>
+      {fixed}
+      {content}
+    </>
+  );
+}
 
 function render(marks: TitleMarks = DEFAULT_TITLE_MARKS, ask?: Ask) {
   const saved: TitleMarks[] = [];
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = renderer.create(<TitlesPage marks={marks} onChange={next => saved.push(next)} onClose={() => {}} ask={ask} />);
+    tree = renderer.create(<Titles marks={marks} onChange={next => saved.push(next)} ask={ask} />);
   });
   return {tree, saved};
 }
@@ -61,29 +74,6 @@ test('the sample with every mark stays above the pages, and a long parent word i
   expect(texts(tree)).toContain('Internationaliz… ❯ Pay with miles');
 });
 
-test('the × asks before it drops an edit that was not saved, and closes at once when all is saved', async () => {
-  const asked: string[] = [];
-  let answer = false;
-  const ask: Ask = async question => {
-    asked.push(question);
-    return ok(answer);
-  };
-  const closed: number[] = [];
-  let tree!: ReactTestRenderer;
-  act(() => {
-    tree = renderer.create(<TitlesPage marks={DEFAULT_TITLE_MARKS} onChange={() => {}} onClose={() => closed.push(1)} ask={ask} />);
-  });
-  const close = () => tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
-  await act(async () => close().props.onPress());
-  expect([asked, closed]).toEqual([[], [1]]);
-  type(tree, copy['titles.field.repeat'], '');
-  await act(async () => close().props.onPress());
-  expect([asked, closed]).toEqual([[copy['titles.discard']], [1]]);
-  answer = true;
-  await act(async () => close().props.onPress());
-  expect(closed).toEqual([1, 1]);
-});
-
 test('a parent length that is not a whole number in order is refused', () => {
   const {tree, saved} = render();
   type(tree, copy['titles.parent.max'], '4');
@@ -116,25 +106,63 @@ test('Restore defaults asks first, then brings back exactly #680 set', async () 
   expect(saved.at(-1)).toEqual(DEFAULT_TITLE_MARKS);
 });
 
-test('the To-Do group opens the page, and its × goes back to the modules', () => {
+/** Account Sync's Settings with the «Todoist titles» section, as App draws them on the Manta. */
+function Settings({saved}: {saved: TitleMarks[]}) {
   const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
-  let tree!: ReactTestRenderer;
-  act(() => {
-    tree = renderer.create(
-      <SettingsShell
-        state={{kind: 'ready'}}
-        onClose={() => {}}
-        renderForm={(onConnect, onOpenTitles) => (
-          <SettingsForm settings={settings} onChange={() => {}} onConnect={onConnect} onOpenTitles={onOpenTitles} />
-        )}
-        renderTitles={onBack => <TitlesPage marks={DEFAULT_TITLE_MARKS} onChange={() => {}} onClose={onBack} />}
-      />,
-    );
+  const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next));
+  return (
+    <SettingsShell
+      state={{kind: 'ready'}}
+      onClose={() => {}}
+      sections={onConnect => settingsSections({settings, onChange: () => {}, onConnect, titles})}
+    />
+  );
+}
+
+describe('Todoist titles in Settings (#705)', () => {
+  beforeEach(() => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({width: 1024, height: 1365.3, scale: 1.875, fontScale: 1});
   });
-  const open = tree.root.findAll(n => n.props.title === copy['titles.open'] && typeof n.props.onPress === 'function')[0];
-  act(() => open.props.onPress());
-  expect(texts(tree)).toContain(copy['titles.title']);
-  const close = tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
-  act(() => close.props.onPress());
-  expect(texts(tree)).toContain(copy['titles.open']);
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  const open = (tree: ReactTestRenderer, label: string) =>
+    act(() =>
+      tree.root
+        .find(n => n.props.accessibilityLabel === label && n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')
+        .props.onPress(),
+    );
+
+  test('is a section between the modules and Storage, with its preview above its pages', () => {
+    const saved: TitleMarks[] = [];
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<Settings saved={saved} />);
+    });
+    const names = tree.root
+      .findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function' && typeof n.props.accessibilityLabel === 'string')
+      .map(n => n.props.accessibilityLabel as string);
+    const at = (name: string) => names.indexOf(name);
+    expect(at(copy['titles.title'])).toBeGreaterThan(at(copy['module.todo']));
+    expect(at(copy['settings.storage'])).toBeGreaterThan(at(copy['titles.title']));
+    open(tree, copy['titles.title']);
+    expect(texts(tree)).toContain('!!! Book flights ❯ Pack the bags 🔁 💬2 📎2');
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
+  test('a refused edit stays while another section is open, and never reaches the saved marks', () => {
+    const saved: TitleMarks[] = [];
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<Settings saved={saved} />);
+    });
+    open(tree, copy['titles.title']);
+    type(tree, copy['titles.field.repeat'], '');
+    open(tree, copy['module.todo']);
+    open(tree, copy['titles.title']);
+    expect(field(tree, copy['titles.field.repeat']).props.value).toBe('');
+    expect(texts(tree).some(t => t.includes('Repeat mark is empty'))).toBe(true);
+    expect(saved).toEqual([]);
+  });
 });

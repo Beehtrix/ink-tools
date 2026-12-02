@@ -10,7 +10,7 @@
  * change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, Chevron, ConfirmedRow, ListRow, PagedColumn, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
@@ -76,11 +76,11 @@ export type SettingsFormProps = {
   loading?: boolean;
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
-  /** Opens the «Todoist titles» page (#681); without it the To-Do group has no such row. */
-  onOpenTitles?: () => void;
+  /** The «Todoist titles» section (#681), listed before Storage; without it, no such section. */
+  titles?: Pick<SettingsSection, 'fixed' | 'content'>;
 };
 
-export function SettingsForm({
+export function settingsSections({
   settings,
   onChange,
   modules = [],
@@ -89,110 +89,107 @@ export function SettingsForm({
   ask = confirm,
   loading = false,
   measureStorage = measureBridgeStorage,
-  onOpenTitles,
-}: SettingsFormProps): React.JSX.Element {
-  return (
-    // Its groups page with the native pager, never scroll (#548).
-    <PagedColumn>
-      {MODULES.map(module => {
-        const on = settings.modules[module];
-        const name = copy[`module.${module}`];
-        const row = modules.find(m => m.id === module);
-        const signIns = row?.signIns ?? [];
-        if (loading) {
-          return (
-            <RowGroup key={module} caption={name}>
+  titles,
+}: SettingsFormProps): SettingsSection[] {
+  const moduleSections = MODULES.map((module): SettingsSection => {
+    const on = settings.modules[module];
+    const name = copy[`module.${module}`];
+    const row = modules.find(m => m.id === module);
+    const signIns = row?.signIns ?? [];
+    if (loading) {
+      return {key: module, label: name, content: (
+        <RowGroup>
+          <SwitchRow
+            title={format('module.switch', {module: name})}
+            value={on}
+            disabled
+            onChange={() => {}}
+          />
+        </RowGroup>
+      )};
+    }
+    return {key: module, label: name, content: (
+      <>
+        <RowGroup>
+          <SwitchRow
+            title={format('module.switch', {module: name})}
+            subtitle={
+              row
+                ? statusLine(
+                    row.status,
+                    format(`about.${module}`, {providers: providerNames(module)}),
+                    now,
+                  )
+                : undefined
+            }
+            value={on}
+            onChange={next => onChange(setModule(settings, module, next))}
+          />
+          {MODULE_PROVIDERS[module].flatMap(provider => {
+            const signIn = signIns.find(s => s.id === provider);
+            return [
               <SwitchRow
-                title={format('module.switch', {module: name})}
-                value={on}
-                disabled
-                onChange={() => {}}
-              />
-            </RowGroup>
-          );
-        }
-        return (
-          <React.Fragment key={module}>
-            <RowGroup caption={name}>
-              <SwitchRow
-                title={format('module.switch', {module: name})}
-                subtitle={
-                  row
-                    ? statusLine(
-                        row.status,
-                        format(`about.${module}`, {providers: providerNames(module)}),
-                        now,
-                      )
-                    : undefined
+                key={provider}
+                title={copy[`provider.${provider}`]}
+                value={settings.providers[provider]}
+                disabled={!on}
+                onChange={next =>
+                  onChange(setProvider(settings, provider as ProviderId, next))
                 }
-                value={on}
-                onChange={next => onChange(setModule(settings, module, next))}
-              />
-              {MODULE_PROVIDERS[module].flatMap(provider => {
-                const signIn = signIns.find(s => s.id === provider);
-                return [
-                  <SwitchRow
-                    key={provider}
-                    title={copy[`provider.${provider}`]}
-                    value={settings.providers[provider]}
-                    disabled={!on}
-                    onChange={next =>
-                      onChange(setProvider(settings, provider as ProviderId, next))
-                    }
-                  />,
-                  signIn && (
-                    <AccountRow
-                      key={`${provider}-account`}
-                      provider={signIn}
-                      onConnect={onConnect}
-                      ask={ask}
-                    />
-                  ),
-                ];
-              })}
-              {twoWay(module) && (
-                <SwitchRow
-                  title={copy['sendTabletOnly.button']}
-                  subtitle={tabletOnlyNotice(module, settings, row)}
-                  value={settings.sendTabletOnly[module]}
-                  disabled={!on}
-                  onChange={next =>
-                    onChange(setSendTabletOnly(settings, module, next))
-                  }
+              />,
+              signIn && (
+                <AccountRow
+                  key={`${provider}-account`}
+                  provider={signIn}
+                  onConnect={onConnect}
+                  ask={ask}
                 />
-              )}
-              {module === 'todo' && onOpenTitles && (
-                <ListRow
-                  title={copy['titles.open']}
-                  subtitle={copy['titles.open.about']}
-                  trailing={<Chevron />}
-                  onPress={onOpenTitles}
-                />
-              )}
-              {!on && row?.onRemoveWritten && (
-                <RemoveRow module={name} onConfirm={row.onRemoveWritten} ask={ask} />
-              )}
-            </RowGroup>
-            {module === 'calendar' && on && (
-              <ChoiceList
-                title={copy['defaultCalendar.title']}
-                choices={defaultCalendarChoices(settings, row)}
-                value={settings.defaultCalendarId ?? ''}
-                onChange={id => onChange(setDefaultCalendar(settings, id || undefined))}
-                note={defaultCalendarNote(row)}
-              />
-            )}
-            {module === 'calendar' && (
-              <IcsFeeds
-                settings={settings}
-                onChange={onChange}
-                enabled={on && settings.providers.ics}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
-      {!loading && (
+              ),
+            ];
+          })}
+          {twoWay(module) && (
+            <SwitchRow
+              title={copy['sendTabletOnly.button']}
+              subtitle={tabletOnlyNotice(module, settings, row)}
+              value={settings.sendTabletOnly[module]}
+              disabled={!on}
+              onChange={next =>
+                onChange(setSendTabletOnly(settings, module, next))
+              }
+            />
+          )}
+          {!on && row?.onRemoveWritten && (
+            <RemoveRow module={name} onConfirm={row.onRemoveWritten} ask={ask} />
+          )}
+        </RowGroup>
+        {module === 'calendar' && on && (
+          <ChoiceList
+            title={copy['defaultCalendar.title']}
+            choices={defaultCalendarChoices(settings, row)}
+            value={settings.defaultCalendarId ?? ''}
+            onChange={id => onChange(setDefaultCalendar(settings, id || undefined))}
+            note={defaultCalendarNote(row)}
+          />
+        )}
+        {module === 'calendar' && (
+          <IcsFeeds
+            settings={settings}
+            onChange={onChange}
+            enabled={on && settings.providers.ics}
+          />
+        )}
+      </>
+    )};
+  });
+  return [
+    ...moduleSections,
+    ...(titles ? [{key: 'titles', label: copy['titles.title'], ...titles}] : []),
+    {
+      key: 'storage',
+      label: copy['settings.storage'],
+      content: (
+        <>
+          {!loading && (
         <StorageGroup
           tool={copy.title}
           measure={measureStorage}
@@ -202,9 +199,11 @@ export function SettingsForm({
           log={line => console.log(`[Bridge] ${line}`)}
         />
       )}
-      <ReportBugGroup config={plugin} />
-    </PagedColumn>
-  );
+          <ReportBugGroup config={plugin} />
+        </>
+      ),
+    },
+  ];
 }
 
 /** The calendars the last pass listed from a service that accepts writes, by `ModuleRun.calendars`. */

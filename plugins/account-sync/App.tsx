@@ -4,7 +4,7 @@ import {
   closePluginView,
   getPluginDirPath,
 } from '@ink-tools/sn-adapter/official';
-import {useArmOnRoot, useBackKey} from '@ink-tools/ui-kit';
+import {useArmOnRoot} from '@ink-tools/ui-kit';
 import {
   ACCOUNT_PROVIDERS,
   AccountProvider,
@@ -32,8 +32,8 @@ import {
 } from '@ink-tools/sync-core/secrets';
 import {copy, format} from './src/copy';
 import {lastErrorLine, progressOf} from './src/statusText';
-import {SettingsForm} from './src/SettingsForm';
-import {TitlesPage} from './src/TitlesPage';
+import {settingsSections} from './src/SettingsForm';
+import {useTitlesSection} from './src/TitlesPage';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
@@ -123,7 +123,7 @@ export default function App({
       close();
     }
   };
-  useBackKey(exit);
+  // Back is the Settings view's own: ui-kit's two panes close on it, or leave a section's page (#705).
   const [settings, setSettings] = useState<BridgeSettings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [saveProblem, setSaveProblem] = useState<string | null>(null);
@@ -246,27 +246,26 @@ export default function App({
         },
       }
     : {kind: 'loading'};
+  // Called on every render, as a hook must; its section shows once the settings are read (#705).
+  const titles = useTitlesSection(titleMarksOf(settings ?? defaultSettings()), marks => {
+    if (settings) {
+      change(setTitleMarks(settings, marks));
+    }
+  });
   return (
     <SettingsShell
       state={state}
       onClose={exit}
-      renderForm={(onConnect, onOpenTitles) =>
-        settings ? (
-          <SettingsForm
-            settings={settings}
-            onChange={change}
-            modules={moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect)}
-            onConnect={onConnect}
-            onOpenTitles={onOpenTitles}
-          />
-        ) : (
-          <SettingsForm settings={defaultSettings()} onChange={() => {}} loading />
-        )
-      }
-      renderTitles={onBack =>
-        settings && (
-          <TitlesPage marks={titleMarksOf(settings)} onChange={marks => change(setTitleMarks(settings, marks))} onClose={onBack} />
-        )
+      sections={onConnect =>
+        settings
+          ? settingsSections({
+              settings,
+              onChange: change,
+              modules: moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect),
+              onConnect,
+              titles,
+            })
+          : settingsSections({settings: defaultSettings(), onChange: () => {}, loading: true})
       }
     />
   );

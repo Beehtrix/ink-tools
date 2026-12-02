@@ -21,15 +21,28 @@ import {NavList} from './NavList';
 import {PagedColumn} from './PagedList';
 import {RowGroup} from './SettingRows';
 import {shared} from './styles';
-import {TitleBar} from './TitleBar';
+import {TitleBar, type BarAction} from './TitleBar';
 
-export type SettingsSection = {key: string; label: string; content: React.ReactNode};
+export type SettingsSection = {
+  key: string;
+  label: string;
+  content: React.ReactNode;
+  /** What stays above the section's pages on every page, such as a live preview and its state (#705). */
+  fixed?: React.ReactNode;
+};
 
 export type SplitSettingsProps = {
   /** The plugin's name: the bar's pane title, or its title over the list of sections. */
   title: string;
   sections: SettingsSection[];
   onClose: () => void;
+  /** The screen's one action, such as Account Sync's «Sync now» (#411), in the bar of every layout. */
+  action?: BarAction;
+  /**
+   * What shows under the panes, the list or a section's page, such as a pass's notices and step
+   * (#675), so it never moves the paged rows above it.
+   */
+  footer?: React.ReactNode;
 };
 
 /**
@@ -59,7 +72,7 @@ export function forgetOpenSections(): void {
   lastOpen.clear();
 }
 
-export function SplitSettings({title, sections, onClose}: SplitSettingsProps): React.JSX.Element {
+export function SplitSettings({title, sections, onClose, action, footer}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
   const remembered = lastOpen.get(title);
@@ -79,7 +92,7 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
   if (split) {
     return (
       <View style={shared.screen}>
-        <TitleBar paneTitle={title} title={shown?.label ?? ''} onClose={onClose} />
+        <TitleBar paneTitle={title} title={shown?.label ?? ''} onClose={onClose} action={action} />
         <View style={styles.panes}>
           <View nativeID={SECTIONS_PANE_ID} style={styles.left}>
             <NavList
@@ -89,23 +102,27 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
             />
           </View>
           <View nativeID={SECTION_PANE_ID} style={styles.right}>
+            {shown?.fixed}
             <PagedColumn key={shownKey}>{shown?.content}</PagedColumn>
           </View>
         </View>
+        {footer}
       </View>
     );
   }
   if (onPage) {
     return (
       <View style={shared.screen}>
-        <TitleBar title={shown.label} onClose={onClose} onBack={() => setOpenKey(undefined)} />
+        <TitleBar title={shown.label} onClose={onClose} onBack={() => setOpenKey(undefined)} action={action} />
+        {shown.fixed}
         <PagedColumn key={shownKey}>{shown.content}</PagedColumn>
+        {footer}
       </View>
     );
   }
   return (
     <View style={shared.screen}>
-      <TitleBar title={title} onClose={onClose} />
+      <TitleBar title={title} onClose={onClose} action={action} />
       <PagedColumn>
         <RowGroup>
           {sections.map(section => (
@@ -118,6 +135,7 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
           ))}
         </RowGroup>
       </PagedColumn>
+      {footer}
     </View>
   );
 }
@@ -125,10 +143,12 @@ export function SplitSettings({title, sections, onClose}: SplitSettingsProps): R
 const styles = StyleSheet.create({
   panes: {flex: 1, flexDirection: 'row'},
   // Under the bar's pane title, the divider where the pane title's part of the bar ends.
+  // A column of its own, so the size rules never count its rows as one row of buttons (#705).
   left: {
+    flexDirection: 'column',
     width: metrics.navPaneWidth - metrics.screenPadding,
     borderRightWidth: metrics.separator,
     borderColor: metrics.ink,
   },
-  right: {flex: 1, paddingLeft: metrics.screenPadding},
+  right: {flex: 1, flexDirection: 'column', paddingLeft: metrics.screenPadding},
 });

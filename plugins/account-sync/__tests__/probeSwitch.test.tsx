@@ -20,7 +20,11 @@ import {probeProblems} from '../src/probe';
 import {format} from '../src/copy';
 import {statusLine} from '../src/statusText';
 import type {ModuleRow} from '../src/SettingsShell';
-import {SettingsForm} from '../src/SettingsForm';
+import {allSections} from '@ink-tools/ui-kit/splitSettingsTest';
+import {settingsSections, type SettingsFormProps} from '../src/SettingsForm';
+
+/** Every section's rows at once, as the two panes show them one at a time (#705). */
+const SettingsForm = (props: SettingsFormProps) => allSections(settingsSections(props));
 
 const D = BUNDLED_DESCRIPTOR;
 

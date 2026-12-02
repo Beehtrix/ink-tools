@@ -97,6 +97,15 @@ describe('SplitSettings on a wide window (#668)', () => {
     expect(screenBreaks(mount().root)).toEqual([]);
   });
 
+  it('never counts the list of sections and the open section as one row of buttons (#705)', () => {
+    const many = ['a', 'b', 'c', 'd', 'e'].map(key => ({key, label: `Sample ${key}`, content: <Text style={shared.text}>Body</Text>}));
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={many} onClose={jest.fn()} />);
+    });
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
   it('splits from the Manta portrait width up, and lists on the Nomad', () => {
     expect(MIN_SPLIT_WIDTH).toBeLessThanOrEqual(MANTA.width);
     expect(MIN_SPLIT_WIDTH).toBeGreaterThan(NOMAD.width);
@@ -152,5 +161,67 @@ describe('SplitSettings on a narrow window (#668)', () => {
     expect(screenBreaks(tree.root)).toEqual([]);
     press(tree, 'First sample');
     expect(screenBreaks(tree.root)).toEqual([]);
+  });
+});
+
+describe('SplitSettings with a bar action and a footer (#705)', () => {
+  function mountWith(onAction: () => void): ReactTestRenderer {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <SplitSettings
+          title="Sample Tool"
+          sections={SECTIONS}
+          onClose={jest.fn()}
+          action={{label: 'Sample action', onPress: onAction}}
+          footer={<Text style={shared.text}>Sample footer</Text>}
+        />,
+      );
+    });
+    return tree;
+  }
+
+  it.each([
+    ['two panes', MANTA, undefined],
+    ['the list', NOMAD, undefined],
+    ['a section page', NOMAD, 'Second sample'],
+  ])('shows the action and the footer on %s', (_layout, size, open) => {
+    windowOf(size);
+    const onAction = jest.fn();
+    const tree = mountWith(onAction);
+    if (open) {
+      press(tree, open);
+    }
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Sample action', 'Sample footer']));
+    press(tree, 'Sample action');
+    expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['two panes', MANTA],
+    ['a section page', NOMAD],
+  ])("shows a section's fixed rows above its pages on %s", (_layout, size) => {
+    windowOf(size);
+    let tree!: ReactTestRenderer;
+    const fixed = [{...SECTIONS[0], fixed: <Text style={shared.text}>Sample fixed</Text>}, SECTIONS[1]];
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={fixed} onClose={jest.fn()} />);
+    });
+    if (size === NOMAD) {
+      press(tree, 'First sample');
+    }
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Sample fixed', 'First body']));
+    press(tree, size === NOMAD ? BACK_LABEL : 'Second sample');
+    expect(texts(tree)).not.toContain('Sample fixed');
+  });
+
+  it('shows the first section when the open one leaves the list', () => {
+    windowOf(MANTA);
+    const tree = mount();
+    press(tree, 'Third sample');
+    act(() => {
+      tree.update(<SplitSettings title="Sample Tool" sections={SECTIONS.slice(0, 2)} onClose={jest.fn()} />);
+    });
+    expect(texts(tree)).toContain('First body');
   });
 });

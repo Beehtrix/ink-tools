@@ -1,8 +1,10 @@
-import {CANCEL_TEXT, REMOVE_LABEL} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
+  /** The two-pane Settings' last section (#705). */
+  'settings.storage': STORAGE_CAPTION,
   /** The Error state's title (#256); the reason is the read's own message. */
   'settings.error': 'The settings did not load',
   'settings.saveError': 'The change was not saved, so it is lost when Account Sync restarts: {reason}',
@@ -170,8 +172,6 @@ export const copy = {
   'ics.off': 'Turn on Calendar and ICS to add or remove a feed.',
   'ics.full': 'Account Sync keeps at most {max} feeds. Remove one to add another.',
   /** The «Todoist titles» page (#681): which Todoist fields a To-Do title shows, and how. */
-  'titles.open': 'Todoist titles',
-  'titles.open.about': 'Choose the marks To-Do titles show for Todoist.',
   'titles.title': 'Todoist titles',
   'titles.preview': 'Preview',
   'titles.preview.note': 'Titles change on the tablet with the next sync.',
@@ -215,8 +215,6 @@ export const copy = {
   'titles.saved': 'Saved. Titles change on the tablet with the next sync.',
   'titles.refused': 'Not saved: {reason}{more} Titles keep the last saved marks until this is fixed.',
   'titles.refused.more': ' {count} more after this one.',
-  'titles.discard': 'Discard changes that were not saved?',
-  'titles.discard.yes': 'Discard',
   'titles.problem.empty': '{first} is empty. Type its characters or turn it off.',
   'titles.problem.same': '{first} and {second} are the same. Change one of them.',
   'titles.problem.contains': '{first} and {second} start the same way, so a title cannot tell them apart. Change one of them.',

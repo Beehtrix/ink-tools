@@ -6,11 +6,12 @@ import React from 'react';
 import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {CLOSE_TEXT, RETRY_TEXT} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, forgetOpenSections, RETRY_TEXT} from '@ink-tools/ui-kit';
+import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {Ask, ModuleRow, SettingsShell, ShellState} from '../src/SettingsShell';
-import {SettingsForm} from '../src/SettingsForm';
+import {settingsSections} from '../src/SettingsForm';
 import {copy} from '../src/copy';
 
 const AT = new Date(2026, 10, 14, 14, 5).getTime();
@@ -30,26 +31,38 @@ function render(
       <SettingsShell
         state={state}
         onClose={onClose}
-        renderForm={
+        sections={
           modules &&
-          (onConnect => (
-            <SettingsForm settings={settings} onChange={() => {}} modules={modules} onConnect={onConnect} now={AT} ask={ask} />
-          ))
+          (onConnect => settingsSections({settings, onChange: () => {}, modules, onConnect, now: AT, ask}))
         }
       />,
     );
   });
   return tree;
 }
-/** The outermost node with that spoken name or label that acts: a Button, or the title bar's ×. */
+beforeEach(() => {
+  forgetOpenSections();
+  mockMantaWindow();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+/**
+ * The outermost node with that spoken name or label that acts: a Button, or the title bar's ×, in
+ * whichever section has it (#705).
+ */
 const control = (tree: ReactTestRenderer, label: string) =>
-  tree.root.findAll(
-    n => (n.props.accessibilityLabel ?? n.props.label) === label && typeof n.props.onPress === 'function',
-  )[0];
+  findInSections(tree, n => (n.props.accessibilityLabel ?? n.props.label) === label && typeof n.props.onPress === 'function')!;
 const texts = (tree: ReactTestRenderer) =>
   tree.root.findAllByType(Text).map(node => node.props.children);
-const press = async (tree: ReactTestRenderer, label: string) =>
-  act(async () => control(tree, label).props.onPress());
+const allTexts = textsOfAllSections;
+const press = async (tree: ReactTestRenderer, label: string) => {
+  // Found before the act, so a section it opens has drawn (#705).
+  const node = control(tree, label);
+  await act(async () => node.props.onPress());
+};
 
 const READY: ShellState = {kind: 'ready'};
 const STATES: Record<string, ShellState> = {
@@ -82,14 +95,15 @@ describe('SettingsShell (#93)', () => {
     expect(screenBreaks(render(STATES[name], () => {}, MODULES, ON).root)).toEqual([]);
   });
 
-  it('marks the title as a header', () => {
-    const title = render(READY).root.findByProps({accessibilityRole: 'header'});
-    expect(title.props.children).toBe(copy.title);
+  it('names the plugin over its sections and marks the open section as a header (#705)', () => {
+    const tree = render(READY, () => {}, MODULES, ON);
+    expect(texts(tree)).toContain(copy.title);
+    expect(tree.root.findByProps({accessibilityRole: 'header'}).props.children).toBe(copy['module.todo']);
   });
 
   it('draws the form while loading, never a loading line (#528), and a save that failed as an alert (#40)', () => {
     const loading = render(STATES.loading, () => {}, MODULES);
-    expect(loading.root.findAllByType(SettingsForm)).toHaveLength(1);
+    expect(control(loading, 'Sync To-Do')).toBeDefined();
     expect(loading.root.findAllByProps({accessibilityRole: 'alert'})).toHaveLength(0);
     const notice = render(STATES.notice).root.findByProps({accessibilityRole: 'alert'});
     expect(notice.props.children).toBe('The change was not saved: disk full');
@@ -112,7 +126,7 @@ describe('SettingsShell (#93)', () => {
   });
 
   it('gives each module one status line under its switch, and says what an off module does (#88, #411)', () => {
-    const shown = texts(render(READY, () => {}, MODULES, ON));
+    const shown = allTexts(render(READY, () => {}, MODULES, ON));
     expect(shown).toEqual(
       expect.arrayContaining([
         'Synced at 14:05 · 3 events added, 1 event changed, some events not synced',
@@ -175,8 +189,9 @@ describe('SettingsShell (#93)', () => {
       const answers = [new Promise<never>(() => {}), Promise.resolve(ok(true))];
       const ask = jest.fn((_q: string, _a: string, _c: string) => answers.shift()!);
       const tree = render(READY, () => {}, offModule(onRemove), defaultSettings(), ask);
+      const remove = control(tree, copy['remove.yes']);
       act(() => {
-        control(tree, copy['remove.yes']).props.onPress();
+        remove.props.onPress();
       });
       expect(control(tree, copy['remove.yes']).props.disabled).toBeFalsy();
       await press(tree, copy['remove.yes']);
@@ -186,7 +201,7 @@ describe('SettingsShell (#93)', () => {
 
     it('is not offered while the module is on', () => {
       const tree = render(READY, () => {}, [{...offModule(() => {})[0], status: {state: 'waiting'}}], ON);
-      expect(texts(tree)).not.toContain(copy['remove.title']);
+      expect(allTexts(tree)).not.toContain(copy['remove.title']);
     });
   });
 
@@ -212,7 +227,7 @@ describe('SettingsShell (#93)', () => {
 
     it('names the connected account, how to sign in, and an unreadable sign-in apart (#433)', () => {
       const tree = render(READY, () => {}, withSignIns(() => {}), settings);
-      expect(texts(tree)).toEqual(
+      expect(allTexts(tree)).toEqual(
         expect.arrayContaining([
           'Todoist account',
           'Connected as tester@example.com',

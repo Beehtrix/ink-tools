@@ -1,20 +1,19 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {View} from 'react-native';
+import {Text} from 'react-native';
 import {
-  PagedColumn,
   ReportBugGroup,
   Choice,
   ChoiceList,
   RowGroup,
   shared,
   SwitchRow,
-  TitleBar,
+  SplitSettings,
   useArmOnRoot,
-  useBackKey,
   useStorageGroup,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
+  type SettingsSection,
   type StorageFree,
   type StorageMeasure,
   type Working,
@@ -98,9 +97,9 @@ type SettingsProps = {
  * per module, then the settings of each module that is on. A switch starts or stops its module at
  * once and is written to the settings file, so it survives a restart; a change that fails to start
  * or to save is put back and said under the switches, and a settings file that cannot be read shows
- * the defaults with a note. The title bar's × closes the
- * view, since Back never reaches it on the Manta (#204, #266); Back still closes it on a host that
- * sends the key.
+ * the defaults with a note. The view is ui-kit's two panes: General with the module switches, a
+ * section per module that is on, then Storage (#705). The title bar's × closes the view, since Back
+ * never reaches it on the Manta (#204, #266); Back still closes it on a host that sends the key.
  */
 function Settings({
   close = () => closePluginView(),
@@ -112,7 +111,6 @@ function Settings({
   freeStorage = freePenStorage,
   ask = confirm,
 }: SettingsProps) {
-  useBackKey(close);
   const [settings, setLocal] = useState<PenSettings | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [gestureCheck, setGestureCheck] = useState<GestureCheck | null>(null);
@@ -193,18 +191,16 @@ function Settings({
     places: PEN_PLACE_LABELS,
     log: penLog,
   });
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={copy.title} onClose={close} />
-      {/*
-        The groups own the space above them, so they sit in a container with none (#275); it
-        pages, since the rows outgrow the Nomad's window and the turned Manta's (#284, #548). Until the
-        settings file is read the module switches show their defaults, grey and not acting, as Lasso
-        Actions' do, so a press never writes over a file not yet read; each module's settings
-        follow once it is read (owner D101 A, #528).
-      */}
-      <PagedColumn>
-        <RowGroup caption={copy['settings.modules']} note={problem}>
+  // Each module's section follows once the settings file is read and the module is on (#528, #705).
+  const on = (id: keyof PenSettings['modules']) => settings !== null && settings.modules[id];
+  const sections: SettingsSection[] = [
+    {
+      key: 'general',
+      label: copy['settings.general'],
+      content: (
+        // Until the settings file is read the switches show their defaults, grey and not acting,
+        // so a press never writes over a file not yet read (owner D101 A, #528).
+        <RowGroup caption={copy['settings.modules']}>
           {MODULES.map(row => (
             <SwitchRow
               key={row.id}
@@ -212,118 +208,129 @@ function Settings({
               subtitle={row.note}
               value={(settings ?? DEFAULT_PEN_SETTINGS).modules[row.id]}
               disabled={settings === null}
-              onChange={on =>
+              onChange={next =>
                 settings &&
                 change({
                   ...settings,
-                  modules: {...settings.modules, [row.id]: on},
+                  modules: {...settings.modules, [row.id]: next},
                 })
               }
             />
           ))}
         </RowGroup>
-        {settings && (
-          <>
-            {settings.modules.text && (
-              <>
-                <RowGroup caption={copy['module.text']}>
-                  <SwitchRow
-                    title={textCopy['settings.start']}
-                    value={settings.text.startOn}
-                    onChange={startOn =>
-                      change({...settings, text: {...settings.text, startOn}})
-                    }
-                  />
-                </RowGroup>
-                <ChoiceList
-                  title={textCopy['settings.spacing']}
-                  choices={SPACINGS}
-                  value={settings.text.spacing}
-                  onChange={spacing =>
-                    change({...settings, text: {...settings.text, spacing}})
-                  }
-                />
-                <ChoiceList
-                  title={textCopy['settings.wait']}
-                  choices={WAITS}
-                  value={settings.text.wait}
-                  onChange={wait =>
-                    change({...settings, text: {...settings.text, wait}})
-                  }
-                />
-                <RowGroup
-                  caption={textCopy['settings.font']}
-                  note={textCopy['settings.fontNote']}
-                />
-              </>
-            )}
-            {settings.modules.shapes && (
-              <>
-                <ChoiceList
-                  title={shapesCopy['settings.minSize']}
-                  choices={SIZES}
-                  value={settings.shapes.minSizeMm}
-                  onChange={minSizeMm =>
-                    change({
-                      ...settings,
-                      shapes: {...settings.shapes, minSizeMm},
-                    })
-                  }
-                  note={shapesCopy['settings.minSizeNote']}
-                />
-                <RowGroup caption={shapesCopy['settings.shapes']}>
-                  {SHAPES.map(kind => (
-                    <SwitchRow
-                      key={kind}
-                      title={shapesCopy[`shape.${kind}`]}
-                      value={settings.shapes.shapes[kind]}
-                      onChange={on =>
-                        change({
-                          ...settings,
-                          shapes: {
-                            ...settings.shapes,
-                            shapes: {...settings.shapes.shapes, [kind]: on},
-                          },
-                        })
-                      }
-                    />
-                  ))}
-                </RowGroup>
-              </>
-            )}
-            {settings.modules.gestures && (
-              <>
-                {/*
-                What Gestures need, before first use and as the reason they are off (#245, #270).
-              */}
-                <RowGroup
-                  caption={gestureCopy['settings.gestures']}
-                  note={[gestureNeeds.what, ...gestureNeeds.steps]}
-                />
-                {GESTURES.map(gesture => (
-                  <ChoiceList
-                    key={gesture}
-                    title={gestureCopy[`gesture.${gesture}`]}
-                    choices={TOOL_CHOICES}
-                    value={settings.gestures[gesture]}
-                    // Only a met check lets a gesture be chosen: while it is checked, unmet or
-                    // failed, the lists are grey and do not act (#270).
-                    disabled={gestureCheck?.kind !== 'met'}
-                    onChange={action =>
-                      change({
-                        ...settings,
-                        gestures: {...settings.gestures, [gesture]: action},
-                      })
-                    }
-                  />
-                ))}
-              </>
-            )}
-          </>
-        )}
+      ),
+    },
+  ];
+  if (settings && on('text')) {
+    sections.push({
+      key: 'text',
+      label: copy['module.text'],
+      content: (
+        <>
+          <RowGroup>
+            <SwitchRow
+              title={textCopy['settings.start']}
+              value={settings.text.startOn}
+              onChange={startOn => change({...settings, text: {...settings.text, startOn}})}
+            />
+          </RowGroup>
+          <ChoiceList
+            title={textCopy['settings.spacing']}
+            choices={SPACINGS}
+            value={settings.text.spacing}
+            onChange={spacing => change({...settings, text: {...settings.text, spacing}})}
+          />
+          <ChoiceList
+            title={textCopy['settings.wait']}
+            choices={WAITS}
+            value={settings.text.wait}
+            onChange={wait => change({...settings, text: {...settings.text, wait}})}
+          />
+          <RowGroup caption={textCopy['settings.font']} note={textCopy['settings.fontNote']} />
+        </>
+      ),
+    });
+  }
+  if (settings && on('shapes')) {
+    sections.push({
+      key: 'shapes',
+      label: copy['module.shapes'],
+      content: (
+        <>
+          <ChoiceList
+            title={shapesCopy['settings.minSize']}
+            choices={SIZES}
+            value={settings.shapes.minSizeMm}
+            onChange={minSizeMm => change({...settings, shapes: {...settings.shapes, minSizeMm}})}
+            note={shapesCopy['settings.minSizeNote']}
+          />
+          <RowGroup caption={shapesCopy['settings.shapes']}>
+            {SHAPES.map(kind => (
+              <SwitchRow
+                key={kind}
+                title={shapesCopy[`shape.${kind}`]}
+                value={settings.shapes.shapes[kind]}
+                onChange={next =>
+                  change({
+                    ...settings,
+                    shapes: {...settings.shapes, shapes: {...settings.shapes.shapes, [kind]: next}},
+                  })
+                }
+              />
+            ))}
+          </RowGroup>
+        </>
+      ),
+    });
+  }
+  if (settings && on('gestures')) {
+    sections.push({
+      key: 'gestures',
+      label: copy['module.gestures'],
+      content: (
+        <>
+          {/* What Gestures need, before first use and as the reason they are off (#245, #270). */}
+          <RowGroup caption={gestureCopy['settings.gestures']} note={[gestureNeeds.what, ...gestureNeeds.steps]} />
+          {GESTURES.map(gesture => (
+            <ChoiceList
+              key={gesture}
+              title={gestureCopy[`gesture.${gesture}`]}
+              choices={TOOL_CHOICES}
+              value={settings.gestures[gesture]}
+              // Only a met check lets a gesture be chosen: while it is checked, unmet or failed,
+              // the lists are grey and do not act (#270).
+              disabled={gestureCheck?.kind !== 'met'}
+              onChange={action => change({...settings, gestures: {...settings.gestures, [gesture]: action}})}
+            />
+          ))}
+        </>
+      ),
+    });
+  }
+  sections.push({
+    key: 'storage',
+    label: copy['settings.storage'],
+    content: (
+      <>
         {storage}
         <ReportBugGroup config={plugin} />
-      </PagedColumn>
-    </View>
+      </>
+    ),
+  });
+  // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said under them,
+  // whichever section made it.
+  return (
+    <SplitSettings
+      title={copy.title}
+      sections={sections}
+      onClose={close}
+      footer={
+        problem && (
+          <Text accessibilityRole="alert" style={shared.text}>
+            {problem}
+          </Text>
+        )
+      }
+    />
   );
 }

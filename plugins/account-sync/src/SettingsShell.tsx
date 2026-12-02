@@ -1,6 +1,8 @@
 /**
  * Bridge's Settings view: the title bar and the states a Settings screen needs, with every size and
- * colour from the shared ui-kit (#93): loading, with the module switches at their defaults (#528), an error with a retry, and the modules, which `SettingsForm` draws as one group each (#411). The title bar carries ui-kit's ×,
+ * colour from the shared ui-kit (#93): loading, with the module switches at their defaults (#528), an
+ * error with a retry, and the modules, which `settingsSections` gives one section each of ui-kit's
+ * two panes (#411, #705). The title bar carries ui-kit's ×,
  * since Back never reaches the view on the Manta (#204, #266, #274), and the screen's one action,
  * «Sync now», at its trailing edge, as the native title bar puts a screen's action (#411). A
  * settings read that failed is ui-kit's Error state with its reason and Retry, and «Connect» opens
@@ -9,7 +11,7 @@
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
-import {ErrorView, metrics, Needs, ProgressSlot, shared, TitleBar} from '@ink-tools/ui-kit';
+import {ErrorView, metrics, Needs, ProgressSlot, shared, SplitSettings, type SettingsSection} from '@ink-tools/ui-kit';
 import type {Problem} from '@ink-tools/ui-kit';
 import type {Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleStatus, SignIn} from '@ink-tools/sync-core';
@@ -82,23 +84,20 @@ export type Connect = (provider: ProviderSignIn) => void;
 
 export function SettingsShell({
   state,
-  renderForm,
-  renderTitles,
+  sections,
   onClose,
 }: {
   state: ShellState;
   /**
-   * The modules (#40, #411); it gets the «Connect» handler. While the settings load it draws the
-   * module switches with their defaults (owner D101 A, #528).
+   * The Settings' sections (#705): one per module, «Todoist titles» (#681) and Storage; each gets
+   * the «Connect» handler. While the settings load the module sections hold only their switches,
+   * at their defaults (owner D101 A, #528).
    */
-  renderForm?: (onConnect: Connect, onOpenTitles: () => void) => React.ReactNode;
-  /** The «Todoist titles» page (#681), which its × closes back to the modules. */
-  renderTitles?: (onBack: () => void) => React.ReactNode;
+  sections?: (onConnect: Connect) => SettingsSection[];
   /** What the title bar's × does: the same as Back (#266). */
   onClose: () => void;
 }): React.JSX.Element {
   const [connecting, setConnecting] = useState<ProviderSignIn | null>(null);
-  const [titles, setTitles] = useState(false);
   if (state.kind === 'error') {
     return (
       <ErrorView
@@ -122,44 +121,37 @@ export function SettingsShell({
     }
     return <Needs problem={connectProblem(connecting)} onClose={() => setConnecting(null)} />;
   }
-  if (titles && state.kind === 'ready' && renderTitles) {
-    return <>{renderTitles(() => setTitles(false))}</>;
-  }
   const sync = state.kind === 'ready' ? state.sync : undefined;
+  const alerts = [
+    state.kind === 'ready' ? state.notice : undefined,
+    sync?.lastProblem,
+    sync && !sync.running && sync.problem ? format('sync.problem', {reason: sync.problem}) : undefined,
+  ].filter((line): line is string => Boolean(line));
   return (
-    <View style={shared.screen}>
-      <TitleBar
-        title={copy.title}
-        onClose={onClose}
-        action={
-          sync &&
-          (sync.running
-            ? {label: copy[sync.removal ? 'remove.running' : 'sync.running']}
-            : {label: copy['sync.button'], onPress: sync.onSyncNow})
-        }
-      />
-      {/* One group per module outgrows the Manta's height (#274): the form pages its groups (#548). */}
-      <View style={[styles.rows, styles.gap]}>
-        {state.kind === 'ready' && state.notice && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {state.notice}
-          </Text>
-        )}
-        {sync?.lastProblem && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {sync.lastProblem}
-          </Text>
-        )}
-        {sync && !sync.running && sync.problem && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {format('sync.problem', {reason: sync.problem})}
-          </Text>
-        )}
-        {renderForm?.(setConnecting, () => setTitles(true))}
-      </View>
-      {/* Below the form, so a pass's step never moves the paged groups above it (#675). */}
-      {sync && <ProgressSlot progress={sync.running ? sync.progress : undefined} />}
-    </View>
+    <SplitSettings
+      title={copy.title}
+      sections={sections?.(setConnecting) ?? []}
+      onClose={onClose}
+      action={
+        sync &&
+        (sync.running
+          ? {label: copy[sync.removal ? 'remove.running' : 'sync.running']}
+          : {label: copy['sync.button'], onPress: sync.onSyncNow})
+      }
+      footer={
+        // Under the panes, so a notice or a pass's step never moves the paged rows above it (#675).
+        (alerts.length > 0 || sync) && (
+          <View style={styles.footer}>
+            {alerts.map(line => (
+              <Text key={line} accessibilityRole="alert" style={shared.text}>
+                {line}
+              </Text>
+            ))}
+            {sync && <ProgressSlot progress={sync.running ? sync.progress : undefined} />}
+          </View>
+        )
+      }
+    />
   );
 }
 
@@ -173,7 +165,6 @@ export function connectProblem(provider: ProviderSignIn): Problem {
 }
 
 const styles = StyleSheet.create({
-  rows: {flex: 1},
   /** The screen's own gap between its parts. */
-  gap: {gap: metrics.sectionGap},
+  footer: {gap: metrics.sectionGap},
 });

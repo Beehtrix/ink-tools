@@ -3,14 +3,13 @@
  * which characters, with a live preview and Restore Defaults. Every change is checked with
  * sync-core's `titleMarksProblems`: a set that reads back without doubt is saved at once and the
  * next pass rewrites the titles; a refused one stays on the page with the reason, naming the
- * fields, and the saved marks stay as they were. The ×, as on every full view, goes back to Settings.
- *
- * shortcut: a page opened from the To-Do group, as Account Sync's Settings is one page today;
- * it becomes a section when Account Sync takes ui-kit's two-pane `SplitSettings` (#668).
+ * fields, and the saved marks stay as they were. It is a section of Account Sync's two-pane
+ * Settings (#705): the sample and the state stay above its pages; a refused draft left by another
+ * section or the × is dropped, since it never reached the saved marks.
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, TextInput, View} from 'react-native';
-import {ChoiceList, ConfirmedRow, ListRow, metrics, PagedColumn, RowGroup, shared, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {ChoiceList, ConfirmedRow, ListRow, metrics, RowGroup, shared, SwitchRow, type SettingsSection} from '@ink-tools/ui-kit';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, PRIORITY_LEVELS, tabletTitle, titleMarksProblems} from '@ink-tools/sync-core';
 import type {Mark, TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
@@ -73,35 +72,18 @@ export function problemText(problem: TitleMarksProblem): string {
   return format(`titles.problem.${problem.problem}`, {first, second: second ?? ''});
 }
 
-export function TitlesPage({
-  marks,
-  onChange,
-  onClose,
-  ask = confirm,
-}: {
+export function useTitlesSection(
   /** The saved marks. */
-  marks: TitleMarks;
+  marks: TitleMarks,
   /** Saves a set that reads back without doubt. */
-  onChange: (next: TitleMarks) => void;
-  onClose: () => void;
-  ask?: Ask;
-}): React.JSX.Element {
-  const [draft, setDraft] = useState(marks);
+  onChange: (next: TitleMarks) => void,
+  ask: Ask = confirm,
+): Pick<SettingsSection, 'fixed' | 'content'> {
+  // The last edit while Settings is open, refused or saved; the saved marks until the first one.
+  const [edited, setDraft] = useState<TitleMarks | null>(null);
+  const draft = edited ?? marks;
   const problems = titleMarksProblems(draft);
   const everything = previewParts().find(sample => sample.key === 'titles.sample.all')!;
-  // An edit not saved is lost on close, so the × asks first (#681).
-  const close = async () => {
-    if (!problems.length) {
-      onClose();
-      return;
-    }
-    const answer = await ask(copy['titles.discard'], copy['titles.discard.yes'], copy.cancel);
-    if (!answer.ok) {
-      console.log(`[Bridge] titles: the discard dialog did not show: ${answer.message}`);
-    } else if (answer.value) {
-      onClose();
-    }
-  };
   const edit = (next: TitleMarks) => {
     setDraft(next);
     if (!titleMarksProblems(next).length) {
@@ -111,10 +93,9 @@ export function TitlesPage({
   const priority = (key: Priority, mark: Mark) => edit({...draft, priority: {...draft.priority, [key]: mark}});
   const trailing = (key: Trailing, mark: Partial<TitleMarks['comments']>) => edit({...draft, [key]: {...draft[key], ...mark}});
   const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={copy['titles.title']} onClose={close} />
-      {/* A fixed slot on every page: the sample with every mark, then the state, so typing never repaginates. */}
+  return {
+    // A fixed slot on every page: the sample with every mark, then the state, so typing never repaginates.
+    fixed: (
       <View style={styles.slot}>
         <Text style={shared.text} numberOfLines={1}>
           {tabletTitle(everything.parts, draft)}
@@ -123,7 +104,9 @@ export function TitlesPage({
           {problems.length ? refusalText(problems) : copy['titles.saved']}
         </Text>
       </View>
-      <PagedColumn>
+    ),
+    content: (
+      <>
         <RowGroup caption={copy['titles.preview']} note={copy['titles.preview.note']}>
           {previewParts().map(({key, parts}) => (
             <ListRow key={key} title={tabletTitle(parts, draft)} />
@@ -206,9 +189,9 @@ export function TitlesPage({
             onAskFailed={detail => console.log(`[Bridge] titles: the Restore Defaults dialog did not show: ${detail}`)}
           />
         </RowGroup>
-      </PagedColumn>
-    </View>
-  );
+      </>
+    ),
+  };
 }
 
 /** One mark's characters: any Unicode, typed or pasted, one or more. */

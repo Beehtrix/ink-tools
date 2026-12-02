@@ -48,13 +48,20 @@ function fontSizeOf(node: ReactTestInstance): unknown {
  */
 export const MAX_UNWRAPPED_BUTTONS = 3;
 
-/** The nearest host view above `node` that lays its children in a row, or null. */
+/**
+ * The nearest host view above `node` that lays its children in a row, or null. A view that sets
+ * `flexDirection: 'column'` itself ends the search: its buttons stack, as `SplitSettings`' list of
+ * sections does beside the open section (#705).
+ */
 function rowOf(node: ReactTestInstance): ReactTestInstance | null {
   for (let at = node.parent; at; at = at.parent) {
     if (hostName(at) === 'View') {
       const {flexDirection} = StyleSheet.flatten(at.props.style) ?? {};
       if (flexDirection === 'row') {
         return at;
+      }
+      if (flexDirection === 'column') {
+        return null;
       }
     }
   }

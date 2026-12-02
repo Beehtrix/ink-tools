@@ -1,5 +1,6 @@
 /** Smart Pen's Settings view: the shared size rules, one switch per module, and each module's settings (#305). */
 import React from 'react';
+import {Dimensions} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
@@ -41,11 +42,51 @@ const mount = async (
   return {tree, save: save as jest.Mock, apply};
 };
 
-const control = (tree: ReactTestRenderer, label: string) =>
-  tree.root.find(
+beforeEach(() => {
+  // The Manta's window, so Settings shows its two panes (#705).
+  jest.spyOn(Dimensions, 'get').mockReturnValue({width: 1024, height: 1365.3, scale: 1.875, fontScale: 1});
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+/** The control with that spoken name; a module's switch before its section of the same name. */
+const control = (tree: ReactTestRenderer, label: string) => {
+  const acting = tree.root.findAll(
     node =>
       node.props.accessibilityLabel === label &&
       typeof node.props.onPress === 'function',
+  );
+  const found = acting.find(node => node.props.accessibilityRole === 'switch') ?? acting[0];
+  if (!found) {
+    throw new Error(`no control named ${label}`);
+  }
+  return found;
+};
+const texts = (tree: ReactTestRenderer) =>
+  tree.root
+    .findAll(
+      node =>
+        typeof node.type === 'string' && typeof node.props.children === 'string',
+    )
+    .map(node => node.props.children as string);
+
+/** The sections the left pane lists, by name (#705). */
+const sectionNames = (tree: ReactTestRenderer) =>
+  [
+    ...new Set(
+      tree.root
+        .findAll(node => node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+        .map(node => node.props.accessibilityLabel as string),
+    ),
+  ];
+/** Opens the Settings section with that name from the left pane (#705). */
+const section = (tree: ReactTestRenderer, label: string) =>
+  act(() =>
+    tree.root
+      .find(node => node.props.accessibilityLabel === label && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+      .props.onPress(),
   );
 const labels = (tree: ReactTestRenderer) =>
   tree.root
@@ -56,11 +97,12 @@ const labels = (tree: ReactTestRenderer) =>
     )
     .map(node => node.props.accessibilityLabel as string);
 
-test('the Settings view keeps the size rules and has a header', async () => {
+test('the Settings view keeps the size rules, names the plugin and heads the open section (#705)', async () => {
   const {tree} = await mount();
   expect(screenBreaks(tree.root)).toEqual([]);
+  expect(texts(tree)).toContain('Smart Pen');
   const headers = tree.root.findAllByProps({accessibilityRole: 'header'});
-  expect(headers[0].props.children).toBe('Smart Pen');
+  expect(headers[0].props.children).toBe('General');
 });
 
 test('each module has a switch, and a tap applies and saves it', async () => {
@@ -79,20 +121,22 @@ test("an off module's settings leave the view", async () => {
     ...DEFAULT_PEN_SETTINGS,
     modules: {text: false, shapes: true, gestures: true},
   });
-  expect(labels(tree)).not.toContain('Start with Real-Time Text on');
-  expect(labels(tree)).toContain('Arrow');
-  const both = await mount({
+  expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gestures', 'Storage']));
+  expect(sectionNames(tree)).not.toContain('Real-Time Text');
+  const none = await mount({
     ...DEFAULT_PEN_SETTINGS,
     modules: {text: false, shapes: false, gestures: false},
   });
-  expect(labels(both.tree)).not.toContain('Arrow');
-  expect(labels(both.tree)).toContain('Real-Time Text');
+  expect(sectionNames(none.tree)).not.toContain('Smart Shapes');
+  expect(labels(none.tree)).toContain('Real-Time Text');
 });
 
 test("each module's settings change and are saved", async () => {
   const {tree, save} = await mount();
+  section(tree, 'Real-Time Text');
   act(() => control(tree, 'Word spacing: Wide').props.onPress());
   expect(save.mock.calls[0][0].text.spacing).toBe('wide');
+  section(tree, 'Smart Shapes');
   act(() => control(tree, 'Smallest shape: 24 mm').props.onPress());
   expect(save.mock.calls[1][0].shapes.minSizeMm).toBe(24);
   act(() => control(tree, 'Arrow').props.onPress());
@@ -111,13 +155,6 @@ test('Close and Back close the Settings view (#204, #266)', async () => {
   back.restore();
 });
 
-const texts = (tree: ReactTestRenderer) =>
-  tree.root
-    .findAll(
-      node =>
-        typeof node.type === 'string' && typeof node.props.children === 'string',
-    )
-    .map(node => node.props.children as string);
 
 test('a settings file that cannot be read shows the defaults with a note', async () => {
   const log = jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -157,9 +194,20 @@ test('a change that fails to save is put back and said', async () => {
   log.mockRestore();
 });
 
-test("Real-Time Text's own settings sit under its name", async () => {
+test("Real-Time Text's own settings sit in its section (#705)", async () => {
   const {tree} = await mount();
-  expect(texts(tree).filter(text => text === 'Real-Time Text').length).toBe(2);
+  expect(labels(tree)).not.toContain(textCopy['settings.start']);
+  section(tree, 'Real-Time Text');
+  expect(tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children).toBe('Real-Time Text');
+  expect(labels(tree)).toContain(textCopy['settings.start']);
+});
+
+test('a section whose module is turned off leaves, and the first section shows (#705)', async () => {
+  const {tree} = await mount();
+  section(tree, 'General');
+  act(() => control(tree, 'Smart Shapes').props.onPress());
+  expect(sectionNames(tree)).not.toContain('Smart Shapes');
+  expect(tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children).toBe('General');
 });
 
 test('the view shows Close and the module switches before the settings file is read (#257, #528)', async () => {
@@ -206,6 +254,7 @@ test('the view arms its own Back key module once, so Back never reaches the note
 
 test('a gesture maps to a tool and is saved (#270)', async () => {
   const {tree, save} = await mount();
+  section(tree, 'Gestures');
   expect(control(tree, 'Double tap: Pen 1').props.accessibilityState.checked).toBe(true);
   expect(control(tree, 'Triple tap: Eraser 1').props.accessibilityState.checked).toBe(true);
   act(() => control(tree, 'Two-finger tap: Lasso').props.onPress());
@@ -220,6 +269,7 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
       missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}],
     }),
   });
+  section(tree, 'Gestures');
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
     'Gestures are unavailable: this version of Handwriting Language has no accessibility service.',

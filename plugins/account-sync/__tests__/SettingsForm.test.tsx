@@ -12,8 +12,12 @@ import {
   setModule,
   setProvider,
 } from '@ink-tools/sync-core/settings';
-import {defaultCalendarChoices, SettingsForm, tabletOnlyNotice} from '../src/SettingsForm';
+import {allSections} from '@ink-tools/ui-kit/splitSettingsTest';
+import {defaultCalendarChoices, settingsSections, tabletOnlyNotice, type SettingsFormProps} from '../src/SettingsForm';
 import {copy, format} from '../src/copy';
+
+/** Every section's rows at once, as the two panes show them one at a time (#705). */
+const SettingsForm = (props: SettingsFormProps) => allSections(settingsSections(props));
 
 function render(settings: BridgeSettings, onChange = jest.fn()) {
   let tree!: ReactTestRenderer;
@@ -109,16 +113,19 @@ describe('SettingsForm (#40)', () => {
     expect(state(render(off).tree, 'Todoist').disabled).toBe(true);
   });
 
-  it('draws each module name, and the ICS feeds under Calendar, as a section caption in the context grey (#275, #274, #30)', () => {
+  it('gives each module a section of its name, and draws the ICS feeds under Calendar as a caption in the context grey (#275, #274, #30, #705)', () => {
+    expect(settingsSections({settings: defaultSettings(), onChange: () => {}}).map(section => section.label)).toEqual([
+      'To-Do',
+      'Calendar',
+      'Digest',
+      'Storage',
+    ]);
     const {tree} = render(defaultSettings());
     const headings = tree.root.findAll(
       n => n.type === Text && n.props.accessibilityRole === 'header',
     );
     expect(headings.map(h => h.props.children)).toEqual([
-      'To-Do',
-      'Calendar',
       'ICS feeds',
-      'Digest',
       'Storage',
     ]);
     for (const heading of headings) {
