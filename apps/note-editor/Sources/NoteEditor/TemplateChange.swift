@@ -49,7 +49,8 @@ extension NoteEditor {
     @discardableResult
     func askTemplateChange(pages: [Int], template: String) -> Bool {
         let targets = templateTargets(pages, template: template)
-        guard canEdit, !targets.isEmpty else { return false }
+        // The Mac writes a template change's bytes: never asked while its writer is off (#294).
+        guard canWriteOnMac, !targets.isEmpty else { return false }
         let warning = TemplateChangeWarning(
             pages: targets, template: template, hidden: hiddenPages(targets, template: template),
             pdf: targets.filter { shown.pages[$0].style?.hasPrefix(Self.pdfStyle) == true })

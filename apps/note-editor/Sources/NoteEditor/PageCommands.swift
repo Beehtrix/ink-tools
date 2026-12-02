@@ -20,8 +20,8 @@ struct PageCommands: View {
                 editor == nil
                     ? Copy.editOnlyFromTablet : editor?.canRemove(selected.count) == false ? Copy.lastPageStays : "")
         Button(Copy.changeTemplateEllipsis) { editor?.templateChangeFor = selected.sorted() }
-            .disabled(editor?.canEdit != true || selected.isEmpty)
-            .help(editor == nil ? Copy.editOnlyFromTablet : "")
+            .disabled(editor?.canWriteOnMac != true || selected.isEmpty)
+            .help(editor == nil ? Copy.editOnlyFromTablet : editor?.macWritesOff ?? "")
     }
 }
 
@@ -272,7 +272,8 @@ struct PageMenu: View {
             Button(Copy.deletePagesEllipsis(pages.count)) { editor.askRemoval(of: pages) }
                 .disabled(!editor.canRemove(pages.count))
             Button(Copy.changeTemplateEllipsis) { editor.templateChangeFor = pages.sorted() }
-                .disabled(!editor.canEdit || pages.isEmpty)
+                .disabled(!editor.canWriteOnMac || pages.isEmpty)
+                .help(editor.macWritesOff ?? "")
         }
     }
 }

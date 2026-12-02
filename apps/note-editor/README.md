@@ -64,7 +64,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   with Save a Copy… and Drop Edits…, and they are sent in order once the tablet answers again
   ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Page moves, by a drag
   in the page list or Edit › Move Page Up and Down, are the first edit
-  ([#330](https://github.com/martonpaulo/ink-tools/issues/330)).
+  ([#330](https://github.com/martonpaulo/ink-tools/issues/330)). The Mac writes the bytes of a
+  page move and of Change Template…: while a release turns that writer off (registry item
+  `notefile.writer-byte-edit`), both are refused and a sentence under the page list says why;
+  every edit the tablet applies goes on ([#294](https://github.com/martonpaulo/ink-tools/issues/294)).
 - Pages are added and deleted by the helper ([#329](https://github.com/martonpaulo/ink-tools/issues/329)); the Mac draws them at once from
   `NotePreview`, an in-memory copy never written or sent. A deleted page's ink is only in the
   backup kept before its send, so its undo is that backup, by Revert to Backup's route B. Pages

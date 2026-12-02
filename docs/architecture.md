@@ -127,7 +127,8 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   Account Sync's Calendar, To-Do and Digest stores go through, with their contract tests in
   `__tests__/devicePorts.test.ts`; Handwriting Language's `LanguageFiles.port`; NoteFormat's
   `NoteReader` port, which `NoteFile(bytes:)` reads through, with the editor's own turned-off
-  state; the Helper's `HostCalls.PluginCalls` port, picked by `pluginhost.setting-service`'s `active`, and its check of its three host-call items before a call; and inkctl's
+  state; Note Editor's check of `notefile.writer-byte-edit` before a page move or a template
+  change, whose bytes the Mac writes, with a sentence under the page list ([#294](https://github.com/martonpaulo/ink-tools/issues/294)); the Helper's `HostCalls.PluginCalls` port, picked by `pluginhost.setting-service`'s `active`, and its check of its three host-call items before a call; and inkctl's
   `PORTS`, one per item it owns, each command running the operation of the implementation the
   item's `active` names after its kill switch, with the contract check over every implementation in
   `tests/inkctl.test.sh` (`READ_ITEMS` reads only the kill switch of an item another tool owns;

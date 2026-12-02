@@ -107,8 +107,17 @@ final class NoteEditor {
     /// Internal so a test can stand in for an undo that came before its send's start was handled.
     @ObservationIgnored var undoWhenApplied: Set<Int> = []
     private let logger = Logger(subsystem: "com.martonpaulo.inktools.noteeditor", category: "edit")
+    /// Why the Mac may not write a note's bytes in this version: the person's sentence while the
+    /// registry turns `notefile.writer-byte-edit` off (#294), nil while it is on. A page move and a
+    /// template change are refused meanwhile; every edit the tablet applies goes on.
+    let macWritesOff: String?
 
-    init(tabletPath: String, copy: URL, base: NoteFile, tablet: any TabletWriting, backups: NoteBackups) {
+    /// `macWriter` is the writer's kill switch, read from the registry; a test passes one turned off.
+    init(
+        tabletPath: String, copy: URL, base: NoteFile, tablet: any TabletWriting, backups: NoteBackups,
+        macWriter: InternalFailure? = NoteWriter.turnedOff()
+    ) {
+        macWritesOff = macWriter?.description
         self.tabletPath = tabletPath
         self.copy = copy
         self.base = base
@@ -124,6 +133,9 @@ final class NoteEditor {
             for await outcome in stream { self?.handle(outcome) }
         }
         refreshBackups()
+        if let macWriter {
+            logger.error("the Mac's note writer is turned off: \(macWriter.agentLog, privacy: .public)")
+        }
     }
 
     isolated deinit {
@@ -259,40 +271,11 @@ final class NoteEditor {
         }
     }
 
-    /// Reads the tablet's templates for an add next to `page`, its template first; on a failure,
-    /// or no answer within `limit` (#531), the system templates the note's pages use, each once,
-    /// with the reason. A call past the limit is cancelled, which stops inkctl.
-    func loadTemplates(nextTo page: Int, within limit: Duration = TabletTemplates.answerLimit) async {
-        templateList = .loading
-        let style = shown.pages.indices.contains(page) ? shown.pages[page].style : nil
-        let answer = await TabletTemplates.read(from: tablet, within: limit)
-        // The sheet closed while the list loaded: nothing to show, and no failure.
-        guard !Task.isCancelled else { return }
-        switch answer {
-        case .success(let choices):
-            templateList = .tablet(TabletTemplates.ordered(choices, first: style))
-        case .failure(.cancelled):
-            return
-        case .failure(let error):
-            templateList = .noteOnly(
-                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesCause(error))
-        case nil:
-            templateList = .noteOnly(
-                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesTimedOut(limit))
-        }
-    }
-
-    /// The system templates the note's pages use, in page order, each once. A custom template is
-    /// left out: the note holds its picture, not the path in `MyStyle/` the tablet takes.
-    var noteTemplates: [PageTemplateChoice] {
-        var seen = Set<String>()
-        return shown.pages.compactMap { $0.style.flatMap(PageTemplate.systemName(ofStyle:)) }
-            .filter { seen.insert($0).inserted }.map(PageTemplateChoice.system)
-    }
-
     /// Records `edit` when it fits the shown note, draws it and sends it; false when it does not fit.
     func record(_ edit: NoteEdit) -> Bool {
-        guard canEdit, edit.apply(to: shown.pages.indices.map(String.init)) != nil else { return false }
+        guard canEdit, macWritesOff == nil || !Self.writesOnMac(edit),
+            edit.apply(to: shown.pages.indices.map(String.init)) != nil
+        else { return false }
         endNudges()
         send(edit, history: history.record(edit))
         return true
@@ -827,6 +810,37 @@ final class NoteEditor {
 }
 
 extension NoteEditor {
+    /// Reads the tablet's templates for an add next to `page`, its template first; on a failure,
+    /// or no answer within `limit` (#531), the system templates the note's pages use, each once,
+    /// with the reason. A call past the limit is cancelled, which stops inkctl.
+    func loadTemplates(nextTo page: Int, within limit: Duration = TabletTemplates.answerLimit) async {
+        templateList = .loading
+        let style = shown.pages.indices.contains(page) ? shown.pages[page].style : nil
+        let answer = await TabletTemplates.read(from: tablet, within: limit)
+        // The sheet closed while the list loaded: nothing to show, and no failure.
+        guard !Task.isCancelled else { return }
+        switch answer {
+        case .success(let choices):
+            templateList = .tablet(TabletTemplates.ordered(choices, first: style))
+        case .failure(.cancelled):
+            return
+        case .failure(let error):
+            templateList = .noteOnly(
+                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesCause(error))
+        case nil:
+            templateList = .noteOnly(
+                TabletTemplates.ordered(noteTemplates, first: style), reason: Copy.templatesTimedOut(limit))
+        }
+    }
+
+    /// The system templates the note's pages use, in page order, each once. A custom template is
+    /// left out: the note holds its picture, not the path in `MyStyle/` the tablet takes.
+    var noteTemplates: [PageTemplateChoice] {
+        var seen = Set<String>()
+        return shown.pages.compactMap { $0.style.flatMap(PageTemplate.systemName(ofStyle:)) }
+            .filter { seen.insert($0).inserted }.map(PageTemplateChoice.system)
+    }
+
     /// The elements `records` of `page` in the Mac's copy, as a selection names them.
     func baseElements(_ page: Int, records: Set<Int>) -> [MovedElement] {
         ((try? base.elements(page: page)) ?? []).filter { records.contains($0.record) }.map { element in

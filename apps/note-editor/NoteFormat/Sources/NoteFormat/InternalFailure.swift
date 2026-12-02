@@ -10,7 +10,9 @@ public struct InternalFailure: Error, CustomStringConvertible {
     /// The person's sentence for each copy key.
     public static let copy: [String: String] = [
         "turnedOff":
-            "Note Editor cannot open notebooks in this version because a tablet update changed the notebook format, so update Ink Tools to open them again."
+            "Note Editor cannot open notebooks in this version because a tablet update changed the notebook format, so update Ink Tools to open them again.",
+        "writerTurnedOff":
+            "Moving pages and changing templates are off in this version because a tablet update changed the notebook format. Update Ink Tools to use them again.",
     ]
 
     public let item: Registry.Item
@@ -77,8 +79,23 @@ extension Registry {
 
     /// Before acting (#293): throws when the item's kill switch is off, so the module does nothing.
     static func requireOn(_ item: Item, method: String) throws {
-        if let reason = item.off {
-            throw InternalFailure(item: item, method: method, copyKey: "turnedOff", cause: ModuleOff(reason: reason))
-        }
+        if let failure = offFailure(item, method: method, copyKey: "turnedOff") { throw failure }
+    }
+
+    /// The failure of `item` while its kill switch is off, with the sentence of `copyKey`; nil while it is on.
+    static func offFailure(_ item: Item, method: String, copyKey: String) -> InternalFailure? {
+        item.off.map { InternalFailure(item: item, method: method, copyKey: copyKey, cause: ModuleOff(reason: $0)) }
+    }
+}
+
+extension NoteWriter {
+    /// The registry item of the Mac's edits of a note's bytes: a page move and a template change.
+    static let itemId = "notefile.writer-byte-edit"
+
+    /// Why the Mac may not write a note's bytes in this version: the failure while the registry's
+    /// kill switch of `notefile.writer-byte-edit` is off (#293), nil while it is on. Note Editor
+    /// reads it before it accepts a page move or a template change (#294).
+    public static func turnedOff(items: [Registry.Item] = Registry.items) -> InternalFailure? {
+        Registry.offFailure(Registry.item(itemId, in: items), method: "writeNote", copyKey: "writerTurnedOff")
     }
 }

@@ -148,7 +148,8 @@ struct NotebookView: View {
         NavigationSplitView(columnVisibility: $styleRoom.split($columns, viewer: viewer)) {
             Group {
                 switch sidebar {
-                case .pages: pageList
+                // Page moves and template changes turned off in this version say so under the pages (#294).
+                case .pages: pageList.macWritesOffNote(editor)
                 case .headings: HeadingsList(note: pages.note, navigator: $navigator) { pageFocused = true }
                 case .keywords:
                     KeywordsList(note: pages.note, editor: editor, navigator: $navigator, viewer: viewer) {
@@ -405,9 +406,9 @@ struct NotebookView: View {
         }
     }
 
-    /// The page list's move, only while the note can be edited.
+    /// The page list's move, only while the note can be edited and the Mac may write it (#294).
     private var pageDrag: ((IndexSet, Int) -> Void)? {
-        guard editor?.canEdit == true else { return nil }
+        guard editor?.canWriteOnMac == true else { return nil }
         return { dragPages($0, $1) }
     }
 

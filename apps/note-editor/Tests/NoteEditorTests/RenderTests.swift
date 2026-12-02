@@ -257,9 +257,9 @@ final class RenderTests {
 
     /// A copy of `content.note` opened as if from the tablet, named `name`: its edits never reach a
     /// tablet, as the watch never starts and the tablet never answers; every thumbnail drawn.
-    func tabletNote(_ name: String, pullWaits: Bool = false, fixture: String = "content.note") async throws
-        -> (LiveNote, NoteEditor, PageImages)
-    {
+    func tabletNote(
+        _ name: String, pullWaits: Bool = false, fixture: String = "content.note", macWriter: InternalFailure? = nil
+    ) async throws -> (LiveNote, NoteEditor, PageImages) {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "\(name).note")
         try Fixtures.data(fixture).write(to: copy)
@@ -269,7 +269,7 @@ final class RenderTests {
         live.watches = false
         let editor = NoteEditor(
             tabletPath: live.tabletPath, copy: copy, base: note, tablet: SlowTablet(pullWaits: pullWaits),
-            backups: NoteBackups(folder: scratch.appending(path: "\(name)Backups")))
+            backups: NoteBackups(folder: scratch.appending(path: "\(name)Backups")), macWriter: macWriter)
         let drawn = PageImages(note: note)
         for index in note.pages.indices {
             await drawn.loadThumbnail(index, scale: 1)

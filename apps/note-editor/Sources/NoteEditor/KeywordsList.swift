@@ -102,7 +102,7 @@ struct KeywordsList: View {
             } else if !editor.canEdit {
                 Text(Copy.keywordsWaitForRestore)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Tokens.sidebarText)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }

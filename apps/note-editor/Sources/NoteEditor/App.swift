@@ -382,14 +382,14 @@ private struct MovePageCommands: View {
     private func item(_ title: String, by step: Int, key: MenuKey) -> some View {
         let from = navigator?.wrappedValue.index
         let to = from.map { $0 + step }
-        let fits = editor?.canEdit == true && to.map { (0..<(editor?.pageCount ?? 0)).contains($0) } == true
+        let fits = editor?.canWriteOnMac == true && to.map { (0..<(editor?.pageCount ?? 0)).contains($0) } == true
         return Button(title) {
             guard let editor, let from, let to, editor.movePage(from: from, to: to) else { return }
             navigator?.wrappedValue.show(to)
         }
         .keyboardShortcut(key)
         .disabled(!fits)
-        .help(editor == nil ? Copy.editOnlyFromTablet : "")
+        .help(editor == nil ? Copy.editOnlyFromTablet : editor?.macWritesOff ?? "")
     }
 }
 

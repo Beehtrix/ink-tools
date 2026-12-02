@@ -13,6 +13,18 @@ struct RegistryTests {
         }
     }
 
+    /// The Mac's byte edits read their kill switch (#294): on, no failure; off, the writer's own
+    /// sentence and a log naming the item, the method and the switch's reason.
+    @Test func theWriterIsTurnedOffOnlyByItsOwnItem() throws {
+        #expect(NoteWriter.turnedOff() == nil)
+        #expect(NoteWriter.turnedOff(items: NoteReadingTests.turnedOff(NoteReader.itemId)) == nil)
+        let failure = try #require(NoteWriter.turnedOff(items: NoteReadingTests.turnedOff(NoteWriter.itemId)))
+        #expect(failure.description == InternalFailure.copy["writerTurnedOff"])
+        let log = failure.agentLog.split(separator: "\n")
+        #expect(log[0].contains("registry=notefile.writer-byte-edit") && log[0].contains("method=writeNote"))
+        #expect(log[1] == "cause ModuleOff: turned off until 2026-12-31: the format moved")
+    }
+
     @Test func theReaderTakesItsVersionsFromTheRegistry() {
         #expect(NoteFile.knownVersions == Set(Registry.NotefileFormatVersions.knownVersions))
         #expect(NoteFile.knownVersions.contains(NoteFile.firstGreyscaleVersion))
