@@ -43,9 +43,6 @@
    "packages/ink-core/src/pinyin.ts": {
     "number": 1
    },
-   "packages/ui-kit/src/ReportBugRow.tsx": {
-    "url": 1
-   },
    "packages/ink-core/src/wiktionary.ts": {
     "url": 1
    },
@@ -66,6 +63,9 @@
    },
    "packages/sync-core/src/todoist.ts": {
     "number": 3
+   },
+   "packages/ui-kit/src/ReportBugRow.tsx": {
+    "url": 1
    },
    "plugins/account-sync/.eslintrc.js": {
     "repeated": 1
@@ -391,15 +391,6 @@
    "packages/picture-search/__tests__/search.test.ts": {
     "Ink2Pic": 1
    },
-   "packages/plugin-files/native/com/inktools/files/FileWrites.java": {
-    "Ink2Pic": 1
-   },
-   "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
-    "Ink2Pic": 1
-   },
-   "packages/plugin-files/native/com/inktools/files/ModuleWork.java": {
-    "Ink2Pic": 1
-   },
    "packages/picture-search/src/README.md": {
     "Ink2Pic": 1,
     "ink2pic": 5
@@ -431,16 +422,13 @@
    "packages/picture-search/src/picks.ts": {
     "Ink2Pic": 1
    },
+   "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
+    "Ink2Pic": 1
+   },
+   "packages/plugin-files/native/com/inktools/files/ModuleWork.java": {
+    "Ink2Pic": 1
+   },
    "packages/sn-adapter/src/official/buttons.ts": {
-    "Ink2Pic": 1
-   },
-   "packages/sn-adapter/src/official/elements.ts": {
-    "Ink2Pic": 1
-   },
-   "packages/sn-adapter/src/official/headings.ts": {
-    "Ink2Pic": 1
-   },
-   "packages/sn-adapter/src/official/shapes.ts": {
     "Ink2Pic": 1
    },
    "packages/sn-adapter/src/official/storage.ts": {
