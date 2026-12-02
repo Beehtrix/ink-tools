@@ -20,9 +20,12 @@ Each shot of design/site-media/shots.json runs its `steps` through inkctl, then:
   same way.
 
 A `hand` step is the owner's: the script prints it and waits for Enter, so the owner does only
-the pen and the taps no command reaches. Privacy: every shot runs on test notes under
-Note/Tests/ with synthetic content; a step that passes `--allow-notes` or opens a note outside
-Note/Tests/ is refused before anything runs, and `inkctl screen` itself refuses a note outside
+the pen and the taps no command reaches; a step that waits for the tablet uses `inkctl wait`, such
+as `wait log` for a plugin's own line, never a hand step. Each tablet shot that needs a page makes
+its own test note, `{shot_note}`, never a reused `Fixtures.note` page, whose earlier inserts would
+show in the shot (#414); `{shot_start}` is the time since the shot started, as a period such as
+`40s`, for `wait log --since`. Privacy: every shot runs on test notes under Note/Tests/ with synthetic content; a step
+that passes `--allow-notes` or opens a note outside Note/Tests/ is refused before anything runs, and `inkctl screen` itself refuses a note outside
 that folder. At the end it runs `site_media.py write` and `check`, so the page shows what was
 taken. Needs ImageMagick (`magick`) for pictures and `ffmpeg` for videos. `--dry-run` prints
 every command and runs none.
@@ -51,6 +54,11 @@ TEST_NOTES = "Note/Tests/"
 NOTE_OPENERS = (("note", "open"), ("note", "new"))
 REFUSED_FLAG = "--allow-notes"
 TABLET_IP = "{tablet_ip}"
+SHOT_NOTE = "{shot_note}"
+SHOT_START = "{shot_start}"
+SHOT_NOTE_NAME = TEST_NOTES + "Site {id} {stamp}.note"
+START_SLACK_SECONDS = 2  # the Mac's and the tablet's clocks tick apart; a line a little older is still this shot's
+REUSED_PAGES = ("fixture",)  # a Fixtures.note page keeps every earlier shot's inserts
 JPEG_QUALITY = "82"
 VIDEO_CRF = "30"  # x264 quality: higher is smaller; e-ink frames are flat and stay sharp at 30
 POSTER_QUALITY = "4"  # ffmpeg's JPEG scale, 2 best to 31 worst
@@ -82,21 +90,43 @@ def refuse_private(shot_id: str, step: dict) -> None:
         return
     if REFUSED_FLAG in args:
         raise CaptureError(f"shot {shot_id} passes {REFUSED_FLAG}: the site shows only test notes")
-    if tuple(args[:2]) in NOTE_OPENERS and not (len(args) > 2 and args[2].startswith(TEST_NOTES)):
+    if args[:1] and args[0] in REUSED_PAGES:
+        raise CaptureError(f"shot {shot_id} reuses a Fixtures.note page: start it on its own note, note new {SHOT_NOTE}")
+    if tuple(args[:2]) in NOTE_OPENERS and not (len(args) > 2 and (args[2] == SHOT_NOTE or args[2].startswith(TEST_NOTES))):
         raise CaptureError(f"shot {shot_id} opens a note outside {TEST_NOTES}: the site shows only test notes")
 
 
 class Runner:
     """Runs, or with dry_run prints, each command; a failed command raises CaptureError."""
 
-    def __init__(self, root: Path, inkctl: list[str], dry_run: bool, tablet_ip: str | None):
+    def __init__(self, root: Path, inkctl: list[str], dry_run: bool, tablet_ip: str | None,
+                 clock=time.localtime, monotonic=time.monotonic):
         self.root, self.inkctl, self.dry_run, self.tablet_ip = root, inkctl, dry_run, tablet_ip
+        self.clock, self.monotonic = clock, monotonic
         self.log: list[list[str]] = []
+        self.shot_note: str | None = None
+        self.started: float | None = None
+
+    def begin(self, shot_id: str) -> None:
+        """Name the shot's own test note and start its clock."""
+        self.shot_note = SHOT_NOTE_NAME.format(id=shot_id, stamp=time.strftime("%Y-%m-%d %H%M%S", self.clock()))
+        self.started = self.monotonic()
+
+    def value(self, arg: str) -> str:
+        if arg == TABLET_IP:
+            if not self.tablet_ip:
+                raise CaptureError("this shot sends to the tablet over the network: pass --tablet-ip with the tablet's address")
+            return self.tablet_ip
+        if arg not in (SHOT_NOTE, SHOT_START):
+            return arg
+        if self.shot_note is None or self.started is None:
+            raise CaptureError(f"{arg} is set only inside a shot")
+        if arg == SHOT_NOTE:
+            return self.shot_note
+        return f"{int(self.monotonic() - self.started) + START_SLACK_SECONDS}s"
 
     def fill(self, args: list[str]) -> list[str]:
-        if TABLET_IP in args and not self.tablet_ip:
-            raise CaptureError("this shot sends to the tablet over the network: pass --tablet-ip with the tablet's address")
-        return [self.tablet_ip if arg == TABLET_IP else arg for arg in args]
+        return [self.value(arg) for arg in args]
 
     def run(self, command: list[str], env: dict | None = None) -> None:
         self.log.append(command)
@@ -226,6 +256,7 @@ def take(runner: Runner, shot: dict, scratch: Path) -> None:
         runner.run(["make", "-C", str(EDITOR), "renders"], env={**os.environ, "RENDER_EVIDENCE": str(renders)})
         picture(runner, renders / shot["render"], made / names[0], shot, gray=False)
     else:
+        runner.begin(shot["id"])
         runner.steps(shot.get("steps", []))
         if shot["kind"] == "picture":
             raw = scratch / "screen.png"

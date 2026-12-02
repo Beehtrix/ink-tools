@@ -8,7 +8,7 @@
       "id": "smart-pen-shapes", "slot": "smart-pen", "kind": "picture", "source": "tablet", "crop": {"left": 0.0556, "top": 0.1667, "width": 0.6667},
       "alt": "A Supernote test page with a hand-drawn triangle, circle and arrow turned into clean shapes.",
       "steps": [
-        {"inkctl": ["fixture", "blank"]},
+        {"inkctl": ["note", "new", "{shot_note}"]},
         {"hand": "Draw a triangle, a circle and an arrow, holding the pen still at the end of each, then press Enter."}
       ]
     },
@@ -17,7 +17,7 @@
       "alt": "Video: a handwritten word on a Supernote test page becomes typed text right after it is written.",
       "caption": "The word «casa» is written by hand and becomes typed text in its place. Waits are shortened.",
       "steps": [
-        {"inkctl": ["fixture", "blank"]},
+        {"inkctl": ["note", "new", "{shot_note}"]},
         {"hand": "Turn Real-Time Text on, then press Enter; the recording starts and you write «casa» on the page."}
       ]
     },
@@ -25,9 +25,11 @@
       "id": "lasso-actions-insert", "slot": "lasso-actions", "kind": "picture", "source": "tablet", "crop": {"left": 0.125, "top": 0.2778, "width": 0.4167},
       "alt": "The handwritten word «apple» on a Supernote page, with the photo of apple trees that Insert Image placed below it.",
       "steps": [
-        {"inkctl": ["fixture", "apple", "--lasso", "word"]},
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
+        {"inkctl": ["lasso", "rect", "470", "370", "420", "220"]},
         {"inkctl": ["lasso", "press", "Insert Image"]},
-        {"hand": "Wait until the image is on the page, then press Enter."}
+        {"inkctl": ["wait", "log", "Insert Image.*: done", "--since", "{shot_start}", "--timeout", "120"]}
       ]
     },
     {
@@ -35,7 +37,9 @@
       "alt": "Video: the word «apple» is lassoed, Insert Image is pressed and a photo of apple trees appears below it.",
       "caption": "Lasso the word, press Insert Image in the lasso menu, and a photo lands below the word. Waits are shortened.",
       "steps": [
-        {"inkctl": ["fixture", "apple", "--lasso", "word"]}
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
+        {"inkctl": ["lasso", "rect", "470", "370", "420", "220"]}
       ],
       "record": [
         {"inkctl": ["lasso", "press", "Insert Image"]}
@@ -45,8 +49,11 @@
       "id": "image-editing-edit", "slot": "image-editing", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.6, "width": 0.5},
       "alt": "The Image Editing buttons on a Supernote: Enhance, Lighter, Darker, Remove background, Make sticker, Crop and Erase.",
       "steps": [
-        {"inkctl": ["fixture", "photo"]},
-        {"hand": "Lasso the apple photo, press Image Editing in the lasso menu, then press Enter."}
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["note", "insert-picture", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png"]},
+        {"inkctl": ["lasso", "rect", "0", "0", "1920", "2560"]},
+        {"inkctl": ["lasso", "press", "Image Editing"]},
+        {"inkctl": ["wait", "log", "Retouch: crop: ", "--since", "{shot_start}", "--timeout", "60"]}
       ]
     },
     {
@@ -55,7 +62,8 @@
       "caption": "The iPhone or the Mac must be on the same Wi-Fi network as the tablet.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
-        {"inkctl": ["fixture", "apple"]},
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"hand": "Press Send Page in the toolbar and wait until the Mac is listed, then press Enter."}
       ]
     },
@@ -65,7 +73,8 @@
       "caption": "The page goes to the Mac, then a picture sent from the Mac lands in the same note. Waits are shortened.",
       "steps": [
         {"inkctl": ["localsend", "receive"]},
-        {"inkctl": ["fixture", "apple"]},
+        {"inkctl": ["note", "new", "{shot_note}"]},
+        {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
         {"hand": "Open Receive in Device Link, then press Enter; the recording starts and the Mac sends the image."}
       ],
       "record": [

@@ -57,10 +57,10 @@ class Fixture(unittest.TestCase):
         self.shots = [
             {"id": "pen-still", "slot": "pen", "kind": "picture", "source": "tablet", "crop": CROP,
              "alt": "A test page with a clean triangle.", "caption": "A held stroke becomes a shape.",
-             "steps": [{"inkctl": ["fixture", "blank"]}, {"hand": "Draw a triangle, then press Enter."}]},
+             "steps": [{"inkctl": ["note", "new", site_capture.SHOT_NOTE]}, {"hand": "Draw a triangle, then press Enter."}]},
             {"id": "pen-motion", "slot": "pen", "kind": "video", "source": "tablet", "crop": CROP,
              "seconds": SECONDS, "posterAt": 2, "alt": "Video: a word becomes text.", "caption": "The word becomes typed text.",
-             "steps": [{"inkctl": ["fixture", "blank"]}], "record": [{"inkctl": ["lasso", "press", "Insert Image"]}]},
+             "steps": [{"inkctl": ["note", "new", site_capture.SHOT_NOTE]}], "record": [{"inkctl": ["lasso", "press", "Insert Image"]}]},
         ]
         self.save()
         self.write(str(site_media.PAGE), PAGE)
@@ -235,7 +235,7 @@ class SiteCaptureTest(Fixture):
         self.assertEqual(code, 0)
         lines = out.splitlines()
         self.assertTrue(lines[0].endswith("inkctl status"))
-        self.assertTrue(lines[1].endswith("inkctl fixture blank"))
+        self.assertRegex(lines[1], r"inkctl note new Note/Tests/Site pen-still \d{4}-\d\d-\d\d \d{6}\.note$")
         self.assertEqual(lines[2], "owner: Draw a triangle, then press Enter.")
         self.assertRegex(lines[3], r"inkctl screen \S+screen\.png$")
         # #689: the crop region is scaled to the art box's width, then cut out at its corner.
@@ -312,6 +312,44 @@ class SiteCaptureTest(Fixture):
         code, out = self.dry_run("--only", "pen-motion", "--tablet-ip", "192.0.2.7")
         self.assertEqual(code, 0)
         self.assertIn("--ip 192.0.2.7", out)
+
+    def test_refuses_a_reused_fixtures_page(self) -> None:
+        # #414: a Fixtures.note page keeps an earlier shot's inserted picture under the new one.
+        self.shots[0]["steps"] = [{"inkctl": ["fixture", "apple", "--lasso", "word"]}]
+        self.save()
+        code, out = self.dry_run()
+        self.assertEqual(code, 1)
+        self.assertIn("reuses a Fixtures.note page", out)
+
+    def test_each_shot_gets_its_own_note_and_its_start_time(self) -> None:
+        self.shots[0]["steps"].append({"inkctl": ["wait", "log", "done", "--since", site_capture.SHOT_START]})
+        self.save()
+        times = iter([(2026, 12, 2, 7, 10, 4, 0, 0, 0), (2026, 12, 2, 7, 11, 9, 0, 0, 0)])
+        ticks = iter([100.0, 140.6, 200.0])
+        runner = site_capture.Runner(self.root, ["inkctl"], True, None, clock=lambda: next(times), monotonic=lambda: next(ticks))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            runner.begin("pen-still")
+            runner.steps(self.shots[0]["steps"])
+            runner.begin("pen-motion")
+            runner.steps(self.shots[1]["steps"])
+        lines = out.getvalue().splitlines()
+        self.assertEqual(lines[0], "run inkctl note new Note/Tests/Site pen-still 2026-12-02 071004.note")
+        # 40.6 s after the shot began, and two more for the clocks' drift.
+        self.assertEqual(lines[2], "run inkctl wait log done --since 42s")
+        self.assertEqual(lines[3], "run inkctl note new Note/Tests/Site pen-motion 2026-12-02 071109.note")
+
+    def test_a_shot_value_outside_a_shot_is_refused(self) -> None:
+        runner = site_capture.Runner(self.root, ["inkctl"], True, None)
+        with self.assertRaisesRegex(site_capture.CaptureError, "only inside a shot"):
+            runner.tool("note", "new", site_capture.SHOT_NOTE)
+
+    def test_repository_insert_shot_waits_for_its_log_line_not_for_enter(self) -> None:
+        shots = {shot["id"]: shot for shot in json.loads((REPO / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]}
+        steps = shots["lasso-actions-insert"]["steps"]
+        self.assertFalse(any("hand" in step for step in steps))
+        self.assertEqual(steps[0], {"inkctl": ["note", "new", site_capture.SHOT_NOTE]})
+        self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "log"])
 
     def test_unknown_shot_is_bad_usage(self) -> None:
         self.assertEqual(self.dry_run("--only", "nothing")[0], 2)

@@ -52,6 +52,7 @@ snapshot, and coordinates only as the last resort. Every command takes --json.
                                  turns pages to an element
   click TARGET                   press an element: @eN from the last snapshot, id:X, desc:X, text:X
   wait activity|file|element X   wait for a condition instead of sleeping (--timeout SECONDS)
+  wait log PATTERN [--since T]   wait for a device log line matching the regular expression
   sandbox todoist|google|icloud create|list|clean
                                  the test project in Todoist or test calendar in Google, named
                                  «teste ink-tools»: make it, list what it holds, or delete it;
@@ -3406,10 +3407,38 @@ def wait_toast(device: Device, args: argparse.Namespace):
     raise Failure(EXIT_TIMEOUT, "timeout", f"no toast with «{args.value}» in {args.timeout:g} s")
 
 
+def wait_log(device: Device, args: argparse.Namespace):
+    """Read the device log until a line matches the pattern, a regular expression in any case:
+    the lines since --since, else since the wait started, so a step can wait for a plugin's own
+    line after an action (#414). Never `logcat -c`: it fails on the Manta."""
+    try:
+        pattern = re.compile(args.value, re.IGNORECASE)
+    except re.error as error:
+        raise bad_usage(f"wait log needs a regular expression: {error}") from error
+    if args.since:
+        start = log_start(device, args.since)
+    else:
+        start = device.shell(f"date {shlex.quote(HELPER_DATE_FORMAT)}").strip()
+    started = time.monotonic()
+    while True:
+        done = device.adb("logcat", "-d", "-v", "time", "-T", start)
+        if done.returncode != 0:
+            raise Failure(EXIT_FAILED, "device_error", done.stderr.decode(errors="replace").strip() or "logcat failed")
+        for line in CREDENTIAL.sub(CREDENTIAL_MASK, done.stdout.decode(errors="replace")).splitlines():
+            if not line.startswith("---------") and pattern.search(line):
+                waited = round(time.monotonic() - started, 1)
+                return {"kind": "log", "value": args.value, "line": line, "seconds": waited}, f"log: {line}"
+        if time.monotonic() - started >= args.timeout:
+            raise Failure(EXIT_TIMEOUT, "timeout", f"no log line matching «{args.value}» in {args.timeout:g} s")
+        time.sleep(WAIT_INTERVAL)
+
+
 def command_wait(device: Device, args: argparse.Namespace):
     """Poll one condition until it holds, always trying at least once."""
     if args.kind == "toast":
         return wait_toast(device, args)
+    if args.kind == "log":
+        return wait_log(device, args)
     conditions = {
         "activity": lambda: args.value in device.activity(),
         "file": lambda: device.test(f"-e {shlex.quote(remote_path(args.value))}"),
@@ -5520,9 +5549,10 @@ def build_parser() -> argparse.ArgumentParser:
     add(commands, "click", command_click, action, changes=True).add_argument("target")
 
     waited = add(commands, "wait", command_wait)
-    waited.add_argument("kind", choices=("activity", "file", "element", "toast"))
+    waited.add_argument("kind", choices=("activity", "file", "element", "toast", "log"))
     waited.add_argument("value")
     waited.add_argument("--timeout", type=float, default=WAIT_TIMEOUT, help="seconds")
+    waited.add_argument("--since", help="log only: read from a period such as 2m or a device time MM-DD hh:mm:ss.mmm, else from the wait's start")
 
     add(commands, "apps", command_apps)
 

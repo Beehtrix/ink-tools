@@ -1030,6 +1030,22 @@ run wait toast "Saved" --timeout 3 --json >"$work/out" 2>/dev/null
 check "an events stream that ends early is a device error" "$? $(field "['error']" < "$work/out")" "1 device_error"
 ADB_EVENTS_KILLED=1 run wait toast "Saved" --timeout 3 --json >"$work/out" 2>/dev/null
 check "an events stream another uiautomator call killed names the tap to use" "$? $(field "['error'],'inkctl tap' in d['message']" < "$work/out")" "1 ('device_error', True)"
+# A log line is read from the wait's start, or from --since (#414).
+cp "$files/log" "$work/log-before-wait"
+cat > "$files/log" <<'LOG'
+11-16 23:00:01.000 I/ReactNativeJS( 901): [Lookup] +5ms insertImage(/x/apple.png) …
+11-16 23:00:02.000 I/ReactNativeJS( 901): [Lookup] +900ms insertImage(/x/apple.png) -> ok true (895 ms)
+LOG
+output=$(run wait log 'insertImage\(.*-> ok' --timeout 0 --json)
+check "wait log finds the line its pattern matches, in any case" "$? $(printf '%s' "$output" | field "['line'].endswith('(895 ms)')")" "0 True"
+check "wait log reads from the device time it started" "$(last_call)" "-s $serial logcat -d -v time -T 11-16 23:00:00.000"
+run wait log 'insertimage\(.*-> failed' --timeout 0 >/dev/null 2>&1
+check "wait log gives up with the wait's code" "$?" "6"
+run wait log 'insertImage' --since 5m --timeout 0 >/dev/null
+check "wait log --since counts a period on the device's clock" "$(last_call)" "-s $serial logcat -d -v time -T 1799999700.000"
+run wait log 'insertImage(' --timeout 0 >/dev/null 2>&1
+check "wait log refuses a pattern that is not a regular expression" "$?" "2"
+cp "$work/log-before-wait" "$files/log"
 run wait toast " " --timeout 1 >/dev/null 2>&1
 check "wait toast refuses an empty text" "$?" "2"
 
