@@ -71,6 +71,13 @@ serial=$(make -s -n test | sed -n "s/.*--filter '\([A-Za-z|]*\)'.*/\1/p" | tr '|
 for suite in $serial; do
   grep -qE "(struct|class) $suite\b" Tests/NoteEditorTests/*.swift || fail "make test's SERIAL_TESTS names $suite, which no test file declares"
 done
+# A suite that waits with ScrollFitTests.untilLaidOut never lays out in the loaded parallel suite on
+# CI's runner (#654), so it must run alone too.
+for file in $(grep -lE 'untilLaidOut\(' Tests/NoteEditorTests/*.swift); do
+  for suite in $(grep -oE '^@Suite[^{]*(struct|class) [A-Za-z]+' "$file" | awk '{print $NF}'); do
+    grep -qx "$suite" <<<"$serial" || fail "$suite waits with untilLaidOut but is not in make test's SERIAL_TESTS"
+  done
+done
 
 if (( failures > 0 )); then
   echo "validate: $failures failure(s)" >&2

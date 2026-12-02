@@ -33,10 +33,11 @@ help: ## List the targets
 build: ## Build (CONFIGURATION=debug|release); fails on any warning in a project file
 	@scripts/fail-on-warnings.sh -- swift build -c $(CONFIGURATION) --scratch-path $(SWIFT_SCRATCH)
 
-# ScrollFitTests runs on its own after the rest (#654): its measure waits on turns of the main actor,
-# and in the full parallel suite on CI's macOS 27.0 runner each turn took about 14 s, so the page list's
-# layout never reached the viewer. Alone it passes there. scripts/validate.sh checks the suite exists.
-SERIAL_TESTS ?= ScrollFitTests
+# ScrollFitTests and ScrollTopTests run on their own after the rest (#654): their measure,
+# ScrollFitTests.untilLaidOut, waits on turns of the main actor, and in the full parallel suite on CI's
+# macOS 27.0 runner each turn took about 14 s, so the page list's layout never reached the viewer.
+# Alone they pass there. scripts/validate.sh checks each suite exists and every suite that waits so is here.
+SERIAL_TESTS ?= ScrollFitTests|ScrollTopTests
 
 test: ## Swift Testing suites, then SERIAL_TESTS alone; fail on any warning
 	@scripts/fail-on-warnings.sh -- swift test --scratch-path $(SWIFT_SCRATCH) --skip '$(SERIAL_TESTS)'
