@@ -721,9 +721,12 @@ export async function receiveOne(
           continue;
         }
         if (decision.taken.kind === 'refuse') {
-          // Its reason shows at once: a background receive has no window end to show it at (#677).
           refused = decision.taken;
-          landed(refusedLine(refused));
+          // A background receive has no window end and no view, so its reason shows at once (#677);
+          // a tap's window keeps its view open and shows it at the end when nothing landed.
+          if (windowMs === null) {
+            onItem(refusedLine(refused));
+          }
         }
       }
     }

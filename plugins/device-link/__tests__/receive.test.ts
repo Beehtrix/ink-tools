@@ -271,16 +271,23 @@ test('a HEIC photo is refused, the window stays open, and its toast says why', a
   expect(host.insertImage).not.toHaveBeenCalled();
 });
 
-test('each refused offer shows its reason as it is refused, before the window ends (#677)', async () => {
-  const {api} = fakeRelay({}, [
+test('a background receive shows each refused offer\'s reason as it is refused (#677)', async () => {
+  const offers = [
     offer({h: {fileType: 'image/heic', size: 9}}),
     offer({a: {fileType: 'image/png', size: 9}, b: {fileType: 'image/png', size: 9}}),
     offer({p: {fileType: 'application/pdf', size: 31 * 1024 * 1024}}),
     offer({t: {fileType: 'text/plain', preview: 'after'}}),
-  ]);
+  ];
+  const background = fakeRelay({}, [...offers, {kind: 'stopped'}]);
   const lines: string[] = [];
-  await expect(receiveOne(api, note(), 'Supernote', undefined, undefined, undefined, line => lines.push(line))).resolves.toBe(copy.receivedText);
+  await expect(receiveOne(background.api, note(), 'Supernote', undefined, undefined, null, line => lines.push(line))).resolves.toBe(copy.receivedText);
   expect(lines).toEqual([copy.notAnImage, copy.refusedOffer, copy.tooLarge, copy.receivedText]);
+
+  // A tap's window keeps its view: a refusal is no landed line, which would close the view.
+  const tapped = fakeRelay({}, offers);
+  const tappedLines: string[] = [];
+  await receiveOne(tapped.api, note(), 'Supernote', undefined, undefined, undefined, line => tappedLines.push(line));
+  expect(tappedLines).toEqual([copy.receivedText]);
 });
 
 test('a file over the limit is refused with a toast that names the size (#143)', async () => {
