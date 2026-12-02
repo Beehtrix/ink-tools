@@ -14,6 +14,7 @@ import {
   requestSettings,
   runBackgroundReceive,
   runReceive,
+  settingsClosed,
   settingsRequested,
 } from '../src/receive/session';
 import {pickState, showNoReceiver} from '../src/send/pickSession';
@@ -304,6 +305,14 @@ test('the first search on opening Settings lists a receiver that answers late (#
   expect(tree.root.findAllByProps({children: 'No LocalSend device found'})).toHaveLength(0);
 });
 
+test('a failed first search is shown at once, never searched again (#568)', async () => {
+  const discover = jest.fn(async () => {
+    throw Object.assign(new Error('SocketException'), {code: 'IO'});
+  });
+  await render(fakeRelay({discover}).api);
+  expect(discover).toHaveBeenCalledTimes(1);
+});
+
 test('a send with no receiver replaces an open Settings list with its own result (#638, #639)', async () => {
   const discover = jest.fn(async () => [{ip: lan(10, 0, 0, 2), text: answer('Mac', 'fp')}]);
   const close = jest.fn();
@@ -525,21 +534,25 @@ test('turning «Receive in the background» on in Settings starts the receiver a
   // Every permission granted, so the receiver starts as on a tablet that allowed them.
   const {PluginManager} = require('sn-plugin-lib');
   PluginManager.hasPermission = jest.fn(async () => 1);
-  // Settings is opened from the host's Settings entry, which presses Settings.
-  requestSettings();
+  // Settings with no Settings press held, as after a tap's receive ended in the open view: the
+  // switch itself keeps Settings in front.
+  settingsClosed();
   const tree = await render(api);
-  await pressBackground(tree, 5);
-  expect(receivingInBackground()).toBe(true);
-  // Still Settings, with the switch on: no Receive view and no «Stop».
-  expect(backgroundOn(tree)).toBe(true);
-  expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
-  // Off again, so no receiver outlives the test.
-  await pressBackground(tree, 5);
-  expect(receivingInBackground()).toBe(false);
-  await act(async () => {
-    tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
-  });
-  delete PluginManager.hasPermission;
+  try {
+    await pressBackground(tree, 5);
+    expect(receivingInBackground()).toBe(true);
+    // Still Settings, with the switch on: no Receive view and no «Stop».
+    expect(backgroundOn(tree)).toBe(true);
+    expect(tree.root.findAllByProps({label: 'Stop'})).toHaveLength(0);
+    // Off again, so no receiver outlives the test.
+    await pressBackground(tree, 5);
+    expect(receivingInBackground()).toBe(false);
+  } finally {
+    await act(async () => {
+      tree.root.findByProps({accessibilityLabel: 'Close'}).props.onPress();
+    });
+    delete PluginManager.hasPermission;
+  }
 });
 
 test('Settings shows the switch off again when the background receiver it started cannot run (#289)', async () => {

@@ -8,6 +8,7 @@ import {Device} from './localsend/protocol';
 import {Relay} from './native';
 import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
+import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
 import plugin from '../PluginConfig.json';
 import {
@@ -72,7 +73,8 @@ export function SettingsView({
       let found = await discoverDevices(native, sender);
       // The first search on opening found no receiver that «Search again» found at once (#568):
       // it searches once more before «No LocalSend device found».
-      for (let left = retries; left > 0 && !(found.ok && found.value.length > 0); left--) {
+      // Only an empty answer is searched again; a failed search shows its failure at once.
+      for (let left = retries; left > 0 && found.ok && found.value.length === 0; left--) {
         found = await discoverDevices(native, sender);
       }
       setDevices(found.ok ? found.value : []);
@@ -128,6 +130,11 @@ export function SettingsView({
       return;
     }
     setSettings({...settings, background: on});
+    // The switch is turned in Settings, so Settings stays in front of the receive it starts, also
+    // when this view followed a tap's receive and no Settings press is held (#559).
+    if (on) {
+      requestSettings();
+    }
     const onItem = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
     setBackground({native, host: noteHost, alias: ALIAS, onItem}, on).then(saved => {
       if (!saved) {
