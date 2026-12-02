@@ -1,7 +1,7 @@
 import { toBase64 } from '../src';
 
 describe('toBase64 (#535)', () => {
-  test.each([0, 1, 2, 3, 4, 5, 300])('matches Node for %i bytes of a Uint8Array', length => {
+  test.each([0, 1, 2, 3, 4, 5, 300, 6144, 6145, 80001])('matches Node for %i bytes of a Uint8Array', length => {
     const bytes = Uint8Array.from({ length }, (_, i) => (i * 37 + 11) & 0xff);
     expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
   });
