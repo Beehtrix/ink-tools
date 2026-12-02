@@ -3,21 +3,42 @@ import NoteEditorKit
 import Testing
 
 /// The one-time move of what a build under the first name kept (#461), on a temporary folder and
-/// two throwaway defaults domains.
+/// two throwaway defaults domains. Each domain is named by an absolute path in a temporary folder,
+/// so its plist is written there, never in `~/Library/Preferences`, where a removed domain still
+/// leaves its empty file (#644).
 @Suite struct LegacyNamesTests {
     let support = FileManager.default.temporaryDirectory.appending(path: "legacy-names-\(UUID().uuidString)")
-    let oldDomain = "test.legacy-names.old.\(UUID().uuidString)"
-    let newDomain = "test.legacy-names.new.\(UUID().uuidString)"
+    let domains = FileManager.default.temporaryDirectory.appending(path: "legacy-names-defaults-\(UUID().uuidString)")
+    var oldDomain: String { domains.appending(path: "old").path }
+    var newDomain: String { domains.appending(path: "new").path }
     let defaults = UserDefaults.standard
 
     init() throws {
         try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: domains, withIntermediateDirectories: true)
     }
 
     func cleanUp() {
         try? FileManager.default.removeItem(at: support)
         defaults.removePersistentDomain(forName: oldDomain)
         defaults.removePersistentDomain(forName: newDomain)
+        try? FileManager.default.removeItem(at: domains)
+    }
+
+    /// A test that names a defaults domain or suite by a plain name leaves a plist in
+    /// `~/Library/Preferences` (#644): every one in the tests is an absolute path.
+    @Test func noTestNamesADefaultsDomainOutsideATemporaryFolder() throws {
+        let tests = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+        let files = try FileManager.default.contentsOfDirectory(at: tests, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        let named = /UserDefaults\(suiteName:|PersistentDomain\(.*forName: *"|Domain *= *"/
+        for file in files {
+            for (number, line) in try String(contentsOf: file, encoding: .utf8).split(separator: "\n").enumerated()
+            where line.contains(named) && !line.contains("named = ") {
+                Issue.record("\(file.lastPathComponent):\(number + 1) names a defaults domain by name: \(line)")
+            }
+        }
+        #expect(oldDomain.hasPrefix("/") && newDomain.hasPrefix("/"))
     }
 
     func migrate(caches: URL? = nil, trash: @escaping LegacyNames.Trash = { _ in }) -> LegacyNames.Report {
