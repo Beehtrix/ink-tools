@@ -30,6 +30,9 @@
    "apps/handwriting-language/scripts/toolchain.sh": {
     "url": 2
    },
+   "apps/note-editor/scripts/compare-snnote.sh": {
+    "url": 1
+   },
    "packages/ink-core/scripts/build-pinyin-index.cjs": {
     "number": 4
    },

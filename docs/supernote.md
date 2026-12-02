@@ -1398,6 +1398,13 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   [«Inspecting the Supernote .note format»](https://walnut356.github.io/posts/inspecting-the-supernote-note-format); that an eraser
   stroke is a record of colour 255 is that post's, not yet seen here, and one note with several
   text boxes and an erased stroke waits for a device round.
+- The lasso's loop stays in the page's record block after a lasso selection: a record whose
+  signed role word, 44 bytes from the record's start, is -5 (ink is 5000, an eraser's motion -1,
+  -2 or -4). It is no ink and the tablet draws none of it; the public sample
+  `erase-n5-20260016-all-mechanisms.note` holds two after its nine strokes. The pen word names the
+  lasso there too, but an older firmware's pen numbers name other tools, so the role decides [read
+  on the Mac and compared with `snnote-swift` 1.0.0, 2026-12-02,
+  [#465](https://github.com/martonpaulo/ink-tools/issues/465)].
 - A shape is a record of the same layout with its own kind name and no document name: the line
   tool's `straightLine`, the geometry kinds `GEO_polygon`, `GEO_circle` and `GEO_ellipse`, and the
   star `fiveStarsSignal`, which the plugin library's `Element` gives as `TYPE_GEO` 700 (with

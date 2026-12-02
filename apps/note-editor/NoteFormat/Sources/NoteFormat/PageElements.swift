@@ -95,6 +95,9 @@ enum ElementRecord {
     static let word = 4
     static let colour = 8
     static let thickness = 12
+    /// The record's role, signed: ink, a shape's derived points, an eraser's or the lasso's own
+    /// motion (the role names of `snnote-swift` 1.0.0, MIT; #465).
+    static let role = 44
     static let layer = 48
     static let kindName = 52
     static let nameLength = 52
@@ -227,6 +230,12 @@ enum ElementRecord {
         func element(pageHeight: Int, number: Int) throws -> Read? {
             let values = Registry.NotefileFormatVersions.self
             guard try word(at: colour) != values.eraserColour else { return nil }
+            // The lasso's loop is kept in the page's log, but it is no ink and the tablet draws
+            // none of it (public sample `erase-n5-20260016-all-mechanisms`, #465). Its role says
+            // so on every firmware; a pen number means another tool on an older one.
+            guard Int(Int32(bitPattern: UInt32(truncatingIfNeeded: try word(at: role)))) != values.lassoRole else {
+                return nil
+            }
             let height = try word(at: physicalHeight)
             let width = try word(at: physicalWidth)
             guard height > 0 else { throw failure("element \(number + 1) has no page height") }

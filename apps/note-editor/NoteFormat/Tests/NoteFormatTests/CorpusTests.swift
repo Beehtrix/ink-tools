@@ -34,6 +34,15 @@ import Testing
         }
     }
 
+    /// The eraser sample's page keeps two lasso loops in its log, after its ink; they are no ink,
+    /// so the page has only the nine strokes the tablet draws, elements 9 to 17 (#465).
+    @Test func aLassoLoopIsNoElement() throws {
+        let url = try #require(
+            Bundle.module.url(forResource: "Fixtures/corpus/erase-n5-20260016-all-mechanisms", withExtension: "note"))
+        let file = try NoteFile(data: try Data(contentsOf: url))
+        #expect(try file.elements(page: 0).map { $0.record + 1 } == Array(9...17))
+    }
+
     /// The firmware 3.15 sample's second page holds a record whose data is not where the reader
     /// looks: it is stepped over and counted, and the page's other elements read (#465).
     @Test func aRecordWithoutItsDataIsSteppedOverNotThePage() throws {

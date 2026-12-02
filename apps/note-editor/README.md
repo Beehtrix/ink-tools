@@ -205,5 +205,15 @@ swift run note-render My.note --page 1 --out page1.png
 swift run note-render My.note --page 1 --compare tablet-page1.png
 ```
 
+`scripts/compare-snnote.sh [FOLDER]` compares, page by page, the elements `NoteFormat` reads with
+the drawn records of [`snnote-swift`](https://github.com/altessa-s/snnote-swift) 1.0.0, cloned into
+a scratch folder as a test oracle only, on the public samples or any folder of notes; it prints
+counts and kind names, never content, and exits 1 on a difference
+([#465](https://github.com/martonpaulo/ink-tools/issues/465)).
+
+```sh
+scripts/compare-snnote.sh
+```
+
 Unofficial. Not affiliated with or endorsed by Ratta. The reader is ported from
 [supernote-tool](https://github.com/jya-dev/supernote-tool), Apache-2.0 ([NOTICE](NOTICE.md)).
