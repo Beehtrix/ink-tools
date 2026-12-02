@@ -74,7 +74,7 @@ test('the channel reads its request in its own hidden folder, on the native time
   expect(/TICKS_MODULE = "(\w+)"/.exec(java)?.[1]).toBe(TICKS_MODULE);
   expect(java).toContain('new TickModule(context, TICKS_MODULE)');
   expect(java).toContain('HIDDEN_FOLDER + "/inktools-lasso-actions"');
-  expect(java).toMatch(/SafePaths\.Roots\.plugin\([^;]*ACTION_HOME\)\);/);
+  expect(java).toMatch(/SafePaths\.Roots\.plugin\([^;]*ACTION_HOME[,)]/);
   const index = readFileSync(join(root, 'index.js'), 'utf8');
   expect(index).toContain("plugin: 'lasso-actions'");
   expect(index).toContain('timers: nativeTimers(TICKS_MODULE)');

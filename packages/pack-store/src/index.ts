@@ -7,3 +7,4 @@ export * from './catalog';
 export * from './config';
 export * from './store';
 export * from './download';
+export * from './shared';

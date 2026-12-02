@@ -28,10 +28,10 @@ public class BridgeFilesPackage extends FilesPackage {
 
   public BridgeFilesPackage() {
     // Its private folder, EXPORT, MyStyle/Bridge and the sign-in drop folder of
-    // `inkctl secret set` (registry storageSignInDropFolder, #116, #302).
-    super(
-        "BridgeFiles",
-        SafePaths.Roots.plugin(PLUGIN_ID, "Bridge", Registry.StorageSignInDropFolder.FOLDER));
+    // `inkctl secret set` (registry storageSignInDropFolder, #116, #302), and the shared folder
+    // its Settings lists (#645).
+    super("BridgeFiles", SafePaths.Roots.plugin(PLUGIN_ID, "Bridge",
+        Registry.StorageSignInDropFolder.FOLDER, Registry.StorageSharedFolder.FOLDER));
   }
 
   @Override

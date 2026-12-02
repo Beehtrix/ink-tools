@@ -50,6 +50,13 @@ describe("each plugin's file roots", () => {
     },
   );
 
+  it.each(packages.map(p => [p.plugin, p] as const))(
+    "%s may list the shared folder its Settings shows (#645)",
+    (_plugin, {source}) => {
+      expect(source).toContain('Registry.StorageSharedFolder.FOLDER');
+    },
+  );
+
   it("reads Account Sync's sign-in drop folder from the registry", () => {
     const bridge = packages.find(p => p.plugin === 'account-sync');
     expect(bridge?.source).toContain('Registry.StorageSignInDropFolder.FOLDER');

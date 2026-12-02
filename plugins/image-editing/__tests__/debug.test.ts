@@ -40,5 +40,5 @@ test("the Java file guard allows the debug folder's home, the same folder (#367)
   );
   const home = DEBUG_HOME.split('/').pop();
   expect(java).toContain(`HIDDEN_FOLDER + "/${home}"`);
-  expect(java).toContain('Roots.plugin(PLUGIN_ID, "Retouch", DEBUG_HOME)');
+  expect(java).toContain('Roots.plugin(PLUGIN_ID, "Retouch", DEBUG_HOME, ');
 });

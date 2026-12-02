@@ -27,11 +27,12 @@ public final class RetouchPackage extends Ink2PicFilesPackage {
 
   public RetouchPackage() {
     // Its private folder, EXPORT, MyStyle/Retouch and its folder in the hidden .data/plugin/,
-    // where the debug PNGs go, out of the cloud sync (src/debug.ts, #367).
+    // where the debug PNGs go, out of the cloud sync (src/debug.ts, #367), and the shared folder
+    // its Settings lists (#645).
     super(
         "RetouchFiles",
         "RetouchInk2PicImage",
-        SafePaths.Roots.plugin(PLUGIN_ID, "Retouch", DEBUG_HOME));
+        SafePaths.Roots.plugin(PLUGIN_ID, "Retouch", DEBUG_HOME, Registry.StorageSharedFolder.FOLDER));
   }
 
   @Override

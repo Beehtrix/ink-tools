@@ -36,8 +36,8 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
   public LookupFilesPackage() {
     // Its private folder, EXPORT and MyStyle/Lookup, the profile's folder (src/profile.ts, #302),
     // the retired picture plugin's folders it replaces, and its folder in the hidden .data/plugin/,
-    // where inkctl writes the action request (#252).
-    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols", ACTION_HOME));
+    // where inkctl writes the action request (#252), and the shared folder its Settings lists (#645).
+    super("LookupFiles", "LookupImage", SafePaths.Roots.plugin(PLUGIN_ID, "Lookup", RETIRED + "library", RETIRED + "symbols", ACTION_HOME, Registry.StorageSharedFolder.FOLDER));
   }
 
   @Override
