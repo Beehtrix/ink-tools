@@ -87,7 +87,7 @@ struct NoteEditorApp: App {
             }
             CommandGroup(replacing: .help) {
                 KeyboardShortcutsCommand()
-                ReportIssueCommand()
+                ReportBugCommand()
             }
         }
 
@@ -183,12 +183,12 @@ private struct ViewCommands: View {
     }
 }
 
-/// Help › Report an Issue…: the repository's bug form with this build's version filled in.
-private struct ReportIssueCommand: View {
+/// Help › Report a Bug…: the repository's bug form with this build's version filled in (#659).
+private struct ReportBugCommand: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Button(Copy.reportIssue) {
+        Button(Copy.reportBug) {
             let info = Bundle.main.infoDictionary ?? [:]
             let system = ProcessInfo.processInfo.operatingSystemVersion
             let url = IssueReport.url(

@@ -239,7 +239,7 @@ struct KeyboardShortcutsView: View {
     }
 }
 
-/// Help › Keyboard Shortcuts, before Report an Issue.
+/// Help › Keyboard Shortcuts, before Report a Bug….
 struct KeyboardShortcutsCommand: View {
     @Environment(\.openWindow) private var openWindow
 

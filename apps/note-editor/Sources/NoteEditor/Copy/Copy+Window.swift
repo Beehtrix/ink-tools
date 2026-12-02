@@ -82,7 +82,7 @@ nonisolated extension Copy {
     static let failedNext = String(localized: "Fix the problem named above, then try again.")
     static let copyFailedTitle = String(localized: "The note could not be copied")
     static let openFailedTitle = String(localized: "The note could not be opened")
-    static let reportIssue = String(localized: "Report an Issue…")
+    static let reportBug = String(localized: "Report a Bug…")
 
     // MARK: Copy with values
 

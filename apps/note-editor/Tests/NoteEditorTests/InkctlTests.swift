@@ -253,8 +253,10 @@ enum LoadedMac {
             IssueReport.url(version: "0.1.0", build: "100", releaseDate: "2026-11-25", macOS: "27.2.0"))
         let items = try #require(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems)
         #expect(url.absoluteString.hasPrefix("https://github.com/martonpaulo/ink-tools/issues/new?"))
-        #expect(items.map(\.name) == ["template", "tool", "version"])
-        #expect(items.first { $0.name == "version" }?.value == "0.1.0 (100), released 2026-11-25, macOS 27.2.0")
+        #expect(items.map(\.name) == ["template", "title", "tool", "version", "system"])
+        let value = { (name: String) in items.first { $0.name == name }?.value }
+        #expect(value("template") == "bug_report.yml" && value("title") == "Note Editor: ")
+        #expect(value("version") == "0.1.0 (100), released 2026-11-25" && value("system") == "macOS 27.2.0")
     }
 
     @Test func theBugFormOffersThisAppAsATool() throws {
@@ -262,6 +264,6 @@ enum LoadedMac {
             .appending(path: "../../../../.github/ISSUE_TEMPLATE/bug_report.yml")
         let text = try String(contentsOf: form.standardized, encoding: .utf8)
         #expect(text.contains("- \(IssueReport.toolOption)\n"))
-        #expect(text.contains("id: tool") && text.contains("id: version"))
+        #expect(["tool", "version", "system"].allSatisfy { text.contains("id: \($0)\n") })
     }
 }
