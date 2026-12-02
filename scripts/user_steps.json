@@ -20,6 +20,9 @@
     "Development",
     "For developers"
   ],
+  "developer_sections": [
+    "developer"
+  ],
   "known": [
     {
       "path": "apps/note-editor/README.md",

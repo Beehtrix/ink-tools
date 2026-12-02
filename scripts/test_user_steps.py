@@ -66,6 +66,15 @@ class Check(unittest.TestCase):
         hits, _stale = user_steps.check(self.root)
         self.assertEqual(hits, [("plugins/sync/README.md", 14, "inkctl")])
 
+    def test_an_html_developer_section_passes_and_its_end_closes_it(self):
+        self.data({**DATA, "surfaces": ["site/*.html"], "developer_sections": ["developer"]})
+        self.track("site/index.html",
+                   '<section class="section" id="tools">\n<p>Tap Install.</p>\n</section>\n'
+                   '<section class="section" id="developer">\n<p><code>brew install --cask x</code></p>\n</section>\n'
+                   '<section id="install">\n<p>Use Homebrew.</p>\n</section>\n')
+        hits, _stale = user_steps.check(self.root)
+        self.assertEqual(hits, [("site/index.html", 8, "homebrew")])
+
     def test_a_command_line_in_a_fenced_block_fails(self):
         self.track("plugins/sync/README.md", "# Sync\n\n```sh\n$ adb install sync.apk\n```\n")
         self.assertEqual(user_steps.check(self.root), ([("plugins/sync/README.md", 4, "adb")], []))

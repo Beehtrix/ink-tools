@@ -11,6 +11,8 @@ Python, use Homebrew, or type an `adb` or `inkctl` command. The data file holds 
 - `surfaces`: the user pages and copy files, as `git ls-files` patterns;
 - `developer`: the pages a surface pattern reaches that stay developer pages;
 - `developer_headings`: a Markdown section under one of these headings is a developer section;
+- `developer_sections`: an HTML `<section>` with one of these ids is a developer section, up to its
+  `</section>` (the home page's Developer tools, #445);
 - `known`: a hit already tracked by an open issue, by path, a text its line holds, and the issue.
   A known entry that no longer hits fails as `stale`, so the list only shrinks.
 
@@ -30,6 +32,7 @@ VERBS = r"(?:run|type|enter|install|use|open)"
 TOOLS = {"adb": r"adb", "inkctl": r"inkctl", "python": r"python3?|pip3?"}
 COMMENT = re.compile(r"^\s*(?://|/\*|\*|#)")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
+SECTION = re.compile(r"<section\b[^>]*\bid=\"([^\"]+)\"")
 
 
 def tool_patterns(tool):
@@ -77,11 +80,14 @@ def line_terms(text, fenced=False):
     return terms
 
 
-def file_hits(path, text, headings):
-    """The (line number, line, term) of every developer step in one file's user text."""
+def file_hits(path, text, headings, sections=()):
+    """The (line number, line, term) of every developer step in one file's user text; `sections` are
+    the ids of the HTML developer sections."""
     markdown = path.endswith(".md")
-    code = not markdown and not path.endswith(".html")
+    page = path.endswith(".html")
+    code = not markdown and not page
     developer_level = 0
+    developer_html = False
     fenced = False
     found = []
     for number, line in enumerate(text.splitlines(), 1):
@@ -95,6 +101,13 @@ def file_hits(path, text, headings):
             if not developer_level and any(heading.group(2).startswith(name) for name in headings):
                 developer_level = level
             continue
+        if page:
+            opened = SECTION.search(line)
+            if opened:
+                developer_html = opened.group(1) in sections
+            if developer_html:
+                developer_html = "</section>" not in line
+                continue
         if developer_level or (code and COMMENT.match(line)):
             continue
         found += [(number, line, term) for term in line_terms(line, fenced)]
@@ -108,7 +121,7 @@ def check(root):
     used = set()
     for path in surface_files(root, data):
         text = (root / path).read_text(encoding="utf-8", errors="replace")
-        for number, line, term in file_hits(path, text, data["developer_headings"]):
+        for number, line, term in file_hits(path, text, data["developer_headings"], data.get("developer_sections", ())):
             known = [index for index, entry in enumerate(data["known"])
                      if entry["path"] == path and entry["text"] in line]
             used.update(known)
