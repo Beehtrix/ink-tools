@@ -12,7 +12,7 @@
  */
 
 import { checkCells, readCells, type CheckResult, type InkStroke, type Recognize } from './check';
-import { DIFFICULTY_LABELS, puzzleCode, type Difficulty, type PuzzleId } from './code';
+import { DIFFICULTY_LABELS, parsePuzzleCode, puzzleCode, type Difficulty, type PuzzleId } from './code';
 import {
   FONT_WEIGHTS,
   createPage,
@@ -27,7 +27,7 @@ import {
 } from './page';
 import type { CellPreset, Grid, Hand, Orientation, PageLayout, Raster } from './page';
 import { childSeed, createRandom, type Random } from './random';
-import { type WordList } from './words';
+import { languageOfToken, type WordLanguage, type WordList } from './words';
 
 export const CODEWORD_BANDS: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 export const CODEWORD_LIMITS = { minSide: 5, maxSide: 15 } as const;
@@ -416,6 +416,21 @@ export function generateCodeword(seed: string, size: number, difficulty: Difficu
     };
   }
   throw new Error(`no ${size} x ${size} ${list.language} codeword from seed «${seed}» filled with one solution in ${FILL_ATTEMPTS} attempts`);
+}
+
+/**
+ * The codeword `code` names, the same as when it was made, from its language's list in `lists`
+ * (#399): the size token holds the side and the language, `13PT`. Throws on a code of another game,
+ * or of a language `lists` lacks.
+ */
+export function codewordFromCode(code: string, lists: Partial<Record<WordLanguage, CodewordList>>): Codeword {
+  const id = parsePuzzleCode(code);
+  const match = id.game === 'codeword' ? /^(\d+)([A-Z]+)$/.exec(id.size) : null;
+  const language = match ? languageOfToken(match[2]) : null;
+  if (!match || !language) throw new RangeError(`«${code}» is not a codeword code`);
+  const list = lists[language];
+  if (!list) throw new RangeError(`«${code}» needs the ${language} word list, which is not installed`);
+  return generateCodeword(id.seed, Number(match[1]), id.difficulty, list);
 }
 
 export const CODEWORD_FOOTER = {

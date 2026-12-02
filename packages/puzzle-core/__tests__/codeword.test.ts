@@ -4,6 +4,7 @@ import {
   cellCenter,
   checkCodeword,
   codewordAnswers,
+  codewordFromCode,
   createRandom,
   drawCodewordPage,
   generateCodeword,
@@ -64,6 +65,14 @@ describe('generateCodeword', () => {
     expect(generateCodeword('S', 9, 'hard', WORD_LISTS.es)).toEqual(puzzle);
     expect(puzzleCode(puzzle.id)).toBe('CW-9ES-H-S');
     expect(parsePuzzleCode('cw-9es-h-s')).toEqual(puzzle.id);
+  });
+
+  test('a code gives the same puzzle again, and a code of another game or language is refused', () => {
+    const puzzle = generateCodeword('S', 9, 'hard', WORD_LISTS.es);
+    expect(codewordFromCode('cw-9es-h-s', WORD_LISTS)).toEqual(puzzle);
+    expect(() => codewordFromCode('FI-ES-H-S', WORD_LISTS)).toThrow('not a codeword code');
+    expect(() => codewordFromCode('CW-9XX-H-S', WORD_LISTS)).toThrow('not a codeword code');
+    expect(() => codewordFromCode('CW-9ES-H-S', { en: WORD_LISTS.en })).toThrow('needs the es word list');
   });
 
   test.each([

@@ -98,12 +98,13 @@ import {LIGHT_UP} from '../../../plugins/puzzles/src/games/lightUp';
 import {WORD_SEARCH} from '../../../plugins/puzzles/src/games/wordSearch';
 import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {FILL_IN, fillInCopy} from '../../../plugins/puzzles/src/games/fillIn';
+import {CODEWORD} from '../../../plugins/puzzles/src/games/codeword';
 import {BOARDS} from '../../../plugins/puzzles/src/games/boards';
 import {GAMES as PUZZLES_LIST, PUZZLE_GAMES} from '../../../plugins/puzzles/src/games';
 import type {PuzzleGame} from '../../../plugins/puzzles/src/play/puzzle';
 import {GameView as PuzzlesGameView, puzzleEntry} from '../../../plugins/puzzles/src/play/GameView';
 import type {PagePorts as PuzzlesPages} from '../../../plugins/puzzles/src/play/pages';
-import {calcudokuFromCode, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, nextSudokuStep, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
+import {calcudokuFromCode, codewordAnswers, codewordFromCode, drawCodewordPage, fillInExpected, fillInFromCode, layoutFillInPage, cellCenter, drawCalcudokuPage, drawFutoshikiPage, drawKakuroPage, drawKillerPage, futoshikiFromCode, kakuroAnswers, kakuroFromCode, edgeEnds, slitherlinkEdgeKeys, slitherlinkFromCode, slitherlinkLoop, drawSlitherlinkPage, bridgesAnswers, bridgesFromCode, drawBridgesPage, linkLine, VIEW_LINK_GAP, layoutNonogramPage, nonogramFromCode, layoutStarBattle, starBattleFromCode, BINAIRO_OPEN, binairoFromCode, layoutBinairoPage, hitoriFromCode, hitoriLayout, drawLightUpPage, lightUpFromCode, placedPageCode, jigsawExpected, jigsawFromCode, jigsawLayout, killerFromCode, mazeCellCentre, mazeFromCode, mazeLayout, nextSudokuStep, sudokuExpected, sudokuFromCode, sudokuLayout, type Grid, type InkStroke, wordSearchFromCode, wordSearchLayout, WORD_LANGUAGES} from '@ink-tools/puzzle-core';
 
 export type ScreenRender = {
   name: string;
@@ -676,6 +677,19 @@ const fillInInk = () => {
   });
 };
 const puzzlesFillIn = (code: string | null, steps: string[] = []) => puzzlesGame(FILL_IN, fillInInk, code, steps);
+/** The hardest English codeword (#399): all but six letters written, the eighth one wrong. */
+const CODEWORD_CODE = 'CW-13EN-H-1';
+const codewordInk = () => {
+  const puzzle = codewordFromCode(CODEWORD_CODE, WORD_LISTS);
+  const {grid} = drawCodewordPage(puzzle, {orientation: 'portrait', hand: 'right'}).layout;
+  const open = [...codewordAnswers(puzzle)];
+  return open.slice(0, -6).map(([cell, letter], i) => {
+    const [x, y] = cellCenter(grid, cell % grid.columns, Math.floor(cell / grid.columns));
+    const written = i === 7 ? (letter === 'E' ? 'A' : 'E') : letter;
+    return {points: [{x, y: y - grid.cell / 4}, {x, y: y + grid.cell / 4}], element: {digit: written}};
+  });
+};
+const puzzlesCodeword = (code: string | null, steps: string[] = []) => puzzlesGame(CODEWORD, codewordInk, code, steps);
 
 const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   const form = ACCOUNT_SYNC_SIGN_IN_FORMS.icloud;
@@ -800,6 +814,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-fill-in-page', render: () => puzzlesFillIn(FILL_IN_CODE)},
   {name: 'puzzles-fill-in-check', render: () => puzzlesFillIn(FILL_IN_CODE, ['Check'])},
   {name: 'puzzles-fill-in-solution', render: () => puzzlesFillIn(FILL_IN_CODE, ['Show Solution'])},
+  {name: 'puzzles-codeword', render: () => puzzlesCodeword(null)},
+  {name: 'puzzles-codeword-page', render: () => puzzlesCodeword(CODEWORD_CODE)},
+  {name: 'puzzles-codeword-check', render: () => puzzlesCodeword(CODEWORD_CODE, ['Check'])},
+  {name: 'puzzles-codeword-solution', render: () => puzzlesCodeword(CODEWORD_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
   {name: 'smart-pen-settings', render: () => smartPen()},
   // One render per section of the two panes (#705).
