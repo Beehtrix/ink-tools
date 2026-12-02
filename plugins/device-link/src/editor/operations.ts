@@ -680,6 +680,11 @@ async function precheck(ops: Operation[], path: string, host: EditHost): Promise
       if (type === PICTURE_TYPE && !operation.file) {
         throw refuse(`element ${operation.num} is a picture: a picture moves only with its file`);
       }
+      // A file replaces the element by a new picture, so a stroke sent one would turn into a picture
+      // (device round of #355, 2026-12-02).
+      if (type !== undefined && type !== PICTURE_TYPE && operation.file) {
+        throw refuse(`element ${operation.num} is not a picture: only a picture moves with a file`);
+      }
       if (type !== undefined && type !== PICTURE_TYPE && operation.text && type !== TEXT_TYPE) {
         throw refuse(`element ${operation.num} is not a text box: only a text box takes a text`);
       }

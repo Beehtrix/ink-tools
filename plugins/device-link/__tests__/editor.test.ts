@@ -210,6 +210,16 @@ describe('operations on a closed note go through the file API by path', () => {
     expect(calls.filter(call => /^(transform|modify|insert|delete)/.test(call))).toEqual([]);
   });
 
+  it('refuses a file sent with an element that is no picture, before any write (#355)', async () => {
+    const {fake, calls} = host(OTHER, {getElement: async () => ok({type: 0})});
+    const refused = await refusal(
+      editAction(fake)({path: NOTE, ops: [{op: 'modifyElements', page: 0, num: 549, rect: RECT, file: `${EDITOR_FOLDER}p.png`}]}),
+    );
+    expect(refused.message).toContain('element 549 is not a picture: only a picture moves with a file');
+    expect(refused.detail).toMatchObject({refusal: 'bad-request', step: 1, written: 0});
+    expect(calls.filter(call => /^(modify|insert|delete)/.test(call))).toEqual([]);
+  });
+
   it('names the operations written when a host call fails on operation N (#470)', async () => {
     const {fake} = host(OTHER, {deleteByPath: async () => fail(7, 'no space')});
     const refused = await refusal(
