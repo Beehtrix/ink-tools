@@ -16,6 +16,7 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TOOLCHAIN = ROOT / "packages/native-build/native-toolchain.sh"
+LINGO_TOOLCHAIN = ROOT / "apps/handwriting-language/scripts/toolchain.sh"
 
 
 def native_plugins():
@@ -150,6 +151,46 @@ class NativePackageTest(unittest.TestCase):
             ["bash", str(script), str(temp / "plugins" / plugin)],
             capture_output=True, text=True, env=env,
         )
+
+    def run_lingo_toolchain_offline(self, temp, sdk):
+        """The Lingo app's toolchain script in `temp`'s checkout, beside the shared one, with or
+        without an `ANDROID_HOME` that holds build-tools and platform."""
+        self.run_toolchain_offline(temp, "first")
+        (temp / "bin/curl.log").unlink(missing_ok=True)
+        script = temp / "apps/handwriting-language/scripts/toolchain.sh"
+        script.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(LINGO_TOOLCHAIN, script)
+        env = {"PATH": f"{temp / 'bin'}:/usr/bin:/bin"}
+        if sdk:
+            env["ANDROID_HOME"] = str(temp / "sdk")
+        return subprocess.run(["bash", str(script)], capture_output=True, text=True, env=env)
+
+    def test_lingo_app_reuses_the_checkout_toolchain(self):
+        # The Lingo app kept its own copy of build-tools and platform (#682).
+        with tempfile.TemporaryDirectory() as name:
+            temp = pathlib.Path(name).resolve()
+            result = self.run_lingo_toolchain_offline(temp, sdk=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines(), [
+                f"LINGO_APP_BUILD_TOOLS={temp / 'sdk/build-tools/35.0.0'}",
+                f"LINGO_APP_ANDROID_JAR={temp / 'sdk/platforms/android-35/android.jar'}",
+            ])
+            self.assertFalse((temp / "bin/curl.log").exists(), "an SDK run downloads nothing")
+            app = temp / "apps/handwriting-language"
+            self.assertFalse((app / ".toolchain").exists())
+            (temp / "sdk").rename(temp / "no-sdk")
+            result = self.run_lingo_toolchain_offline(temp, sdk=False)
+            self.assertNotEqual(result.returncode, 0, result.stdout)
+            self.assertIn("SHA-1 mismatch", result.stderr)
+            for path in (temp / "bin/curl.log").read_text().split():
+                self.assertEqual(pathlib.Path(path).parent, temp / ".toolchain")
+            self.assertFalse((app / ".toolchain").exists())
+
+    def test_toolchain_refuses_an_unknown_option(self):
+        with tempfile.TemporaryDirectory() as name:
+            result = subprocess.run(["bash", str(TOOLCHAIN), name, "--sdk"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("unknown option --sdk", result.stderr)
 
     def test_toolchain_is_one_folder_per_checkout_and_refuses_a_wrong_sha1(self):
         # Each plugin kept its own 587 MB copy (#682): every plugin now downloads into one folder.

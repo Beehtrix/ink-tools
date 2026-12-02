@@ -27,9 +27,6 @@
    "apps/note-editor/Sources/NoteEditorKit/ImageStyles.swift"
   ],
   "counts": {
-   "apps/handwriting-language/scripts/toolchain.sh": {
-    "url": 2
-   },
    "apps/note-editor/scripts/compare-snnote.sh": {
     "url": 1
    },
