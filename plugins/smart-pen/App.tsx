@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {View} from 'react-native';
 import {
   PagedColumn,
+  ReportBugGroup,
   Choice,
   ChoiceList,
   RowGroup,
@@ -14,6 +15,7 @@ import {
   WorkingStrip,
   type Working,
 } from '@ink-tools/ui-kit';
+import plugin from './PluginConfig.json';
 import {armBackKey, closePluginView} from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
 import {MODULES} from './src/modules';
@@ -298,6 +300,7 @@ function Settings({
             )}
           </>
         )}
+        <ReportBugGroup config={plugin} />
       </PagedColumn>
     </View>
   );

@@ -1,3 +1,5 @@
+# Ink Tools' bug form, with every field id of the shared form (martonpaulo/workbench#2406), so a
+# plugin's «Report a bug» link fills them (#659): template, title, version, system.
 name: Bug report
 description: Something in an Ink Tools plugin, app or CLI does not work as documented.
 labels: ["type: bug"]
@@ -12,6 +14,8 @@ body:
         - Lasso Actions (lasso-actions)
         - Image Editing (image-editing)
         - Device Link (device-link)
+        - Puzzles (puzzles)
+        - Smart Pen (smart-pen)
         - Handwriting Language (app)
         - Note Editor (Mac app)
         - Other
@@ -25,10 +29,17 @@ body:
     validations:
       required: true
   - type: input
-    id: device
+    id: system
     attributes:
-      label: Supernote model and firmware
-      placeholder: model, firmware version
+      label: System
+      description: The Supernote model and firmware, or the Mac's macOS version, for a tool that runs there.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did and what you saw.
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
@@ -39,9 +50,7 @@ body:
   - type: textarea
     id: expected
     attributes:
-      label: Expected and actual behavior
-    validations:
-      required: true
+      label: What you expected
   - type: textarea
     id: logs
     attributes:

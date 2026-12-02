@@ -10,7 +10,8 @@
  * change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -176,6 +177,7 @@ export function SettingsForm({
           </React.Fragment>
         );
       })}
+      <ReportBugGroup config={plugin} />
     </PagedColumn>
   );
 }

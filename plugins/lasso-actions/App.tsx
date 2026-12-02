@@ -2,6 +2,7 @@ import React, {useEffect, useState} from 'react';
 import {View} from 'react-native';
 import {
   PagedColumn,
+  ReportBugGroup,
   ChoiceList,
   useArmOnRoot,
   RowGroup,
@@ -13,6 +14,7 @@ import {
   useWorking,
   WorkingStrip,
 } from '@ink-tools/ui-kit';
+import plugin from './PluginConfig.json';
 import {armBackKey, closePluginView} from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
 import {askStates, BUTTONS, isOn, LassoButton, withSwitch} from './src/buttons';
@@ -191,6 +193,7 @@ function SettingsScreen({close}: {close: () => void}) {
             ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : []),
           ]}
         />
+        <ReportBugGroup config={plugin} />
       </PagedColumn>
     </View>
   );

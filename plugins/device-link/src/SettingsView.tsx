@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Text, ToastAndroid, View} from 'react-native';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, shared, RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, ReportBugGroup, shared, RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
 import type {ConfirmAsk} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
@@ -9,6 +9,7 @@ import {Relay} from './native';
 import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {discoverDevices} from './send/sendPng';
+import plugin from '../PluginConfig.json';
 import {
   BACKGROUND_DEFAULT,
   forget,
@@ -232,6 +233,7 @@ export function SettingsForm({
           }}
         />
       )}
+      <ReportBugGroup config={plugin} />
       <Button
         label={copy.searchAgain}
         // Not while the search runs, nor before the settings are read: the press needs them (#528).

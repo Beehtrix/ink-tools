@@ -3,7 +3,8 @@
  * Styles grid (#133), each a ui-kit `SwitchRow` (#274) in its captioned `RowGroup` (#275), and the debug switch that saves each edit's input (#134), off by default.
  */
 import React from 'react';
-import {PagedColumn, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import {PagedColumn, ReportBugGroup, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import plugin from '../PluginConfig.json';
 import {EDITS, RetouchSettings, setEdit, setStyle, STYLES} from './edits';
 import {copy} from './copy';
 import {setDebug} from './debug';
@@ -60,6 +61,7 @@ export function EditsForm({
           onChange={toggleDebug}
         />
       </RowGroup>
+      <ReportBugGroup config={plugin} />
     </PagedColumn>
   );
 }

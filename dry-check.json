@@ -45,6 +45,9 @@
    "packages/ink-core/src/pinyin.ts": {
     "number": 1
    },
+   "packages/ui-kit/src/ReportBugRow.tsx": {
+    "url": 1
+   },
    "packages/ink-core/src/wiktionary.ts": {
     "url": 1
    },
@@ -147,6 +150,13 @@
  },
  "twins": {
   "rules": [
+   {
+    "rule": "The repository's owner and name: the Python scripts' own, copied into ui-kit's «Report a bug» address, as a plugin on the tablet reads no repository file (#659)",
+    "owner": "scripts/tool_facts.py",
+    "other": "packages/ui-kit/src/ReportBugRow.tsx",
+    "pattern": "(?:REPOSITORY|REPO|REPORT_REPOSITORY) = ['\"]martonpaulo/ink-tools['\"]",
+    "golden": "scripts/tool_facts.py"
+   },
    {
     "rule": "The shared Close and Retry button words of the Needs and Error states: ui-kit's, copied into the Handwriting Language app",
     "owner": "packages/ui-kit/src/problem.ts",

@@ -23,6 +23,9 @@ export {Tabs} from './Tabs';
 export type {TabItem, TabsProps} from './Tabs';
 export type {NavItem, NavListProps} from './NavList';
 export {ListRow} from './ListRow';
+// «Report a bug» on every plugin's Settings, opening the prefilled bug form (#659).
+export {REPORT_REPOSITORY, REPORT_SHORT_URL, REPORT_TEXT, ReportBugGroup, ReportBugRow, reportBugUrl} from './ReportBugRow';
+export type {ReportBugRowProps} from './ReportBugRow';
 export type {ListRowProps} from './ListRow';
 export {Switch} from './Switch';
 export type {SwitchProps} from './Switch';

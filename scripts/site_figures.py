@@ -55,7 +55,7 @@ import readme_figures  # noqa: E402
 PAGE = "site/index.html"
 RELEASES = "docs/releases.json"
 SHOTS = "design/site-media/shots.json"
-REPO = "martonpaulo/ink-tools"
+from tool_facts import REPOSITORY as REPO  # noqa: E402  the one owner of the name (#659)
 REPO_URL = f"https://github.com/{REPO}"
 SITE_URL = "https://inktools.martonpaulo.com/"
 PAGES = ("site/index.html", "site/privacy/index.html", "site/404.html")
