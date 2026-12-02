@@ -661,6 +661,16 @@ final class RenderTests {
 /// (`find-*-dark-small`). On screen, a dark 640 x 520 window during a find shows its query, magnifier,
 /// clear button and «1 of 1» (2026-12-02, #482). Judge that field by a light render.
 ///
+/// The Style inspector's column of a notebook window draws its cards white, with black text and dark
+/// section titles, in a dark capture (`style-empty-dark-*` and the other `style-*` notebook renders),
+/// and setting the app's appearance as well as the window's changed nothing: the column's material is
+/// composited too. The panel drawn alone (`style-panel-*-dark-*`) shows dark cards with light titles,
+/// and on screen a dark 1000 x 720 window with View › Show Style showed the same (2026-12-02, #696).
+/// Judge the inspector's colours by a `style-panel` render. Likewise the page list, scrolled to a later
+/// page, shows a thumbnail behind the Pages, Headings and Keywords picker in a capture
+/// (`notebook-dark-small`, `edit-held-light-default`); on screen a dark 640-point window at page 4 of 4
+/// ends the list's rows at the picker's lower edge, with nothing behind it (2026-12-02, #696).
+///
 /// Two runs of the renders differed in a loading wait that ended, a page caught before its resample, a
 /// sync line's seconds and the toolbar's glass ([#472](https://github.com/martonpaulo/ink-tools/issues/472)),
 /// so a render holds only what repeats: 326 renders, 30 differing before, 4 after, all in the toolbar.
