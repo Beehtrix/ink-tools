@@ -691,3 +691,148 @@ export function nextSudokuStep(shape: SudokuShape, values: readonly number[]): S
   if (board.solved() || board.broken()) return null;
   return findStep(board, 'expert', TECHNIQUE_BANDS);
 }
+
+/** A set of cells that holds distinct values with a known sum: a killer cage, or what the rule of 45 leaves (#660). */
+export interface SumGroup {
+  cells: readonly number[];
+  sum: number;
+}
+
+/** The rules a killer sudoku adds to the sudoku techniques (#660). */
+export const CAGE_COMBINATION = 'cage combination';
+export const RULE_OF_45 = 'rule of 45';
+export type CageRule = typeof CAGE_COMBINATION | typeof RULE_OF_45;
+
+/**
+ * The band of each cage rule (#660): a killer with no givens needs the digit sets of its cages from
+ * the first step, so they are Easy; adding a unit's cages up to 45 to find what the cells outside
+ * them hold is Medium, beside the hidden single, as killer guides teach it after the cage sets.
+ */
+export const CAGE_RULE_BANDS: Readonly<Record<CageRule, Difficulty>> = { [CAGE_COMBINATION]: 'easy', [RULE_OF_45]: 'medium' };
+
+export interface KillerTechniqueRating {
+  /** The band of the hardest technique or cage rule needed, or null when they cannot finish it. */
+  difficulty: Difficulty | null;
+  hardest: Technique | CageRule | null;
+  steps: number;
+}
+
+/** The value sets of `size` distinct values from 1 to `n` that add up to `sum`, as masks (bit v-1 for v). */
+function sumSets(n: number, size: number, sum: number): number[] {
+  const out: number[] = [];
+  for (let mask = 1; mask < 1 << n; mask++) {
+    if (popcount(mask) !== size) continue;
+    let total = 0;
+    for (let v = 1; v <= n; v++) if (mask & bit(v)) total += v;
+    if (total === sum) out.push(mask);
+  }
+  return out;
+}
+
+/**
+ * The first group whose value sets narrow its cells: each open cell keeps only the values of a set
+ * that still fits (holds the placed values, and gives every open cell a value), and a value every
+ * fitting set holds that one cell alone can take is placed there.
+ */
+function groupStep(board: Board, groups: readonly SumGroup[], sets: readonly number[][]): { placements: CellValue[]; eliminations: CellValue[] } | null {
+  const { values, candidates } = board;
+  for (let g = 0; g < groups.length; g++) {
+    const { cells } = groups[g];
+    let placed = 0;
+    let open = 0;
+    for (let i = 0; i < cells.length; i++) {
+      if (values[cells[i]]) placed |= bit(values[cells[i]]);
+      else open |= candidates[cells[i]];
+    }
+    let allowed = 0;
+    let required = -1;
+    for (const set of sets[g]) {
+      if ((set & placed) !== placed || set & ~placed & ~open) continue;
+      let fits = true;
+      for (let i = 0; i < cells.length && fits; i++) fits = values[cells[i]] !== 0 || (candidates[cells[i]] & set & ~placed) !== 0;
+      if (!fits) continue;
+      allowed |= set;
+      required &= set;
+    }
+    const eliminations: CellValue[] = [];
+    for (let i = 0; i < cells.length; i++) {
+      if (values[cells[i]]) continue;
+      for (const value of valuesOf(candidates[cells[i]] & ~(allowed & ~placed))) eliminations.push({ cell: cells[i], value });
+    }
+    if (eliminations.length) return { placements: [], eliminations };
+    if (allowed === 0) continue; // a contradiction: the board's own check reports it
+    for (const value of valuesOf(required & ~placed)) {
+      const homes: number[] = [];
+      for (let i = 0; i < cells.length; i++) if (!values[cells[i]] && candidates[cells[i]] & bit(value)) homes.push(cells[i]);
+      if (homes.length === 1) return { placements: [{ cell: homes[0], value }], eliminations: [] };
+      // The group holds the value in one of these cells: when they share a row, column or box,
+      // the rest of that unit cannot hold it, as locked candidates read a box.
+      for (const u of board.geo.unitsOf[homes[0]]) {
+        if (!homes.every(cell => board.geo.unitsOf[cell].includes(u))) continue;
+        for (const other of board.geo.units[u]) {
+          if (!homes.includes(other) && !values[other] && candidates[other] & bit(value)) eliminations.push({ cell: other, value });
+        }
+      }
+      if (eliminations.length) return { placements: [], eliminations };
+    }
+  }
+  return null;
+}
+
+/**
+ * Rates a killer sudoku as `rateSudoku` rates a sudoku (#660): the sudoku techniques and the cage
+ * rules are tried from the easiest band, the cage combinations over `cages` and the rule of 45 over
+ * `inner` (the cells each row, column and box holds outside the cages it holds whole, with their
+ * sum), and the hardest one used sets the band.
+ */
+export function rateKillerSudoku(
+  shape: SudokuShape,
+  values: readonly number[],
+  cages: readonly SumGroup[],
+  inner: readonly SumGroup[],
+  ceiling: Difficulty = 'expert',
+): KillerTechniqueRating {
+  const board = new Board(geometry(shape), values);
+  const n = shape.size;
+  // A cage holds a value once: a placed value leaves its cage mates at once, as a unit's peers.
+  const mates: number[][] = Array.from({ length: values.length }, () => []);
+  for (const cage of cages) for (const cell of cage.cells) mates[cell] = cage.cells.filter(other => other !== cell);
+  const place = (cell: number, value: number): void => {
+    board.place(cell, value);
+    for (const mate of mates[cell]) board.candidates[mate] &= ~bit(value);
+  };
+  values.forEach((value, cell) => value && place(cell, value));
+  const ruleFinder = (groups: readonly SumGroup[]) => {
+    const sets = groups.map(group => sumSets(n, group.cells.length, group.sum));
+    return (b: Board) => groupStep(b, groups, sets);
+  };
+  type Entry = { name: Technique | CageRule; rank: number; find: (b: Board) => { placements: CellValue[]; eliminations: CellValue[] } | null };
+  const entries: Entry[] = [
+    ...TECHNIQUE_BANDS.map(([technique, band], i): Entry => ({ name: technique, rank: bandRank(band), find: ORDERED_FINDERS[i] })),
+    { name: CAGE_COMBINATION, rank: bandRank(CAGE_RULE_BANDS[CAGE_COMBINATION]), find: ruleFinder(cages) },
+    { name: RULE_OF_45, rank: bandRank(CAGE_RULE_BANDS[RULE_OF_45]), find: ruleFinder(inner) },
+  ];
+  // A stable sort keeps each band's sudoku techniques before its cage rules.
+  const ordered = entries.sort((a, b) => a.rank - b.rank).filter(entry => entry.rank <= bandRank(ceiling));
+  let hardest: Technique | CageRule | null = null;
+  let hardestRank = -1;
+  let steps = 0;
+  while (!board.solved()) {
+    if (board.broken()) return { difficulty: null, hardest, steps };
+    let found: Entry | null = null;
+    let step: { placements: CellValue[]; eliminations: CellValue[] } | null = null;
+    for (let i = 0; i < ordered.length && !step; i++) {
+      step = ordered[i].find(board);
+      if (step) found = ordered[i];
+    }
+    if (!step || !found) return { difficulty: null, hardest, steps };
+    if (found.rank > hardestRank) {
+      hardestRank = found.rank;
+      hardest = found.name;
+    }
+    for (const { cell, value } of step.eliminations) board.candidates[cell] &= ~bit(value);
+    for (const { cell, value } of step.placements) place(cell, value);
+    steps++;
+  }
+  return { difficulty: hardestRank < 0 ? 'easy' : BAND_ORDER[hardestRank], hardest, steps };
+}

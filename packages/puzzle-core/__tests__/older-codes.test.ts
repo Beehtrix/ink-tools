@@ -33,6 +33,9 @@ const OLDER: readonly [string, (code: string) => unknown, string][] = [
   ['SU-16-M-7K2Q9X', sudokuFromCode, 'eaabcf77'],
   ['SU-4-E-B0', sudokuFromCode, '4261ccff'],
   ['KS-9-M-7K2Q9X', killerFromCode, '3d2c8db6'],
+  // The Killer Sudoku bands by technique of #660 changed the bank; an unmarked code reads the frozen one.
+  ['KS-9-E-B0', killerFromCode, '43deb386'],
+  ['KS-9-X-7K2Q9X', killerFromCode, '7cb17a8e'],
   // The Hard maze pick of #660 changed Hard mazes; these decoded so at 549b7dc6, before it.
   ['MZ-18X24-H-7K2Q9X', mazeFromCode, 'a5f1ad97'],
   ['MZ-C9-H-7K2Q9X', mazeFromCode, 'ada1f11a'],

@@ -3,18 +3,25 @@
  * digit twice in a cage. The full grid comes from the sudoku bank, the cages grow from the seed
  * over it, and a solver counts the solutions: candidates per cell, singles, and each cage kept to
  * the digit sets of its size and sum. (Exact cover, the sudoku counter, has no way to carry a sum
- * forward, and proving one solution took it seconds.) Where a second solution exists, a cell where
- * it differs becomes a printed given, up to the band's limit, else the next attempt starts. Tatham's Solo
- * (MIT) builds its killer mode the same way, cages first and a uniqueness check after; no code is
- * taken from it. As with the sudoku, digging runs on the Mac into a bank, and a game shows a bank
- * entry another way. Drawing the page and checking the ink are `killer-page.ts`'s job.
+ * forward, and proving one solution took it seconds.) Tatham's Solo (MIT) builds its killer mode
+ * the same way, cages first and a uniqueness check after; no code is taken from it.
+ *
+ * A band is the hardest technique a solver needs (#660): Sudoku's band table, plus the cage rules
+ * of `CAGE_RULE_BANDS`. Digging starts from every cell given and removes givens in a seeded order
+ * while those techniques still finish the grid, so a grid they finish has one solution. Such a code
+ * carries `V2` after its size (`KS-9V2-H-…`); a code with no mark names a puzzle of the cage-size
+ * bands before it, from the frozen bank `killer-bank-v1.ts`, which keeps its puzzle (#561).
+ *
+ * As with the sudoku, digging runs on the Mac into a bank, and a game shows a bank entry another
+ * way. Drawing the page and checking the ink are `killer-page.ts`'s job.
  */
 
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
 import { KILLER_BANK } from './killer-bank';
+import { KILLER_BANK_V1 } from './killer-bank-v1';
 import { generateSudokuBeforeBands } from './sudoku';
-import { type SudokuShape } from './sudoku-techniques';
+import { rateKillerSudoku, type KillerTechniqueRating, type SudokuShape } from './sudoku-techniques';
 
 export const KILLER_SHAPE: SudokuShape = { size: 9, boxRows: 3, boxCols: 3 };
 
@@ -25,15 +32,17 @@ export interface KillerCage {
 }
 
 /**
- * What each band allows. shortcut: the band is set by cage sizes and givens, not by a rating of
- * the human techniques a killer needs (cage sums, the rule of 45); upgrade when a killer technique
- * solver lands beside the sudoku one.
+ * The cage sizes each band grows (#660). The band itself is the rating by technique; larger cages
+ * make the harder bands likely: over 25 seeds, cages of 2 to 5 cells gave a Hard rating to one
+ * seed in five, and cages of 3 to 6 an Expert rating to one in eight. A killer keeps no minimum of
+ * givens: its cages carry what a sudoku's givens carry, and digging leaves only the givens the
+ * band's techniques need.
  */
-export const KILLER_BANDS: Readonly<Record<Difficulty, { minCage: number; maxCage: number; maxGivens: number }>> = {
-  easy: { minCage: 1, maxCage: 3, maxGivens: 6 },
-  medium: { minCage: 2, maxCage: 4, maxGivens: 3 },
-  hard: { minCage: 2, maxCage: 4, maxGivens: 0 },
-  expert: { minCage: 2, maxCage: 5, maxGivens: 0 },
+export const KILLER_BANDS: Readonly<Record<Difficulty, { minCage: number; maxCage: number }>> = {
+  easy: { minCage: 2, maxCage: 4 },
+  medium: { minCage: 2, maxCage: 4 },
+  hard: { minCage: 2, maxCage: 5 },
+  expert: { minCage: 3, maxCage: 6 },
 };
 
 export interface KillerRating {
@@ -57,6 +66,9 @@ const N = KILLER_SHAPE.size;
 const AREA = N * N;
 /** How many seeded attempts a band gets before generation gives up with an error. */
 const KILLER_ATTEMPTS = 450;
+/** The mark a code of a killer banded by technique carries after its size (#660). */
+const BANDS_MARK = 'V2';
+const CURRENT_SIZE = `${N}${BANDS_MARK}`;
 
 /** Bit v stands for digit v; FULL holds 1 to 9. */
 const FULL = ((1 << N) - 1) << 1;
@@ -118,6 +130,15 @@ function innerGroups(cages: readonly KillerCage[]): KillerCage[] {
     }
   }
   return groups;
+}
+
+/**
+ * How hard a killer is to solve by hand (#660): the band of the hardest sudoku technique or cage
+ * rule it needs, with Sudoku's band table, or null when they cannot finish it.
+ */
+export function rateKillerTechniques(cages: readonly KillerCage[], givens: readonly number[]): KillerTechniqueRating {
+  checkCages(cages);
+  return rateKillerSudoku(KILLER_SHAPE, givens, cages, innerGroups(cages));
 }
 
 function killerModel(cages: readonly KillerCage[]): KillerModel {
@@ -346,26 +367,28 @@ function attempt(seed: string, difficulty: Difficulty): Omit<KillerSudoku, 'id' 
   const cages = growCages(solution, band, random)
     .map(cells => ({ cells, sum: cells.reduce((total, cell) => total + solution[cell], 0) }))
     .sort((a, b) => a.cells[0] - b.cells[0]);
-  const givens = new Array<number>(AREA).fill(0);
-  for (let given = 0; ; given++) {
-    const { count, grids } = searchKiller(cages, givens, 2);
-    if (count === 1) {
-      const largestCage = Math.max(...cages.map(cage => cage.cells.length));
-      return { cages, givens, solution, rating: { difficulty, cages: cages.length, largestCage, givens: given } };
-    }
-    if (given >= band.maxGivens) return null;
-    // The other solution differs from ours somewhere; one such cell, printed, rules it out.
-    const other = grids.find(grid => grid.some((v, i) => v !== solution[i]));
-    if (!other) throw new Error('two solutions that agree everywhere'); // cannot happen: the solver finds distinct grids
-    const cell = random.pick(other.map((v, i) => (v !== solution[i] ? i : -1)).filter(i => i >= 0));
-    givens[cell] = solution[cell];
+  const inner = innerGroups(cages);
+  const givens = solution.slice();
+  for (const cell of random.shuffle(Array.from({ length: AREA }, (_, i) => i))) {
+    const value = givens[cell];
+    givens[cell] = 0;
+    if (rateKillerSudoku(KILLER_SHAPE, givens, cages, inner, difficulty).difficulty === null) givens[cell] = value;
   }
+  if (rateKillerSudoku(KILLER_SHAPE, givens, cages, inner).difficulty !== difficulty) return null;
+  return { cages, givens, solution, rating: ratingOf(difficulty, cages, givens) };
 }
 
+const ratingOf = (difficulty: Difficulty, cages: readonly KillerCage[], givens: readonly number[]): KillerRating => ({
+  difficulty,
+  cages: cages.length,
+  largestCage: Math.max(...cages.map(cage => cage.cells.length)),
+  givens: givens.filter(v => v > 0).length,
+});
+
 /**
- * Makes a 9 x 9 killer sudoku of the band from the seed: cages grown over a full grid, attempt
- * after attempt until one has exactly one solution within the band's givens. The same arguments
- * always give the same puzzle. An expert one can take seconds, and the tablet runs about ten times
+ * Makes a 9 x 9 killer sudoku of the band from the seed: cages grown over a full grid and givens
+ * dug, attempt after attempt until one rates exactly the band. The same arguments always give the
+ * same puzzle. An expert one can take seconds, and the tablet runs about ten times
  * slower, so the plugin does not call it: `scripts/killer-bank.cjs` runs it on the Mac to write
  * the bank `generateKiller` reads, as the sudoku bank does.
  */
@@ -373,7 +396,7 @@ export function digKiller(seed: string, difficulty: Difficulty): KillerSudoku {
   if (!KILLER_BANDS[difficulty]) throw new RangeError(`a killer sudoku offers ${Object.keys(KILLER_BANDS).join(', ')}, not ${difficulty}`);
   for (let i = 0; i < KILLER_ATTEMPTS; i++) {
     const made = attempt(childSeed(seed, i), difficulty);
-    if (made) return { id: { game: 'killer-sudoku', size: String(N), difficulty, seed }, shape: KILLER_SHAPE, ...made };
+    if (made) return { id: { game: 'killer-sudoku', size: CURRENT_SIZE, difficulty, seed }, shape: KILLER_SHAPE, ...made };
   }
   throw new Error(`no ${difficulty} killer sudoku from seed «${seed}» in ${KILLER_ATTEMPTS} attempts`);
 }
@@ -444,29 +467,32 @@ function viewKiller(puzzle: Pick<KillerSudoku, 'cages' | 'givens' | 'solution'>,
   return { solution, givens, cages: cagesOf(keys, solution) };
 }
 
-/**
- * A 9 x 9 killer sudoku of the band from the seed: the same two arguments always give the same
- * puzzle, with exactly one solution. It takes a dug puzzle of the band from the bank and shows it
- * another way, both chosen by the seed, so it is ready at once on the tablet.
- */
-export function generateKiller(seed: string, difficulty: Difficulty): KillerSudoku {
-  const entries = KILLER_BANK[difficulty];
-  if (!entries?.length) throw new RangeError(`a killer sudoku offers ${Object.keys(KILLER_BANK).join(', ')}, not ${difficulty}`);
+function fromBank(bank: Readonly<Record<string, readonly string[]>>, size: string, seed: string, difficulty: Difficulty): KillerSudoku {
+  const entries = bank[difficulty];
+  if (!entries?.length) throw new RangeError(`a killer sudoku offers ${Object.keys(bank).join(', ')}, not ${difficulty}`);
   const random = createRandom(childSeed(seed, 'bank'));
   const view = viewKiller(decodeKiller(random.pick(entries)), random);
-  const largestCage = Math.max(...view.cages.map(cage => cage.cells.length));
-  const givens = view.givens.filter(v => v > 0).length;
-  return {
-    id: { game: 'killer-sudoku', size: String(N), difficulty, seed },
-    shape: KILLER_SHAPE,
-    ...view,
-    rating: { difficulty, cages: view.cages.length, largestCage, givens },
-  };
+  return { id: { game: 'killer-sudoku', size, difficulty, seed }, shape: KILLER_SHAPE, ...view, rating: ratingOf(difficulty, view.cages, view.givens) };
 }
 
-/** The killer sudoku a puzzle code names (`KS-9-M-7K2Q9X`), the same one every time (#387). */
+/**
+ * A 9 x 9 killer sudoku of the band from the seed, banded by technique (#660): the same two
+ * arguments always give the same puzzle, with exactly one solution. It takes a dug puzzle of the
+ * band from the bank and shows it another way, both chosen by the seed, so it is ready at once on
+ * the tablet.
+ */
+export const generateKiller = (seed: string, difficulty: Difficulty): KillerSudoku => fromBank(KILLER_BANK, CURRENT_SIZE, seed, difficulty);
+
+/** The killer sudoku a code with no mark named before #660, from the frozen bank of cage-size bands (#561). */
+export const generateKillerBeforeBands = (seed: string, difficulty: Difficulty): KillerSudoku => fromBank(KILLER_BANK_V1, String(N), seed, difficulty);
+
+/**
+ * The killer sudoku a puzzle code names (`KS-9V2-M-7K2Q9X`, or `KS-9-M-…` before #660), the same
+ * one every time (#387).
+ */
 export function killerFromCode(code: string): KillerSudoku {
   const id = parsePuzzleCode(code);
-  if (id.game !== 'killer-sudoku' || id.size !== String(N)) throw new RangeError(`«${code}» is not a killer sudoku code`);
-  return generateKiller(id.seed, id.difficulty);
+  if (id.game === 'killer-sudoku' && id.size === CURRENT_SIZE) return generateKiller(id.seed, id.difficulty);
+  if (id.game === 'killer-sudoku' && id.size === String(N)) return generateKillerBeforeBands(id.seed, id.difficulty);
+  throw new RangeError(`«${code}» is not a killer sudoku code`);
 }

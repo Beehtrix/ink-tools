@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes `src/killer-bank.ts`, the dug killer sudokus `generateKiller` shows (#387): for each band,
+ * Writes `src/killer-bank.ts`, the dug killer sudokus `generateKiller` shows (#387), banded by
+ * technique since #660 (`killer-bank-v1.ts` keeps the bank before it, frozen): for each band,
  * ENTRIES puzzles from `digKiller` with the seeds `bank/<band>/<i>`, so the bank is the same on
  * every run. Digging an expert one takes seconds on the Mac and far more on the tablet; here it
  * runs once.
@@ -20,7 +21,8 @@ for (const band of core.DIFFICULTIES) {
 }
 process.stdout.write(`/**
  * Dug killer sudokus, ${ENTRIES} per band: the solution, each cell's cage id and the givens, 81
- * characters each, joined by «/». Written by \`scripts/killer-bank.cjs\`; do not edit by hand (#387).
+ * characters each, joined by «/», banded by technique (#660). Written by \`scripts/killer-bank.cjs\`;
+ * do not edit by hand (#387).
  */
 export const KILLER_BANK: Readonly<Record<string, readonly string[]>> = {
 ${lines.join('\n')}

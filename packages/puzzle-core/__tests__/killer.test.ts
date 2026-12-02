@@ -14,7 +14,9 @@ import {
   killerFromCode,
   parsePuzzleCode,
   puzzleCode,
+  rateKillerTechniques,
   solveKiller,
+  CAGE_RULE_BANDS,
   type KillerSudoku,
 } from '../src';
 import { KILLER_BANK } from '../src/killer-bank';
@@ -58,9 +60,7 @@ function expectWellFormed(puzzle: KillerSudoku): void {
     for (const unit of [row, column, box]) expect(new Set(unit).size).toBe(9);
   }
   for (const cage of puzzle.cages) expect(connected(cage.cells)).toBe(true);
-  const givens = puzzle.givens.filter(v => v > 0).length;
-  expect(givens).toBeLessThanOrEqual(band.maxGivens);
-  expect(puzzle.rating.givens).toBe(givens);
+  expect(puzzle.rating.givens).toBe(puzzle.givens.filter(v => v > 0).length);
   puzzle.givens.forEach((v, i) => v > 0 && expect(v).toBe(puzzle.solution[i]));
 }
 
@@ -70,12 +70,12 @@ function expectWellFormed(puzzle: KillerSudoku): void {
  * it here but for the expert view, whose proof takes seconds.
  */
 const PINNED: readonly [string, () => KillerSudoku, boolean, string][] = [
-  ['bank view easy', () => generateKiller('P1', 'easy'), true, '2bb0bb62'],
-  ['bank view medium', () => generateKiller('P1', 'medium'), true, '0839fa38'],
-  ['bank view hard', () => generateKiller('P1', 'hard'), true, '55a28384'],
-  ['bank view expert', () => generateKiller('P1', 'expert'), false, 'fa7fb0a2'],
-  ['dug easy', () => digKiller('P1', 'easy'), true, 'e6ca3d15'],
-  ['dug medium', () => digKiller('P1', 'medium'), true, '4bfa1387'],
+  ['bank view easy', () => generateKiller('P1', 'easy'), true, '96caa398'],
+  ['bank view medium', () => generateKiller('P1', 'medium'), true, '9c4ef6cc'],
+  ['bank view hard', () => generateKiller('P1', 'hard'), true, 'f0b751d1'],
+  ['bank view expert', () => generateKiller('P1', 'expert'), false, '62bad9df'],
+  ['dug easy', () => digKiller('P1', 'easy'), true, '9d9d8f5b'],
+  ['dug medium', () => digKiller('P1', 'medium'), true, '3c6b4f10'],
 ];
 
 describe('killer sudoku generation', () => {
@@ -89,15 +89,30 @@ describe('killer sudoku generation', () => {
     expect(digest(puzzle)).toBe(expected);
   });
 
+  test.each(DIFFICULTIES)('a dug %s killer needs a technique of its band, and a view keeps that band (#660)', band => {
+    const dug = digKiller('P1', band);
+    expect(rateKillerTechniques(dug.cages, dug.givens).difficulty).toBe(band);
+    const shown = generateKiller('P1', band);
+    expect(rateKillerTechniques(shown.cages, shown.givens).difficulty).toBe(band);
+  });
+
+  test('the cage rules sit in the bands of CAGE_RULE_BANDS, beside the sudoku techniques (#660)', () => {
+    expect(CAGE_RULE_BANDS).toEqual({ 'cage combination': 'easy', 'rule of 45': 'medium' });
+    // Cages of one cell are givens: the cage rule alone places every digit, an Easy rating.
+    const { solution } = decodeKiller(KILLER_BANK.easy[0]);
+    const ones = solution.map((sum, cell) => ({ cells: [cell], sum }));
+    expect(rateKillerTechniques(ones, new Array(81).fill(0))).toMatchObject({ difficulty: 'easy', hardest: 'cage combination' });
+  });
+
   test('the same seed gives the same puzzle, another seed another one', () => {
     expect(generateKiller('7K2Q9X', 'hard')).toEqual(generateKiller('7K2Q9X', 'hard'));
     expect(encodeKiller(generateKiller('7K2Q9X', 'hard'))).not.toBe(encodeKiller(generateKiller('7K2Q9Y', 'hard')));
   });
 
-  test('a code names the killer and reads back', () => {
+  test('a code names the killer and reads back, with the V2 mark of the bands by technique (#660)', () => {
     const puzzle = generateKiller('7K2Q9X', 'medium');
-    expect(puzzleCode(puzzle.id)).toBe('KS-9-M-7K2Q9X');
-    expect(parsePuzzleCode('KS-9-M-7K2Q9X')).toEqual(puzzle.id);
+    expect(puzzleCode(puzzle.id)).toBe('KS-9V2-M-7K2Q9X');
+    expect(parsePuzzleCode('KS-9V2-M-7K2Q9X')).toEqual(puzzle.id);
   });
 
   test('a band it does not offer is refused', () => {
@@ -140,6 +155,13 @@ describe('the killer bank', () => {
     }
   });
 
+  test.each(DIFFICULTIES)('every %s entry rates its own band by technique (#660)', band => {
+    for (const entry of KILLER_BANK[band]) {
+      const { cages, givens } = decodeKiller(entry);
+      expect(rateKillerTechniques(cages, givens).difficulty).toBe(band);
+    }
+  });
+
   test('the bank is what the digger makes from its seeds', () => {
     // scripts/killer-bank.cjs writes entry 0 from the seed bank/<band>/0.
     expect(encodeKiller(digKiller('bank/easy/0', 'easy'))).toBe(KILLER_BANK.easy[0]);
@@ -157,7 +179,7 @@ describe('the killer page and its check', () => {
     // A page with every answer written as a given differs from the page drawn: no answer is drawn.
     const solved = drawKillerPage({ ...puzzle, givens: puzzle.solution }, { orientation: 'portrait', hand: 'right' });
     expect(Buffer.from(solved.raster.pixels).equals(Buffer.from(raster.pixels))).toBe(false);
-    expect(digest([...encodePng(raster)])).toBe('3c04172c');
+    expect(digest([...encodePng(raster)])).toBe('59d7a170');
   });
 
   test('«Check» marks exactly the one wrong entry of a page solved in inkctl ink', async () => {
