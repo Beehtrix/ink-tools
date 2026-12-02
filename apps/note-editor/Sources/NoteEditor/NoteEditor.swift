@@ -981,8 +981,8 @@ extension NoteEditor {
         return PictureCrop(page: page, id: item.id, box: element.box.rect)
     }
 
-    /// Crops, trims, inverts, removes the background of or straightens (#357) the selected images
-    /// `items` of `page` (#355): each new image is
+    /// Crops, trims, inverts, removes the background of, straightens (#357) or replaces (#358) the
+    /// selected images `items` of `page` (#355): each new image is
     /// made from the Mac's copy in Manta greys, drawn at once in its place and sent as a picture
     /// replaced in its box, as Rotate is (#326). Crop and Trim Margins take one image; Invert
     /// takes each. A crop that keeps the whole image sends nothing.
@@ -1011,6 +1011,9 @@ extension NoteEditor {
                 case .invert: (kept, edited) = (whole, pixels.inverted())
                 case .removeBackground(let mask): (kept, edited) = (whole, pixels.masked(by: mask))
                 case .straighten(let corners): (kept, edited) = (whole, pixels.straightened(corners: corners))
+                case .replace(let image):
+                    let frame = elements.first?.box.rect ?? picture.box.rect
+                    (kept, edited) = (whole, image.width > 0 && image.height > 0 ? image.filling(aspectOf: frame) : nil)
                 case .crop(let rect): (kept, edited) = (rect, pixels.cropped(to: rect))
                 case .trimMargins:
                     guard let ink = pixels.trimmedBox(), ink.size != whole.size else {
@@ -1033,7 +1036,7 @@ extension NoteEditor {
                 images[picture.record] = made.image
                 if let shown = elements.first {
                     switch change {
-                    case .invert, .removeBackground: break
+                    case .invert, .removeBackground, .replace: break
                     case .straighten: box = edited.box(fittedIn: shown.box.rect)
                     case .crop, .trimMargins: box = pixels.box(keeping: kept.integral, of: shown.box).rect
                     }

@@ -129,7 +129,8 @@ nonisolated extension Copy {
     }
 
     static func cannotInsert(_ reason: String) -> String {
-        String(localized: "The picture could not be inserted: \(reason)")
+        // «image», never «picture», in visible words (#529).
+        String(localized: "The image could not be inserted: \(reason)")
     }
 
     static func percentOfPage(_ share: Double) -> String {

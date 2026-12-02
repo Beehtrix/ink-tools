@@ -931,6 +931,16 @@
         }
       }
     },
+    "Choose an image to put in the selected image's place." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an image to put in the selected image's place."
+          }
+        }
+      }
+    },
     "Clear Selection" : {
       "localizations" : {
         "en" : {
@@ -3273,6 +3283,36 @@
         }
       }
     },
+    "Replace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace"
+          }
+        }
+      }
+    },
+    "Replace Image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace Image"
+          }
+        }
+      }
+    },
+    "Replace Image…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace Image…"
+          }
+        }
+      }
+    },
     "Report a Bug…" : {
       "localizations" : {
         "en" : {
@@ -4138,6 +4178,16 @@
         }
       }
     },
+    "The image could not be inserted: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The image could not be inserted: %@"
+          }
+        }
+      }
+    },
     "The image could not be prepared for the tablet. Try again." : {
       "localizations" : {
         "en" : {
@@ -4294,16 +4344,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The pages still show. Copy the note again to see its Keywords."
-          }
-        }
-      }
-    },
-    "The picture could not be inserted: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The picture could not be inserted: %@"
           }
         }
       }
@@ -5170,6 +5210,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "«%@» is chosen in Tablet Settings. Choose a connection that reaches the tablet."
+          }
+        }
+      }
+    },
+    "“%@” could not be read as an image. Nothing changed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” could not be read as an image. Nothing changed."
           }
         }
       }

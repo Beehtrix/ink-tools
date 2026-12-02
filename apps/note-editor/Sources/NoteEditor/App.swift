@@ -231,6 +231,12 @@ private struct ToolCommands: View {
         .disabled(!canEditImages(one: true))
         imageButton(.trimMargins)
         imageButton(.invert)
+        // Another file in the selected image's place, its frame kept (#358).
+        Button(Copy.replaceImageItem) {
+            guard let editor, let page = viewer?.selection.page, let image = selected.first else { return }
+            InsertActions.chooseReplacement(for: image, editor: editor, page: page)
+        }
+        .disabled(!canEditImages(one: true))
         // Remove Background and Straighten of the selected image, each through its preview (#357).
         previewButton(.subject)
         previewButton(.page)

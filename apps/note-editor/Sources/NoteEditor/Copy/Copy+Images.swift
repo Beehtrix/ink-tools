@@ -13,7 +13,19 @@ nonisolated extension Copy {
         case .invert: String(localized: "Invert Image")
         case .removeBackground: String(localized: "Remove Image Background")
         case .straighten: String(localized: "Straighten Image")
+        case .replace: String(localized: "Replace Image")
         }
+    }
+
+    /// The menu item that chooses the file to put in the selected image's place, and its open
+    /// panel's words (#358).
+    static let replaceImageItem = String(localized: "Replace Image…")
+    static let replaceImagePanel = String(localized: "Choose an image to put in the selected image's place.")
+    static let replace = String(localized: "Replace")
+
+    /// A chosen file that cannot be read as an image (#358).
+    static func replacementNotRead(_ name: String) -> String {
+        String(localized: "“\(name)” could not be read as an image. Nothing changed.")
     }
 
     static let cropImage = String(localized: "Crop Image")

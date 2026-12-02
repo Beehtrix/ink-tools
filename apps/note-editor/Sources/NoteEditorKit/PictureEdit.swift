@@ -120,6 +120,21 @@ public struct PictureEdit: Sendable, Equatable {
         return upper * (1 - fy) + lower * fy
     }
 
+    /// The middle of this image with the aspect of `box`, as Keynote's Replace Image fills a frame
+    /// (#358): the excess of the wider or taller side is cut evenly from both ends. The image itself
+    /// when it already has that aspect, to the pixel.
+    public func filling(aspectOf box: CGRect) -> PictureEdit {
+        guard width > 0, height > 0, box.width > 0, box.height > 0 else { return self }
+        let aspect = box.width / box.height
+        let keptWidth = min(CGFloat(width), (CGFloat(height) * aspect).rounded())
+        let keptHeight = min(CGFloat(height), (CGFloat(width) / aspect).rounded())
+        let kept = CGRect(
+            x: ((CGFloat(width) - keptWidth) / 2).rounded(.down),
+            y: ((CGFloat(height) - keptHeight) / 2).rounded(.down),
+            width: max(1, keptWidth), height: max(1, keptHeight))
+        return cropped(to: kept) ?? self
+    }
+
     /// This image's place inside `box` (page pixels): as large as fits with its own aspect, centred,
     /// so a straightened page is not stretched to the photo's box (#357).
     public func box(fittedIn box: CGRect) -> CGRect {
@@ -192,4 +207,7 @@ public enum PictureChange: Sendable, Equatable {
     /// Map the page whose corners are these, in image pixels from the top left, onto an upright
     /// rectangle (#357).
     case straighten(corners: [CGPoint])
+    /// Put another image, already in Manta greys, in the image's place: cut to the box's aspect
+    /// around its middle, so it fills the same frame and nothing is stretched (#358).
+    case replace(PictureEdit)
 }

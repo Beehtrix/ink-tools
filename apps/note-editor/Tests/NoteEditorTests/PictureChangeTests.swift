@@ -65,6 +65,45 @@ extension NoteEditorTests {
         #expect(editor.pending.isEmpty)
     }
 
+    /// Replace Image (#358): the new file fills the image's frame, which stays as it was: a file of
+    /// the frame's aspect is sent whole, one of another aspect cut to that aspect around its
+    /// middle, never stretched; Undo names the change.
+    @Test func aReplacedImageKeepsItsFrame() async throws {
+        let picture = try picture()
+        let frame = picture.box.rect
+        let half = PictureEdit(
+            width: Int(frame.width / 2), height: Int(frame.height / 2),
+            pixels: [UInt8](repeating: MantaGreys.levels[3], count: Int(frame.width / 2) * Int(frame.height / 2)))
+        let tall = PictureEdit(
+            width: 50, height: 400, pixels: [UInt8](repeating: MantaGreys.levels[5], count: 50 * 400))
+        for (name, image) in [("same", half), ("tall", tall)] {
+            let (editor, folder) = try pictureEditor("replaced-pictures-\(name)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            tablet.sent.removeAll()
+            #expect(await editor.edit([picture.selectable], page: 0, .replace(image)))
+            #expect(editor.history.undoKind.map(Copy.name(of:)) == Copy.name(of: .replace(image)))
+            await settle(editor)
+            let sent = try #require(tablet.sent.first { $0["op"] as? String == "modifyElements" })
+            #expect(sent["num"] as? Int == picture.record + 1)
+            let rect = try #require(sent["rect"] as? [String: Int])
+            let placed = CGRect(
+                x: rect["left"] ?? 0, y: rect["top"] ?? 0, width: (rect["right"] ?? 0) - (rect["left"] ?? 0),
+                height: (rect["bottom"] ?? 0) - (rect["top"] ?? 0))
+            #expect(abs(placed.minX - frame.minX) <= 1 && abs(placed.maxX - frame.maxX) <= 1, "\(name)")
+            #expect(abs(placed.minY - frame.minY) <= 1 && abs(placed.maxY - frame.maxY) <= 1, "\(name)")
+            let file = try PictureImport.image(at: URL(filePath: try #require(sent["file"] as? String)))
+            let filled = image.filling(aspectOf: frame)
+            #expect(file.width == filled.width && file.height == filled.height, "\(name)")
+            let aspects = (CGFloat(file.width) / CGFloat(file.height), frame.width / frame.height)
+            #expect(abs(aspects.0 - aspects.1) < 0.02, "\(name): the frame's aspect")
+        }
+        // A file of the frame's aspect is sent whole; a tall one keeps its full width, cut in height.
+        #expect(half.filling(aspectOf: frame) == half)
+        let cut = tall.filling(aspectOf: CGRect(x: 0, y: 0, width: 200, height: 100))
+        #expect(cut.width == 50 && cut.height == 25)
+        #expect(cut.pixels == Array(tall.pixels[(187 * 50)..<(212 * 50)]))
+    }
+
     @Test func aTrimOfAnImageWithNoMarginIsRefusedWithItsMessage() async throws {
         let (editor, folder) = try pictureEditor("trimmed-pictures")
         defer { try? FileManager.default.removeItem(at: folder) }

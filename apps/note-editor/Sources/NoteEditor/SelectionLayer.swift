@@ -203,6 +203,9 @@ struct SelectionLayer: View {
                         Button(Copy.name(of: .trimMargins)) {
                             Task { await editor.edit(items, page: index, .trimMargins) }
                         }
+                        Button(Copy.replaceImageItem) {
+                            InsertActions.chooseReplacement(for: items[0], editor: editor, page: index)
+                        }
                     }
                     Button(Copy.name(of: .invert)) { Task { await editor.edit(items, page: index, .invert) } }
                     // Remove Background and Straighten, each through its preview (#357).

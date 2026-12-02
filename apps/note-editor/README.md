@@ -134,6 +134,11 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   the size kept, Return applies and Escape leaves the image unchanged. Trim Margins keeps the box
   of every pixel darker than the two lightest greys, and an image with no margin says so. Crop and
   Trim Margins take one image, Invert each selected image.
+- Tools › Replace Image…, also a VoiceOver action, puts a PNG, a JPEG or a PDF's first page in the
+  place of one selected image ([#358](https://github.com/martonpaulo/ink-tools/issues/358)): the
+  file is turned to the 16 greys as an insert is, cut to the old image's aspect around its middle
+  so it fills the same frame, never stretched, and sent on the same route as Crop; Undo is the
+  backup.
 - Tools › Remove Image Background… and Straighten Image…, also VoiceOver actions, take one selected
   image ([#357](https://github.com/martonpaulo/ink-tools/issues/357)): Vision finds the subject or
   the page in the Mac's copy (`ImageVision`), and a sheet shows the image before and after, side by

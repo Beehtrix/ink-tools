@@ -335,12 +335,9 @@ final class RenderTests {
     /// A selection moved on a note from the tablet (#325): drawn at once at its new place from its
     /// lifted ink, its frame with it, and the template where it was, while the move is on its way.
     @Test func moveStates() async throws {
-        let (live, editor, drawn) = try await tabletNote("Moved", pullWaits: true)
+        let (live, editor, drawn, items) = try await tabletPage("Moved")
         let note = drawn.note
         let copy = editor.copy
-        await drawn.loadPage(0)
-        await drawn.loadElements(0)
-        let items = drawn.selectable(0) ?? []
         let viewer = PageViewer()
         viewer.selection.selectAll(Set(items.map(\.id)), page: 0)
         let move = ElementMove(page: 0, elements: items.map(MovedElement.init), dx: -300, dy: 500)
@@ -984,10 +981,7 @@ extension RenderTests {
     /// A selection copied and pasted under the pointer, on its way (#327): drawn at once where it
     /// lands, beside the elements it was copied from.
     @Test func pasteStates() async throws {
-        let (live, editor, drawn) = try await tabletNote("Pasted", pullWaits: true)
-        await drawn.loadPage(0)
-        await drawn.loadElements(0)
-        let items = drawn.selectable(0) ?? []
+        let (live, editor, drawn, items) = try await tabletPage("Pasted")
         editor.pictureFolder = { self.scratch }
         let clipping = try #require(editor.clipping(records: Set(items.map(\.record)), page: 0))
         #expect(try editor.paste(clipping, page: 0, at: CGPoint(x: 1300, y: 2000)))

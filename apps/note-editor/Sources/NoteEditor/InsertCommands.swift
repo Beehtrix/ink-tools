@@ -110,6 +110,25 @@ enum InsertActions {
         request(editor: editor, viewer: viewer, page: page, centre: nil) { try PictureImport.image(at: url) }
     }
 
+    /// Replace Image…: a PNG, a JPEG or a PDF's first page, in Manta greys as an insert is, put in
+    /// the place of the one selected image `item` of `page`, filling its frame (#358).
+    static func chooseReplacement(for item: Selectable, editor: NoteEditor, page: Int) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = PictureImport.types
+        panel.allowsMultipleSelection = false
+        panel.message = Copy.replaceImagePanel
+        panel.prompt = Copy.replace
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let image: PictureEdit
+        do {
+            image = try PictureImport.greys(of: try PictureImport.image(at: url), photo: true)
+        } catch {
+            editor.refusal = Copy.replacementNotRead(url.lastPathComponent)
+            return
+        }
+        Task { await editor.edit([item], page: page, .replace(image)) }
+    }
+
     /// The system's interactive screenshot of a part of the screen, as Insert › Screenshot.
     static func screenshot(editor: NoteEditor, viewer: PageViewer, page: Int) {
         let file = FileManager.default.temporaryDirectory.appending(path: "screenshot-\(UUID().uuidString).png")
