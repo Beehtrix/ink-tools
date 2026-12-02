@@ -68,7 +68,7 @@ function fakeDeps(
     }),
     cut: jest.fn(async (path, rect) => {
       cuts.push({path, width: rect.right - rect.left, height: rect.bottom - rect.top});
-      return ok(null);
+      return ok(path);
     }),
     remove: jest.fn(async path => {
       removed.push(path);
@@ -522,12 +522,21 @@ test('a failed cut still shows the padded preview, logged (#132)', async () => {
   expect(lines).toContain('editor: cut the preview to the picture: 7 no room');
 });
 
-test('the device cuts the preview in place with the page edit\'s own Java crop, to the whole picture', async () => {
+test('the device cuts the preview into a new file with the page edit\'s own Java crop, to the whole picture', async () => {
+  // The Java side never replaces a file: an in-place cut answered -2 «will not replace» (#132).
   const native = jest
     .spyOn(edit.DEVICE.native, 'crop')
     .mockResolvedValue(ok({width: 200, height: 200, left: 0, top: 0, ms: 1}));
-  await EDITOR_DEVICE.cut('/w/a.png', RECT);
-  expect(native).toHaveBeenCalledWith('/w/a.png', '', '/w/a.png', 200, 200, 0, 0, 200, 200);
+  const cut = await EDITOR_DEVICE.cut('/w/a.png', RECT);
+  expect(native).toHaveBeenCalledWith('/w/a.png', '', '/w/a-cut.png', 200, 200, 0, 0, 200, 200);
+  expect(cut).toEqual(ok('/w/a-cut.png'));
+});
+
+test('the editor shows the cut file, not the padded preview it was cut from (#132)', async () => {
+  const f = fakeDeps();
+  f.deps.cut = jest.fn(async path => ok(path.replace('.png', '-cut.png')));
+  await openEditor(f.deps);
+  expect(editorState()).toMatchObject({phase: 'ready', preview: '/w/editor-0-cut.png'});
 });
 
 /** An editor in Erase mode, its stroke images named by a counter. */

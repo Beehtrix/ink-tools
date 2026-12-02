@@ -146,12 +146,13 @@ export type EditorDeps = {
   workDir: () => Promise<Result<string>>;
   preview: (pngPath: string) => Promise<Result<string>>;
   /**
-   * Cuts the lasso preview at `path`, in place, to the picture's own `picture` size: the host pads
+   * Cuts the lasso preview at `path` into a new file, to the picture's own `picture` size, and
+   * answers that file's path: the host pads
    * a preview to at least 180 x 180 px with a small picture centred at 1:1, and a large one by about
    * 6 px a side (measured on the Manta, 2026-11-27, #132), so the uncut file showed a cropped
    * picture small inside its frame.
    */
-  cut: (path: string, picture: Rect) => Promise<Result<unknown>>;
+  cut: (path: string, picture: Rect) => Promise<Result<string>>;
   remove: (path: string) => Promise<void>;
   /** One tap's press, as a lasso row ran it, with `message` in place of the toast. */
   press: (
@@ -219,9 +220,17 @@ export const EDITOR_DEVICE: EditorDeps = {
   workDir: EDIT_DEVICE.workDir,
   preview: lassoImage,
   // The page edit's own Java crop, to the whole picture: it keeps the centre at the picture's size.
-  cut: (path, picture) => {
+  // It writes a new file, as the Java side never replaces one (an in-place cut answered -2 «will
+  // not replace» on the Manta, 2026-12-02, #132), and the uncut preview goes.
+  cut: async (path, picture) => {
     const {width, height} = sizeOf(picture);
-    return EDIT_DEVICE.native.crop(path, '', path, width, height, 0, 0, width, height);
+    const target = path.replace(/\.png$/, '-cut.png');
+    const cut = await EDIT_DEVICE.native.crop(path, '', target, width, height, 0, 0, width, height);
+    if (!cut.ok) {
+      return cut;
+    }
+    await removeFile(path, EDIT_DEVICE);
+    return {ok: true, value: target};
   },
   remove: path => removeFile(path, EDIT_DEVICE),
   press: (edit, run, message) => {
@@ -344,8 +353,9 @@ async function readPreview(deps: EditorDeps, picture: Rect): Promise<string | nu
   const cut = await deps.cut(preview.value, picture);
   if (!cut.ok) {
     deps.log(describe('editor: cut the preview to the picture', cut));
+    return preview.value;
   }
-  return preview.value;
+  return cut.value;
 }
 
 /**
