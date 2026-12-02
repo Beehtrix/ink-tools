@@ -30,7 +30,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
 - The four plugin permissions are `FILE:READ`, `FILE:WRITE`, `FILE:DELETE`, `INTERNET`. Network is
   gated but grantable.
 - **Permissions** ([#83](https://github.com/martonpaulo/ink-tools/issues/83)): each one Bridge declares names its user here;
-  `__tests__/pluginConfig.test.ts` fails on one that is not listed.
+  `scripts/plugin-config.test.cjs` fails on one that is not listed.
   - `plugin.permission.INTERNET`: the calendar and to-do providers (Google, iCloud, ICS, Todoist).
   - `plugin.permission.FILE:READ`: the Settings file, `settings.json` in the private plugin folder
     ([#40](https://github.com/martonpaulo/ink-tools/issues/40)). Supernote's Plugin Permissions page says that folder needs no permission; it stays

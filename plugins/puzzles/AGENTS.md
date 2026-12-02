@@ -112,7 +112,7 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
 `PluginConfig.json` declares `FILE:READ`, `FILE:WRITE` and `FILE:DELETE`, the one list: every game
 writes its page background and inserts the page after the current one (`docs/supernote.md`), and
 the page picture is deleted once the page is in the note ([#541](https://github.com/martonpaulo/ink-tools/issues/541)). The view reads
-the list from there; `__tests__/pluginConfig.test.ts` pins all three.
+the list from there; `scripts/plugin-config.test.cjs` pins all three.
 
 ## Build
 
