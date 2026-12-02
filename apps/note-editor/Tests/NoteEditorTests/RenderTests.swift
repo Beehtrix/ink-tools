@@ -175,8 +175,8 @@ final class RenderTests {
     }
 
     /// The edits of a note from the tablet (#313, #314, #330): a page move drawn at once while it
-    /// is on its way, the status line counting it, and a refused edit's bar. Nothing reaches a
-    /// tablet: the watch never starts, and the tablet is a stand-in that never answers.
+    /// is on its way and the status line counting it; a refused edit's bar is in `refusalStates`.
+    /// Nothing reaches a tablet: the watch never starts, and the tablet is a stand-in that never answers.
     @Test func editStates() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "Garden.note")
@@ -192,39 +192,6 @@ final class RenderTests {
         try await render("edit-sending", Self.sizes) {
             NotebookView(pages: moved, page: 2, live: live, editor: editor)
         }
-        editor.refusal = WriteFailure.openOnTablet.message
-        try await render("edit-refused", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        // An edit the tablet's newer note could not take goes to a conflict note beside it (#317).
-        // Its bar opens that note (#475); any other refusal's bar holds Dismiss only.
-        let conflict = "Note/Garden conflict 2026-11-27 08.30.00.note"
-        editor.refuse(WriteFailure.conflict(conflict).message, conflict: conflict)
-        try await render("edit-conflict", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        editor.refuse(WriteFailure.restoreConflict(conflict).message, conflict: conflict)
-        try await render("edit-conflict-restore", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        // A send stopped because the tablet changed a page the edit does not touch names both (#512).
-        editor.refuse(WriteFailure.untouchedPagesChanged([12], edit: .insertPage(template: "style_white")).message)
-        try await render("edit-stopped", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        // A refusal after the tablet wrote part of the request names what it kept (#470).
-        let partly = InkctlFailure.failed(
-            "tablet-refused: operation 4 (insertElements): insert: code 802; operations 1 to 3 were written")
-        editor.refuse(WriteFailure.partlyWritten(partly, edit: .insertElements([]), readBack: true).message)
-        try await render("edit-partly-written", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        // The copy could not be read again after a refusal, so the page may not be the tablet's.
-        editor.refuse(WriteFailure.copyUnreadable)
-        try await render("edit-copy-unreadable", Self.sizes) {
-            NotebookView(pages: moved, page: 2, live: live, editor: editor)
-        }
-        editor.refusal = nil
         // Insert Page… and Delete Page… (#329): the sheet under the toolbar and the confirmation in
         // the middle of the window, each over the window they open from. A sheet and an alert are
         // windows of their own, so each is drawn on its own and set over the window's render.
