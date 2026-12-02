@@ -51,16 +51,35 @@ function javaSources(folder) {
 }
 
 /**
- * Compiles `files` with the JDK alone and runs each of `mains` headless, with `javaArgs`, through
- * `jdkTool`, from `cwd` (a test may read a file by a relative path). A temporary folder: the gate may run as another user than the one that owns build/.
+ * The class of every `*Test.java` under `folder`, read from its `package` line, so a new test file
+ * runs without being listed by hand (#302).
+ */
+function testMains(folder) {
+  return javaSources(folder)
+    .filter(file => file.endsWith('Test.java'))
+    .map(file => {
+      const name = path.basename(file, '.java');
+      const found = /^package\s+([\w.]+)\s*;/m.exec(fs.readFileSync(file, 'utf8'));
+      return found ? `${found[1]}.${name}` : name;
+    });
+}
+
+/**
+ * Compiles `files` and every Java file under `tests` with the JDK alone, and runs each test class
+ * under `tests` (`testMains`) headless, with `javaArgs`, through `jdkTool`, from `cwd` (a test may
+ * read a file by a relative path). A temporary folder: the gate may run as another user than the one that owns build/.
  * The plugins' `--test` and the packages gate (`package-tests.cjs`, #254) both run here.
  */
-function jvmTests({jdkTool, cwd, prefix, files, mains, javaArgs = []}) {
+function jvmTests({jdkTool, cwd, prefix, files, tests, javaArgs = []}) {
   const run = (binary, args) => execFileSync(binary, args, {cwd, stdio: 'inherit'});
   const classes = fs.mkdtempSync(path.join(os.tmpdir(), `${prefix}-native-tests-`));
+  const mains = testMains(tests);
+  if (mains.length === 0) {
+    throw new Error(`no *Test.java under ${tests}`);
+  }
   // Compile inside the try, so a compile error also removes the folder.
   try {
-    run(jdkTool('javac'), [...JAVAC, '-Werror', '-d', classes, ...files]);
+    run(jdkTool('javac'), [...JAVAC, '-Werror', '-d', classes, ...files, ...javaSources(tests)]);
     for (const main of mains) {
       // Headless: a test that touches AWT would otherwise show a Java app in the macOS Dock.
       run(jdkTool('java'), ['-Djava.awt.headless=true', ...javaArgs, '-cp', classes, main]);
@@ -253,4 +272,4 @@ function defineBuild(options, isMain) {
   return {...builder, javaSources, sources: options.sources};
 }
 
-module.exports = {defineBuild, javaSources, jvmTests, nativeBuild};
+module.exports = {defineBuild, javaSources, jvmTests, nativeBuild, testMains};

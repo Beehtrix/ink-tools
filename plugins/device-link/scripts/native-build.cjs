@@ -17,14 +17,13 @@ module.exports = defineBuild(
     packageClass: 'com.relay.localsend.RelayPackage',
     // sn-adapter's native timer ticks the editor helper's action channel with no view open (#312).
     sources: [path.join(root, 'native/src'), require('../../../packages/sn-adapter/plugin-config').nativeSources],
-    test: ({jvmTests, javaSources}) =>
+    test: ({jvmTests}) =>
       jvmTests({
         prefix: 'relay',
         files: [
           ...[...TESTED, 'Timeouts', 'PlainHttp'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
-          ...javaSources(path.join(root, 'native/tests')),
         ],
-        mains: TESTED.map(name => `com.relay.localsend.${name}Test`),
+        tests: path.join(root, 'native/tests'),
       }),
   },
   require.main === module,

@@ -26,7 +26,7 @@ module.exports = defineBuild(
     hostTools,
     packageClass: 'com.retouch.image.RetouchPackage',
     sources: [path.join(root, 'native/src'), pluginFiles, nativeSources, snAdapter],
-    test: ({jvmTests, javaSources}) =>
+    test: ({jvmTests}) =>
       jvmTests({
         prefix: 'retouch',
         files: [
@@ -34,9 +34,8 @@ module.exports = defineBuild(
           path.join(root, 'native/src/com/retouch/image/Png.java'),
           path.join(root, 'native/src/com/retouch/image/GraphCut.java'),
           ...PURE_SHARED.flatMap(([folder, names]) => names.map(name => path.join(folder, `com/inktools/files/${name}.java`))),
-          ...javaSources(path.join(root, 'native/tests')),
         ],
-        mains: ['com.retouch.image.RetouchTest'],
+        tests: path.join(root, 'native/tests'),
       }),
   },
   require.main === module,

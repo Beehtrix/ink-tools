@@ -27,16 +27,13 @@ exports.nativeTests = path.join(__dirname, 'native-tests');
 
 /**
  * What the packages gate's JVM tests compile and run (#254): the Android-free classes of
- * `native/`, then every test in `native-tests/`, and the mains to run.
+ * `native/`; every test in `native-tests/` compiles and runs with them (#302).
  */
 exports.jvmTests = {
   prefix: 'picture-search',
   files: ['EinkPixels', 'ThumbMeasures', 'Contour', 'Decolor', 'PerceptualHash'].map(name =>
     path.join(exports.nativeSources, `com/inktools/files/${name}.java`),
-  ),
-  mains: [
-    'EinkPixelsTest', 'ThumbMeasuresTest', 'ContourTest', 'DecolorTest', 'PerceptualHashTest', 'TwinsTest',
-  ].map(name => `com.inktools.files.${name}`),
+  )
 };
 
 /**

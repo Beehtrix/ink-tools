@@ -20,7 +20,7 @@ module.exports = defineBuild(
     hostTools,
     packageClass: 'com.probe.providers.ProbePackage',
     sources: [path.join(root, 'native/src'), adapter.nativeSources],
-    test: ({jvmTests, javaSources}) =>
+    test: ({jvmTests}) =>
       jvmTests({
         prefix: 'probe',
         files: [
@@ -29,9 +29,8 @@ module.exports = defineBuild(
           ...['DryInsertRevert', 'InsertAnswer'].map(name =>
             path.join(adapter.nativeSources, `com/inktools/provider/${name}.java`),
           ),
-          ...javaSources(path.join(root, 'native/tests')),
         ],
-        mains: TESTED.map(name => `com.probe.providers.${name}Test`),
+        tests: path.join(root, 'native/tests'),
         // ProbeTargetsTest checks the test rows and the row key against the descriptor (#208, #217).
         javaArgs: [`-Dprobe.descriptor=${DESCRIPTOR}`],
       }),

@@ -22,14 +22,11 @@ module.exports = defineBuild(
     packageClass: 'com.bridge.files.BridgeFilesPackage',
     sources: [nativeSources, adapter.nativeSources, path.join(root, 'native/com')],
     // The observer's debounce and echo guard (#296): pure Java, no Android type.
-    test: ({jvmTests, javaSources}) =>
+    test: ({jvmTests}) =>
       jvmTests({
         prefix: 'account-sync',
-        files: [
-          path.join(root, 'native/com/bridge/providers/ChangeGate.java'),
-          ...javaSources(path.join(root, 'native/tests')),
-        ],
-        mains: ['com.bridge.providers.ChangeGateTest'],
+        files: [path.join(root, 'native/com/bridge/providers/ChangeGate.java')],
+        tests: path.join(root, 'native/tests'),
       }),
   },
   require.main === module,

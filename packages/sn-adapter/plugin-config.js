@@ -31,11 +31,6 @@ exports.jvmTests = {
     // The language registry's Java reader and its generated data (#500).
     ...['LanguageData', 'Languages'].map(name => path.join(exports.nativeSources, `com/inktools/languages/${name}.java`)),
   ],
-  mains: [
-    'com.inktools.provider.DryInsertRevertTest',
-    'com.inktools.provider.InsertAnswerTest',
-    'com.inktools.languages.LanguagesTest',
-  ],
 };
 
 /**

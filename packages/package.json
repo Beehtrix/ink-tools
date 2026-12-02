@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "npm run typecheck --workspaces",
     "test": "jest",
-    "test:native": "node native-build/package-tests.cjs",
+    "test:native": "node --test native-build/test-mains.test.cjs && node native-build/package-tests.cjs",
     "test:words": "python3 -B -m unittest discover -s puzzle-core/scripts -t puzzle-core/scripts",
     "validate": "npm run typecheck && npm test && npm run test:words && npm run test:native && npm run dry",
     "dry": "python3 ../scripts/dry_check.py --root picture-search"
