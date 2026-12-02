@@ -17,16 +17,23 @@ export type ProviderRows = {
   remove: (uri: string, where: Row) => Promise<number>;
 };
 
+const WRITE_CALLS: (keyof ProviderRows)[] = ['query', 'insert', 'update', 'remove'];
+
 /** `providers` is for tests; without it, each call reads the module PluginHost loaded. */
 export function deviceRows(providers?: ProviderRows): ContentRows {
   const loaded = (): ProviderRows => {
     const module =
       providers ??
       (NativeModules[PROVIDERS_MODULE] as ProviderRows | undefined);
-    if (!module?.query) {
-      throw new Error(`the ${PROVIDERS_MODULE} module cannot write yet`);
+    // An older Bridge build may load the module with only part of the write calls: refuse it
+    // whole, with the reason, rather than fail later on a call that is not a function.
+    const missing = WRITE_CALLS.filter(call => typeof module?.[call] !== 'function');
+    if (missing.length > 0) {
+      throw new Error(
+        `the ${PROVIDERS_MODULE} module cannot write yet: no ${missing.join(', ')}`,
+      );
     }
-    return module;
+    return module as ProviderRows;
   };
   return {
     query: async (uri, where) => loaded().query(uri, where),
