@@ -6,7 +6,7 @@ import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {fakeStorageFolder as fakeFolder, type FakeFolders} from '../../../packages/plugin-files/testing/storage';
 import {ACTION_HOME} from '../src/actions';
 import {stickersDir} from '../src/profile';
-import {freeLassoStorage, measureLassoStorage} from '../src/storage';
+import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from '../src/storage';
 
 const PRIVATE = '/private/lookup';
 const STICKERS = stickersDir() ?? '';
@@ -41,17 +41,30 @@ test('measures each place item by item; the subfolders are not counted twice', a
     ['Thumbnails', 6000],
     ['Search cache', 8000],
     ['Stickers', 3000],
-    ['Action requests', 90],
+    ['Developer tool requests', 90],
   ]);
   expect(report.total).toBe(99790);
   expect(report.unread).toBe(0);
 });
 
-test('a private folder the host does not name is reported as unread, never 0 KB', async () => {
+test('a private folder the host does not name leaves each private place not measured, never 0 KB', async () => {
   const report = await measureLassoStorage(async () => fail(-1, 'no plugin folder'), fakeFolder(disk()));
-  expect(report.items[0]).toMatchObject({label: 'Settings', failure: 'no plugin folder'});
-  expect(report.items.map(item => item.label)).toEqual(['Settings', 'Stickers', 'Action requests']);
-  expect(report.unread).toBe(1);
+  expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
+    ['Settings', 'no plugin folder'],
+    ['Collection', 'no plugin folder'],
+    ['Saved images', 'no plugin folder'],
+    ['Downloads', 'no plugin folder'],
+    ['Thumbnails', 'no plugin folder'],
+    ['Search cache', 'no plugin folder'],
+    ['Stickers', 3000],
+    ['Developer tool requests', 90],
+  ]);
+  expect(report.unread).toBe(6);
+});
+
+test('the rows held while it measures name every place, in the order measured', async () => {
+  const report = await measureLassoStorage(async () => ok(PRIVATE), fakeFolder(disk()));
+  expect(lassoPlaceLabels()).toEqual(report.items.map(({label, rebuildable}) => ({label, rebuildable})));
 });
 
 test('Free empties what is made again and keeps the settings, the collection and the stickers', async () => {

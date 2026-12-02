@@ -7,6 +7,7 @@ import {fail, MODULE_CODE, ok} from '@ink-tools/sn-adapter/official';
 import {
   freeRebuildable,
   measureStorage,
+  measureWithPrivate,
   StoragePlace,
   StoragePort,
 } from '../src';
@@ -77,6 +78,31 @@ describe('the Storage report (#645)', () => {
     expect('failure' in thumbs && thumbs.failure).toContain('Permission denied');
     expect(report.unread).toBe(1);
     expect(report.total).toBe(1420);
+  });
+});
+
+describe('the report beside a private folder (#645)', () => {
+  const own = (dir: string): StoragePlace[] => [
+    {label: 'Settings', folder: `${dir}/settings`, rebuildable: false},
+    {label: 'Thumbnails', folder: `${dir}/thumbs`, rebuildable: true},
+  ];
+  const other: StoragePlace[] = [{label: 'Session log', folder: '/p/logs', rebuildable: true}];
+
+  it('measures every place when the host names the folder', async () => {
+    const report = await measureWithPrivate(ok('/p'), own, other, fakePort(folders()));
+    expect(report.items.map(item => item.label)).toEqual(['Settings', 'Thumbnails', 'Session log']);
+    expect(report.unread).toBe(0);
+  });
+
+  it('lists each private place as not measured when the host does not name the folder', async () => {
+    const report = await measureWithPrivate(fail(MODULE_CODE, 'no plugin folder'), own, other, fakePort(folders()));
+    expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : 'read'])).toEqual([
+      ['Settings', 'no plugin folder'],
+      ['Thumbnails', 'no plugin folder'],
+      ['Session log', 'read'],
+    ]);
+    expect(report.unread).toBe(2);
+    expect(report.total).toBe(1000);
   });
 });
 

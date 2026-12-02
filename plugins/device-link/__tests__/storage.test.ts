@@ -5,7 +5,7 @@
  */
 import {fail} from '@ink-tools/sn-adapter/official';
 import {EDITOR_FOLDER} from '../src/editor/operations';
-import {freeLinkStorage, measureLinkStorage} from '../src/storage';
+import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from '../src/storage';
 import {fakeRelay} from '../test-support/fakeRelay';
 
 type Folders = Record<string, Record<string, number>>;
@@ -40,10 +40,15 @@ test('measures the settings, the received items and the Note Editor requests, it
   expect(report.total).toBe(133700);
 });
 
-test('a private folder the host does not name is reported as unread, never 0 KB', async () => {
+test('a private folder the host does not name leaves each private place not measured, never 0 KB', async () => {
   const report = await measureLinkStorage(folder(disk()), async () => fail(-1, 'no plugin folder'));
-  expect(report.items[0]).toMatchObject({label: 'Settings', failure: 'no plugin folder'});
-  expect(report.unread).toBe(1);
+  expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
+    ['Settings', 'no plugin folder'],
+    ['Received files', 'no plugin folder'],
+    ['Note Editor requests', 40300],
+  ]);
+  expect(report.unread).toBe(2);
+  expect(LINK_PLACE_LABELS.map(place => place.label)).toEqual(report.items.map(item => item.label));
 });
 
 test('Free empties the Note Editor requests; the settings, the identity and the received items stay', async () => {

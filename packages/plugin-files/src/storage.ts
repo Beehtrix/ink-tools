@@ -83,6 +83,25 @@ export async function measureStorage(
   };
 }
 
+/**
+ * The report of a plugin whose places `own` lie in its private folder, beside places elsewhere
+ * (`other`). When the host does not name that folder, each private place is listed, not measured,
+ * with the host's reason, so the group says how many places were not read, never fewer.
+ */
+export async function measureWithPrivate(
+  dir: Result<string>,
+  own: (privateDir: string) => StoragePlace[],
+  other: readonly StoragePlace[],
+  port: StoragePort = filesPort,
+): Promise<StorageReport> {
+  if (dir.ok) {
+    return measureStorage([...own(dir.value), ...other], port);
+  }
+  const report = await measureStorage(other, port);
+  const unread: StorageItem[] = own('').map(place => ({...place, failure: dir.message}));
+  return {items: [...unread, ...report.items], total: report.total, unread: report.unread + unread.length};
+}
+
 export type FreeResult = {freedBytes: number; removed: number};
 
 /**

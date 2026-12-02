@@ -5,7 +5,7 @@
  */
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {DEBUG_DIR} from '../src/debug';
-import {freeImageStorage, measureImageStorage, type StorageDeps} from '../src/storage';
+import {freeImageStorage, IMAGE_PLACE_LABELS, measureImageStorage, type StorageDeps} from '../src/storage';
 import {fakeStorageFolder, type FakeFolders as Folders} from '../../../packages/plugin-files/testing/storage';
 
 const WORK = '/private/retouch/work';
@@ -62,9 +62,13 @@ test('Free removes the previews and the saved edit input; the undo history and t
 test('a history that cannot be read keeps the working folder and is shown as not measured, never 0 KB', async () => {
   const deps = fake(disk(), 'not a history');
   const report = await measureImageStorage(deps);
-  expect(report.items[0]).toMatchObject({label: 'Undo history'});
-  expect('failure' in report.items[0]).toBe(true);
-  expect(report.unread).toBe(1);
+  expect(report.items.map(item => [item.label, 'failure' in item ? 'not measured' : item.bytes])).toEqual([
+    ['Undo history', 'not measured'],
+    ['Style choices', 'not measured'],
+    ['Previews', 'not measured'],
+    ['Saved edit input', 12000],
+  ]);
+  expect(report.unread).toBe(3);
   const freed = await freeImageStorage(deps);
   expect(freed.ok).toBe(false);
   expect(Object.keys(deps.files[WORK])).toHaveLength(6);
@@ -72,5 +76,11 @@ test('a history that cannot be read keeps the working folder and is shown as not
 
 test('a private folder the host does not name is not measured, never 0 KB', async () => {
   const report = await measureImageStorage(fake(disk(), HISTORY, fail(-1, 'no plugin folder')));
-  expect(report.items[0]).toMatchObject({label: 'Undo history', failure: 'no plugin folder'});
+  expect(report.items.slice(0, 3).map(item => 'failure' in item && item.failure)).toEqual([
+    'no plugin folder',
+    'no plugin folder',
+    'no plugin folder',
+  ]);
+  expect(report.unread).toBe(3);
+  expect(IMAGE_PLACE_LABELS.map(place => place.label)).toEqual(report.items.map(item => item.label));
 });

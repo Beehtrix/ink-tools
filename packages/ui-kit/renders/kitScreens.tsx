@@ -126,7 +126,7 @@ const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
 const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.settings'], rebuildable: false, bytes: 3 * KB},
   {label: lassoCopy['storage.collection'], rebuildable: false, bytes: 24 * KB},
-  {label: lassoCopy['storage.pictures'], rebuildable: true, bytes: 2.4 * KB * KB},
+  {label: lassoCopy['settings.pictures'], rebuildable: true, bytes: 2.4 * KB * KB},
   {label: lassoCopy['storage.downloads'], rebuildable: true, bytes: 0},
   {label: lassoCopy['storage.thumbnails'], rebuildable: true, bytes: 8.7 * KB * KB},
   {label: lassoCopy['storage.searchCache'], rebuildable: true, bytes: 96 * KB},
@@ -143,21 +143,34 @@ const LINK_ITEMS: StorageShownItem[] = [
 ];
 export const LINK_STORAGE = async () => ({items: LINK_ITEMS});
 
-/** One plugin's Storage group alone, as the last page of its Settings shows it (#645). */
-function PluginStorage({tool, items}: {tool: string; items: StorageShownItem[]}): React.JSX.Element {
+/**
+ * One plugin's Storage group alone, as the last page of its Settings shows it (#645); `measuring`
+ * holds it in its «Measuring…» state, each place's row kept.
+ */
+function PluginStorage({tool, items, measuring = false, removed}: {tool: string; items: StorageShownItem[]; measuring?: boolean; removed?: string}): React.JSX.Element {
   return (
     <View style={shared.screen}>
       <TitleBar title={tool} onClose={noop} />
-      <StorageGroup tool={tool} measure={async () => ({items})} free={FREED} ask={NO} log={noop} />
+      <StorageGroup
+        tool={tool}
+        measure={measuring ? () => new Promise(noop) : async () => ({items})}
+        free={FREED}
+        ask={NO}
+        places={items.map(({label, rebuildable}) => ({label, rebuildable}))}
+        removed={removed}
+        log={noop}
+      />
     </View>
   );
 }
 
 export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
-  {name: 'lasso-actions-storage', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} />)},
+  {name: 'lasso-actions-storage', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
+  {name: 'lasso-actions-storage-measuring', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
   {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
+  {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},
   {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},

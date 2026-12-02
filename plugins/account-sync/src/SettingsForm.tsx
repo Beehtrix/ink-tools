@@ -11,7 +11,7 @@
  */
 import React from 'react';
 import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type StorageMeasure} from '@ink-tools/ui-kit';
-import {freeBridgeStorage, measureBridgeStorage} from './storage';
+import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
@@ -187,6 +187,7 @@ export function SettingsForm({
           measure={measureStorage}
           free={freeBridgeStorage}
           ask={ask}
+          places={BRIDGE_PLACE_LABELS}
           log={line => console.log(`[Bridge] ${line}`)}
         />
       )}

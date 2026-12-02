@@ -176,6 +176,8 @@ export type ConfirmedRowProps = {
   ask: ConfirmAsk;
   /** Told when the dialog could not be shown, so the plugin logs it under its own prefix. */
   onAskFailed?: (detail: string) => void;
+  /** Grey and not acting, such as a Free with nothing to free (#645). */
+  disabled?: boolean;
 };
 
 /**
@@ -196,6 +198,7 @@ export function ConfirmedRow({
   onConfirm,
   ask,
   onAskFailed,
+  disabled = false,
 }: ConfirmedRowProps): React.JSX.Element {
   const [asking, setAsking] = useState(false);
   const press = async () => {
@@ -215,6 +218,7 @@ export function ConfirmedRow({
         action={{
           label,
           accessibilityLabel,
+          disabled,
           onPress: () => {
             press();
           },

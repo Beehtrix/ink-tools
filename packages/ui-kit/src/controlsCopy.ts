@@ -38,7 +38,12 @@ export const FREE_LABEL = 'Free';
 /** «a», «a and b», «a, b and c». */
 const listed = (names: readonly string[]) =>
   names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
-export const freeSpaceSubtitle = (size: string, kept: readonly string[]) =>
-  kept.length ? `${size}, made again when needed. Keeps ${listed(kept)}.` : `${size}, made again when needed.`;
-export const freeSpaceQuestion = (size: string) => `Free ${size}? It is made again when needed.`;
+/** What Free says of the space it removes, unless a plugin says it in its own words. */
+export const MADE_AGAIN = 'It is made again when needed.';
+/** «1 MB», or «at least 1 MB» while a place that Free empties was not measured. */
+export const freeSizeText = (size: string, atLeast: boolean) => (atLeast ? `at least ${size}` : size);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+export const freeSpaceSubtitle = (size: string, kept: readonly string[], removed: string = MADE_AGAIN) =>
+  kept.length ? `${capital(size)}. ${removed} Keeps ${listed(kept)}.` : `${capital(size)}. ${removed}`;
+export const freeSpaceQuestion = (size: string, removed: string = MADE_AGAIN) => `Free ${size}? ${removed}`;
 export const storageFreeFailed = 'Some space was not freed; the reason is in the log.';

@@ -17,6 +17,12 @@ import {copy} from './copy';
 
 const RECORDINGS: StoragePlace = {label: copy['storage.recordings'], folder: ACTION_HOME, rebuildable: true};
 
+/** Every place's name, for the rows the group holds while it measures. */
+export const PEN_PLACE_LABELS = [
+  {label: copy['storage.settings'], rebuildable: false},
+  {label: RECORDINGS.label, rebuildable: true},
+];
+
 /** Each place's size; a private folder the host does not name is a failure, never 0 KB. */
 export async function measurePenStorage(
   privateDir: () => Promise<Result<string>> = pluginFolder,

@@ -16,6 +16,9 @@ const bridgeSizes: FileSizes = folder =>
     files.listSizes ? files.listSizes(folder) : Promise.reject(new Error('BridgeFiles has no listSizes')),
   );
 
+/** The one place's name, for the row the group holds while it measures. */
+export const BRIDGE_PLACE_LABELS = [{label: copy['storage.private'], rebuildable: false}];
+
 /** The private folder's size; a folder the host does not name or list is a failure, never 0 KB. */
 export async function measureBridgeStorage(
   privateDir: () => Promise<Result<string>> = getPluginDirPath,

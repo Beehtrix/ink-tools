@@ -10,7 +10,7 @@ import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
-import {freeLinkStorage, measureLinkStorage} from './storage';
+import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import {
   BACKGROUND_DEFAULT,
@@ -258,6 +258,7 @@ export function SettingsForm({
             measure={measureStorage}
             free={freeStorage}
             ask={ask}
+            places={LINK_PLACE_LABELS}
             log={line => console.log(`Relay: settings: ${line}`)}
           />
         )}

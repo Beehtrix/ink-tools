@@ -11,6 +11,7 @@ import {ConfirmedRow, RowGroup, type ConfirmAsk} from './SettingRows';
 import {
   FREE_LABEL,
   FREEABLE_TITLE,
+  freeSizeText,
   freeSpaceQuestion,
   freeSpaceSubtitle,
   keptText,
@@ -26,6 +27,9 @@ export type StorageShownItem = {label: string; rebuildable: boolean} & (
   | {failure: string}
 );
 
+/** A place before it is measured: its name, and whether Free empties it. */
+export type StoragePlaceLabel = {label: string; rebuildable: boolean};
+
 export type StorageMeasure = () => Promise<{items: StorageShownItem[]}>;
 
 export type StorageFree = () => Promise<
@@ -38,6 +42,16 @@ export type StorageGroupProps = {
   measure: StorageMeasure;
   free: StorageFree;
   ask: ConfirmAsk;
+  /**
+   * The places the plugin keeps, known before they are measured: while it measures, one row each
+   * holds its place, with the Free row when one is rebuildable, so the page never grows on e-ink
+   * once the sizes come; and they stay listed, not measured, when the whole measure fails.
+   */
+  places?: readonly StoragePlaceLabel[];
+  /** What Free removes and how it comes back, in the plugin's words; «It is made again when needed.» by default. */
+  removed?: string;
+  /** The plugin's own notes under the group, after the total. */
+  notes?: readonly string[];
   /** Told each failure the person sees only in short, so the plugin logs it under its own prefix. */
   log?: (detail: string) => void;
 };
@@ -58,18 +72,32 @@ export function sizeText(bytes: number): string {
 
 const bytesOf = (item: StorageShownItem): number => ('bytes' in item ? item.bytes : 0);
 
+const describe = (error: unknown) => String((error as Error)?.message ?? error);
+
 /**
- * The Storage group: while it measures, its note says so; then one row per place and, when a
- * rebuildable place holds anything, the Free row. A place that could not be read says so, never
- * 0 KB, and its reason goes to the log.
+ * The Storage group: while it measures, one row per known place says so; then one row per place
+ * and the Free row, grey while nothing rebuildable was measured. A place that could not be read
+ * says so, never 0 KB, and its reason goes to the log; a measure that failed as a whole keeps the
+ * known places, each not measured.
  */
-export function StorageGroup({tool, measure, free, ask, log = console.log}: StorageGroupProps): React.JSX.Element {
+export function StorageGroup({
+  tool,
+  measure,
+  free,
+  ask,
+  places = [],
+  removed,
+  notes = [],
+  log = console.log,
+}: StorageGroupProps): React.JSX.Element {
   const [items, setItems] = useState<StorageShownItem[] | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  // The log is read through a ref, so a new function each render never measures again.
+  // Read through refs, so a new function or array each render never measures again.
   const logRef = useRef(log);
   logRef.current = log;
-  const read = useCallback(async () => {
+  const placesRef = useRef(places);
+  placesRef.current = places;
+  const read = useCallback(async (): Promise<StorageShownItem[] | 'failed'> => {
     try {
       const report = await measure();
       report.items
@@ -77,55 +105,82 @@ export function StorageGroup({tool, measure, free, ask, log = console.log}: Stor
         .forEach(item => logRef.current(`storage: ${item.label}: ${'failure' in item ? item.failure : ''}`));
       return report.items;
     } catch (error) {
-      logRef.current(`storage: not measured: ${String((error as Error)?.message ?? error)}`);
-      return [];
+      logRef.current(`storage: not measured: ${describe(error)}`);
+      return 'failed';
     }
   }, [measure]);
+  const [failed, setFailed] = useState(false);
+  const show = useCallback(
+    (found: StorageShownItem[] | 'failed') => {
+      setFailed(found === 'failed');
+      // Never «0 KB»: a failed measure keeps every known place, each not measured.
+      setItems(found === 'failed' ? placesRef.current.map(place => ({...place, failure: 'not measured'})) : found);
+    },
+    [],
+  );
   useEffect(() => {
     let live = true;
     read().then(found => {
       if (live) {
-        setItems(found);
+        show(found);
       }
     });
     return () => {
       live = false;
     };
-  }, [read]);
-  if (items === null) {
-    return <RowGroup caption={STORAGE_CAPTION} note={STORAGE_MEASURING}>{null}</RowGroup>;
-  }
-  const total = items.reduce((sum, item) => sum + bytesOf(item), 0);
-  const freeable = items.filter(item => item.rebuildable).reduce((sum, item) => sum + bytesOf(item), 0);
-  const kept = items.filter(item => !item.rebuildable).map(item => item.label.toLowerCase());
+  }, [read, show]);
+  const rows: readonly StoragePlaceLabel[] = items ?? places;
+  const measured = (items ?? []).filter(item => 'bytes' in item);
+  const unread = (items ?? []).length - measured.length;
+  const total = measured.reduce((sum, item) => sum + bytesOf(item), 0);
+  const rebuildable = (items ?? []).filter(item => item.rebuildable);
+  const freeable = rebuildable.reduce((sum, item) => sum + bytesOf(item), 0);
+  const rebuildableUnread = rebuildable.some(item => 'failure' in item);
+  const freeSize = freeSizeText(sizeText(freeable), rebuildableUnread);
+  const kept = rows.filter(item => !item.rebuildable).map(item => item.label.toLowerCase());
   const onFree = async () => {
-    const done = await free();
-    if (!done.ok) {
-      log(`storage: free failed: ${done.message}`);
+    try {
+      const done = await free();
+      if (!done.ok) {
+        log(`storage: free failed: ${done.message}`);
+      }
+      setProblem(done.ok ? undefined : storageFreeFailed);
+    } catch (error) {
+      log(`storage: free failed: ${describe(error)}`);
       setProblem(storageFreeFailed);
-    } else {
-      setProblem(undefined);
     }
-    setItems(await read());
+    show(await read());
   };
+  const note =
+    items === null
+      ? STORAGE_MEASURING
+      : problem ?? (failed ? STORAGE_NOT_READ : keptText(tool, sizeText(total), unread));
   return (
-    <RowGroup caption={STORAGE_CAPTION} note={problem ?? keptText(tool, sizeText(total), items.filter(item => 'failure' in item).length)}>
-      {items.map(item => (
+    <RowGroup caption={STORAGE_CAPTION} note={[note, ...notes]}>
+      {rows.map(item => (
         <ListRow
           key={item.label}
           title={item.label}
-          subtitle={'bytes' in item ? sizeText(item.bytes) : STORAGE_NOT_READ}
+          subtitle={items === null ? STORAGE_MEASURING : 'bytes' in item ? sizeText(item.bytes as number) : STORAGE_NOT_READ}
         />
       ))}
-      {freeable > 0 && (
+      {rows.some(item => item.rebuildable) && (
         <ConfirmedRow
           title={FREEABLE_TITLE}
-          subtitle={freeSpaceSubtitle(sizeText(freeable), kept)}
+          subtitle={
+            items === null
+              ? STORAGE_MEASURING
+              : freeable === 0 && rebuildableUnread
+              ? STORAGE_NOT_READ
+              : freeSpaceSubtitle(freeSize, kept, removed)
+          }
           label={FREE_LABEL}
-          accessibilityLabel={`${FREE_LABEL} ${sizeText(freeable)}`}
-          question={freeSpaceQuestion(sizeText(freeable))}
+          accessibilityLabel={`${FREE_LABEL} ${freeSize}`}
+          question={freeSpaceQuestion(freeSize, removed)}
           yes={FREE_LABEL}
           ask={ask}
+          // Grey until something rebuildable was measured: nothing to free yet.
+          disabled={freeable === 0}
           onAskFailed={detail => log(`storage: confirm dialog not shown: ${detail}`)}
           onConfirm={() => {
             onFree();

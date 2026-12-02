@@ -40,7 +40,7 @@ import {
 import {describeCheck, type GestureCheck} from './src/modules/gestures/requirement';
 import {checkForSettings} from './src/modules/gestures/live';
 import {penLog, working as deviceWorking} from './src/working';
-import {freePenStorage, measurePenStorage} from './src/storage';
+import {freePenStorage, measurePenStorage, PEN_PLACE_LABELS} from './src/storage';
 
 const SPACINGS: Choice<Spacing>[] = [
   {value: 'tight', label: textCopy['value.tight']},
@@ -317,6 +317,7 @@ function Settings({
           measure={measureStorage}
           free={freeStorage}
           ask={ask}
+          places={PEN_PLACE_LABELS}
           log={penLog}
         />
         <ReportBugGroup config={plugin} />

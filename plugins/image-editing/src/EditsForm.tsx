@@ -19,7 +19,7 @@ import {EDITS, RetouchSettings, setEdit, setStyle, STYLES} from './edits';
 import {copy} from './copy';
 import {setDebug} from './debug';
 import {DEVICE} from './edit';
-import {freeImageStorage, measureImageStorage} from './storage';
+import {freeImageStorage, IMAGE_PLACE_LABELS, measureImageStorage} from './storage';
 
 export type EditsFormProps = {
   settings: RetouchSettings;
@@ -84,6 +84,7 @@ export function EditsForm({
         measure={measureStorage}
         free={freeStorage}
         ask={ask}
+        places={IMAGE_PLACE_LABELS}
         log={debugDeps.log}
       />
       <ReportBugGroup config={plugin} />

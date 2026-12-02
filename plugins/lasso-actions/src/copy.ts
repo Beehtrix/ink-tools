@@ -116,11 +116,12 @@ export const copy = {
   'storage.settings': 'Settings',
   'storage.collection': 'Collection',
   'storage.stickers': 'Stickers',
-  'storage.pictures': 'Saved images',
   'storage.downloads': 'Downloads',
   'storage.thumbnails': 'Thumbnails',
   'storage.searchCache': 'Search cache',
-  'storage.requests': 'Action requests',
+  'storage.requests': 'Developer tool requests',
+  /** What Free removes and how it comes back (#645): the saved images come back only by a download. */
+  'storage.removed': 'Saved images and thumbnails are downloaded again when you insert them.',
   /** Files earlier versions left in synced folders, with the way out (#23). */
   'settings.oldFiles': (
     folders: readonly {folder: string; files: number | null}[],

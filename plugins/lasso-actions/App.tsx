@@ -31,7 +31,7 @@ import {getSettings, saveSettings} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
 import {builtModules, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
-import {freeLassoStorage, measureLassoStorage} from './src/storage';
+import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from './src/storage';
 import {lookupLog} from './src/textBox';
 import {
   defaultLassoSettings,
@@ -56,11 +56,14 @@ const sourceLabel = (name: string): string =>
  * While «Choose picture» has a word waiting, the view is its Choose screen instead (#156); while a
  * no-view button works, it is the «Loading…» strip (#103). Settings closes by its title bar's ×, as the
  * Choose screen does by its «Close», since Back never reaches the view on the Manta (#204, #266).
- * While «Paste Collection» has opened it, the view is the collection's screen (#249). «Saved pictures» says where the inserted pictures are kept and why, and names the old
- * synced folders that still hold files, with the File Manager step (#23).
+ * While «Paste Collection» has opened it, the view is the collection's screen (#249). The Storage group's notes say where the saved images are kept and why, and name the old
+ * synced folders that still hold files, with the File Manager step (#23, #645).
  */
 /** sn-adapter's Back key module, as `LookupFilesPackage.java` registers it (#300). */
 export const BACK_MODULE = 'LassoActionsBack';
+
+/** The Storage group's places, held while it measures (#645). */
+const PLACES = lassoPlaceLabels();
 
 /** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
 type StorageProps = {
@@ -204,19 +207,15 @@ function SettingsScreen({
             />
           </>
         )}
-        {/* Always shown: the old folders slow every file sync, Lookup on or off. */}
-        <RowGroup
-          caption={copy['settings.pictures']}
-          note={[
-            copy['settings.picturesHint'],
-            ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : []),
-          ]}
-        />
         <StorageGroup
           tool={copy.title}
           measure={measureStorage}
           free={freeStorage}
           ask={ask}
+          places={PLACES}
+          removed={copy['storage.removed']}
+          // Always shown: the old folders slow every file sync, Lookup on or off.
+          notes={[copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])]}
           log={lookupLog}
         />
         <ReportBugGroup config={plugin} />

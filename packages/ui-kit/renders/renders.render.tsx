@@ -220,6 +220,10 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
       const turned = await laidOut(tree);
       await page.setContent(toHtml(turned, scale), {waitUntil: 'load'});
       await page.screenshot({path: path.join(OUT, `${screen.name}-p${shown}.png`)});
+      if (EVIDENCE) {
+        // A later page as the Manta shows it, for the eye check of what only shows there (#645).
+        fs.copyFileSync(path.join(OUT, `${screen.name}-p${shown}.png`), path.join(EVIDENCE, `${screen.name}-p${shown}-light-default.png`));
+      }
       const later = await page.evaluate<Measured>(MEASURE);
       usage.push(...(later.pagedPages ?? []).slice(0, 1));
       report[screen.name].push(

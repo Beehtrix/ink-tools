@@ -8,10 +8,11 @@
  */
 import {
   freeRebuildable,
-  measureStorage,
+  measureWithPrivate,
   type StoragePlace,
   type StorageReport,
 } from '@ink-tools/plugin-files';
+import type {StoragePlaceLabel} from '@ink-tools/ui-kit';
 import {fail, MODULE_CODE, type Result} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 import {DEBUG_DIR} from './debug';
@@ -40,6 +41,12 @@ function workPlaces(work: string, named: ReadonlySet<string>): StoragePlace[] {
   ];
 }
 
+/** Every place's name, for the rows the group holds while it measures. */
+export const IMAGE_PLACE_LABELS: StoragePlaceLabel[] = [...workPlaces('', new Set()), DEBUG].map(({label, rebuildable}) => ({
+  label,
+  rebuildable,
+}));
+
 /** The working folder's places, or why they cannot be told apart. */
 async function places(deps: StorageDeps): Promise<{own: StoragePlace[]; problem: string | null}> {
   const work = await deps.workDir();
@@ -54,15 +61,15 @@ async function places(deps: StorageDeps): Promise<{own: StoragePlace[]; problem:
 
 const portOf = (native: StorageDeps['native']) => ({listSizes: native.listSizes, deleteFile: native.deleteFile});
 
-/** Each place's size; a working folder that cannot be read is one unread place, never 0 KB. */
+/**
+ * Each place's size; a working folder that cannot be read, or whose history cannot be, leaves each
+ * of its places not measured, never 0 KB.
+ */
 export async function measureImageStorage(deps: StorageDeps = DEVICE): Promise<StorageReport> {
   const {own, problem} = await places(deps);
-  const report = await measureStorage([...own, DEBUG], portOf(deps.native));
-  if (problem === null) {
-    return report;
-  }
-  const unread = {label: copy['storage.history'], folder: '', rebuildable: false, failure: problem};
-  return {...report, items: [unread, ...report.items], unread: report.unread + 1};
+  const dir: Result<string> = problem === null ? {ok: true, value: ''} : fail(MODULE_CODE, problem);
+  // Not read: the working folder's places by name only, each listed as not measured.
+  return measureWithPrivate(dir, () => (problem === null ? own : workPlaces('', new Set())), [DEBUG], portOf(deps.native));
 }
 
 /** Removes the previews and the saved edit input; the undo history and the style choices stay. */
