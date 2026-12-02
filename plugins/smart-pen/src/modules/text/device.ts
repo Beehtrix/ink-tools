@@ -20,6 +20,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {type ConvertHost, type UndoHost} from '@ink-tools/ink-core/conversion';
 import {withArmedFailure} from '../../faults';
+import {NATIVE_ONE_SHOT} from '../../ticks';
 
 const log = (line: string) => console.log(`SmartPen: text: ${line}`);
 
@@ -43,8 +44,9 @@ export const DEVICE_CONVERT: ConvertHost = {
   batchUpdatePageElements: (nums, elements, page) =>
     batchUpdatePageElements(nums, elements, page),
   now: () => Date.now(),
-  setTimer: (run, ms) => setTimeout(run, ms),
-  clearTimer: timer => clearTimeout(timer as ReturnType<typeof setTimeout>),
+  // The idle timer runs while the pen writes, with no view open: on the native ticks (#298).
+  setTimer: NATIVE_ONE_SHOT.set,
+  clearTimer: NATIVE_ONE_SHOT.clear,
   log,
 };
 

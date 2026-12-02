@@ -8,6 +8,7 @@ import {
 import {readText, writeText} from '@ink-tools/plugin-files';
 import {gestureRequirements, REQUEST_FILE} from './requirement';
 import type {GesturesHost} from './run';
+import {NATIVE_ONE_SHOT} from '../../ticks';
 
 export const GESTURE_REQUIREMENTS = gestureRequirements(SHARED_FOLDER, SHARED_FOLDER_PERMISSIONS);
 
@@ -18,10 +19,8 @@ export const DEVICE: GesturesHost = {
   onMotion: listener => onMotion(listener),
   requirements: GESTURE_REQUIREMENTS,
   requestPath: `${SHARED_FOLDER}/${REQUEST_FILE}`,
-  timers: {
-    set: (run, ms) => setTimeout(run, ms),
-    clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>),
-  },
+  // A finger tap comes with no view open: its timers run on the native ticks (#298).
+  timers: NATIVE_ONE_SHOT,
   now: () => Date.now(),
   log: line => console.log(`SmartPen: gestures: ${line}`),
 };
