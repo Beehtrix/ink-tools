@@ -291,9 +291,11 @@ export function GameView({
         add();
       };
       setScreen({kind: 'working'});
-      await nextFrame();
-      // The page on screen now, not the one the view opened on (#542).
-      const here = await pages.here();
+      // The page on screen now, not the one the view opened on (#542), read while the frame that
+      // says so draws: the reads are calls to the tablet, so the wait screen and they overlap (#602).
+      const reading = clock();
+      const [here] = await Promise.all([pages.here(), nextFrame()]);
+      pages.log(`${game.id}: page read ${Math.round(clock() - reading)} ms`);
       if (!here.ok) {return failed(playCopy['error.here'], retry, here.message);}
       let board: GamePage;
       let png: Uint8Array;

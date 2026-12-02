@@ -22,6 +22,20 @@ describe('the current page', () => {
     await expect(devicePages({}).here()).resolves.toEqual({ok: true, value: {...HERE, size: {width: 2560, height: 1920}, orientation: 'landscape'}});
   });
 
+  test('asks for the note and its page at once, not one after the other (#602)', async () => {
+    let answerPath: (value: unknown) => void = () => {};
+    mocked(PluginCommAPI.getCurrentFilePath).mockReturnValue(new Promise(resolve => {
+      answerPath = resolve;
+    }));
+    mocked(PluginCommAPI.getCurrentPageNum).mockResolvedValue({success: true, result: 2});
+    mocked(PluginFileAPI.getPageSize).mockResolvedValue({success: true, result: {width: 1920, height: 2560}});
+    const read = devicePages({}).here();
+    await Promise.resolve();
+    expect(PluginCommAPI.getCurrentPageNum).toHaveBeenCalled();
+    answerPath({success: true, result: NOTE});
+    await expect(read).resolves.toEqual({ok: true, value: HERE});
+  });
+
   test('with no note open is a failure', async () => {
     mocked(PluginCommAPI.getCurrentFilePath).mockResolvedValue({success: false, error: {code: 118, message: 'The handwriting app is not open'}});
     await expect(devicePages({}).here()).resolves.toEqual(expect.objectContaining({ok: false, code: 118}));

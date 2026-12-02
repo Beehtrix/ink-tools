@@ -108,9 +108,9 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
   return {
     log,
     here: async () => {
-      const notePath = await getCurrentFilePath();
+      // Two independent reads, asked at once (#602).
+      const [notePath, page] = await Promise.all([getCurrentFilePath(), getCurrentPageNum()]);
       if (!notePath.ok) {return notePath;}
-      const page = await getCurrentPageNum();
       if (!page.ok) {return page;}
       const size = await getPageSize(notePath.value, page.value);
       if (!size.ok) {return size;}
