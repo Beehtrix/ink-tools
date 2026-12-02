@@ -539,10 +539,13 @@ final class NoteEditor {
                 for picture in original where pictures.contains(picture.record) {
                     files[picture.record] =
                         try await PictureImport.transformed(
-                            note, page: kept.page, box: picture.box, matrix: before.matrix.then(kept.matrix),
-                            folder: folder
+                            note, page: kept.page, record: picture.record, box: picture.box,
+                            matrix: before.matrix.then(kept.matrix), folder: folder
                         ).file
                 }
+            } catch PictureImport.Failure.noPicture {
+                refusal = Copy.refusal(.imageNotRead)
+                return false
             } catch {
                 refusal = Copy.refusal(.pictureNotPrepared)
                 return false
@@ -1003,7 +1006,7 @@ extension NoteEditor {
             let folder = try pictureFolder()
             for picture in original {
                 let pixels = try await PictureImport.pixels(
-                    note, page: page, box: picture.box, matrix: before.matrix)
+                    note, page: page, record: picture.record, box: picture.box, matrix: before.matrix)
                 let whole = CGRect(x: 0, y: 0, width: pixels.width, height: pixels.height)
                 let kept: CGRect
                 let edited: PictureEdit?
@@ -1042,6 +1045,9 @@ extension NoteEditor {
                     }
                 }
             }
+        } catch PictureImport.Failure.noPicture {
+            refusal = Copy.refusal(.imageNotRead)
+            return false
         } catch {
             refusal = Copy.refusal(.pictureNotPrepared)
             return false

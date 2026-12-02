@@ -25,6 +25,9 @@ nonisolated struct PictureImport: @unchecked Sendable {
 
     enum Failure: Error, Equatable {
         case unreadable(String)
+        /// The record holds no picture whose PNG decodes: nothing to send, and trying again
+        /// changes nothing (#447).
+        case noPicture
     }
 
     /// The image of a PNG or JPEG file, or of a PDF's first page.
@@ -114,40 +117,41 @@ nonisolated struct PictureImport: @unchecked Sendable {
         return PictureImport(image: grey, file: file)
     }
 
-    /// A picture already on page `page` of `note` at `box`, mapped by `matrix` into the bounds of
-    /// its mapped corners, in Manta greys, as a new PNG in `folder`: the file the helper puts in its
-    /// place (#326).
-    /// shortcut: the reader does not decode a picture element's own pixels, so its pixels are cut
-    /// from the page as the Mac draws it without its template, and ink drawn over the picture goes
-    /// with it; take the record's own PNG once #447 reads it.
+    /// The picture `record` on page `page` of `note`, at `box`, mapped by `matrix` into the bounds
+    /// of its mapped corners, in Manta greys, as a new PNG in `folder`: the file the helper puts in
+    /// its place (#326), made of the picture's own pixels, never the ink over it (#447).
     @concurrent
     static func transformed(
-        _ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix, folder: URL
+        _ note: NoteFile, page: Int, record: Int, box: EditRect, matrix: PageMatrix, folder: URL
     ) async throws(Failure) -> PictureImport {
-        try make(try cut(note, page: page, box: box, matrix: matrix), folder: folder)
+        try make(try cut(note, page: page, record: record, box: box, matrix: matrix), folder: folder)
     }
 
-    /// The grey pixels of a picture on page `page` of `note` at `box`, mapped by `matrix`, as the
-    /// window shows it: what Crop, Trim Margins and Invert change (#355). Same shortcut as
-    /// `transformed` (#447).
+    /// The grey pixels of the picture `record` on page `page` of `note` at `box`, mapped by
+    /// `matrix`: what Crop, Trim Margins and Invert change (#355), one pixel per page pixel of the box.
     @concurrent
     static func pixels(
-        _ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix
+        _ note: NoteFile, page: Int, record: Int, box: EditRect, matrix: PageMatrix
     ) async throws(Failure) -> PictureEdit {
-        try greys(of: try cut(note, page: page, box: box, matrix: matrix))
+        try greys(of: try cut(note, page: page, record: record, box: box, matrix: matrix))
     }
 
-    /// The pixels of `box` on page `page`, drawn without its template, through `matrix`.
-    private static func cut(_ note: NoteFile, page: Int, box: EditRect, matrix: PageMatrix) throws(Failure) -> CGImage {
-        let drawn: PageBitmap
+    /// The picture element `record`'s own PNG, as the note stores it (#447), drawn into `box`
+    /// through `matrix`. A record that is no picture, or a PNG that does not decode, fails.
+    private static func cut(
+        _ note: NoteFile, page: Int, record: Int, box: EditRect, matrix: PageMatrix
+    ) throws(Failure) -> CGImage {
+        let elements: [PageElement]
         do {
-            drawn = try note.render(page: page, template: false)
+            elements = try note.elements(page: page)
         } catch {
             throw .unreadable(String(describing: error))
         }
-        guard let pageImage = drawn.cgImage(), let cut = pageImage.cropping(to: box.rect),
-            let image = mapped(cut, box: box.rect, matrix: matrix)
-        else { throw .unreadable("the picture") }
+        guard case .picture(let png) = elements.first(where: { $0.record == record })?.content,
+            let source = CGImageSourceCreateWithData(png as CFData, nil),
+            let own = CGImageSourceCreateImageAtIndex(source, 0, nil),
+            let image = mapped(own, box: box.rect, matrix: matrix)
+        else { throw .noPicture }
         return image
     }
 

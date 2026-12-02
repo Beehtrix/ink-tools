@@ -27,7 +27,7 @@ extension NoteEditorTests {
         #expect(greys.pixels.allSatisfy(MantaGreys.levels.contains))
         // The inverse of the image the window showed, not a fresh cut of the page.
         let before = try await PictureImport.pixels(
-            try NoteFile(data: original), page: 0, box: picture.box, matrix: .identity)
+            try NoteFile(data: original), page: 0, record: picture.record, box: picture.box, matrix: .identity)
         #expect(greys == before.inverted())
     }
 
@@ -102,6 +102,39 @@ extension NoteEditorTests {
         let cut = tall.filling(aspectOf: CGRect(x: 0, y: 0, width: 200, height: 100))
         #expect(cut.width == 50 && cut.height == 25)
         #expect(cut.pixels == Array(tall.pixels[(187 * 50)..<(212 * 50)]))
+    }
+
+    /// A picture's pixels are its own PNG, as the note stores it (#447): ink drawn over the picture
+    /// stays on the page, the pixels fill the picture's box one per page pixel, and a record that
+    /// is no picture fails.
+    @Test func aPicturesPixelsAreItsOwnPNGNotTheInkOverIt() async throws {
+        let plain = try NoteFile(data: original)
+        let picture = try picture()
+        let box = picture.box
+        let inked = try NoteFile(
+            bytes: try NoteWriter.drawText(
+                plain, page: 0, text: "Ink over the image",
+                in: PageRect(x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top),
+                fontSize: 60))
+        let own = try await PictureImport.pixels(plain, page: 0, record: picture.record, box: box, matrix: .identity)
+        let underInk = try await PictureImport.pixels(
+            inked, page: 0, record: picture.record, box: box, matrix: .identity)
+        #expect(underInk == own, "the ink over the picture does not travel with it")
+        #expect(own.width == box.right - box.left && own.height == box.bottom - box.top)
+        // The page as drawn under the ink differs: the picture alone is what moves.
+        let drawn = try #require(try inked.render(page: 0, template: false).cgImage()?.cropping(to: box.rect))
+        #expect(try PictureImport.greys(of: drawn) != own)
+        let stroke = try #require(try plain.elements(page: 0).first { $0.kind != .picture })
+        await #expect(throws: PictureImport.Failure.noPicture) {
+            _ = try await PictureImport.pixels(plain, page: 0, record: stroke.record, box: box, matrix: .identity)
+        }
+        // An edit of a record that holds no picture says the image cannot be read, never «Try again».
+        let (editor, folder) = try pictureEditor("no-picture")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let posing = MovedElement(record: stroke.record, box: box, points: [], isArea: true, isPicture: true)
+        #expect(!(await editor.edit([posing.selectable], page: 0, .invert)))
+        #expect(editor.refusal == Copy.refusal(.imageNotRead))
+        #expect(editor.pending.isEmpty)
     }
 
     @Test func aTrimOfAnImageWithNoMarginIsRefusedWithItsMessage() async throws {

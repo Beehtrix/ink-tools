@@ -106,7 +106,8 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   it, Shift by 15°, and Tools › Rotate Left, Rotate Right, Flip Horizontal and Flip Vertical, also
   VoiceOver actions, turn it. A change made before the tablet answers builds on the changes on
   their way (`ElementChain`), drawn from the ink the first of them lifted. A picture's new file is
-  cut from the Mac's copy of the page, so ink over it goes with it, and a moved picture goes the
+  made from its own PNG in the Mac's copy, so ink over it stays on the page
+  ([#447](https://github.com/martonpaulo/ink-tools/issues/447)), and a moved picture goes the
   same way; no element change of a page starts while a picture's change is on its way to it, as the
   tablet renumbers the page's elements.
 - View › Show Style (Option-Command-I, as in Pages and Keynote) opens the Style inspector beside the pages
@@ -127,7 +128,7 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   and the new strokes; its undo is the backup kept before its send.
 - Tools › Crop Image (Command-K), Trim Image Margins and Invert Image, also VoiceOver actions,
   edit a selected image in place ([#355](https://github.com/martonpaulo/ink-tools/issues/355)): the
-  image's pixels are cut from the Mac's copy, changed by `PictureEdit` in the 16 screen greys and
+  image's own pixels are read from the Mac's copy, changed by `PictureEdit` in the 16 screen greys and
   sent as a new picture file in its box, the same route as a rotation, so the undo is its backup.
   Crop mode keeps the image in place, dims the part cut away and shows eight handles, which the
   pointer drags or Tab and the arrow keys move by one image pixel (ten with Shift); its bar names
