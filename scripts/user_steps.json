@@ -8,7 +8,7 @@
     "plugins/*/src/*copy.ts",
     "packages/ui-kit/src/*Copy.ts",
     "apps/handwriting-language/src/*Copy.java",
-    "apps/note-editor/Sources/NoteEditor/Copy.swift"
+    "apps/note-editor/Sources/NoteEditor/Copy/*.swift"
   ],
   "developer": [
     "plugins/ink-tools-probe/README.md",

@@ -6,7 +6,8 @@
 # because xcstringstool compiles no table for an entry without one, and the canonical
 # scripts/package-app.sh refuses a catalog that compiles nothing.
 #
-# Never edit the catalog by hand; change Sources/NoteEditor/Copy.swift and run `make strings`.
+# Never edit the catalog by hand; change a Copy+<Area>.swift file in Sources/NoteEditor/Copy/ and run
+# `make strings`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

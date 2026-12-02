@@ -32,7 +32,7 @@ KEYS = {"Paste", "%lld pages", "%@ stopped", "Select ink on a note opened from t
 class CatalogKeysTests(unittest.TestCase):
     def check(self, keys: set[str]) -> list[str]:
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder, "Copy.swift")
+            path = Path(folder, "Copy+Menus.swift")
             path.write_text(SOURCE, encoding="utf-8")
             return catalog_keys.missing([path], keys)
 
@@ -48,9 +48,22 @@ class CatalogKeysTests(unittest.TestCase):
 
     def test_a_key_that_is_not_a_literal_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder, "Copy.swift")
+            path = Path(folder, "Copy+Menus.swift")
             path.write_text("let x = String(localized: name)\n", encoding="utf-8")
             self.assertIn("not a string literal", catalog_keys.missing([path], set())[0])
+
+    def test_the_app_words_are_only_in_the_copy_folder(self) -> None:
+        """Every word of the app is in Sources/NoteEditor/Copy/, one file per area (#693)."""
+        app = Path(__file__).resolve().parent.parent / "Sources/NoteEditor"
+        copy = app / "Copy"
+        self.assertTrue(copy.is_dir())
+        outside = [
+            f"{path.relative_to(app)}:{line}"
+            for path in sorted(app.rglob("*.swift"))
+            if copy not in path.parents
+            for line, _ in catalog_keys.calls(path.read_text(encoding="utf-8"))
+        ]
+        self.assertEqual(outside, [], "a visible word goes in a Copy+<Area>.swift file of Sources/NoteEditor/Copy/")
 
     def test_the_app_sources_match_their_catalog(self) -> None:
         root = Path(__file__).resolve().parent.parent

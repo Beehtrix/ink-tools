@@ -82,7 +82,7 @@
     {"path": "packages/ui-kit/src/", "gates": ["user-steps"]},
     {"path": "apps/handwriting-language/", "gates": ["user-steps"]},
     {"path": "apps/note-editor/README.md", "gates": ["user-steps"]},
-    {"path": "apps/note-editor/Sources/NoteEditor/Copy.swift", "gates": ["user-steps"]},
+    {"path": "apps/note-editor/Sources/NoteEditor/Copy/", "gates": ["user-steps"]},
     {"path": "scripts/workflow_paths.py", "gates": ["quick"]},
     {"path": "scripts/test_workflow_paths.py", "gates": ["quick"]},
     {"path": ".github/workflows/validate-*", "gates": ["quick"]},

@@ -140,6 +140,7 @@
    "scripts/skd/**"
   ],
   "counts": {
+   "apps/note-editor": 2,
    "packages/ink-core": 1,
    "plugins/account-sync": 4,
    "plugins/device-link": 1,
@@ -621,6 +622,7 @@
     }
    },
    "duplicates": {
+    "apps/note-editor": 2,
     "packages/picture-search": 3,
     "packages/sn-adapter": 1,
     "plugins/device-link": 6
