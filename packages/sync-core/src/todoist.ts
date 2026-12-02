@@ -13,6 +13,56 @@ export interface TodoistOptions {
   token: string;
   fetch: HttpFetch<{json(): Promise<unknown>; text(): Promise<string>}>;
   baseUrl?: string;
+  /**
+   * Kept by the caller between passes: with it, the tasks and projects are read through the Sync
+   * API's `POST /sync`, which after the first pass answers only what changed (#680).
+   */
+  cache?: TodoistCache;
+}
+
+/**
+ * The account's open tasks and projects as the last `/sync` left them, with the token that asks for
+ * the changes since (#680). It lives in memory, like the task links, so a restart reads in full once.
+ */
+export interface TodoistCache {
+  /** The API token the cache was read with; another token starts over. */
+  account?: string;
+  syncToken?: string;
+  items: Map<string, TodoistTask>;
+  projects: Map<string, TodoistProject>;
+}
+
+export const todoistCache = (): TodoistCache => ({items: new Map(), projects: new Map()});
+
+/** What `POST /sync` answers for `items` and `projects` (https://developer.todoist.com/api/v1/#tag/Sync). */
+interface SyncAnswer {
+  sync_token?: string;
+  full_sync?: boolean;
+  items?: (TodoistTask & {is_deleted?: boolean})[];
+  projects?: TodoistProject[];
+}
+
+/**
+ * Brings the cache to the answer: a full sync replaces it, an incremental one changes only the rows
+ * it names; a deleted or completed task and a deleted project leave it. An answer with no token is
+ * refused before anything changes, so the next pass asks again from the same point (#680).
+ */
+export function applySync(cache: TodoistCache, answer: SyncAnswer): void {
+  if (typeof answer?.sync_token !== 'string' || !answer.sync_token) throw new Error('Todoist POST /sync answered with no sync_token');
+  if (answer.full_sync) {
+    cache.items.clear();
+    cache.projects.clear();
+  }
+  for (const t of answer.items ?? []) {
+    const id = String(t.id);
+    if (t.is_deleted || t.checked) cache.items.delete(id);
+    else cache.items.set(id, t);
+  }
+  for (const p of answer.projects ?? []) {
+    if (p.is_deleted) cache.projects.delete(String(p.id));
+    else cache.projects.set(String(p.id), p);
+  }
+  cache.syncToken = answer.sync_token;
 }
 
 interface TodoistTask {
@@ -267,10 +317,32 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     return out;
   };
 
+  /**
+   * The open tasks and projects: from `POST /sync` with the cache, else the paginated REST lists. A
+   * failed request throws and leaves the cache as it was, so the pass fails closed and the next one
+   * asks again from the same token (#680).
+   */
+  const snapshot = async (): Promise<{tasks: TodoistTask[]; projects: TodoistProject[]}> => {
+    const cache = opts.cache;
+    if (!cache) {
+      const projects = await all<TodoistProject>('/projects');
+      return {tasks: await all<TodoistTask>('/tasks'), projects};
+    }
+    if (cache.account !== opts.token) {
+      cache.items.clear();
+      cache.projects.clear();
+      cache.syncToken = undefined;
+      cache.account = opts.token;
+    }
+    const answer = (await call('POST', '/sync', {sync_token: cache.syncToken ?? '*', resource_types: ['items', 'projects']})) as SyncAnswer;
+    applySync(cache, answer);
+    return {tasks: [...cache.items.values()], projects: [...cache.projects.values()]};
+  };
+
   return {
     async list() {
-      const projects = new Map(projectLists(await all<TodoistProject>('/projects')).map(p => [p.remoteId, {name: p.name, inbox: p.inbox} as TaskList]));
-      const listed = await all<TodoistTask>('/tasks');
+      const {tasks: listed, projects: rows} = await snapshot();
+      const projects = new Map(projectLists(rows).map(p => [p.remoteId, {name: p.name, inbox: p.inbox} as TaskList]));
       const names = new Map(listed.map(t => [String(t.id), t.content]));
       const out: RemoteTask[] = [];
       for (const t of listed) {
@@ -309,7 +381,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     // The lists both ways (#680): projects are created at the top level, renamed by their own name,
     // and archived, never deleted.
     async lists() {
-      return projectLists(await all<TodoistProject>('/projects'));
+      return projectLists(opts.cache ? (await snapshot()).projects : await all<TodoistProject>('/projects'));
     },
     async createList(name) {
       const p = (await call('POST', '/projects', {name})) as TodoistProject;

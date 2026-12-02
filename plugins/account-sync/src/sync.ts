@@ -22,6 +22,8 @@ import {
   createGoogleCalendarWriter,
   createIcsProvider,
   createTodoistProvider,
+  todoistCache,
+  TodoistCache,
   discoverCalDavCalendars,
   fetchGoogleAccount,
   fetchTodoistAccount,
@@ -253,6 +255,7 @@ export async function buildModules(
   defaultCalendarId?: string,
   accounts: AccountReads = noAccountReads(),
   tracker?: PassTracker,
+  todoist?: TodoistCache,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
   // Without the content providers the probe cannot have passed, so no module is in the plan.
@@ -298,7 +301,7 @@ export async function buildModules(
       provider =
         token === null
           ? null
-          : createTodoistProvider({token, fetch: device.fetch});
+          : createTodoistProvider({token, fetch: device.fetch, cache: todoist});
       if (token !== null) {
         const options = {token, fetch: device.fetch};
         accounts.readers.todoist = () => fetchTodoistAccount(options);
@@ -427,6 +430,8 @@ async function keepSettings(
 export function createSyncRunner(device: SyncDevice): SyncRunner {
   const log = device.log ?? console.log;
   let state: BridgeState = initialBridgeState();
+  /** Todoist's tasks and sync token between passes, so a pass reads only what changed (#680). */
+  const todoist = todoistCache();
   let current: SyncSnapshot = {running: false, runs: {}, probe: {}};
   let pass: Promise<SyncSnapshot> | null = null;
   /** True while `pass` holds a removal, not a sync pass. */
@@ -517,6 +522,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         settings.value.defaultCalendarId,
         accounts,
         tracker,
+        todoist,
       );
       const done = await runBridgeSync(plan, modules, state, device.now);
       state = done.state;

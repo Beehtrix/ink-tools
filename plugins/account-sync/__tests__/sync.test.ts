@@ -92,25 +92,16 @@ function network() {
         ],
       });
     }
-    if (url.includes('/projects')) {
-      return answer({
-        results: [{id: 'p1', name: 'Inbox', inbox_project: true}],
-        next_cursor: null,
-      });
+    const projects = [{id: 'p1', name: 'Inbox', inbox_project: true}];
+    const items = [{id: 'r1', project_id: 'p1', content: 'Buy milk', description: '', checked: false, due: null}];
+    // The runner keeps one cache between passes, so it reads through Todoist's `/sync` (#680).
+    if (url.endsWith('/sync')) {
+      return answer({sync_token: 's1', full_sync: true, items, projects});
     }
-    return answer({
-      results: [
-        {
-          id: 'r1',
-          project_id: 'p1',
-          content: 'Buy milk',
-          description: '',
-          checked: false,
-          due: null,
-        },
-      ],
-      next_cursor: null,
-    });
+    if (url.includes('/projects')) {
+      return answer({results: projects, next_cursor: null});
+    }
+    return answer({results: items, next_cursor: null});
   };
   return {calls, fetch};
 }
