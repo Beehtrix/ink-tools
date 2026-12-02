@@ -31,12 +31,8 @@ import {
   TOOL_ACTIONS,
   type ToolAction,
 } from './src/modules/gestures/settings';
-import {
-  checkGestures,
-  describeCheck,
-  type GestureCheck,
-} from './src/modules/gestures/requirement';
-import {DEVICE as GESTURES_DEVICE} from './src/modules/gestures/device';
+import {describeCheck, type GestureCheck} from './src/modules/gestures/requirement';
+import {checkForSettings} from './src/modules/gestures/live';
 import {working as deviceWorking} from './src/working';
 
 const SPACINGS: Choice<Spacing>[] = [
@@ -60,9 +56,6 @@ const TOOL_CHOICES: Choice<ToolAction>[] = TOOL_ACTIONS.map(action => ({
   value: action,
   label: gestureCopy[`action.${action}`],
 }));
-
-const checkOnDevice = () =>
-  checkGestures(GESTURES_DEVICE.requirements, GESTURES_DEVICE);
 
 /** A button's failure holds the view on ui-kit's Error state until Close (#257); else Settings. */
 /** sn-adapter's Back key module, as `SmartPenFilesPackage.java` registers it (#300). */
@@ -103,7 +96,7 @@ function Settings({
   load = getSettings,
   save = saveSettings,
   apply = applySettings,
-  checkGestures: check = checkOnDevice,
+  checkGestures: check = checkForSettings,
 }: SettingsProps) {
   useBackKey(close);
   const [settings, setLocal] = useState<PenSettings | null>(null);

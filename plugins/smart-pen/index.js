@@ -30,8 +30,7 @@ import {HoldTracker} from './src/modules/shapes/hold';
 import {createRunner} from './src/modules/shapes/run';
 import {STILL_RADIUS_PX} from './src/modules/shapes/settings';
 import {createPenRouter} from './src/pen';
-import {DEVICE as GESTURES_DEVICE} from './src/modules/gestures/device';
-import {createGestures} from './src/modules/gestures/run';
+import {gestures} from './src/modules/gestures/live';
 import {getSettings} from './src/profile';
 import {applySettings, setModuleHost} from './src/runtime';
 import {penActions, readActionFile, TICKS_MODULE} from './src/actions';
@@ -79,8 +78,7 @@ const runner = createRunner(
   },
 );
 let stopMotion = null;
-// Finger taps that pick a tool through Handwriting Language (#270).
-const gestures = createGestures(GESTURES_DEVICE);
+// Finger taps that pick a tool through Handwriting Language (#270): `gestures`, from live.ts.
 
 setModuleHost({
   startText: () => buttons.registerAll(),

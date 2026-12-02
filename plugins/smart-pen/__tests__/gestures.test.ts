@@ -4,7 +4,9 @@ import {
   checkGestures,
   describeCheck,
   gestureRequirements,
+  knownOrCheck,
   READY_FILE,
+  type GestureCheck,
 } from '../src/modules/gestures/requirement';
 import {createGestures, type GesturesHost} from '../src/modules/gestures/run';
 import {
@@ -204,6 +206,15 @@ test('each host call of the check is logged with its time (#686)', async () => {
     'hasPermission plugin.permission.FILE:WRITE took 40 ms',
     `read ${requirements[2].kind === 'service' ? requirements[2].readyFile : ''} took 8800 ms`,
   ]);
+});
+
+test('Settings use the check Gestures made at start, and check only when none was made (#686)', async () => {
+  const check = jest.fn(async (): Promise<GestureCheck> => ({kind: 'met'}));
+  const known: GestureCheck = {kind: 'unmet', missing: [requirements[2]]};
+  expect(await knownOrCheck(known, check)).toBe(known);
+  expect(check).not.toHaveBeenCalled();
+  expect(await knownOrCheck(null, check)).toEqual({kind: 'met'});
+  expect(check).toHaveBeenCalledTimes(1);
 });
 
 test('a check the host cannot answer is failed, never met', async () => {

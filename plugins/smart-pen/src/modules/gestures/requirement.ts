@@ -92,6 +92,19 @@ export async function checkGestures(
   return missing.length > 0 ? {kind: 'unmet', missing} : {kind: 'met'};
 }
 
+/**
+ * The check the runtime already made when Gestures started, else a new one. On the Manta the same
+ * ready-file read took 37 ms at the plugin's start and 7875 ms while the Settings view opened
+ * (2026-12-02, #686), which held the view's ready line for 9.5 s. Gestures check again each time
+ * their switch turns on, so a known check is the current one.
+ */
+export function knownOrCheck(
+  known: GestureCheck | null,
+  check: () => Promise<GestureCheck>,
+): Promise<GestureCheck> {
+  return known ? Promise.resolve(known) : check();
+}
+
 /** The line Settings shows for a check: what Gestures need before first use, or why they are off. */
 export function describeCheck(check: GestureCheck | null): {
   what: string;
