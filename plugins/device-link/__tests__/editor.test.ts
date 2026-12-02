@@ -1,6 +1,6 @@
 /** The Note Editor's tablet helper (#312): each operation's calls in order, each refusal, the pen pause. */
 import {ActionRefused, fail, HEADING_LEVELS, headingStyle, ok, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
-import {EDITOR_FOLDER, editAction, HEADING_LASSO_MARGIN, LIMITS, NO_HEADING, NOTES_FOLDER, type EditHost} from '../src/editor/operations';
+import {EDITOR_FOLDER, editAction, HEADING_LASSO_MARGIN, headingMargin, LIMITS, NO_HEADING, NOTES_FOLDER, type EditHost} from '../src/editor/operations';
 import {PEN_PAUSE, PenGate} from '../src/editor/penGate';
 import {CUSTOM_TEMPLATE_FOLDER, templatesAction} from '../src/editor/templates';
 
@@ -485,6 +485,32 @@ describe('a text element with `heading` is also a Heading, in the same operation
       `setTitle ${JSON.stringify([headingStyle(2)])}`,
     ]);
     expect(answer).toMatchObject({results: [{ok: true, op: 'insertElements', inserted: 2, headings: 1, numsMoved: true}]});
+  });
+
+  it('keeps the heading lasso within half the gap to the next box at small font sizes (#704)', async () => {
+    for (const fontSize of [8, 12, 24]) {
+      // The Note Editor stacks the boxes `min(fontSize)` apart.
+      const body = {left: 100, top: RECT.bottom + fontSize, right: 300, bottom: RECT.bottom + fontSize + 100};
+      const above = {left: 100, top: RECT.top - fontSize - 100, right: 300, bottom: RECT.top - fontSize};
+      const {fake, calls} = host(NOTE);
+      await editAction(fake)({path: NOTE, ops: [{op: 'insertElements', page: 1, elements: [
+        {...text, text: 'Intro', rect: above, fontSize},
+        {...text, rect: RECT, fontSize, heading: 1},
+        {...text, text: 'Body', rect: body, fontSize},
+      ]}]});
+      const m = Math.min(HEADING_LASSO_MARGIN, Math.floor(fontSize / 2));
+      const lassoed = {left: RECT.left - m, top: RECT.top - m, right: RECT.right + m, bottom: RECT.bottom + m};
+      expect(calls.filter(call => call.startsWith('lasso'))).toEqual([`lasso ${JSON.stringify([lassoed])}`]);
+      expect(lassoed.bottom - RECT.bottom).toBeLessThanOrEqual((body.top - RECT.bottom) / 2);
+      expect(RECT.top - lassoed.top).toBeLessThanOrEqual((RECT.top - above.bottom) / 2);
+    }
+  });
+
+  it('bounds the heading margin by strokes, pictures and shapes of the same insert too (#704)', () => {
+    const stroke = [{left: 150, top: 410, right: 250, bottom: 420}];
+    expect(headingMargin(RECT, stroke)).toBe(5);
+    expect(headingMargin(RECT, [])).toBe(HEADING_LASSO_MARGIN);
+    expect(headingMargin(RECT, [{left: 400, top: 0, right: 500, bottom: 100}])).toBe(HEADING_LASSO_MARGIN);
   });
 
   it('a text element without `heading` inserts as before, with no lasso', async () => {

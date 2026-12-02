@@ -92,7 +92,7 @@ export type TextChange = {text: string; fontSize: number; style?: TextStyle};
 export type EditRequest = {path: string; ops: Operation[]};
 
 /** A text element sent with `heading` (#404): its rect, lassoed once it is on the page, and the Heading level it gets. */
-export type TextHeading = {rect: EditRect; level: HeadingLevel};
+export type TextHeading = {rect: EditRect; level: HeadingLevel; index: number};
 
 /** What the helper needs of the tablet, in our words; `device.ts` maps each to sn-adapter. */
 export interface EditHost {
@@ -349,7 +349,7 @@ function parseTextHeadings(raws: unknown[], elements: NewElement[]): TextHeading
     const element = elements[index];
     check(element.kind === 'text', 'heading goes only on a text element');
     check(HEADING_LEVELS.includes(heading as HeadingLevel), `heading must be a Heading level, ${HEADING_LEVELS.join(', ')}`);
-    headings.push({rect: (element as {rect: EditRect}).rect, level: heading as HeadingLevel});
+    headings.push({rect: (element as {rect: EditRect}).rect, level: heading as HeadingLevel, index});
   });
   return headings;
 }
@@ -500,7 +500,8 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       const at = layerArg(operation);
       await must('insert', open ? host.insertOpen(operation.page, built, ...at) : host.insertByPath(path, operation.page, built, ...at));
       for (const heading of operation.headings ?? []) {
-        await titleRect(host, lassoMargin(heading.rect), headingStyle(heading.level));
+        const others = operation.elements.filter((_, index) => index !== heading.index).map(elementBounds);
+        await titleRect(host, lassoMargin(heading.rect, headingMargin(heading.rect, others)), headingStyle(heading.level));
       }
       return {
         page: operation.page,
@@ -607,14 +608,40 @@ export function elementSummary(element: object): Record<string, unknown> {
  */
 export const HEADING_LASSO_MARGIN = 24;
 
-/** The rect grown by HEADING_LASSO_MARGIN on each side, inside the page. */
-function lassoMargin(rect: EditRect): EditRect {
+/** The rect grown by `margin` on each side, inside the page. */
+function lassoMargin(rect: EditRect, margin = HEADING_LASSO_MARGIN): EditRect {
   return {
-    left: Math.max(0, rect.left - HEADING_LASSO_MARGIN),
-    top: Math.max(0, rect.top - HEADING_LASSO_MARGIN),
-    right: Math.min(PAGE.width, rect.right + HEADING_LASSO_MARGIN),
-    bottom: Math.min(PAGE.height, rect.bottom + HEADING_LASSO_MARGIN),
+    left: Math.max(0, rect.left - margin),
+    top: Math.max(0, rect.top - margin),
+    right: Math.min(PAGE.width, rect.right + margin),
+    bottom: Math.min(PAGE.height, rect.bottom + margin),
   };
+}
+
+/** The page rect a new element covers: its rect, or the box of its points or ellipse. */
+function elementBounds(element: NewElement): EditRect {
+  if ('rect' in element) {
+    return element.rect;
+  }
+  if (element.kind === 'geometry' && element.ellipse) {
+    const {center, major} = element.ellipse;
+    return {left: center.x - major, top: center.y - major, right: center.x + major, bottom: center.y + major};
+  }
+  const xs = element.points.map(point => point.x);
+  const ys = element.points.map(point => point.y);
+  return {left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys)};
+}
+
+/**
+ * A Heading box's lasso margin: HEADING_LASSO_MARGIN, but never more than half the gap to another
+ * element of the same insert, so a Markdown stack set `min(fontSize)` apart, from 8, never has its
+ * lasso reach into the box above or below (#704).
+ */
+export function headingMargin(rect: EditRect, others: readonly EditRect[]): number {
+  const gaps = others.map(other =>
+    Math.max(0, other.left - rect.right, rect.left - other.right, other.top - rect.bottom, rect.top - other.bottom),
+  );
+  return Math.min(HEADING_LASSO_MARGIN, ...gaps.map(gap => Math.floor(gap / 2)));
 }
 
 /** A Heading is made from a lasso, which the tablet takes only on the note open on screen at that page. */
