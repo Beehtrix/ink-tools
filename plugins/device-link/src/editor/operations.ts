@@ -118,8 +118,10 @@ export interface EditHost {
   removePage(path: string, page: number): Promise<Result<unknown>>;
   /** Adds a keyword to a page by the note's path, the open note too (#346). */
   insertKeyword(path: string, page: number, text: string): Promise<Result<unknown>>;
-  /** Removes a page's keyword by its index in the page (#346). */
+  /** Removes a page's keyword by its index from 0 in the note's footer order (#346). */
   deleteKeyword(path: string, page: number, index: number): Promise<Result<unknown>>;
+  /** A page's keywords, in the order `deleteKeyword` counts them (#346). */
+  keywords(path: string, page: number): Promise<Result<string[]>>;
   /** The page on screen, from 0 (#345). */
   currentPage(): Promise<Result<number>>;
   /** Where an element is on the page; null for a kind with no known bounds (#345). */
@@ -378,7 +380,7 @@ function parseOperation(value: unknown): Operation {
     case 'insertKeyword':
       return {op: 'insertKeyword', page: parsePage(raw.page), text: parseKeyword(raw.text)};
     case 'deleteKeyword':
-      // shortcut: the index is taken from 0 in the tablet's order; the device round of #346 measures both.
+      // From 0 in the note's footer order, as Note Editor counts it (device round of #346, 2026-12-02).
       check(wholeIn(raw.index, 0, Number.MAX_SAFE_INTEGER), 'index must be a keyword index from 0');
       return {op: 'deleteKeyword', page: parsePage(raw.page), index: raw.index as number};
     case 'setHeading':
@@ -534,8 +536,7 @@ async function runOne(operation: Operation, path: string, open: boolean, host: E
       await must('insertKeyWord', host.insertKeyword(path, operation.page, operation.text));
       return {page: operation.page, keyword: true};
     case 'deleteKeyword':
-      await must(`deleteKeyWord of keyword ${operation.index}`, host.deleteKeyword(path, operation.page, operation.index));
-      return {page: operation.page, index: operation.index};
+      return deleteKeyword(operation, path, host);
     case 'setHeading':
       return setHeading(operation, path, open, host);
     case 'readElement': {
@@ -684,6 +685,25 @@ async function precheck(ops: Operation[], path: string, host: EditHost): Promise
       }
     }
   }
+}
+
+/**
+ * Removes one keyword, read before and after: the tablet's `deleteKeyWord` answers success and
+ * removes nothing for an index past the page's last keyword (device round of #346, 2026-12-02), so
+ * that index is refused `no-element`, and a page that still holds as many keywords is refused.
+ */
+async function deleteKeyword(operation: Extract<Operation, {op: 'deleteKeyword'}>, path: string, host: EditHost): Promise<Record<string, unknown>> {
+  const {page, index} = operation;
+  const before = await must(`getKeyWords of page ${page}`, host.keywords(path, page));
+  if (index >= before.length) {
+    throw new Stopped(REFUSAL.noElement, `page ${page} holds ${before.length} keywords: no keyword ${index}`);
+  }
+  await must(`deleteKeyWord of keyword ${index}`, host.deleteKeyword(path, page, index));
+  const after = await must(`getKeyWords of page ${page}`, host.keywords(path, page));
+  if (after.length !== before.length - 1) {
+    throw new Stopped(REFUSAL.tabletRefused, `deleteKeyWord of keyword ${index} answered success, but page ${page} still holds ${after.length} keywords`);
+  }
+  return {page, index};
 }
 
 /** Element `num` of the page, or a `no-element` refusal. */

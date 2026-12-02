@@ -1406,6 +1406,18 @@ Measured on notes the owner's tablet wrote on 2026-11-25 (firmware
   `KEYWORDRECT` and `KEYWORDRECTORI` `0,0,0,0`, so two typed keywords on a page share one key, and
   the Note Editor reads the footer as a list of pairs [measured, Manta, 2026-11-27,
   `keywords-tablet.note`, [#346](https://github.com/martonpaulo/ink-tools/issues/346)].
+- The footer key places a keyword, not `KEYWORDPAGE`: the tablet's Search app (Keyword, Page view)
+  listed a keyword with `KEYWORDPAGE` 0 and the key of page 2 on «Page 2», and opened the note
+  there. The file API's `insertKeyWord` writes `KEYWORDPAGE` 0, and the note app's own save
+  rewrites each keyword's `KEYWORDPAGE` to its page counted from 1. The note's own Search (Note menu)
+  finds no keyword: it searches handwriting [measured, Manta, firmware 2559, 2026-12-02,
+  [#330](https://github.com/martonpaulo/ink-tools/issues/330), [#346](https://github.com/martonpaulo/ink-tools/issues/346)].
+- The file API's `deleteKeyWord(path, page, index)` counts `index` from 1, in the footer order of
+  that page's keywords, on a closed note and on the open one alike; an index of 0 or past the page's
+  last keyword answers success and removes nothing. `insertKeyWord` adds the keyword last in that
+  order, in 40 to 70 ms on a closed or an open note, and a change to the open note is in its file at
+  once and stays after the note app's save [measured, Manta, firmware 2559, 2026-12-02,
+  [#346](https://github.com/martonpaulo/ink-tools/issues/346)].
 - A page's strokes, pictures and text boxes are records in the block `TOTALPATH` points at: a
   count, then one length-prefixed record each, in drawing order. A record holds its pen, colour,
   thickness and layer, a kind name (`others` for a pen stroke, `bitmap` for a picture), a box in

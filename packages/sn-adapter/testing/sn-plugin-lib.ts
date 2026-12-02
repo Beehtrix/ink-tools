@@ -70,6 +70,7 @@ export const PluginFileAPI = mocks(
   'getNotePageTemplate',
   'insertKeyWord',
   'deleteKeyWord',
+  'getKeyWords',
 );
 
 export const NativeUIUtils = mocks('showRattaDialog', 'showErrorTipDialog');

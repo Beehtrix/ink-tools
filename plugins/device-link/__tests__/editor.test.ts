@@ -10,6 +10,9 @@ const RECT = {left: 100, top: 200, right: 300, bottom: 400};
 
 function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
   const calls: string[] = [];
+  // Each page's keywords, which insertKeyword and deleteKeyword change as the tablet does (#346).
+  const keywords = new Map<number, string[]>();
+  const keywordsOf = (page: number) => keywords.get(page) ?? keywords.set(page, ['k0', 'k1', 'k2', 'k3', 'k4', 'k5']).get(page)!;
   const record =
     <T>(name: string, value: T) =>
     async (...args: unknown[]) => {
@@ -47,8 +50,17 @@ function host(open: string | null = OTHER, overrides: Partial<EditHost> = {}) {
     deleteByPath: record('deleteByPath', true),
     insertPage: record('insertPage', true),
     removePage: record('removePage', true),
-    insertKeyword: record('insertKeyword', true),
-    deleteKeyword: record('deleteKeyword', true),
+    insertKeyword: async (...args) => {
+      calls.push(`insertKeyword ${JSON.stringify(args)}`);
+      keywordsOf(args[1]).push(args[2]);
+      return ok(true);
+    },
+    deleteKeyword: async (...args) => {
+      calls.push(`deleteKeyword ${JSON.stringify(args)}`);
+      keywordsOf(args[1]).splice(args[2], 1);
+      return ok(true);
+    },
+    keywords: async (_path, page) => ok([...keywordsOf(page)]),
     currentPage: async () => ok(1),
     bounds: async element => {
       calls.push(`bounds ${JSON.stringify(element)}`);
@@ -535,6 +547,19 @@ describe('each refusal is named, with the open note', () => {
     const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: 5}]}));
     expect(refused.message).toBe('tablet-refused: operation 1 (deleteKeyword): deleteKeyWord of keyword 5: no keyword 5');
     expect(refused.detail).toMatchObject({refusal: 'tablet-refused', sdkCode: 904});
+  });
+
+  it('a keyword index past the page\'s last is no-element, and nothing is deleted (#346)', async () => {
+    const {fake, calls} = host(OTHER, {keywords: async () => ok(['plan'])});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: 1}]}));
+    expect(refused.message).toBe('no-element: operation 1 (deleteKeyword): page 0 holds 1 keywords: no keyword 1');
+    expect(calls.some(call => call.startsWith('deleteKeyword'))).toBe(false);
+  });
+
+  it('a delete the tablet answers as a success but leaves the keyword is tablet-refused (#346)', async () => {
+    const {fake} = host(OTHER, {keywords: async () => ok(['plan', 'idea'])});
+    const refused = await refusal(editAction(fake)({path: NOTE, ops: [{op: 'deleteKeyword', page: 0, index: 0}]}));
+    expect(refused.message).toBe('tablet-refused: operation 1 (deleteKeyword): deleteKeyWord of keyword 0 answered success, but page 0 still holds 2 keywords');
   });
 
   it('a keyword on a page past the note is page-out-of-range (#346)', async () => {

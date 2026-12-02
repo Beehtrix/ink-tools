@@ -11,7 +11,7 @@ import {createTextBox, readAll, rebuildStroke, STROKE_TYPE, TEXT_TYPE, textStyle
 import type {TextBoxInput, TextStyle} from './note';
 import {createElement, PICTURE_TYPE} from './page';
 import type {PenPoint} from './pen';
-import {attempt, fail, ok, Result, THROWN_CODE} from './result';
+import {attempt, fail, fromResponse, ok, Result, THROWN_CODE} from './result';
 
 export type EditRect = TextBoxInput['rect'];
 
@@ -58,11 +58,26 @@ export function insertKeyWord(notePath: string, page: number, keyword: string): 
 }
 
 /**
- * Removes the keyword at `index` of `page` (from 0) of the note at `notePath` (#346).
- * shortcut: the index's base and order (footer order or place) are not measured; the device round of #346 settles them.
+ * Removes the keyword at `index` (from 0, in the order of the note's footer) of `page` (from 0) of
+ * the note at `notePath` (#346). The SDK counts the index from 1, and an index of 0 or past the
+ * page's last keyword answers success and removes nothing [measured, Manta, firmware 2559,
+ * 2026-12-02], so a caller checks the index against `getPageKeyWords` first.
  */
 export function deleteKeyWord(notePath: string, page: number, index: number): Promise<Result<boolean>> {
-  return attempt(() => PluginFileAPI.deleteKeyWord(notePath, page, index));
+  return attempt(() => PluginFileAPI.deleteKeyWord(notePath, page, index + 1));
+}
+
+/** The keywords' texts of `page` (from 0) of the note at `notePath`, in the SDK's order (#346). */
+export function getPageKeyWords(notePath: string, page: number): Promise<Result<string[]>> {
+  return attempt(
+    () => PluginFileAPI.getKeyWords(notePath, [page]),
+    raw => {
+      const read = fromResponse<unknown>(raw);
+      if (!read.ok) {return read;}
+      if (!Array.isArray(read.value)) {return fail(THROWN_CODE, `getKeyWords: page ${page} gave no keyword list`);}
+      return ok(read.value.map(entry => String((entry as {keyword?: unknown})?.keyword ?? '')));
+    },
+  );
 }
 
 export function getNoteTotalPageNum(notePath: string): Promise<Result<number>> {

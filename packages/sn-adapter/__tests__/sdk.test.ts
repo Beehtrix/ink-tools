@@ -172,11 +172,11 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown, unknow
     ['/Note/a.note', 1, 'plan'],
   ],
   [
-    'deleteKeyWord by path (#346)',
+    'deleteKeyWord by path, its index from 0 handed to the SDK from 1 (#346)',
     mocked(PluginFileAPI.deleteKeyWord),
-    () => page.deleteKeyWord('/Note/a.note', 1, 2),
+    () => page.deleteKeyWord('/Note/a.note', 1, 0),
     true,
-    ['/Note/a.note', 1, 2],
+    ['/Note/a.note', 1, 1],
   ],
   [
     'getNoteTotalPageNum (#312)',
@@ -186,6 +186,19 @@ const responseCalls: [string, jest.Mock, () => Promise<unknown>, unknown, unknow
     ['/Note/a.note'],
   ],
 ];
+
+describe('getPageKeyWords (#346)', () => {
+  it('reads one page and answers the texts in the SDK order', async () => {
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue(success([{keyword: 'plan', index: 1}, {keyword: 'idea', index: 2}]));
+    expect(await page.getPageKeyWords('/Note/a.note', 2)).toEqual({ok: true, value: ['plan', 'idea']});
+    expect(PluginFileAPI.getKeyWords).toHaveBeenCalledWith('/Note/a.note', [2]);
+  });
+
+  it('fails on an answer with no list, never an empty page', async () => {
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue(success(null));
+    expect(await page.getPageKeyWords('/Note/a.note', 2)).toMatchObject({ok: false, code: THROWN_CODE});
+  });
+});
 
 describe.each(responseCalls)('%s', (_name, sdkCall, wrapper, value, args) => {
   it('returns the value on success', async () => {
