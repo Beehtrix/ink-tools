@@ -139,8 +139,7 @@
    "apps/note-editor/Sources/NoteEditor/Copy/**"
   ],
   "counts": {
-   "packages/ink-core": 1,
-   "plugins/account-sync": 4,
+   "plugins/account-sync": 2,
    "plugins/device-link": 1,
    "plugins/image-editing": 1,
    "plugins/smart-pen": 1
