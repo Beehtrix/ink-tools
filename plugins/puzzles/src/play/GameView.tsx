@@ -161,8 +161,9 @@ export function GameView({
   // Whether the page on screen is empty, so «This page» can take the new puzzle (#662).
   const [empty, setEmpty] = useState(false);
   const options = useMemo(() => [...game.options, placeOption(empty)], [game.options, empty]);
-  // The kept «This page» is recalled as offered, so a later empty page opens on it again; what the
-  // view shows and adds is `settled`, which falls back to «New page after» on a page with content.
+  // The kept «This page» is recalled as offered, so an empty page opens on it; what the view shows,
+  // adds and keeps is `settled`, which reads «New page after» on a page with content, so an Add Page
+  // there keeps «New page after».
   const [choices, setChoices] = useState<Choices>(() => recalled([...game.options, placeOption(true)], null));
   const settled = useMemo(() => settle(options, choices), [options, choices]);
 
