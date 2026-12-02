@@ -99,6 +99,82 @@ extension NoteEditorTests {
         #expect(editor.shown.pages.count == before.count + 1)
     }
 
+    /// An edit undone while it was on the tablet, which then stopped partway: the part the tablet
+    /// kept comes back on a page the person had put back, so the bar says why (#470 re-audit).
+    @Test func aPartlyWrittenEditUndoneOnItsWaySaysWhatTheTabletKept() async throws {
+        let gated = GatedTablet(tablet)
+        let editor = NoteEditor(
+            tabletPath: WritePathTests.note, copy: copy, base: try NoteFile(data: original), tablet: gated,
+            backups: NoteBackups(folder: folder.appending(path: "Backups")))
+        tabletApplies { @Sendable in try NotePreview.insertingPage($0, at: 1, like: 0) }
+        tablet.failEdit = .failed(
+            "device-link edit: bad-request: operation 2 (insertText): no; operation 1 was written")
+        tablet.writesBeforeFailing = true
+        let box = EditRect(left: 200, top: 1600, right: 1400, bottom: 1900)
+        #expect(editor.insertText(page: 0, text: "On its way", rect: box, fontSize: 160))
+        await until { gated.waiting }
+        // Edit › Undo that came after the edit left the queue but before its start was handled:
+        // the edit is taken back once the tablet answers (`undo()`'s drop that fails).
+        let ticket = try #require(editor.pending.first?.ticket)
+        editor.undo()
+        editor.undoWhenApplied.insert(ticket)
+        #expect(editor.history.redoKind != nil)
+        gated.release()
+        await settle(editor)
+        #expect(editor.refusal?.hasPrefix("Adding the text box stopped partway") == true)
+        #expect(Self.ids(editor.shown) == (try Self.ids(tablet.bytes)))
+        // A redo would send the whole edit again on top of the part the tablet kept.
+        #expect(editor.history.redoKind == nil)
+    }
+
+    /// Waits, bounded, until `done` holds; the assertion after it fails a hang.
+    func until(_ done: () -> Bool) async {
+        for _ in 0..<500 where !done() {
+            // timing-independent: a poll on the state with a deadline; the assertion after it fails a hang.
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+    }
+
+    /// The fake tablet, whose edits wait until the test lets them go.
+    final class GatedTablet: TabletWriting, @unchecked Sendable {
+        let tablet: WritePathTests.FakeTablet
+        private let lock = NSLock()
+        private var gate: CheckedContinuation<Void, Never>?
+        private var open = false
+
+        init(_ tablet: WritePathTests.FakeTablet) { self.tablet = tablet }
+
+        var waiting: Bool { lock.withLock { gate != nil } }
+
+        func release() {
+            let held = lock.withLock {
+                open = true
+                defer { gate = nil }
+                return gate
+            }
+            held?.resume()
+        }
+
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer {
+            // timing-independent: the edit waits on the test's release, never on a time.
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                let go = lock.withLock {
+                    if !open { gate = continuation }
+                    return open
+                }
+                if go { continuation.resume() }
+            }
+            return try await tablet.edit(note: note, operations: operations)
+        }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) {
+            try await tablet.push(local, to: note)
+        }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+            try await tablet.pull(note, to: destination)
+        }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { try await tablet.templates() }
+    }
+
     /// A copy the Mac cannot read again after a refusal is never shown as the tablet's note: the
     /// bar says so and keeps the refusal's words (#470 audit).
     @Test func aRefusalWhoseCopyCannotBeReadSaysSo() async throws {

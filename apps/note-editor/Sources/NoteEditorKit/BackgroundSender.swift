@@ -25,8 +25,9 @@ public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     /// removed or moved: all of them.
     case applied(Undo, redraw: Set<Int>?, backup: URL)
     /// Draw `undo` to take the edit back, and show `message`; `conflict` names the conflict note
-    /// the edit went to instead, by its tablet path, so the bar can open it (#475).
-    case refused(undo: Undo, message: String, conflict: String? = nil)
+    /// the edit went to instead, by its tablet path, so the bar can open it (#475); `keptPart`
+    /// says the tablet kept part of the edit before it stopped (#470).
+    case refused(undo: Undo, message: String, conflict: String? = nil, keptPart: Bool = false)
     /// The tablet cannot be reached: no edit is taken back, and these many wait on the Mac until
     /// `resume` sends them in order (#520).
     case held(waiting: Int)
@@ -423,7 +424,10 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
                     return
                 }
                 if let conflict = error.conflictNote { conflicts[operation.baseHash] = conflict }
-                outcome(.refused(undo: edit.undo, message: error.message, conflict: error.conflictNote))
+                outcome(
+                    .refused(
+                        undo: edit.undo, message: error.message, conflict: error.conflictNote,
+                        keptPart: error.keptPart))
             }
         }
         forget()

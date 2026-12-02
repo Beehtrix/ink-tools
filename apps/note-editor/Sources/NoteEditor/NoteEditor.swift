@@ -104,7 +104,8 @@ final class NoteEditor {
     /// The backup kept just before each applied page removal: its undo puts that note back (#329).
     @ObservationIgnored private var removalBackups: [EditID: URL] = [:]
     /// Edits undone while on their way whose undo is their backup, sent once the tablet applies them.
-    @ObservationIgnored private var undoWhenApplied: Set<Int> = []
+    /// Internal so a test can stand in for an undo that came before its send's start was handled.
+    @ObservationIgnored var undoWhenApplied: Set<Int> = []
     private let logger = Logger(subsystem: "com.martonpaulo.inktools.noteeditor", category: "edit")
 
     init(tabletPath: String, copy: URL, base: NoteFile, tablet: any TabletWriting, backups: NoteBackups) {
@@ -751,7 +752,7 @@ final class NoteEditor {
         case .held:
             // A notice still in the stream after the held edits were dropped waits for nothing (#520).
             tabletAway = !pending.isEmpty
-        case .refused(let ticket, let message, let conflict):
+        case .refused(let ticket, let message, let conflict, let keptPart):
             guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
             pending.removeAll { $0.ticket == ticket }
             lifts[ticket] = nil
@@ -760,8 +761,15 @@ final class NoteEditor {
             liftUnlifted()
             if run == ticket { run = nil }
             // A refused edit left nothing to undo. The copy is read again, as a refusal after some
-            // of its operations were written leaves the tablet's note in it (#470).
+            // of its operations were written leaves the tablet's note in it (#470); that part
+            // comes back on a page the person had put back, so the bar says why (#470 re-audit).
             if undoWhenApplied.remove(ticket) != nil {
+                if keptPart {
+                    // Redo would send the whole edit again on top of the part kept (#470 re-audit).
+                    history.forgetUndone(refused.edit)
+                    if refusal == message { AccessibilityNotification.Announcement(message).post() }
+                    refuse(message, conflict: conflict)
+                }
                 if !reloadBase() { refuse(WriteFailure.copyUnreadable, conflict: conflict) }
                 return
             }

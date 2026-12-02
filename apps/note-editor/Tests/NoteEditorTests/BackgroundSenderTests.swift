@@ -99,7 +99,7 @@ import Testing
             ])
         #expect(
             outcomes.all.last.map {
-                if case .refused(_, let text, _) = $0 { text.contains("no-element") } else { false }
+                if case .refused(_, let text, _, _) = $0 { text.contains("no-element") } else { false }
             }
                 == true)
     }

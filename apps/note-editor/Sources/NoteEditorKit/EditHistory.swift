@@ -236,6 +236,15 @@ public struct EditHistory: Sendable, Equatable {
         return true
     }
 
+    /// An undone edit the tablet kept part of leaves the redo list: a redo would send it whole
+    /// again on top of that part (#470). False when no undone edit is `edit`.
+    @discardableResult
+    public mutating func forgetUndone(_ edit: NoteEdit) -> Bool {
+        guard let index = undone.lastIndex(of: edit) else { return false }
+        undone.remove(at: index)
+        return true
+    }
+
     /// Undoes the newest edit: nil with nothing to undo.
     public mutating func undo() -> UndoStep? {
         guard let last = done.popLast() else { return nil }

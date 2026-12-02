@@ -41,6 +41,11 @@ public enum WriteFailure: Error, Sendable, Equatable {
         case .staleBase, .openOnTablet, .backup, .macWrite, .tablet, .partlyWritten, .untouchedPagesChanged: nil
         }
     }
+
+    /// Whether the tablet kept part of the edit before it stopped (#470).
+    public var keptPart: Bool {
+        if case .partlyWritten = self { true } else { false }
+    }
 }
 
 /// What the tablet answered to an edit.
