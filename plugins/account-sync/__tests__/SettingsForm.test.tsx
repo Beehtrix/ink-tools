@@ -119,6 +119,7 @@ describe('SettingsForm (#40)', () => {
       'Calendar',
       'ICS feeds',
       'Digest',
+      'Storage',
     ]);
     for (const heading of headings) {
       expect(StyleSheet.flatten(heading.props.style)).toEqual(

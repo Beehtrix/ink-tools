@@ -21,6 +21,8 @@ export type TextFiles = {
   readText: (path: string) => Promise<string | null>;
   writeText: (path: string, text: string) => Promise<null>;
   deleteFile?: (path: string) => Promise<unknown>;
+  /** Each file of a folder with its bytes, null for a folder that is not there (#645). */
+  listSizes?: (path: string) => Promise<{name: string; bytes: number}[] | null>;
 };
 
 /** The Java module's name: one golden file the Java test reads too (#295). */

@@ -10,7 +10,8 @@
  * change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, RowGroup, SwitchRow} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type StorageMeasure} from '@ink-tools/ui-kit';
+import {freeBridgeStorage, measureBridgeStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
@@ -73,6 +74,8 @@ export type SettingsFormProps = {
    * grey and not acting, so a press never writes over a file not yet read (owner D101 A, #528).
    */
   loading?: boolean;
+  /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
+  measureStorage?: StorageMeasure;
 };
 
 export function SettingsForm({
@@ -83,6 +86,7 @@ export function SettingsForm({
   now,
   ask = confirm,
   loading = false,
+  measureStorage = measureBridgeStorage,
 }: SettingsFormProps): React.JSX.Element {
   return (
     // Its groups page with the native pager, never scroll (#548).
@@ -177,6 +181,15 @@ export function SettingsForm({
           </React.Fragment>
         );
       })}
+      {!loading && (
+        <StorageGroup
+          tool={copy.title}
+          measure={measureStorage}
+          free={freeBridgeStorage}
+          ask={ask}
+          log={line => console.log(`[Bridge] ${line}`)}
+        />
+      )}
       <ReportBugGroup config={plugin} />
     </PagedColumn>
   );

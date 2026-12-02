@@ -12,6 +12,8 @@ export const copy = {
   'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
   'status.blocked': 'On, but not running: {reasons}.',
   'status.tried': 'Last tried at {time}.',
+  /** The one place of the Storage group (#645). */
+  'storage.private': 'Settings and sign-ins',
   /**
    * sync-core's `BlockedReason` codes in words (#295); each follows «On, but not running: », so it
    * holds no colon of its own (#368).

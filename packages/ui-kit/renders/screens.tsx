@@ -26,6 +26,9 @@ import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
 
+/** Account Sync's Storage group with a synthetic size (#645). */
+const BRIDGE_STORAGE = async () => ({items: [{label: 'Settings and sign-ins', rebuildable: false, bytes: 6 * 1024}]});
+
 /** Smart Pen's Storage group with synthetic sizes (#645). */
 const PEN_STORAGE = async () => ({
   items: [
@@ -657,7 +660,7 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs and sign-ins, as App draws it (#411). */
 const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'} = SYNC) =>
-  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} />} onClose={noop} />);
+  mount(<AccountSyncSettings state={{kind: 'ready', sync}} renderForm={onConnect => <AccountSyncForm settings={settings} onChange={noop} modules={accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop)} onConnect={onConnect} now={OWNER_AT} measureStorage={BRIDGE_STORAGE} />} onClose={noop} />);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
