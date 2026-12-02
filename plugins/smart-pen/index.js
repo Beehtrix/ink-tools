@@ -35,12 +35,12 @@ import {getSettings} from './src/profile';
 import {applySettings, setModuleHost} from './src/runtime';
 import {penActions, readActionFile, TICKS_MODULE} from './src/actions';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
-import {working} from './src/working';
+import {penLog, working} from './src/working';
 import {nativeSleep} from './src/ticks';
 
 AppRegistry.registerComponent(appName, () => App);
 
-const log = line => console.log(`SmartPen: ${line}`);
+const log = penLog;
 
 registerSettingsEntry(() => showPluginView()).catch(error => {
   console.error(`SmartPen: ${error.message}`);

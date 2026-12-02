@@ -7,16 +7,20 @@ import {
   ChoiceList,
   RowGroup,
   shared,
+  StorageGroup,
   SwitchRow,
   TitleBar,
   useArmOnRoot,
   useBackKey,
   useWorking,
   WorkingStrip,
+  type ConfirmAsk,
+  type StorageFree,
+  type StorageMeasure,
   type Working,
 } from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
-import {armBackKey, closePluginView} from '@ink-tools/sn-adapter/official';
+import {armBackKey, closePluginView, confirm} from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
 import {MODULES} from './src/modules';
 import {copy as textCopy} from './src/modules/text/copy';
@@ -35,7 +39,8 @@ import {
 } from './src/modules/gestures/settings';
 import {describeCheck, type GestureCheck} from './src/modules/gestures/requirement';
 import {checkForSettings} from './src/modules/gestures/live';
-import {working as deviceWorking} from './src/working';
+import {penLog, working as deviceWorking} from './src/working';
+import {freePenStorage, measurePenStorage} from './src/storage';
 
 const SPACINGS: Choice<Spacing>[] = [
   {value: 'tight', label: textCopy['value.tight']},
@@ -82,6 +87,10 @@ type SettingsProps = {
   apply?: (next: PenSettings) => Promise<void>;
   /** What Gestures need, checked as the view opens; tests pass a fake. */
   checkGestures?: () => Promise<GestureCheck>;
+  /** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
+  measureStorage?: StorageMeasure;
+  freeStorage?: StorageFree;
+  ask?: ConfirmAsk;
 };
 
 /**
@@ -99,6 +108,9 @@ function Settings({
   save = saveSettings,
   apply = applySettings,
   checkGestures: check = checkForSettings,
+  measureStorage = measurePenStorage,
+  freeStorage = freePenStorage,
+  ask = confirm,
 }: SettingsProps) {
   useBackKey(close);
   const [settings, setLocal] = useState<PenSettings | null>(null);
@@ -300,6 +312,13 @@ function Settings({
             )}
           </>
         )}
+        <StorageGroup
+          tool={copy.title}
+          measure={measureStorage}
+          free={freeStorage}
+          ask={ask}
+          log={penLog}
+        />
         <ReportBugGroup config={plugin} />
       </PagedColumn>
     </View>

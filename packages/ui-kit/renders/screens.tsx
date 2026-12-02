@@ -25,6 +25,14 @@ import type {Working} from '@ink-tools/ui-kit';
 import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
+
+/** Smart Pen's Storage group with synthetic sizes (#645). */
+const PEN_STORAGE = async () => ({
+  items: [
+    {label: 'Settings', rebuildable: false, bytes: 2 * 1024},
+    {label: 'Pen recordings', rebuildable: true, bytes: 186 * 1024},
+  ],
+});
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
 import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
 import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
@@ -745,12 +753,12 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-fill-in-check', render: () => puzzlesFillIn(FILL_IN_CODE, ['Check'])},
   {name: 'puzzles-fill-in-solution', render: () => puzzlesFillIn(FILL_IN_CODE, ['Show Solution'])},
   {name: 'puzzles-board', render: () => puzzlesGame(BOARDS[1], () => [], null)},
-  {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
+  {name: 'smart-pen-settings', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
   // Gestures unmet: the reason, its step and the grey lists (#270).
   // Only Gestures on, so its group is on the first page.
   // Before its settings file is read: the module switches with their defaults, grey (owner D101 A, #528).
-  {name: 'smart-pen-loading', render: () => mount(<SmartPenSettings close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
-  {name: 'smart-pen-gestures-unmet', render: () => mount(<SmartPenSettings close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />)},
+  {name: 'smart-pen-loading', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
+  {name: 'smart-pen-gestures-unmet', render: () => mount(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />)},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => mount(<LassoActionsSettings close={() => {}} />)},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},

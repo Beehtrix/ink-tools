@@ -7,10 +7,13 @@ import {createWorking} from '@ink-tools/ui-kit';
 import {closePluginView, showPluginView} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 
+/** One log line under Smart Pen's prefix, as `inkctl logs --plugin SmartPen` reads it. */
+export const penLog = (line: string) => console.log(`SmartPen: ${line}`);
+
 export const working = createWorking({
   show: showPluginView,
   close: closePluginView,
   toast: text => ToastAndroid.show(text, ToastAndroid.SHORT),
-  log: line => console.log(`SmartPen: ${line}`),
+  log: penLog,
   copy: {failed: copy['working.failed'], timeout: copy['working.timeout']},
 });

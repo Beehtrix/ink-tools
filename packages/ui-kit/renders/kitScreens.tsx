@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, ListRow, MediaFrame, PagedList, RowGroup, shared, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ListRow, MediaFrame, PagedList, RowGroup, shared, StorageGroup, TitleBar} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -84,7 +84,30 @@ function ImageEditingSettings(): React.JSX.Element {
   );
 }
 
+/** The Storage group alone (#645): a read place, an unread one, and the Free row. */
+function Storage(): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Tool" onClose={noop} />
+      <StorageGroup
+        tool="Sample Tool"
+        measure={async () => ({
+          items: [
+            {label: 'Settings', rebuildable: false, bytes: 2 * 1024},
+            {label: 'Downloads', rebuildable: true, bytes: 12.4 * 1024 * 1024},
+            {label: 'Thumbnails', rebuildable: true, failure: 'IO: denied'},
+          ],
+        })}
+        free={async () => ({ok: true, value: {freedBytes: 0}})}
+        ask={async () => ({ok: true, value: false})}
+        log={noop}
+      />
+    </View>
+  );
+}
+
 export const KIT_SCREENS: ScreenRender[] = [
+  {name: 'ui-kit-storage', render: () => mount(<Storage />)},
   {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},

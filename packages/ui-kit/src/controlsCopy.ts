@@ -24,3 +24,18 @@ export const CLEAR_LABEL = 'Clear';
 /** The code block's «Copy» and the toast that confirms it (#405). */
 export const COPY_LABEL = 'Copy';
 export const COPIED_TEXT = 'Copied';
+/**
+ * The Storage group of a plugin's Settings (#645): the space it keeps and the one action that frees
+ * what can be rebuilt; a place that could not be read says so, never 0 KB.
+ */
+export const STORAGE_CAPTION = 'Storage';
+export const STORAGE_MEASURING = 'Measuring…';
+export const STORAGE_NOT_READ = 'Not measured; the reason is in the log';
+export const keptText = (tool: string, size: string, unread: number) =>
+  unread ? `${tool} keeps at least ${size} on the tablet; ${unread === 1 ? 'one place was' : `${unread} places were`} not measured.` : `${tool} keeps ${size} on the tablet.`;
+export const FREEABLE_TITLE = 'Space that can be freed';
+export const FREE_LABEL = 'Free';
+export const freeSpaceSubtitle = (size: string, kept: readonly string[]) =>
+  kept.length ? `${size}, made again when needed. Keeps ${kept.join(' and ')}.` : `${size}, made again when needed.`;
+export const freeSpaceQuestion = (size: string) => `Free ${size}? It is made again when needed.`;
+export const storageFreeFailed = 'Some space was not freed; the reason is in the log.';

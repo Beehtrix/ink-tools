@@ -33,14 +33,5 @@ export function deviceSpace(modules: Record<string, unknown> = NativeModules): S
   };
 }
 
-const KILOBYTE = 1024;
-/** From this many kilobytes a size shows in megabytes, with one decimal. */
-const MEGABYTE_FROM = 1024;
-const TENTHS = 10;
-
-/** A size as the person reads it: whole kilobytes, rounded up, below 1 MB; megabytes with one decimal from it. */
-export function spaceText(bytes: number): string {
-  const kilobytes = bytes / KILOBYTE;
-  if (kilobytes < MEGABYTE_FROM) {return `${Math.ceil(kilobytes)} KB`;}
-  return `${Math.round((kilobytes / MEGABYTE_FROM) * TENTHS) / TENTHS} MB`;
-}
+/** A size as the person reads it; ui-kit owns the rule, shared with every Storage group (#645). */
+export {sizeText as spaceText} from '@ink-tools/ui-kit';

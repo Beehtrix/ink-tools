@@ -18,4 +18,7 @@ export const copy = {
   /** The «Loading…» view's lines (#103, #257): what failed and the timeout's toast. */
   'working.failed': stoppedText('Smart Pen'),
   'working.timeout': 'Smart Pen is still working.',
+  /** The places of the Storage group (#645). */
+  'storage.settings': 'Settings',
+  'storage.recordings': 'Pen recordings',
 } as const;
