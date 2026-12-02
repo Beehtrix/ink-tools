@@ -276,6 +276,8 @@ enum TabletMessages {
                 systemImage: "questionmark.folder")
         case .failed(let reason):
             problem(Copy.failedTitle, reason)
+        case .helperOff:
+            problem(Copy.failedTitle, failure.words)
         case .cancelled:
             problem(Copy.failedTitle, Copy.cancelled)
         }

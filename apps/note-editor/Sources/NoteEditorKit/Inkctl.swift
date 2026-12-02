@@ -15,6 +15,9 @@ public enum InkctlFailure: Error, Sendable, Equatable {
     case failed(String)
     /// The owner cancelled the call; inkctl was stopped.
     case cancelled
+    /// Device Link, which applies the Mac's edits and reads its requests, is turned off on the tablet:
+    /// inkctl's `plugin_off`, read from the plugin list before it sends, so no call waits its limit (#579).
+    case helperOff
 
     /// inkctl's exit codes the app tells apart (`inkctl --help`, exit codes).
     static let unreachableExit: Int32 = 3
@@ -36,6 +39,7 @@ public enum InkctlFailure: Error, Sendable, Equatable {
             ?? String(localized: "inkctl stopped with exit code \(exitCode) and gave no reason.")
         switch (answer?.error, exitCode) {
         case ("unreachable", _), (nil, unreachableExit): return .notConnected(message)
+        case ("plugin_off", _): return .helperOff
         case ("not_found", _), (nil, notFoundExit): return .notFound(message)
         default: return .failed(message)
         }

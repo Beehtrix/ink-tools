@@ -540,6 +540,9 @@ ACTION_PLUGINS = {
         "folder": f"{SHARED_ROOT}/{REGISTRY['pluginhost.file-sandbox']['hiddenFolder']}/inktools-device-link",
         "actions": ("edit", "save-note", "templates", "current"),
         "max_request_bytes": 64 * 1024,
+        # Its PluginConfig.json pluginKey: a request to it is refused at once while the plugin list
+        # says it is off, never left to time out (#579).
+        "pluginKey": "Relay",
     },
     # Smart Pen's folder in the hidden .data/plugin/ (its src/actions.ts ACTION_HOME, #298);
     # fail-next-convert makes Real-Time Text's next word conversion fail, for a device round (#257).
@@ -825,6 +828,7 @@ FAILURE_ADVICE = {
     "no_bridge": ("the Ink Tools Helper app is not installed or did not answer", "adb install ink-tools-helper-<version>.apk"),
     "missing_call": ("a firmware update may have changed this call", "inkctl doctor"),
     "unexpected_screen": ("the screen is not the one this step expects", "inkctl snapshot"),
+    "plugin_off": ("the plugin is turned off on the tablet, so it reads no request", "inkctl plugin list"),
     "no_effect": ("the press changed nothing on the screen; a disabled row looks like an active one in the screen tree", "inkctl lasso rows"),
     "log_error": ("the command's own log could not be read", "inkctl status"),
     "google_client": ("the login Keychain holds no «Desktop app» Google client for Account Sync", f'security add-generic-password -s {KEYCHAIN_SERVICE} -a {GOOGLE_CLIENT_ACCOUNT} -j "{GOOGLE_CLIENT_COMMENT}" -w'),
@@ -3902,10 +3906,29 @@ def run_action(device: Device, name: str, action: str, request_args: dict, timeo
         return locked_action(device, name, action, request_args, timeout)
 
 
+def refuse_when_turned_off(device: Device, plugin: dict) -> None:
+    """Refuse a request to a plugin the plugin list shows turned off, which would read no request and
+    leave the caller waiting its whole limit (#579: 63.8 s on a Manta). Only a row that says off
+    refuses: a list that cannot be read, or holds no row of the plugin, leaves the request to its wait."""
+    key = plugin.get("pluginKey")
+    if not key:
+        return
+    try:
+        rows = find_plugins(plugin_rows(device), key)
+    except Failure:
+        return
+    if not rows or any(str(row.get("enable", "")).strip().lower() in PLUGIN_ON_VALUES for row in rows):
+        return
+    shown = (shown_plugin_names(rows[0]) or [key])[0]
+    raise Failure(EXIT_FAILED, "plugin_off", f"{shown} is turned off on the tablet",
+                  f"inkctl plugin enable {shlex.quote(shown)}", f"the plugin list shows {shown} turned off")
+
+
 def locked_action(device: Device, name: str, action: str, request_args: dict, timeout: float) -> dict:
     """The screen is woken first: the plugin reads its file on a native timer that counts uptime, so
     it stops while the tablet sleeps, also with the cable in (device round 11, #4)."""
     plugin = ACTION_PLUGINS[name]
+    refuse_when_turned_off(device, plugin)
     device.wake()
     now = device.shell("date +%s").strip()
     if not now.isdigit():

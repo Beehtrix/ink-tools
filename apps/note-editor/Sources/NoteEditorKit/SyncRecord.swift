@@ -155,7 +155,7 @@ extension InkctlFailure {
     public var syncAction: SyncAction? {
         switch self {
         case .notConnected: .connectTablet
-        case .notFound, .failed: .retry
+        case .notFound, .failed, .helperOff: .retry
         case .missing, .cancelled: nil
         }
     }

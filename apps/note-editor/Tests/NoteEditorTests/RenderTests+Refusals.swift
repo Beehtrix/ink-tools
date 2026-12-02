@@ -44,5 +44,8 @@ extension RenderTests {
         // The copy could not be read again after a refusal, so the page may not be the tablet's.
         refused.refuse(WriteFailure.copyUnreadable)
         try await render("edit-copy-unreadable", Self.sizes, content: window)
+        // Device Link turned off on the tablet: refused at once, with where to turn it on (#579).
+        refused.refuse(WriteFailure.tablet(.helperOff).message)
+        try await render("edit-helper-off", Self.sizes, content: window)
     }
 }

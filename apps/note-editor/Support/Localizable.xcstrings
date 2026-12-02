@@ -1206,6 +1206,16 @@
         }
       }
     },
+    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins."
+          }
+        }
+      }
+    },
     "Device Link plugin (Wi-Fi)" : {
       "localizations" : {
         "en" : {

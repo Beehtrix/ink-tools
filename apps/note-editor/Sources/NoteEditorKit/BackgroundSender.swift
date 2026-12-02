@@ -271,6 +271,10 @@ extension InkctlFailure {
         case .missing: String(localized: "No connection to the tablet yet. Choose one in Tablet Settings.")
         case .notConnected(let text), .notFound(let text), .failed(let text): text
         case .cancelled: String(localized: "the send was cancelled.")
+        case .helperOff:
+            String(
+                localized:
+                    "Device Link is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins.")
         }
     }
 

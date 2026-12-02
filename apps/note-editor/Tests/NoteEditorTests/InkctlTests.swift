@@ -58,6 +58,21 @@ enum LoadedMac {
             ])
     }
 
+    /// Device Link turned off on the tablet: inkctl reads its row in the plugin list and refuses the
+    /// edit at once, and the editor says so in its own words, never «no answer in 60 s» (#579).
+    @Test func anEditWhileDeviceLinkIsTurnedOffIsRefusedAsTurnedOff() async throws {
+        let inkctl = try fake(
+            #"echo '{"error": "plugin_off", "message": "Device Link is turned off on the tablet", "cause": "the plugin list shows Device Link turned off", "next": "inkctl plugin enable \"Device Link\""}'; exit 1"#
+        )
+        let operations = folder.appending(path: "ops.json")
+        await #expect(throws: InkctlFailure.helperOff) {
+            try await inkctl.edit(note: "/storage/emulated/0/Note/A.note", operations: operations)
+        }
+        let message = WriteFailure.tablet(.helperOff).message
+        #expect(message.contains("Device Link is turned off on the tablet"))
+        #expect(message.contains("Settings › Apps › Plugins"))
+    }
+
     @Test func theWritePathsPushReplacesTheNoteWithoutReadOnly() async throws {
         let inkctl = try fake("exit 0")
         try await inkctl.push(URL(filePath: "/tmp/a.note"), to: "/storage/emulated/0/Note/A.note")
