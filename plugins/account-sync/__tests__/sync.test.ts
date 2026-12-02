@@ -777,13 +777,10 @@ describe('the progress and the last error of a pass (#675)', () => {
     // One Todoist task, then one Google calendar holding one event: each step ends at its count.
     expect(steps).toEqual([
       'todo todoist read 0/?',
-      'todo todoist read 1/?',
       'todo repair 0/?',
-      'todo repair 1/?',
       'todo read 0/?',
-      'todo read 1/?',
-      'todo todoist write 0/?',
-      'todo todoist write 1/?',
+      'todo todoist write 0/1',
+      'todo todoist write 1/1',
       'calendar repair 0/?',
       'calendar google read 0/?',
       'calendar google read 0/1',
@@ -795,9 +792,9 @@ describe('the progress and the last error of a pass (#675)', () => {
     expect(runner.snapshot().step).toBeUndefined();
     // Each step's time, in the order the steps ran, then the whole pass: the log a device round reads.
     expect(d.lines.filter(l => l.startsWith('[Bridge] timing:'))).toEqual([
-      '[Bridge] timing: prepare 2000 ms; todo todoist read 3000 ms, 1 item; todo repair 3000 ms, 1 item; ' +
-        'todo read 3000 ms, 1 item; todo todoist write 4000 ms, 1 item; calendar repair 2000 ms; ' +
-        'calendar google read 4000 ms, 1 item; calendar google write 4000 ms, 1 item; accounts 1000 ms; total 28000 ms',
+      '[Bridge] timing: prepare 2000 ms; todo todoist read 2000 ms; todo repair 2000 ms; ' +
+        'todo read 2000 ms; todo todoist write 4000 ms, 1 item; calendar repair 2000 ms; ' +
+        'calendar google read 4000 ms, 1 item; calendar google write 4000 ms, 1 item; accounts 1000 ms; total 25000 ms',
     ]);
   });
 

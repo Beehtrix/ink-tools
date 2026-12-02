@@ -52,7 +52,7 @@ import type {Capability, CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {DeviceStores} from './deviceStores';
 import type {SecretDrop} from './secretStore';
 import {capabilitiesOf, probeDetails, probeProblems} from './probe';
-import {createPassTracker, LastError, lastErrorOf, PassTracker, stepped, TODO_PROVIDER_STEPS, TODO_STORE_STEPS, watched} from './progress';
+import {createPassTracker, LastError, lastErrorOf, PassTracker, watched} from './progress';
 import {logBlocked, logRun} from './statusText';
 
 /** The automatic pass while the plugin host lives; a guess until a device round measures the cost. */
@@ -276,9 +276,9 @@ export async function buildModules(
       );
     }
   }
+  // A failed call is kept at the step sync-core reports, for the view's last error (#675).
+  const watch = <T extends object>(target: T): T => (tracker ? watched(target, tracker) : target);
   if (sources.length) {
-    // A failed call is kept at the step sync-core reports, for the view's last error (#675).
-    const watch = <T extends object>(target: T): T => (tracker ? watched(target, tracker) : target);
     modules.calendar = {
       sources: sources.map(s => ({...s, provider: watch(s.provider), writer: s.writer && watch(s.writer)})),
       store: watch(stores.calendar),
@@ -310,10 +310,7 @@ export async function buildModules(
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }
     if (provider) {
-      // sync-core's to-do pass reports no step yet, so its calls report them (#675).
-      modules.todo = tracker
-        ? {provider: stepped(provider, tracker, TODO_PROVIDER_STEPS), store: stepped(stores.tasks, tracker, TODO_STORE_STEPS)}
-        : {provider, store: stores.tasks};
+      modules.todo = {provider: watch(provider), store: watch(stores.tasks), progress: tracker?.sink};
     }
   }
   return modules;

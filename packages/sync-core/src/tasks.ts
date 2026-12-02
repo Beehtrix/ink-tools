@@ -1,4 +1,5 @@
 /** Provider-agnostic two-way task sync. Pure apart from the injected provider and device store. */
+import {ProgressSink, startStep} from './progress';
 import {listPath, readListPath} from './titles';
 
 /** What the sync compares and copies. Anything else (priority, labels) is left to each side. */
@@ -201,7 +202,12 @@ export async function syncTasks(
   given: TaskLink[],
   policy: TabletOnlyPolicy = PULL_ONLY,
   givenLists: ListLink[] = [],
+  progress?: ProgressSink,
 ): Promise<SyncResult> {
+  // Each step starts with its total, so Account Sync shows «Sending to Todoist, 3 of 40» (#675).
+  // A step with nothing to do is not shown.
+  const step = (action: 'repair' | 'read' | 'send' | 'write', total?: number, provider: 'todoist' | null = 'todoist') =>
+    total === 0 ? () => {} : startStep(progress, {module: 'todo', action, ...(provider ? {provider} : {})}, total);
   let previous = given;
   const result: SyncResult = {
     links: [],
@@ -212,6 +218,7 @@ export async function syncTasks(
     listLinks: givenLists,
   };
   // Lists first, so a renamed list has its new name on both sides before the tasks compare theirs.
+  step('read');
   const lists = await syncLists(provider, store, givenLists, policy, result);
   const remoteList = await provider.list();
   const remotes = new Map(remoteList.map(t => [t.remoteId, t]));
@@ -219,6 +226,7 @@ export async function syncTasks(
   if (store.repair) {
     // A failed repair stops the pass: going on would pull again every task it had to find (#212).
     let repaired: TaskRepair;
+    step('repair', undefined, null);
     try {
       repaired = await store.repair(remoteList, previous);
     } catch (e) {
@@ -231,6 +239,7 @@ export async function syncTasks(
   // «Remove what Account Sync wrote»: the live one stands for the task, so a deleted copy is never
   // read as the person's delete and sent to the service (#423).
   const devices = new Map<string, DeviceTask>();
+  step('read', undefined, null);
   for (const t of await store.list()) {
     const seen = devices.get(t.localId);
     if (!seen || (seen.deleted && !t.deleted)) devices.set(t.localId, t);
@@ -247,6 +256,8 @@ export async function syncTasks(
   const linkedRemote = new Set(previous.map(l => l.remoteId));
   const linkedLocal = new Set(previous.map(l => l.localId));
 
+  // Each linked pair is compared and its change sent either way; the step counts the pairs.
+  const compared = step('send', previous.length);
   for (const link of previous) {
     try {
       const next = await syncLinked(provider, store, link, remotes, devices, result, lists);
@@ -255,10 +266,13 @@ export async function syncTasks(
       result.links.push(link); // keep the pair so the next pass retries it
       result.errors.push(`${link.remoteId}/${link.localId}: ${(e as Error).message}`);
     }
+    compared();
   }
 
-  for (const r of remotes.values()) {
-    if (linkedRemote.has(r.remoteId) || r.completed) continue; // a finished task is not worth importing
+  // A finished task is not worth importing.
+  const imports = [...remotes.values()].filter(r => !linkedRemote.has(r.remoteId) && !r.completed);
+  const wrote = step('write', imports.length);
+  for (const r of imports) {
     try {
       const d = await store.create(content(r), r.list, r.remoteId);
       result.counts.createdLocal++;
@@ -266,13 +280,13 @@ export async function syncTasks(
     } catch (e) {
       result.errors.push(`create on device ${r.remoteId}: ${(e as Error).message}`);
     }
+    wrote();
   }
-  for (const d of devices.values()) {
-    if (linkedLocal.has(d.localId) || d.deleted || d.completed) continue;
-    if (!maySend(d.modified, policy)) {
-      result.keptLocal++;
-      continue;
-    }
+  const fresh = [...devices.values()].filter(d => !linkedLocal.has(d.localId) && !d.deleted && !d.completed);
+  const sends = fresh.filter(d => maySend(d.modified, policy));
+  result.keptLocal += fresh.length - sends.length;
+  const sent = step('send', sends.length);
+  for (const d of sends) {
     try {
       const r = await provider.create(content(d));
       result.counts.createdRemote++;
@@ -283,6 +297,7 @@ export async function syncTasks(
     } catch (e) {
       result.errors.push(`create on service ${d.localId}: ${(e as Error).message}`);
     }
+    sent();
   }
   return result;
 }

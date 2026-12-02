@@ -1,11 +1,10 @@
 /**
  * How far a sync pass got, how long each step took, and where it last failed (#675). sync-core
- * reports the Calendar's steps with their totals; the To-Do's come from `stepped`, around the
- * Todoist provider and the tablet's To-Do, without a total until sync-core counts them too.
+ * reports the Calendar's and the To-Do's steps with their totals.
  * The view redraws at most once a second, or when the step changes: each frame costs an e-ink
  * refresh.
  */
-import type {ModuleId, ProgressSink, ProviderId, SyncAction, SyncStep} from '@ink-tools/sync-core';
+import type {ModuleId, ProgressSink, SyncStep} from '@ink-tools/sync-core';
 
 /** Where a step happens: the module, what it does and the service, absent for the tablet alone. */
 export type StepPlace = Pick<SyncStep, 'module' | 'action' | 'provider'>;
@@ -24,7 +23,7 @@ export const PROGRESS_REDRAW_MS = 1000;
 const keyOf = (p: StepPlace) => [p.module, p.provider, p.action].filter(Boolean).join(' ');
 
 export interface PassTracker {
-  /** Takes sync-core's steps (`CalendarModule.progress`). */
+  /** Takes sync-core's steps (`CalendarModule.progress`, `TodoModule.progress`). */
   sink: ProgressSink;
   /** Times a part of the pass that is not a step of a module, such as reading the settings. */
   phase(name: string): void;
@@ -93,39 +92,6 @@ export function createPassTracker(now: () => number, publish: (step: SyncStep) =
   };
 }
 
-type Async = (...args: never[]) => Promise<unknown>;
-
-/**
- * `target` with each named method reporting its step to `tracker`: the step at the call, one item
- * more when it ends, and a failure when it throws. Every other property stays as it is.
- */
-export function stepped<T extends object>(
-  target: T,
-  tracker: PassTracker,
-  places: Partial<Record<keyof T, StepPlace>>,
-): T {
-  const done = new Map<string, number>();
-  const out = {...target} as Record<string, unknown>;
-  for (const [name, place] of Object.entries(places) as [string, StepPlace][]) {
-    const method = (target as Record<string, unknown>)[name];
-    if (typeof method !== 'function') {continue;}
-    out[name] = async (...args: unknown[]) => {
-      const key = keyOf(place);
-      tracker.sink({...place, done: done.get(key) ?? 0});
-      try {
-        return await (method as Async).apply(target, args as never[]);
-      } catch (e) {
-        tracker.failed();
-        throw e;
-      } finally {
-        done.set(key, (done.get(key) ?? 0) + 1);
-        tracker.sink({...place, done: done.get(key)!});
-      }
-    };
-  }
-  return out as T;
-}
-
 /** `target` with each method recording a failure at the step that runs now; sync-core sets the step. */
 export function watched<T extends object>(target: T, tracker: PassTracker): T {
   const out = {...target} as Record<string, unknown>;
@@ -148,25 +114,6 @@ export function watched<T extends object>(target: T, tracker: PassTracker): T {
   }
   return out as T;
 }
-
-const place = (module: ModuleId, action: SyncAction, provider?: ProviderId): StepPlace => ({module, action, provider});
-
-/** The To-Do's steps: Todoist's reads and sends, the tablet's reads, repair and writes. */
-export const TODO_PROVIDER_STEPS = {
-  list: place('todo', 'read', 'todoist'),
-  get: place('todo', 'read', 'todoist'),
-  create: place('todo', 'send', 'todoist'),
-  update: place('todo', 'send', 'todoist'),
-  remove: place('todo', 'send', 'todoist'),
-};
-
-export const TODO_STORE_STEPS = {
-  list: place('todo', 'read'),
-  repair: place('todo', 'repair'),
-  create: place('todo', 'write', 'todoist'),
-  update: place('todo', 'write', 'todoist'),
-  remove: place('todo', 'write', 'todoist'),
-};
 
 /**
  * The error a pass leaves: its last failed call, else the first module whose run holds an error;

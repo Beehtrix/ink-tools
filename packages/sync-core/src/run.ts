@@ -200,6 +200,8 @@ export async function runCalendarModule(
 export interface TodoModule {
   provider: TaskProvider;
   store: DeviceTaskStore;
+  /** Hears each step of the pass and its count, as the calendar's does (#675). */
+  progress?: ProgressSink;
 }
 
 /** One to-do pass (#44): the two-way sync, its task and list links kept for the next pass (#680). */
@@ -210,7 +212,7 @@ export async function runTodoModule(
   policy: TabletOnlyPolicy = PULL_ONLY,
   listLinks: ListLink[] = [],
 ): Promise<{run: ModuleRun; links: TaskLink[]; listLinks: ListLink[]}> {
-  const result = await syncTasks(m.provider, m.store, links, policy, listLinks);
+  const result = await syncTasks(m.provider, m.store, links, policy, listLinks, m.progress);
   return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks};
 }
 
