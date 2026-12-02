@@ -319,9 +319,7 @@ struct NotebookView: View {
     /// edited (#327); nil with no selection.
     private func selectionProvider() -> NSItemProvider? {
         guard let (page, items) = viewer.selected(in: pages, on: navigator.index), let text else { return nil }
-        let provider = text.provider(of: pages.note, page: page, selected: items)
-        guard let clipping = editor?.clipping(records: Set(items.map(\.record)), page: page) else { return provider }
-        return ElementPasteboard.adding(clipping, to: provider)
+        return text.selectionProvider(of: pages.note, page: page, selected: items, editor: editor)
     }
 
     /// Edit › Cut, with a selection on a note that can be edited only.

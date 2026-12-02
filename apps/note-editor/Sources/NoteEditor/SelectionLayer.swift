@@ -1,5 +1,6 @@
 import AppKit
 import NoteEditorKit
+import NoteFormat
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -7,8 +8,8 @@ import UniformTypeIdentifiers
 /// or remove, and the selection drawn as each element's box and a dashed frame with handles
 /// around them all. On a note from the tablet a drag on the selection moves it, drawn at once
 /// from its lifted ink, as are the moves still on their way (#325), its handles resize it, Shift
-/// keeping the proportion, and the knob above it rotates it, Shift by 15° (#326); elsewhere it
-/// takes the selection out to another app (#323).
+/// keeping the proportion, and the knob above it rotates it, Shift by 15° (#326), and with Command
+/// it takes the selection out to another app (#517); elsewhere a drag always takes it out (#323).
 struct SelectionLayer: View {
     /// How far from a stroke a click still takes it, and a drag shorter than this is a click,
     /// in points.
@@ -35,6 +36,8 @@ struct SelectionLayer: View {
     @State private var path: [CGPoint] = []
     /// Shift, held during a drag of Insert › Shape, so the outline follows it at once (#350).
     @State private var shiftHeld = false
+    /// Command, held when a drag on the selection starts, takes it out to another app (#517).
+    @State private var commandHeld = false
     /// The selection's move under the pointer, and its ink lifted off the page.
     @State private var dragged: ElementMove?
     /// The resize or rotation under the pointer (#326).
@@ -131,7 +134,10 @@ struct SelectionLayer: View {
                 if viewer.pointer?.page == index { viewer.pointer = nil }
             }
         }
-        .onModifierKeysChanged(mask: .shift) { _, keys in shiftHeld = keys.contains(.shift) }
+        .onModifierKeysChanged(mask: [.shift, .command]) { _, keys in
+            shiftHeld = keys.contains(.shift)
+            commandHeld = keys.contains(.command)
+        }
         .gesture(
             DragGesture(minimumDistance: 0)
                 .onChanged { value in
@@ -143,9 +149,10 @@ struct SelectionLayer: View {
                     path = []
                 }
         )
-        // A drag that starts on the selection takes its ink and words out to another app (#323).
-        // Only the selected elements' own boxes, so a click or a new rectangle between them
-        // still reaches the page.
+        // A drag that starts on the selection takes its ink and words out to another app (#323);
+        // on a note that can be edited it moves the selection, and with Command it takes it out
+        // (#517). Only the selected elements' own boxes, so a click or a new rectangle between
+        // them still reaches the page.
         .overlay(alignment: .topLeading) {
             ForEach(current, id: \.id) { item in
                 let box = points(item.bounds)
@@ -156,10 +163,14 @@ struct SelectionLayer: View {
                 if cropping {
                     // Crop mode's handles take the pointer; the image stays in place.
                     target
-                } else if let editor, editor.canEdit {
+                } else if let editor, !Self.takesOut(canEdit: editor.canEdit, command: commandHeld) {
                     target.gesture(move(items, elements, editor: editor))
                 } else if let text {
-                    target.onDrag { text.provider(of: pages.note, page: index, selected: items) }
+                    target.onDrag {
+                        text.selectionProvider(of: pages.note, page: index, selected: items, editor: editor)
+                    } preview: {
+                        SelectionDragImage(note: pages.note, page: index, items: items, pixels: pixels)
+                    }
                 }
             }
             if let editor, editable, !cropping, let box = frame(current) {
@@ -497,6 +508,27 @@ struct SelectionLayer: View {
     static func knobPoint(of box: CGRect) -> CGPoint {
         box.minY - knob >= handle
             ? CGPoint(x: box.midX, y: box.minY - knob) : CGPoint(x: box.midX, y: box.maxY + knob)
+    }
+
+    /// Whether a drag that starts on the selection takes it out to another app, rather than moving
+    /// it on the page: always on a note that cannot be edited, else only with Command (#517).
+    static func takesOut(canEdit: Bool, command: Bool) -> Bool { !canEdit || command }
+}
+
+/// The picture a drag out of the page carries under the pointer (#517): the selection's ink at
+/// its size on screen, as Edit › Copy gives it. A view of its own, so the page is drawn only when
+/// a drag starts.
+private struct SelectionDragImage: View {
+    let note: NoteFile
+    let page: Int
+    let items: [Selectable]
+    /// Page pixels per point.
+    let pixels: CGFloat
+
+    var body: some View {
+        if let image = try? PageExport.selectionImage(of: note, page: page, items: items) {
+            Image(decorative: image, scale: pixels)
+        }
     }
 }
 

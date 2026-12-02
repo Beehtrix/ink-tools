@@ -4,6 +4,7 @@ import Foundation
 import NoteEditorKit
 import NoteFormat
 import Testing
+import UniformTypeIdentifiers
 
 @testable import NoteEditor
 
@@ -30,6 +31,25 @@ extension NoteEditorTests {
         #expect(kinds == clipping.elements.map(Self.kind).sorted())
         #expect(editor.insertions(on: 1).isEmpty)
         await expectUndoneByBackup(editor)
+    }
+
+    /// A drag out of a note that can be edited (#517) gives what Edit › Copy gives, from the one
+    /// provider both use: the PNG, the PDF and the elements as our own type.
+    @Test func aSelectionDraggedOutOfAnEditableNoteGivesWhatCopyGives() throws {
+        let editor = try editor()
+        let text = NoteText(indexer: NoteIndexer(store: NoteIndexStore(root: URL(filePath: "/dev/null"))))
+        let items = try selection().map(\.selectable)
+        let provider = text.selectionProvider(of: editor.shown, page: 0, selected: items, editor: editor)
+        let types = [UTType.png.identifier, UTType.pdf.identifier, ElementClipping.pasteboardType]
+        #expect(provider.registeredTypeIdentifiers == types)
+    }
+
+    /// A drag on the selection of a note that can be edited moves it; with Command, or on a note
+    /// that cannot be edited, it takes it out and leaves the page as it was (#517).
+    @Test func onlyACommandDragTakesAnEditableSelectionOut() {
+        #expect(!SelectionLayer.takesOut(canEdit: true, command: false))
+        #expect(SelectionLayer.takesOut(canEdit: true, command: true))
+        #expect(SelectionLayer.takesOut(canEdit: false, command: false))
     }
 
     @Test func aPasteAtThePointerCentresTheElementsThereOnThePage() async throws {

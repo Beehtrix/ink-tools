@@ -140,6 +140,19 @@ nonisolated enum ClipDrawing {
     }
 }
 
+extension NoteText {
+    /// The selection `items` of `page` as Edit › Copy and a drag out give it: its PNG, PDF and
+    /// recognised text (#323), with its elements as our own type when `editor` can edit the note
+    /// (#327, #517).
+    func selectionProvider(
+        of note: NoteFile, page: Int, selected items: [Selectable], editor: NoteEditor?
+    ) -> NSItemProvider {
+        let provider = provider(of: note, page: page, selected: items)
+        guard let clipping = editor?.clipping(records: Set(items.map(\.record)), page: page) else { return provider }
+        return ElementPasteboard.adding(clipping, to: provider)
+    }
+}
+
 /// Our own pasteboard type beside what other apps read (#327).
 enum ElementPasteboard {
     static let type = NSPasteboard.PasteboardType(ElementClipping.pasteboardType)

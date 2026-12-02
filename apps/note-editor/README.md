@@ -83,8 +83,10 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   undo is the backup kept before its send, so a lassoed keyword keeps its place.
 - A selection moves by a drag on it or the arrow keys, a run of nudges one request
   ([#325](https://github.com/martonpaulo/ink-tools/issues/325)); no Mac code writes strokes, so `LiftedInk` draws the move at once from the
-  page's own pixels until the tablet's copy comes back. On a note from a file the drag still takes
-  the selection out to another app.
+  page's own pixels until the tablet's copy comes back. A drag with Command takes the selection out
+  to another app instead, as the same PNG, PDF and text Edit › Copy gives, leaving it in place
+  ([#517](https://github.com/martonpaulo/ink-tools/issues/517)); on a note from a file any drag
+  takes it out.
 - A resize, a rotation or a flip of a selection is one `ElementTransform`
   ([#326](https://github.com/martonpaulo/ink-tools/issues/326)): one matrix about the selection frame,
   kept on the page; strokes take the helper's `transformElements`, a text box its new rect and is
