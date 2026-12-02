@@ -278,9 +278,7 @@ test('a missing Google client or sign-in is an error of the run, never an empty 
   expect(signedOut.runs.calendar?.errors[0]).toMatch(
     /connect it in Account Sync's Settings/,
   );
-  expect(signedOut.runs.todo?.errors).toEqual([
-    "Todoist is not connected: connect it in Account Sync's Settings",
-  ]);
+  expect(signedOut.runs.todo?.errors).toEqual(['todoist-signed-out']);
   expect(signedOut.runs.todo?.notRun).toBe(true);
 });
 

@@ -3,12 +3,17 @@
  * `inkctl logs --plugin Bridge` (#88). The status says «last synced», never a schedule: the sync
  * runs only while the plugin is alive (#39).
  */
+import {isBlockedReason} from '@ink-tools/sync-core';
 import type {ModuleRun, ModuleStatus, SyncStep, TwoWayModule} from '@ink-tools/sync-core';
 import {copy, CopyKey, format, plural} from './copy';
 import type {LastError, StepPlace} from './progress';
 
 /** The reasons a blocked status names; the log keeps every one. */
 export const SHOWN_MESSAGES = 5;
+
+/** A blocked reason in words: a sync-core code from this copy, any other text as it came (#295). */
+export const reasonText = (reason: string): string =>
+  isBlockedReason(reason) ? copy[`reason.${reason}`] : reason;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -64,7 +69,7 @@ export function statusLine(
       const {reasons, at} = status;
       const line = format('status.blocked', {
         // The line ends with one period, so a reason's own final period is dropped (#368).
-        reasons: reasons.slice(0, SHOWN_MESSAGES).join('; ').replace(/\.$/, ''),
+        reasons: reasons.slice(0, SHOWN_MESSAGES).map(reasonText).join('; ').replace(/\.$/, ''),
       });
       return at === undefined ? line : `${line} ${format('status.tried', {time: shownTime(at, now)})}`;
     }
@@ -79,7 +84,7 @@ export function statusLine(
 }
 
 const notRunLine = (module: ModuleRun['module'], reasons: string[]) =>
-  `[Bridge] sync ${module}: not run: ${reasons.join('; ')}`;
+  `[Bridge] sync ${module}: not run: ${reasons.map(reasonText).join('; ')}`;
 
 /**
  * The log lines of one run, every message included, each starting with the plugin's tag. A run

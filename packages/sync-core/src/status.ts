@@ -45,7 +45,8 @@ export type ModuleStatus =
   | {state: 'off'}
   /**
    * On, but nothing was written: the device probe turned it off or has not answered (#67), or the
-   * last run could not start (`ModuleRun.notRun`), which gives `at`, the time it tried.
+   * last run could not start (`ModuleRun.notRun`), which gives `at`, the time it tried. A reason is
+   * a probe sentence, a `BlockedReason` code or a service's message.
    */
   | {state: 'blocked'; reasons: string[]; at?: number}
   /** On and available, with no run since Bridge started. */
@@ -81,10 +82,22 @@ export function tasksRun(at: number, result: SyncResult): ModuleRun {
 }
 
 /**
- * Why a module that is on waits: no pass has probed it since the plugin host started (#43). It
- * follows «On, but not running: », so it holds no colon of its own: one sentence (#368).
+ * Why a module that is on cannot run, as a code the plugin words in its own copy (#295):
+ * `device-check-pending`, no pass has probed it since the plugin host started (#43); the others, a
+ * run that could not start for want of a signed-in or turned-on source. A run's other errors are
+ * service messages and stay as they came.
  */
-export const DEVICE_CHECK_PENDING = 'the device check runs with the next sync';
+export const BLOCKED_REASONS = [
+  'device-check-pending',
+  'calendar-signed-out',
+  'calendar-none-on',
+  'todoist-off',
+  'todoist-signed-out',
+] as const;
+export type BlockedReason = (typeof BLOCKED_REASONS)[number];
+
+export const isBlockedReason = (text: string): text is BlockedReason =>
+  (BLOCKED_REASONS as readonly string[]).includes(text);
 
 /** The probe's problems per module; a module with no entry has no probe answer. */
 export type ProbeProblems = Partial<Record<ModuleId, string[]>>;
@@ -100,7 +113,7 @@ export function moduleStatus(
   const problems = probe[id];
   // A missing probe answer blocks the module, as `activePlan` does: never write without proof.
   // The check runs only in a pass that needs the module, never at host start nor on a Settings open (#43).
-  if (problems === undefined) return {state: 'blocked', reasons: [DEVICE_CHECK_PENDING]};
+  if (problems === undefined) return {state: 'blocked', reasons: ['device-check-pending']};
   if (problems.length > 0) return {state: 'blocked', reasons: [...problems]};
   const run = runs[id];
   if (run?.notRun) return {state: 'blocked', reasons: [...run.errors], at: run.at};

@@ -13,7 +13,7 @@ import {CalendarEvent, CalendarProvider, CalendarSyncResult, DeviceCalendarStore
 import {CalendarWriter, DeviceEdit, DeviceRelinker, applyCreated, changedSince, conflictWarnings, pushCalendarEdits} from './push';
 import {ProgressSink, startStep} from './progress';
 import {ActivePlan, ModuleId, ProviderId, TwoWayModule} from './settings';
-import {CalendarChoice, ModuleRun, calendarRun, tasksRun} from './status';
+import {BlockedReason, CalendarChoice, ModuleRun, calendarRun, tasksRun} from './status';
 import {DeviceTaskStore, ListLink, PULL_ONLY, TabletOnlyPolicy, TaskLink, TaskProvider, syncTasks} from './tasks';
 
 /** One calendar service: Google, iCloud or the ICS feeds. Without a writer it is read-only. */
@@ -241,7 +241,7 @@ export const initialBridgeState = (): BridgeState => ({calendar: {baseline: []},
  * One pass over every module `activePlan` allows, each with only the sources that are on. A module
  * that throws gets a run with its error and keeps its state, so one failure never stops the other
  * module and is never shown as a clean run. A module that is allowed but not bound (no sign-in yet)
- * gets a run marked `notRun` that says why.
+ * gets a run marked `notRun` whose one error is its `BlockedReason` code, which the plugin words.
  */
 export async function runBridgeSync(
   plan: ActivePlan,
@@ -253,22 +253,22 @@ export async function runBridgeSync(
   const next: BridgeState = {...state, firstLinked: {...state.firstLinked}};
   const policy = (id: TwoWayModule): TabletOnlyPolicy => ({firstLinked: state.firstLinked[id], sendTabletOnly: plan.sendTabletOnly[id]});
   const failed = (module: ModuleId, error: string): ModuleRun => ({module, at: now(), counts: {added: 0, changed: 0, removed: 0}, errors: [error], warnings: []});
-  const notRun = (module: ModuleId, reason: string): ModuleRun => ({...failed(module, reason), notRun: true});
+  const notRun = (module: ModuleId, reason: BlockedReason): ModuleRun => ({...failed(module, reason), notRun: true});
   for (const id of plan.modules) {
     try {
       if (id === 'calendar') {
         const cal = modules.calendar;
-        if (!cal) { runs.calendar = notRun('calendar', 'no calendar source is signed in'); continue; }
+        if (!cal) { runs.calendar = notRun('calendar', 'calendar-signed-out'); continue; }
         const sources = cal.sources.filter(s => plan.providers.includes(s.id));
-        if (!sources.length) { runs.calendar = notRun('calendar', 'no calendar source is turned on'); continue; }
+        if (!sources.length) { runs.calendar = notRun('calendar', 'calendar-none-on'); continue; }
         const done = await runCalendarModule({...cal, sources}, state.calendar, now, policy('calendar'));
         runs.calendar = done.run;
         next.calendar = done.state;
         if (!done.run.notRun) next.firstLinked.calendar ??= done.run.at;
       } else if (id === 'todo') {
         const todo = modules.todo;
-        if (!plan.providers.includes('todoist')) { runs.todo = notRun('todo', 'Todoist is not turned on'); continue; }
-        if (!todo) { runs.todo = notRun('todo', "Todoist is not connected: connect it in Account Sync's Settings"); continue; }
+        if (!plan.providers.includes('todoist')) { runs.todo = notRun('todo', 'todoist-off'); continue; }
+        if (!todo) { runs.todo = notRun('todo', 'todoist-signed-out'); continue; }
         const done = await runTodoModule(todo, state.links, now, policy('todo'), state.listLinks);
         runs.todo = done.run;
         next.links = done.links;

@@ -5,7 +5,6 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
-import {DEVICE_CHECK_PENDING} from '@ink-tools/sync-core';
 import App from '../App';
 import {copy} from '../src/copy';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
@@ -80,7 +79,7 @@ test('each module says whether it is off or why it does not run (#88)', async ()
       t =>
         typeof t === 'string' &&
         t.startsWith('On, but not running: ') &&
-        t.includes(DEVICE_CHECK_PENDING),
+        t.includes(copy['reason.device-check-pending']),
     ),
   ).toBe(true);
 });

@@ -189,18 +189,18 @@ test('runBridgeSync runs only what the plan allows, and a module with no sign-in
   const {runs, state} = await runBridgeSync(plan, {calendar: {sources, store: t.store, window: W}}, initialBridgeState(), () => 5);
   expect(t.log).toEqual(['create Talk']);
   expect(runs.calendar?.counts.added).toBe(1);
-  expect(runs.todo).toMatchObject({notRun: true, errors: ['Todoist is not turned on']});
+  expect(runs.todo).toMatchObject({notRun: true, errors: ['todoist-off']});
   expect(state.calendar.lastSync).toBe(5);
 });
 
-test('a to-do module that is on with no sign-in is not run, and says how to sign in (#88)', async () => {
+test('a to-do module that is on with no sign-in is not run, with its reason code (#88, #295)', async () => {
   let s = setModule(defaultSettings(), 'todo', true);
   s = setProvider(s, 'todoist', true);
   const plan = activePlan(s, {todo: {available: true, canWrite: true}});
   const {runs, state} = await runBridgeSync(plan, {}, initialBridgeState(), () => 3);
   expect(runs.todo).toEqual({
     module: 'todo', at: 3, counts: {added: 0, changed: 0, removed: 0},
-    errors: ["Todoist is not connected: connect it in Account Sync's Settings"], warnings: [], notRun: true,
+    errors: ['todoist-signed-out'], warnings: [], notRun: true,
   });
   expect(state.firstLinked.todo).toBeUndefined();
 });

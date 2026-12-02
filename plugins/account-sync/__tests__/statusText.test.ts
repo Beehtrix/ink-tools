@@ -1,5 +1,5 @@
 /** A module's status in plain words, and the same record in the log (#88). */
-import {DEVICE_CHECK_PENDING, moduleStatus} from '@ink-tools/sync-core';
+import {BLOCKED_REASONS, moduleStatus} from '@ink-tools/sync-core';
 import type {ModuleRun} from '@ink-tools/sync-core';
 import {defaultSettings} from '@ink-tools/sync-core/settings';
 import {
@@ -39,8 +39,19 @@ describe('statusLine (#88, #411)', () => {
     const base = defaultSettings();
     const on = {...base, modules: {...base.modules, todo: true}};
     const said = say(moduleStatus('todo', on, {}, {}));
-    expect(said).toBe(`On, but not running: ${DEVICE_CHECK_PENDING}.`);
+    expect(said).toBe('On, but not running: the device check runs with the next sync.');
     expect(said.split(':')).toHaveLength(2);
+  });
+
+  it('words every sync-core reason code in one sentence with one colon, on screen and in the log (#295, #368)', () => {
+    for (const reason of BLOCKED_REASONS) {
+      const said = say({state: 'blocked', reasons: [reason]});
+      expect(said).not.toContain(reason);
+      expect(said.split(':')).toHaveLength(2);
+      const lines: string[] = [];
+      logBlocked('todo', [reason], line => lines.push(line));
+      expect(lines).toEqual([`[Bridge] sync todo: not run: ${said.slice('On, but not running: '.length, -1)}`]);
+    }
   });
 
   it('says a module that could not run is not running, why, and when it tried, never «synced»', () => {

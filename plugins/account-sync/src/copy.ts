@@ -13,6 +13,15 @@ export const copy = {
   'status.blocked': 'On, but not running: {reasons}.',
   'status.tried': 'Last tried at {time}.',
   /**
+   * sync-core's `BlockedReason` codes in words (#295); each follows «On, but not running: », so it
+   * holds no colon of its own (#368).
+   */
+  'reason.device-check-pending': 'the device check runs with the next sync',
+  'reason.calendar-signed-out': 'no calendar source is signed in',
+  'reason.calendar-none-on': 'no calendar source is turned on',
+  'reason.todoist-off': 'Todoist is not turned on',
+  'reason.todoist-signed-out': 'Todoist is not connected in Settings',
+  /**
    * Why the device check blocks a module, one sentence per kind of probe problem (#417); each
    * follows «On, but not running: », and the provider, table and columns go only to the log.
    */
