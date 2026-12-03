@@ -701,7 +701,7 @@ test('the device erases the view with the page edit\'s own Java erase', async ()
   expect(native).toHaveBeenCalledWith('/w/a.png', '', '/w/b.png', 200, 200, [1, 2], [1]);
 });
 
-test('Clear marks empties the drawing, and Cancel goes back to the edits', async () => {
+test('Clear Marks empties the drawing, and Cancel goes back to the edits', async () => {
   const f = fakeDeps();
   await openEditor(f.deps);
   await runEditorEdit(editOf('crop'), close, f.deps);

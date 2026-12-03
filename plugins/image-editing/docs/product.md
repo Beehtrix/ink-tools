@@ -24,7 +24,7 @@ or too dark on the 16-grey screen.
 
 ## What it does
 
-- Enhance for e-ink, Lighter, Darker, Undo and Restore original, each one tap
+- Enhance for e-ink, Lighter, Darker, Undo and Restore Original, each one tap
   ([#136](https://github.com/martonpaulo/supernote-tools/issues/136)).
 - Rotate 90° clockwise, Mirror (left to right), Flip (top to bottom) and Invert, which turns a
   dark-mode screenshot into paper, each one tap
@@ -32,7 +32,7 @@ or too dark on the 16-grey screen.
 - Trim the white margins, one tap, and Crop with the pen: tap Crop, draw a rectangle on the
   picture in the editor, tap Crop again; or draw it on the page and lasso both
   ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)).
-- Remove background, which clears the border around the main object to transparent, and Make
+- Remove Background, which clears the border around the main object to transparent, and Make
   sticker, which puts the object on a white card, each one tap, and Erase with the pen: tap Erase,
   draw over the part to remove in the editor, tap Erase again, or draw on the page and lasso the
   picture and the marks; a band along each mark, and the inside of a mark that closes on itself,
@@ -70,9 +70,9 @@ Image Editing 0.1.0 beta 15 on the Manta, from the editor view's button to Retou
 | Lighter | 2154 ms | 718 ms |
 | Darker | 2100 ms | 736 ms |
 | Undo | 1012 ms | 456 ms |
-| Restore original | 1165 ms | 495 ms |
+| Restore Original | 1165 ms | 495 ms |
 | Trim | | 994 ms |
-| Remove background | | 910 ms |
+| Remove Background | | 910 ms |
 
 Enhance, Lighter and Darker on a full-width picture passed the 2 s limit above only after the
 one-pass edits and the fast PNG encoder ([#145](https://github.com/martonpaulo/ink-tools/issues/145)).
@@ -84,8 +84,8 @@ Image Editing 0.1.0 beta 16 on the Manta, 976 x 886 picture, editor view, 2026-1
 | Lighter | 876 ms | 42, 138, 33 ms |
 | Darker | 902 ms | 43, 139, 33 ms |
 | Undo | 678 ms | |
-| Restore original | 683 ms | |
-| Remove background (200 x 133) | 611 to 706 ms | |
+| Restore Original | 683 ms | |
+| Remove Background (200 x 133) | 611 to 706 ms | |
 
 Every edit is within 2 s, so the «Working…» panel does not show for one. The note app shows the
 gray PNG the new encoder writes, and the picture keeps its size (no smaller rect after Enhance).

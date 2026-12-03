@@ -101,7 +101,7 @@ public final class Retouch {
 
   static final int MAX = 255;
   private static final int OPAQUE = 0xFF000000;
-  /** Make sticker's opaque white card (#134). */
+  /** Make Sticker's opaque white card (#134). */
   private static final int WHITE = 0xFFFFFFFF;
 
   private Retouch() {}
@@ -441,8 +441,8 @@ public final class Retouch {
   }
 
   /**
-   * Runs the style `edit` in place on `picture` (#133): Photo, Line art, Black and white, Dither or
-   * Atkinson, each on the screen's greys. `thick` widens Line art's lines by one more pixel on each
+   * Runs the style `edit` in place on `picture` (#133): Photo, Line Art, Black and White, Dither or
+   * Atkinson, each on the screen's greys. `thick` widens Line Art's lines by one more pixel on each
    * side, so thin strokes stay on e-ink; `transparent` then clears near-white pixels, so the page
    * template shows through.
    */
@@ -534,7 +534,7 @@ public final class Retouch {
    * warped to an upright rectangle. The result is cleaned by {@link #adaptiveThreshold}, which
    * follows uneven light, so a lit gray surface or a shaded corner stays white. When no confident
    * quad is found (a photo with no clear page, or a page that fills the frame), it is cleaned in
-   * place without a warp, so a mis-detected page is never distorted (Undo and Restore original
+   * place without a warp, so a mis-detected page is never distorted (Undo and Restore Original
    * cover a wrong result). The input is already at {@link #outputSize}, capped at the page width,
    * so the warp output never exceeds it.
    *
@@ -1273,7 +1273,7 @@ public final class Retouch {
   }
 
   /**
-   * Make sticker (#134): the cutout on an opaque white card, or on a transparent background with
+   * Make Sticker (#134): the cutout on an opaque white card, or on a transparent background with
    * `transparent`, in place. A picture with no object is kept unchanged.
    */
   public static void sticker(Picture picture, boolean transparent) {
@@ -1422,7 +1422,7 @@ public final class Retouch {
     }
   }
 
-  /** White to transparent (#133): a pixel at or above {@link #TRIM_WHITE} becomes clear. */
+  /** White to Transparent (#133): a pixel at or above {@link #TRIM_WHITE} becomes clear. */
   public static void whiteToClear(int[] argb) {
     for (int i = 0; i < argb.length; i++) {
       if ((argb[i] & MAX) >= TRIM_WHITE) {

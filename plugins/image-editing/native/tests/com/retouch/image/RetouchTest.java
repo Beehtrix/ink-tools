@@ -695,7 +695,7 @@ public final class RetouchTest {
   }
 
   /**
-   * #134 on the Manta (beta 16): the picture the edit read, saved by «Save edit input», a dark
+   * #134 on the Manta (beta 16): the picture the edit read, saved by «Save Edit Input», a dark
    * apple on dark leaves, partly clear on 83 % of its pixels. The tone flood kept the apple and
    * most of the leaves; now the apple stays and every leaf away from it goes.
    */

@@ -16,7 +16,7 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
 - **Enhance**: grey that keeps colour contrast, a gamma step, sharpen and the 16 greys of the
   screen. A picture wider than the page is scaled down to the page width, never up.
 - **Lighter** and **Darker**: one fixed gamma step each tap.
-- **Undo** and **Restore original**: back one edit, or back to the picture as it was before Retouch.
+- **Undo** and **Restore Original**: back one edit, or back to the picture as it was before Retouch.
 - **Rotate 90°** clockwise, **Mirror** left to right, **Flip** top to bottom, and **Invert**, which
   turns a dark-mode screenshot into paper and keeps colour.
 - **Trim**: cuts the white or clear margins around the picture, which keeps its place on the page.
@@ -28,9 +28,9 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
   page shows through. Undo brings the picture back.
 - Crop and Erase also take marks drawn on the page: draw them over the picture, lasso the picture
   and the marks together, press Image Editing, then Crop or Erase; the marks are erased.
-- **Styles** opens a grid of the picture in every style at once: Photo (16 greys), Line art,
-  Black and white, Dither and Clean dither (Atkinson). Tap one to use it. **White to transparent**
-  lets the page template show through, and **Thicker lines** widens Line art's strokes. The style
+- **Styles** opens a grid of the picture in every style at once: Photo (16 greys), Line Art,
+  Black and White, Dither and Clean Dither (Atkinson). Tap one to use it. **White to Transparent**
+  lets the page template show through, and **Thicker Lines** widens Line Art's strokes. The style
   you chose last comes first next time.
 - **Enhance All Images** and **Undo All Images** run on every picture of the page, then the
   editor closes.

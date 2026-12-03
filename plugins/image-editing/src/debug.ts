@@ -1,5 +1,5 @@
 /**
- * The debug switch of Settings (#134): on the tablet, Remove background clears an object the same
+ * The debug switch of Settings (#134): on the tablet, Remove Background clears an object the same
  * code keeps on the Mac, so the input the host gives differs from the JVM fixtures. While it is on,
  * the Java side saves each edit's lasso preview, the picture it edits and, for a cutout, its mask
  * as PNGs in `DEBUG_DIR`, for the Mac lane to pull. Off by default; it resets when Retouch

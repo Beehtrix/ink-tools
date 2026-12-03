@@ -55,8 +55,8 @@
         {"name": "Enhance", "text": "make a lassoed image clear on e-ink with one tap. Lighter and Darker adjust it."},
         {"name": "Crop", "text": "draw a rectangle around the part to keep."},
         {"name": "Erase", "text": "draw over the part to erase."},
-        {"name": "Remove background", "text": "keep the subject and drop what is behind it."},
-        {"name": "Make sticker", "text": "turn the image into a sticker."},
+        {"name": "Remove Background", "text": "keep the subject and drop what is behind it."},
+        {"name": "Make Sticker", "text": "turn the image into a sticker."},
         {"name": "Document", "text": "straighten a photo of a page."}
       ],
       "map": {

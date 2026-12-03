@@ -139,9 +139,9 @@ refresh, so retouch shows finished options at once and the user taps one, like I
 grid; it has no sliders and no live preview
 ([#47](https://github.com/martonpaulo/ink-tools/issues/47)).
 
-Status: `plugins/image-editing/` holds Enhance, Lighter, Darker, Undo and Restore original
+Status: `plugins/image-editing/` holds Enhance, Lighter, Darker, Undo and Restore Original
 ([#136](https://github.com/martonpaulo/ink-tools/issues/136)), and Rotate 90°, Mirror, Flip and Invert
-([#131](https://github.com/martonpaulo/ink-tools/issues/131)), and Trim and Crop with the pen ([#132](https://github.com/martonpaulo/ink-tools/issues/132)), and Remove background, Make sticker and Erase with the pen ([#134](https://github.com/martonpaulo/ink-tools/issues/134)); their device round is still to come.
+([#131](https://github.com/martonpaulo/ink-tools/issues/131)), and Trim and Crop with the pen ([#132](https://github.com/martonpaulo/ink-tools/issues/132)), and Remove Background, Make Sticker and Erase with the pen ([#134](https://github.com/martonpaulo/ink-tools/issues/134)); their device round is still to come.
 
 Essential:
 
@@ -149,9 +149,9 @@ Essential:
   greys ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
 - **Lighter** and **Darker** in fixed gamma steps
   ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
-- **Undo** and **Restore original** ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
-- **Style grid**: Photo (16 greys), Line art (contour, matching `lookup`'s illustration mode, with
-  thicker lines as an option), Black and white (threshold), Dither (Floyd–Steinberg and Atkinson);
+- **Undo** and **Restore Original** ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
+- **Style grid**: Photo (16 greys), Line Art (contour, matching `lookup`'s illustration mode, with
+  thicker lines as an option), Black and White (threshold), Dither (Floyd–Steinberg and Atkinson);
   every style can turn white transparent so the page template shows through; the last style shown
   first ([#133](https://github.com/martonpaulo/ink-tools/issues/133)).
 - Enhance scales a large picture down to the page width, never up, so the page stays fast
@@ -196,7 +196,7 @@ Per delivery issue:
 
 - [#130](https://github.com/martonpaulo/ink-tools/issues/130) native resize: reuse the host's lasso; a device check, no code.
 - [#136](https://github.com/martonpaulo/ink-tools/issues/136) scaffold and Enhance: base on Ink2Pic's insert flow and `Decolor.java`/`EinkPixels.java`; build the gamma and sharpen steps, a few lines of Java each, since no plugin does them.
-- [#133](https://github.com/martonpaulo/ink-tools/issues/133) styles: reuse `Contour.java` for Line art; build threshold and the two dithers in Java (each about 40 lines); Jimp's dither is an ordered dither for 16-bit colour [inference from its README], a style `retouch` does not plan.
+- [#133](https://github.com/martonpaulo/ink-tools/issues/133) styles: reuse `Contour.java` for Line Art; build threshold and the two dithers in Java (each about 40 lines); Jimp's dither is an ordered dither for 16-bit colour [inference from its README], a style `retouch` does not plan.
 - [#132](https://github.com/martonpaulo/ink-tools/issues/132) crop and trim: build; image-insert-plugin crops with arrows, not with the pen, and has no trim.
 - [#131](https://github.com/martonpaulo/ink-tools/issues/131) rotate, mirror, invert: built as plain Java loops over the pixels in `Retouch.java`, a few lines each, so the JVM tests run them; Android's `Matrix` would do the same but only on the device, and a library adds nothing.
 - [#134](https://github.com/martonpaulo/ink-tools/issues/134) eraser and cutout: build the eraser; for background removal try MediaPipe's segmenter first, and keep a white-flood cutout as the fallback when it does not load or is too slow.

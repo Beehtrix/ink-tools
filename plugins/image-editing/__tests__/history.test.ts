@@ -81,7 +81,7 @@ test('Undo steps back one state, and back at the original keeps only the origina
   expect(findEntry(next, PLACE)?.states.map(s => s.path)).toEqual(['o', 'e3']);
 });
 
-test('Restore original shows the first state and drops every file but it (#134)', () => {
+test('Restore Original shows the first state and drops every file but it (#134)', () => {
   let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
   history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
   const step = restoreStep(history, PLACE)!;

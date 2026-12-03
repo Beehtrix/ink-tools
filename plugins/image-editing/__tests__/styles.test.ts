@@ -105,7 +105,7 @@ test('a missing, bad or unknown styles.json is a fresh start, never a crash', ()
   });
 });
 
-test('Thicker lines changes only Line art; White to transparent changes every tile', () => {
+test('Thicker Lines changes only Line Art; White to Transparent changes every tile', () => {
   expect(changedBy('thick', STYLE_ORDER)).toEqual(['line_art']);
   expect(changedBy('transparent', STYLE_ORDER)).toEqual([...STYLE_ORDER]);
 });
@@ -144,7 +144,7 @@ test('a lasso that is not one picture makes no file and fails', async () => {
   expect(w.native.edit).not.toHaveBeenCalled();
 });
 
-test('Thicker lines renders Line art again, in its place, and drops its old file', async () => {
+test('Thicker Lines renders Line Art again, in its place, and drops its old file', async () => {
   const w = world();
   await openStyles(['photo', 'line_art', 'dither'], w.deps);
   const before = w.pngs();

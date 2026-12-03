@@ -247,7 +247,7 @@ export function Editor({
               onPress={onCancel}
             />
           </View>
-          {/* The edit and Clear marks wait for a mark: say why (interface rule 16, #233), on a
+          {/* The edit and Clear Marks wait for a mark: say why (interface rule 16, #233), on a
               line that stays when empty, so the first mark moves nothing (#278). */}
           <Text style={[shared.hint, styles.hintLine]}>
             {state.busy === null && state.marks.length === 0

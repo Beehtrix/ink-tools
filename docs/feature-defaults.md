@@ -90,19 +90,19 @@ plugin keeps a settings file ([#40](https://github.com/martonpaulo/ink-tools/iss
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
-| Enhance | on; Lighter and Darker on | Image Editing › Editor buttons › Enhance, Lighter, Darker | - |
+| Enhance | on; Lighter and Darker on | Image Editing › Editor Buttons › Enhance, Lighter, Darker | - |
 | Enhance › Lighter and Darker step | one fixed gamma step | fixed: no setting yet; the owner decides whether one is needed | - |
-| Crop | on | Image Editing › Editor buttons › Crop | - |
-| Erase | on | Image Editing › Editor buttons › Erase | - |
-| Remove background | on | Image Editing › Editor buttons › Remove background | - |
-| Make sticker | on | Image Editing › Editor buttons › Make sticker | - |
-| Document | on | Image Editing › Editor buttons › Document | - |
-| Other editor buttons | Undo, Restore original, Rotate 90°, Mirror, Flip, Invert, Trim, Styles, Enhance All Images and Undo All Images all on | Image Editing › Editor buttons › *edit* | - |
-| Styles | Photo, Line art, Black and white, Dither and Clean dither all on | Image Editing › Styles › *style*; with every style off, the Styles button goes | - |
-| Styles › White to transparent | off | Styles › White to transparent, kept in `styles.json` | `transparent` |
-| Styles › Thicker lines | off | Styles › Thicker lines, kept in `styles.json` | `thick` |
+| Crop | on | Image Editing › Editor Buttons › Crop | - |
+| Erase | on | Image Editing › Editor Buttons › Erase | - |
+| Remove Background | on | Image Editing › Editor Buttons › Remove Background | - |
+| Make Sticker | on | Image Editing › Editor Buttons › Make Sticker | - |
+| Document | on | Image Editing › Editor Buttons › Document | - |
+| Other editor buttons | Undo, Restore Original, Rotate 90°, Mirror, Flip, Invert, Trim, Styles, Enhance All Images and Undo All Images all on | Image Editing › Editor Buttons › *edit* | - |
+| Styles | Photo, Line Art, Black and White, Dither and Clean Dither all on | Image Editing › Styles › *style*; with every style off, the Styles button goes | - |
+| Styles › White to Transparent | off | Styles › White to Transparent, kept in `styles.json` | `transparent` |
+| Styles › Thicker Lines | off | Styles › Thicker Lines, kept in `styles.json` | `thick` |
 | Styles › Order | the last style chosen comes first | fixed: it follows the person's last choice, kept in `styles.json` | `last` |
-| Save edit input | off | Image Editing › Debug › Save edit input | - |
+| Save Edit Input | off | Image Editing › Debug › Save Edit Input | - |
 
 ## Device Link
 

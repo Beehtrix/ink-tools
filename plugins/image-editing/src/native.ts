@@ -17,7 +17,7 @@ export const FILES_MODULE = 'RetouchFiles';
 /** sn-adapter's Back key module, as `RetouchPackage.java` registers it (#300). */
 export const BACK_MODULE = 'ImageEditingBack';
 
-/** The edits the Java side runs; Undo and Restore original need no pixel work. */
+/** The edits the Java side runs; Undo and Restore Original need no pixel work. */
 export type PixelEdit =
   | 'enhance'
   | 'lighter'
@@ -45,7 +45,7 @@ export type StyleOption = (typeof REGISTRY.imageEditingStyles.options)[number];
 
 /**
  * A style's two options (#133): `transparent` clears near-white pixels so the page template shows
- * through; `thick` widens Line art's lines. The other edits ignore them.
+ * through; `thick` widens Line Art's lines. The other edits ignore them.
  */
 export type StyleOptions = Record<StyleOption, boolean>;
 

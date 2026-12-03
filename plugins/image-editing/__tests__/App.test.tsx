@@ -102,15 +102,15 @@ test('the Styles grid keeps the size rules, labels each tile, says when it faile
   }
   await act(async () => {
     tree.root.findByProps({testID: 'style-dither'}).props.onPress();
-    switchNamed(tree, 'Thicker lines').props.onPress();
+    switchNamed(tree, 'Thicker Lines').props.onPress();
   });
   expect(onPick).toHaveBeenCalledWith('dither');
   expect(onToggle).toHaveBeenCalledWith('thick');
   expect(
-    switchNamed(tree, 'White to transparent').props.accessibilityState.checked,
+    switchNamed(tree, 'White to Transparent').props.accessibilityState.checked,
   ).toBe(true);
   expect(
-    switchNamed(tree, 'Thicker lines').props.accessibilityState.checked,
+    switchNamed(tree, 'Thicker Lines').props.accessibilityState.checked,
   ).toBe(false);
   let failed!: ReactTestRenderer;
   await act(async () => {
@@ -440,7 +440,7 @@ describe('the editor view (#226)', () => {
         typeof node.type === 'string' && node.props.pointerEvents === 'none',
     );
 
-  test('with no mark yet, Crop and Clear marks are disabled and say why (#233)', async () => {
+  test('with no mark yet, Crop and Clear Marks are disabled and say why (#233)', async () => {
     const why = copy['editor.noMarks']('Crop');
     const empty = await show({...READY, draw: 'crop', marks: []});
     expect(
@@ -483,7 +483,7 @@ describe('the editor view (#226)', () => {
     ]);
     await act(async () => {
       tree.root.findAllByProps({label: 'Crop'})[0].props.onPress();
-      tree.root.findAllByProps({label: 'Clear marks'})[0].props.onPress();
+      tree.root.findAllByProps({label: 'Clear Marks'})[0].props.onPress();
       tree.root.findAllByProps({label: 'Cancel'})[0].props.onPress();
     });
     expect(h.onApply).toHaveBeenCalledWith(
@@ -499,7 +499,7 @@ describe('the editor view (#226)', () => {
     expect(screenBreaks(tree.root)).toEqual([]);
     expect(tree.root.findAllByProps({label: 'Erase'})).toEqual([]);
     expect(
-      tree.root.findAllByProps({label: 'Undo stroke'})[0].props.disabled,
+      tree.root.findAllByProps({label: 'Undo Stroke'})[0].props.disabled,
     ).toBe(true);
     expect(strings(tree)).toContain(copy['editor.noStrokes']);
     // The hint keeps its line when it empties, so the first stroke moves nothing.
@@ -540,7 +540,7 @@ describe('the editor view (#226)', () => {
     ).toBeGreaterThan(0);
     await act(async () => {
       stroked.tree.root
-        .findAllByProps({label: 'Undo stroke'})[0]
+        .findAllByProps({label: 'Undo Stroke'})[0]
         .props.onPress();
       stroked.tree.root.findAllByProps({label: 'Done'})[0].props.onPress();
       stroked.tree.root.findAllByProps({label: 'Cancel'})[0].props.onPress();

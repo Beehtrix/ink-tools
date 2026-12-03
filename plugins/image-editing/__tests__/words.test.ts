@@ -1,14 +1,18 @@
 /**
- * The Storage rows of this plugin follow the Words rule of packages/ui-kit/README.md (#529, owner
- * D99 A), as ui-kit's shared rows beside them do; the rest of its names join this test next.
+ * Every Image Editing name follows the Words rule of packages/ui-kit/README.md (#529, owner D99 A):
+ * the title, the buttons, the edits, the styles and the Settings rows. The editor's notes, the
+ * toasts and the reasons are sentences, so they are left out.
  */
 import {namesBreakingRule} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
-test('storage rows take title case and no closing mark', () => {
+const NAMES =
+  /^(title|button|settings\.[a-zA-Z]+|storage\.[a-z]+|editor\.(failed|edits|pen|back|page|clear|cancel|done|undoStroke)|edit\.(?!cropNoBox|eraseNoMarks)[a-z_]+|style\.[a-z_]+|styles\.(transparent|thick|failed)|page\.failedTitle)$/;
+
+test('names take title case and no closing mark', () => {
   const names = Object.fromEntries(
-    Object.entries(copy).filter((entry: [string, unknown]): entry is [string, string] => /^storage\.[A-Za-z]+$/.test(entry[0]) && typeof entry[1] === 'string'),
+    Object.entries(copy).filter((entry): entry is [string, string] => NAMES.test(entry[0]) && typeof entry[1] === 'string'),
   );
-  expect(Object.keys(names).length).toBeGreaterThan(0);
+  expect(Object.keys(names).length).toBeGreaterThan(40);
   expect(namesBreakingRule(names)).toEqual([]);
 });

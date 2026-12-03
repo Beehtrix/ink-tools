@@ -1,7 +1,7 @@
 /**
  * The Styles grid (#133): the lassoed picture in every style switched on, rendered once into
  * Retouch's working folder (`workDir`, #198) and shown in one refresh. A tap runs that style as an ordinary edit
- * (`runEdit`), so Undo, Restore original and the history keep working. The previews are deleted
+ * (`runEdit`), so Undo, Restore Original and the history keep working. The previews are deleted
  * when the grid closes. The last style chosen, and the two options, are kept in `styles.json`
  * and lead the next grid.
  */
@@ -56,7 +56,7 @@ export function orderStyles(
   return last !== null && enabled.includes(last) ? [last, ...rest] : rest;
 }
 
-/** The styles whose picture a changed option alters: Thicker lines touches only Line art. */
+/** The styles whose picture a changed option alters: Thicker Lines touches only Line Art. */
 export function changedBy(
   option: keyof StyleOptions,
   styles: readonly StyleId[],

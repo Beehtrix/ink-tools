@@ -1,5 +1,5 @@
 /**
- * Where Retouch keeps each picture's states for Undo and Restore original (#136). The page keeps
+ * Where Retouch keeps each picture's states for Undo and Restore Original (#136). The page keeps
  * only the newest picture, so the original and each earlier state stay as PNG files in Retouch's
  * folder, listed in one JSON file. A picture is found again by its note, page and rect, which
  * Retouch itself wrote, so the next lasso of the same picture finds its states.
@@ -161,7 +161,7 @@ export type Step = {
 };
 
 /**
- * Undo: the state before the one on the page. Back at the original, it does what Restore original
+ * Undo: the state before the one on the page. Back at the original, it does what Restore Original
  * does. Null when the picture has nothing to undo.
  */
 export function undoStep(history: History, place: Place): Step | null {
@@ -192,7 +192,7 @@ export function undoStep(history: History, place: Place): Step | null {
 }
 
 /**
- * Restore original: the first state. The picture keeps an entry that holds only the original, so
+ * Restore Original: the first state. The picture keeps an entry that holds only the original, so
  * the next edit reads that file and asks the host for no lasso preview (#134); every other file is
  * dropped once the original is shown. With nothing after the original, there is nothing to undo.
  */

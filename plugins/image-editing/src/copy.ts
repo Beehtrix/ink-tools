@@ -12,7 +12,7 @@ export const copy = {
   title: 'Image Editing',
   /** The lasso and toolbar buttons, which open the editor (#666). */
   button: 'Image Editing…',
-  'settings.edits': 'Editor buttons',
+  'settings.edits': 'Editor Buttons',
   /** The places of the Storage group (#645). */
   'storage.history': 'Undo History',
   'storage.styles': 'Style Choices',
@@ -42,23 +42,23 @@ export const copy = {
     'Press Image Editing again.',
   ],
   'editor.edits': 'Edit',
-  'editor.pen': 'Draw with the pen',
-  'editor.back': 'Go back',
-  'editor.page': 'Every image on the page',
+  'editor.pen': 'Draw with the Pen',
+  'editor.back': 'Go Back',
+  'editor.page': 'Every Image on the Page',
   /** Erase erases each stroke when the pen lifts, and Done keeps them (#278). */
   'editor.drawErase':
     'Draw over the part to erase. It is erased when you lift the pen. Press Done to keep the changes.',
   'editor.drawCrop':
     'Draw a rectangle with the pen around the part to keep, then press Crop.',
-  'editor.clear': 'Clear marks',
+  'editor.clear': 'Clear Marks',
   'editor.cancel': CANCEL_TEXT,
-  /** Why the edit and Clear marks wait, next to them (interface rule 16, #233). */
+  /** Why the edit and Clear Marks wait, next to them (interface rule 16, #233). */
   'editor.noMarks': (edit: string) =>
-    `${edit} and Clear marks wait for a mark on the image.`,
+    `${edit} and Clear Marks wait for a mark on the image.`,
   'editor.done': DONE_TEXT,
-  'editor.undoStroke': 'Undo stroke',
-  /** Why Undo stroke waits in Erase, next to it (interface rule 16, #233). */
-  'editor.noStrokes': 'Undo stroke waits for an erased stroke.',
+  'editor.undoStroke': 'Undo Stroke',
+  /** Why Undo Stroke waits in Erase, next to it (interface rule 16, #233). */
+  'editor.noStrokes': 'Undo Stroke waits for an erased stroke.',
   'editor.strokeOutside':
     'That stroke was not on the image, so nothing was erased.',
   'editor.strokeFailed':
@@ -67,14 +67,14 @@ export const copy = {
   'edit.lighter': 'Lighter',
   'edit.darker': 'Darker',
   'edit.undo': 'Undo',
-  'edit.restore': 'Restore original',
+  'edit.restore': 'Restore Original',
   'edit.rotate': 'Rotate 90°',
   'edit.mirror': 'Mirror',
   'edit.flip': 'Flip',
   'edit.invert': 'Invert',
   'edit.trim': 'Trim',
-  'edit.background': 'Remove background',
-  'edit.sticker': 'Make sticker',
+  'edit.background': 'Remove Background',
+  'edit.sticker': 'Make Sticker',
   'edit.document': 'Document',
   'edit.styles': 'Styles',
   'edit.enhance_all': 'Enhance All Images',
@@ -83,18 +83,18 @@ export const copy = {
   'edit.erase': 'Erase',
   'settings.styles': 'Styles',
   'style.photo': 'Photo',
-  'style.line_art': 'Line art',
-  'style.black_white': 'Black and white',
+  'style.line_art': 'Line Art',
+  'style.black_white': 'Black and White',
   'style.dither': 'Dither',
-  'style.atkinson': 'Clean dither',
-  'styles.transparent': 'White to transparent',
-  'styles.thick': 'Thicker lines',
+  'style.atkinson': 'Clean Dither',
+  'styles.transparent': 'White to Transparent',
+  'styles.thick': 'Thicker Lines',
   'styles.making': 'Making the styles…',
   'styles.failed': 'Unable to Make the Styles',
   'styles.failed.lasso': 'Could not read one image from the lasso. Lasso one image, then try again.',
   'styles.failed.render': 'No style could be made from this image.',
   'permission.files':
-    'Image Editing keeps each image as it was, for Undo and Restore original, in its own folder, which Supernote Cloud does not sync.',
+    'Image Editing keeps each image as it was, for Undo and Restore Original, in its own folder, which Supernote Cloud does not sync.',
   /** Toasts of a press that changed nothing (#170). */
   'press.permission': `${PERMISSION_TITLE} ${PERMISSION_STEP}`,
   'press.permissionBoth': `${PERMISSION_TITLE} ${PERMISSION_STEP_BOTH}`,
@@ -140,5 +140,5 @@ export const copy = {
   'working.timeout': 'Image Editing is still working.',
   /** The debug switch of Settings (#134). */
   'settings.debug': 'Debug',
-  'settings.debugSave': 'Save edit input',
+  'settings.debugSave': 'Save Edit Input',
 } as const;

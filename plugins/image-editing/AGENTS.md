@@ -12,9 +12,9 @@ any data type, since a row for pictures alone stays grey when ink lies over the 
 toolbar button the owner can pin, which with nothing lassoed shows ui-kit's Needs state
 ([#248](https://github.com/martonpaulo/ink-tools/issues/248)); its full view,
 the editor (`src/editor.ts`, `src/EditorView.tsx`), shows the picture and every edit switched on in
-Settings as a button: **Enhance**, **Lighter**, **Darker**, **Undo**, **Restore original**,
+Settings as a button: **Enhance**, **Lighter**, **Darker**, **Undo**, **Restore Original**,
 **Rotate 90°**, **Mirror**, **Flip**, **Invert** ([#131](https://github.com/martonpaulo/supernote-tools/issues/131)), **Trim** ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)),
-**Remove background**, **Make sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)) and **Document** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)). A tap
+**Remove Background**, **Make Sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)) and **Document** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)). A tap
 lassoes the picture again by its rect, runs the same `pressEdit` a lasso row ran, with the view's
 status line in place of the toast, and shows the picture again from a fresh lasso preview. The edit
 takes the picture whose rect matches, within the registry's `frameTolerance`, out of whatever that
@@ -28,7 +28,7 @@ after such an edit the view shows the state it wrote, not a lasso preview with t
 drawn over the preview, mapped to page pixels, go through `cropBox` and `eraseMarks`. A pen move
 draws nothing; when the pen lifts, Crop shows the stroke's dots, and Erase shows the picture with
 that stroke erased by the same Java erase, run on the shown image into a `<ms>-stroke.png`, one
-refresh per stroke; **Done** runs one page erase with every stroke, **Undo stroke** drops the last one
+refresh per stroke; **Done** runs one page erase with every stroke, **Undo Stroke** drops the last one
 and **Cancel** drops them all ([#278](https://github.com/martonpaulo/ink-tools/issues/278)). The edit list takes its own height
 first, and the picture keeps at least 30% of the screen ([#279](https://github.com/martonpaulo/ink-tools/issues/279)). When the
 lasso held pen marks with the picture, they run at once through the shared `src/guide.ts`, which
@@ -42,7 +42,7 @@ closes the editor and keeps the edited picture ([#204](https://github.com/marton
 live in memory until [#40](https://github.com/martonpaulo/supernote-tools/issues/40)'s storage, as Lingo's do. While an edit runs the editor shows «Loading…» and waits
 ([#103](https://github.com/martonpaulo/ink-tools/issues/103)); an edit that changes nothing says why in the editor, and a missing
 file permission is asked for when the editor opens (`src/press.ts`, [#170](https://github.com/martonpaulo/ink-tools/issues/170)). On a 960 x 870
-picture on the Manta, Enhance took 3926 ms, Restore original 1274 ms and Document 2028 ms on a
+picture on the Manta, Enhance took 3926 ms, Restore Original 1274 ms and Document 2028 ms on a
 1200 px photo (measured, 2026-11-17, [#214](https://github.com/martonpaulo/ink-tools/issues/214)); the other edits' times are still to come
 ([#145](https://github.com/martonpaulo/ink-tools/issues/145)).
 
@@ -64,7 +64,7 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   [#134](https://github.com/martonpaulo/ink-tools/issues/134)). Each PNG is encoded by `native/src/com/retouch/image/Png.java`, zlib's fastest
   level and gray for an opaque gray picture, not `Bitmap.compress` ([#145](https://github.com/martonpaulo/ink-tools/issues/145)); every edit logs its
   decode, edit and write times under the `Retouch` log tag.
-- Undo and Restore original: `src/history.ts` keeps each picture's states as PNG files in the
+- Undo and Restore Original: `src/history.ts` keeps each picture's states as PNG files in the
   working folder, listed in `history.json`, found again by note, page and rect. Back at the
   original, the picture keeps only its original state, so the next edit reads it with no lasso
   preview ([#134](https://github.com/martonpaulo/ink-tools/issues/134)).
@@ -79,13 +79,13 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   that held a picture (found by their ms names, not by `picturePath`), only while `FILE:DELETE` is
   on Allow, and logs one `host copies:` line (`src/hostCopies.ts`,
   [#641](https://github.com/martonpaulo/ink-tools/issues/641)).
-- Remove background and Make sticker: `Retouch.backgroundMask` floods a plain ground from the
+- Remove Background and Make Sticker: `Retouch.backgroundMask` floods a plain ground from the
   frame's edge by tone; a textured ground (the edge hull covers 80 % of the frame, dark leaves on
   the beta 16 round) goes to `GraphCut.java`, a GrabCut-style minimum cut by texture and place,
   tested on the device's own input (`native/tests/fixtures/apple-on-leaves.png`, [#134](https://github.com/martonpaulo/ink-tools/issues/134)).
-- Debug switch ([#134](https://github.com/martonpaulo/ink-tools/issues/134)): «Save edit input» in Settings, off by default and reset
+- Debug switch ([#134](https://github.com/martonpaulo/ink-tools/issues/134)): «Save Edit Input» in Settings, off by default and reset
   on restart, makes `RetouchModule` save each edit's lasso preview, the picture it edits and, for
-  Remove background and Make sticker, the mask (black kept, white cleared) as
+  Remove Background and Make Sticker, the mask (black kept, white cleared) as
   `<edit>-<ms>-preview.png`, `-input.png` and `-mask.png` in
   `.data/plugin/inktools-image-editing/debug/`, which `adb shell` reads and Supernote Cloud does not
   sync (`src/debug.ts`, [#367](https://github.com/martonpaulo/ink-tools/issues/367)). Every cutout logs its input's size, scale and alpha and gray stats

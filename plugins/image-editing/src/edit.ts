@@ -1,7 +1,7 @@
 /**
  * One edit button's press (#136), with no plugin view: the lassoed picture is read through the
  * lasso preview, the only pixel read the host gives (docs/supernote.md, #130), edited by the Java
- * module and put back in place with `modifyPageElements`. Undo and Restore original put back a
+ * module and put back in place with `modifyPageElements`. Undo and Restore Original put back a
  * state `history.ts` kept. Any failure stops before the page changes, and is logged: a text box
  * would write on the owner's page.
  */
@@ -50,7 +50,7 @@ import {
  * place a plugin reaches that Supernote Cloud sync does not upload (docs/supernote.md › Files and
  * sync, #198). The note app does not read the inserted PNG there: the host copies it into
  * `.data/plugin/` at the write (docs/supernote.md › Plugins, #130).
- * shortcut: an install empties the private folder, so Undo and Restore original forget the
+ * shortcut: an install empties the private folder, so Undo and Restore Original forget the
  * pictures edited before an update; move the states if the owner wants them kept across updates.
  */
 export const WORK_FOLDER = 'work';

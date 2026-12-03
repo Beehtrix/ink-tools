@@ -2,7 +2,7 @@
  * The Styles grid (#133): two columns of large tiles, as Ink2Pic's results grid, each the lassoed
  * picture in one style on white paper, so a transparent picture lies on paper, never on black.
  * ui-kit's black title bar on top, as every full view opens (#311), whose × is its one Close (#526).
- * Two switch rows below it, White to transparent and Thicker lines (#274). No slider and no
+ * Two switch rows below it, White to Transparent and Thicker Lines (#274). No slider and no
  * animation: the grid shows once all its tiles are made. A failure shows ui-kit's ErrorView (#528).
  */
 import React from 'react';

@@ -734,7 +734,7 @@ export async function finishErase(
   await dropStrokes(at, deps);
 }
 
-/** «Clear marks» in Crop. */
+/** «Clear Marks» in Crop. */
 export function clearMarks(): void {
   const at = ready();
   if (at && at.draw !== null) {
