@@ -370,6 +370,20 @@ describe('calendar sync', () => {
     await syncCalendar(f.provider, f.store, W, ['c1']);
     expect(f.log).toEqual(['create a']);
   });
+
+  test('an event listed twice is written once, and a row listed twice is removed once (#302)', async () => {
+    const f = calFakes({c1: [ev('dup'), ev('dup')]}, [ev('gone'), ev('gone')]);
+    const out = await syncCalendar(f.provider, f.store, W);
+    expect(f.log.sort()).toEqual(['create dup', 'remove c1/gone']);
+    expect(out).toMatchObject({created: 1, removed: 1, errors: []});
+  });
+
+  test('one event id in two calendars is two events (#302)', async () => {
+    const f = calFakes({c1: [ev('x')], c2: [ev('x', 'x', 'c2')]}, [ev('x')]);
+    const out = await syncCalendar(f.provider, f.store, W);
+    expect(f.log).toEqual(['create x']);
+    expect(out).toMatchObject({created: 1, updated: 0, removed: 0});
+  });
 });
 
 describe('google', () => {
