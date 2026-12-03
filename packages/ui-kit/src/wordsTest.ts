@@ -35,3 +35,10 @@ export function namesBreakingRule(names: Record<string, string>): string[] {
     .filter(([, name]) => !isTitleCase(name) || /[.!:;]$/.test(name.trim()))
     .map(([key, name]) => `${key}: ${name}`);
 }
+
+/** The string entries of a copy module whose key matches `keys`: the names a words test checks. */
+export function namesByKey(copy: object, keys: RegExp): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(copy).filter((entry): entry is [string, string] => keys.test(entry[0]) && typeof entry[1] === 'string'),
+  );
+}
