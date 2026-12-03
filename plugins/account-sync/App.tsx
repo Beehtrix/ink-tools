@@ -53,7 +53,7 @@ export type SignIns = Partial<Record<SecretProvider, SignIn>>;
  * Under a module that is on, each of its providers that signs in with a secret says whether it is
  * connected, with a sign-out, or offers «Connect» (#116; owner, 2026-11-26: every connection is off
  * until the person connects it); one whose sign-in was not read yet shows nothing. A module that
- * writes rows, Calendar and To-Do, offers «Remove what Account Sync wrote» with `onRemoveWritten`
+ * writes rows, Calendar and To-Do, offers «Remove What Account Sync Wrote» with `onRemoveWritten`
  * behind it; Digest writes nothing yet, so it offers none (#423).
  */
 export function moduleRows(
@@ -110,7 +110,7 @@ export default function App({
   secrets?: SecretStore;
   /** Where a failure's details go; the screen shows one sentence. */
   log?: (line: string) => void;
-  /** The runner behind «Sync now»: the plugin host's one, which also runs the automatic pass. */
+  /** The runner behind «Sync Now»: the plugin host's one, which also runs the automatic pass. */
   sync?: SyncRunner;
   /** Closes the plugin view; tests pass a fake. */
   close?: () => void;
@@ -255,7 +255,7 @@ export default function App({
   return (
     <SettingsShell
       state={state}
-      // A refused «Todoist titles» edit asks first (#681).
+      // A refused «Todoist Titles» edit asks first (#681).
       onClose={() => titles.leave(exit)}
       sections={onConnect =>
         settings

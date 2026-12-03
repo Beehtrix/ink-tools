@@ -4,7 +4,7 @@
  * error with a retry, and the modules, which `settingsSections` gives one section each of ui-kit's
  * two panes (#411, #705). The title bar carries ui-kit's ×,
  * since Back never reaches the view on the Manta (#204, #266, #274), and the screen's one action,
- * «Sync now», at its trailing edge, as the native title bar puts a screen's action (#411). A
+ * «Sync Now», at its trailing edge, as the native title bar puts a screen's action (#411). A
  * settings read that failed is ui-kit's Error state with its reason and Retry, and «Connect» opens
  * the provider's form, typed on the tablet (#487), or, for a provider that cannot connect on the
  * tablet yet, the Needs state that says why (#256); each keeps the ×.
@@ -42,7 +42,7 @@ export type ProviderSignIn = {
 };
 
 /**
- * «Sync now» (#40): «Syncing…» while a pass runs, with its step and count (#675), why the last pass
+ * «Sync Now» (#40): «Syncing…» while a pass runs, with its step and count (#675), why the last pass
  * did not start, and the last error until a pass ends with none.
  */
 export type SyncControl = {
@@ -52,7 +52,7 @@ export type SyncControl = {
   /** The step a running pass shows, in words, with its count. */
   progress?: {label: string; step: string; done: number; total?: number};
   /**
-   * «Remove what Account Sync wrote» running: the title bar says «Removing…» (#685). A removal that
+   * «Remove What Account Sync Wrote» running: the title bar says «Removing…» (#685). A removal that
    * waits behind a pass says so in `progress`.
    */
   removal?: 'running';
@@ -89,7 +89,7 @@ export function SettingsShell({
 }: {
   state: ShellState;
   /**
-   * The Settings' sections (#705): one per module, «Todoist titles» (#681) and Storage; each gets
+   * The Settings' sections (#705): one per module, «Todoist Titles» (#681) and Storage; each gets
    * the «Connect» handler. While the settings load the module sections hold only their switches,
    * at their defaults (owner D101 A, #528).
    */

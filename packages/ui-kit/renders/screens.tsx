@@ -24,7 +24,6 @@ import {
 import type {Working} from '@ink-tools/ui-kit';
 import {forgetOpenSections} from '@ink-tools/ui-kit';
 import type {TitleMarks} from '@ink-tools/sync-core';
-import {stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
 import {copy as smartPenCopy} from '../../../plugins/smart-pen/src/copy';
@@ -182,7 +181,7 @@ function ControlRowsSheet(): React.JSX.Element {
     <View style={shared.screen}>
       <TitleBar title="Control rows" onClose={() => {}} onBack={() => {}} />
       <RowGroup caption="Row actions">
-        <ActionRow title="Sample account" subtitle="Connected as tester@example.com" action={{label: 'Sign out', onPress: () => {}}} />
+        <ActionRow title="Sample account" subtitle="Connected as tester@example.com" action={{label: 'Sign Out', onPress: () => {}}} />
         <ActionRow title="Sample confirm" subtitle="Remove the sample?" secondAction={{label: 'Cancel', onPress: () => {}}} action={{label: 'Remove', onPress: () => {}}} />
       </RowGroup>
       <RowGroup caption="Switches">
@@ -343,9 +342,9 @@ const OWNER_RUNS = {
   calendar: {module: 'calendar' as const, at: OWNER_AT, counts: {added: 0, changed: 0, removed: 1}, errors: [], warnings: [], keptLocal: 0},
 };
 const SENDING = {module: 'calendar' as const, action: 'send' as const, provider: 'google' as const, done: 12, total: 40};
-/** «Remove what Account Sync wrote» for the To-Do, part way (#685). */
+/** «Remove What Account Sync Wrote» for the To-Do, part way (#685). */
 const REMOVING = {module: 'todo' as const, action: 'remove' as const, done: 120, total: 742};
-/** The owner's settings with the To-Do turned off, so its «Remove what Account Sync wrote» row shows (#685). */
+/** The owner's settings with the To-Do turned off, so its «Remove What Account Sync Wrote» row shows (#685). */
 const TODO_OFF = accountSyncModule(OWNER, 'todo', false);
 const OWNER_SIGN_INS = {todoist: {state: 'signedIn' as const, account: 'Test User (tester@example.com)'}, google: {state: 'signedIn' as const, account: 'tester@example.com'}, icloud: {state: 'signedIn' as const, account: 'tester@example.org'}};
 /** Puzzles' host: every permission granted, none, none and Allow refused, or no answer (#453). */
@@ -731,7 +730,7 @@ const lassoActions = (section?: string) =>
 export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-needs', render: () => mount(<Needs problem={{what: 'Sample access is off', reason: 'The sample tool reads the sample folder to show your pictures.', fix: {label: 'Turn it on', run: () => {}}}} onClose={() => {}} />)},
   {name: 'ui-kit-needs-steps', render: () => mount(<Needs problem={{what: 'Sample setting is off', reason: 'Only you can turn it on.', fix: {steps: ['Open Settings on the tablet.', 'Turn on Sample setting.']}}} onClose={() => {}} />)},
-  {name: 'ui-kit-error', render: () => mount(<ErrorView problem={{what: stoppedText('Device Link'), reason: 'The sample device did not answer.'}} onRetry={() => {}} onClose={() => {}} />)},
+  {name: 'ui-kit-error', render: () => mount(<ErrorView problem={{what: 'Unable to Reach the Device', reason: 'The sample device did not answer.'}} onRetry={() => {}} onClose={() => {}} />)},
   {name: 'puzzles', render: () => puzzles('granted')},
   {name: 'puzzles-games', render: () => puzzles('granted', PUZZLES_GAMES)},
   {name: 'puzzles-games-space-failed', render: () => puzzles('granted', PUZZLES_GAMES, [], PUZZLES_SPACE_FAILED)},

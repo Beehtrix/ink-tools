@@ -1,14 +1,19 @@
 /**
- * The Storage rows of this plugin follow the Words rule of packages/ui-kit/README.md (#529, owner
- * D99 A), as ui-kit's shared rows beside them do; the rest of its names join this test next.
+ * Every Account Sync name follows the Words rule of packages/ui-kit/README.md (#529, owner D99 A):
+ * the buttons, captions, row titles and field names. The notes, the status lines and the
+ * questions are sentences, so they are left out. A placeholder takes a sample name, and «iCloud» is
+ * Apple's own spelling.
  */
-import {namesBreakingRule} from '@ink-tools/ui-kit/wordsTest';
+import {namesBreakingRule, namesByKey} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
-test('storage rows take title case and no closing mark', () => {
+const NAMES =
+  /^(title|settings\.error|storage\.[a-z]+|app\.[a-z]+|module\.(todo|calendar|digest|switch)|provider\.(?!icloud)[a-z]+|sync\.button|remove\.title|account\.title|connect\.(button|label|title|save|todoist\.token|icloud\.appleId|icloud\.appSpecific)|signOut\.(button|yes)|sendTabletOnly\.button|defaultCalendar\.title|ics\.(caption|add)|titles\.(title|discard\.yes|preview|priority|repeat|comments|attachments|labels|time|timeFormat|parent|parent\.min|parent\.max|show\.[a-z]+|count\.[a-z]+|field\.[a-zA-Z]+|restore|restore\.button))$/;
+
+test('names take title case and no closing mark', () => {
   const names = Object.fromEntries(
-    Object.entries(copy).filter((entry: [string, unknown]): entry is [string, string] => /^storage\.[A-Za-z]+$/.test(entry[0]) && typeof entry[1] === 'string'),
+    Object.entries(namesByKey(copy, NAMES)).map(([key, name]) => [key, name.replace(/\{\w+\}/g, 'Todoist')]),
   );
-  expect(Object.keys(names).length).toBeGreaterThan(0);
+  expect(Object.keys(names).length).toBeGreaterThan(45);
   expect(namesBreakingRule(names)).toEqual([]);
 });

@@ -320,7 +320,7 @@ subproject is one tablet list named with its parent, `Casa ❯ Cozinha` (the par
 subtask's is); renaming it on the tablet renames only the part after ` ❯ `, and a changed parent
 part is restored. A project deleted in Todoist takes its list and tasks off the tablet; a list
 deleted on the tablet archives its project, never deletes it. A new tablet list is a top-level
-project, sent under the same «Send tablet-only items» rule as a task.
+project, sent under the same «Send Tablet-Only Items» rule as a task.
 
 **To-Do titles** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): the tablet title shows what its To-Do cannot,
 as in `!!! Comprar passagem ❯ Pagar com milhas 🔁 💬1 📎2`: priority as `!!!`, `!!` or `!` and a

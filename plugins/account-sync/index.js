@@ -33,7 +33,7 @@ const timers = nativeTimers('BridgeTicks');
 // plugin loads into one PluginHost process at its start).
 startAutoSync(bridgeSync, timers);
 
-// «Sync now» by command from inkctl, with no screen (#283): `inkctl plugin action account-sync sync`;
+// «Sync Now» by command from inkctl, with no screen (#283): `inkctl plugin action account-sync sync`;
 // and the settings a device round sets and restores (#29): `… account-sync settings --set K=V`.
 startActionChannel({
   plugin: 'account-sync',

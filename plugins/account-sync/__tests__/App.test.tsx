@@ -169,7 +169,7 @@ test('opening Settings and turning a module on never touches a provider; the run
   delete NativeModules.BridgeProviders;
 });
 
-test('Sync now runs the plugin host runner and its run shows under the module (#28, #40)', async () => {
+test('Sync Now runs the plugin host runner and its run shows under the module (#28, #40)', async () => {
   const {runner, publish} = fakeRunner();
   let tree!: ReactTestRenderer;
   await act(async () => {
@@ -259,7 +259,7 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
     accounts: {todoist: 'tester@example.com'},
   });
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist account', 'Connected as tester@example.com']));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', 'Connected as tester@example.com']));
   // No row shows any part of the secret, not even its last characters (#433).
   const shown = texts(tree).join(' ');
   const value = stored.todoist!;
@@ -297,7 +297,7 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   await act(async () => field.props.onChangeText(' synthetic-token-5678 '));
   await tap('Connect Todoist');
   expect(secrets.write).toHaveBeenCalledWith('todoist', 'synthetic-token-5678');
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist account', copy['signIn.in']]));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
 });
 
 test('a sign-out that fails says so in one sentence and logs why (#116)', async () => {
@@ -345,14 +345,14 @@ test('a module that is on offers Connect for each provider with no connection, a
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
   // Calendar is on with no provider connected: Google and iCloud offer Connect; ICS needs none.
   expect(texts(tree)).toEqual(
-    expect.arrayContaining(['Google account', 'iCloud account', copy['signIn.out']]),
+    expect.arrayContaining(['Google Account', 'iCloud Account', copy['signIn.out']]),
   );
-  expect(texts(tree)).not.toContain('Todoist account');
+  expect(texts(tree)).not.toContain('Todoist Account');
   expect(findInSections(tree, n => n.props.accessibilityLabel === 'Connect Google')).toBeDefined();
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
-test('an off Calendar and To-Do offer «Remove what Account Sync wrote» with the removal behind it, Digest none (#423)', async () => {
+test('an off Calendar and To-Do offer «Remove What Account Sync Wrote» with the removal behind it, Digest none (#423)', async () => {
   const {runner} = fakeRunner();
   let tree!: ReactTestRenderer;
   await act(async () => {

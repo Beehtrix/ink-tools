@@ -626,7 +626,7 @@ export function createDeviceTasks(
       const name = tabletListName(list);
       const listId = name === null ? null : await listFor(name, at);
       const taskId = remoteId ? serviceTaskId(remoteId) : newId(at);
-      // A task pulled again after «Remove what Account Sync wrote» takes its deleted row back, so the
+      // A task pulled again after «Remove What Account Sync Wrote» takes its deleted row back, so the
       // tablet never holds two rows of one id (#423).
       const gone = remoteId ? rowOf(await rows.query(tasks, {[col('taskId')]: taskId}), taskId) : undefined;
       if (gone) {

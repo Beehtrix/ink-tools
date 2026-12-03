@@ -24,7 +24,7 @@ export type TitleBarProps = {
   paneTitle?: string;
   /**
    * The screen's own action, as text at the band's trailing edge, where the native title bar puts
-   * one (#287, #411): the one place for a screen-level action such as «Sync now». Without
+   * one (#287, #411): the one place for a screen-level action such as «Sync Now». Without
    * `onPress` it shows a state, such as «Syncing…», and takes no tap.
    */
   action?: BarAction;
@@ -39,7 +39,7 @@ export const BAR_ACTION_ID = 'bar-action';
 const CLOSE_INSET = Math.max(0, metrics.closeCentre - metrics.touchTarget / 2);
 const CLOSE_SLOT = CLOSE_INSET + metrics.touchTarget;
 /** The ‹'s slot: its mark starts at the side margin, in line with the rows' text, as the native one. */
-/** The action's slot: a row button's width and the side margin, so «Sync now» fits on one line. */
+/** The action's slot: a row button's width and the side margin, so «Sync Now» fits on one line. */
 const ACTION_SLOT = metrics.rowButtonWidth + metrics.sideMargin;
 const BACK_SLOT = Math.max(metrics.touchTarget, metrics.sideMargin + metrics.backMarkHeight / 2);
 

@@ -1,6 +1,6 @@
 /**
  * Account Sync's actions inkctl runs by command, with no screen (#283): `sync`, the same pass as the
- * Settings view's «Sync now», for every module that is on or, with `args.module`, one of them; and
+ * Settings view's «Sync Now», for every module that is on or, with `args.module`, one of them; and
  * `settings`, which sets and restores the settings a device round needs (#29). The
  * request file sits in the sign-in drop folder, which inkctl already writes and BridgeFiles reads
  * (registry storage.sign-in-drop-folder); sn-adapter's channel owns the request and answer format.
@@ -62,7 +62,7 @@ export function syncAction(runner: SyncRunner, now: () => number = Date.now): Ac
 
 /**
  * The settings a device round sets by command (#29), as the Settings view would: the calendar that
- * receives an event made on the tablet, and each module's «Send tablet-only items». `set` keeps the
+ * receives an event made on the tablet, and each module's «Send Tablet-Only Items». `set` keeps the
  * values it replaces in `ROUND_FILE`, beside `settings.json` in the private folder, and `restore`
  * puts them back and removes the file. No value is logged or answered: a calendar id names a
  * person's calendar.

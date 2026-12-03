@@ -2,7 +2,7 @@
  * A tablet edit syncs at once (#296): `BridgeProviders.watch` observes the Calendar and To-Do
  * providers and emits one `BridgeProvidersChanged` per debounced burst, never for Account Sync's own
  * writes (the Java `ChangeGate`'s echo guard). Each event runs the same runner as the timer and
- * «Sync now», beside the timer, never instead of it: a failed watch leaves the timer as the only
+ * «Sync Now», beside the timer, never instead of it: a failed watch leaves the timer as the only
  * sync, and says why in the log.
  */
 import {NativeEventEmitter, NativeModules} from 'react-native';

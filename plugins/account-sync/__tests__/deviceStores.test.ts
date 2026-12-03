@@ -201,7 +201,7 @@ describe('the Calendar store', () => {
     expect(cal.takeWarnings()).toEqual(['event g1 had 3 tablet rows: removed them all']);
   });
 
-  test('«Remove what Account Sync wrote» removes duplicated rows too, and no other row (#218)', async () => {
+  test('«Remove What Account Sync Wrote» removes duplicated rows too, and no other row (#218)', async () => {
     const native = {id: '1', tag: 'event', calendarId: 'work', eventId: 'g1', title: 'Native'};
     const {tables, rows} = provider({[EVENTS]: [native]});
     const cal = createDeviceCalendar(rows, () => NOW);
@@ -332,7 +332,7 @@ describe('the Calendar store', () => {
     expect(await cal.repair!()).toBe(0);
   });
 
-  test('«Remove what Account Sync wrote» repairs first, so it finds the rows of beta 23 too (#28)', async () => {
+  test('«Remove What Account Sync Wrote» repairs first, so it finds the rows of beta 23 too (#28)', async () => {
     const {tables, rows} = provider({[EVENTS]: [beta23('50', 'g1')]});
     const cal = createDeviceCalendar(rows, () => NOW);
     expect(await removeCalendarRows(cal)).toEqual({removed: 1, errors: []});

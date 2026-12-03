@@ -142,7 +142,7 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar for new tablet events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
 | Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
-| Automatic sync | at plugin start, then every 30 minutes | fixed: a guess until a device round measures the cost; «Sync now» runs one by hand | - |
+| Automatic sync | at plugin start, then every 30 minutes | fixed: a guess until a device round measures the cost; «Sync Now» runs one by hand | - |
 
 ## Puzzles
 

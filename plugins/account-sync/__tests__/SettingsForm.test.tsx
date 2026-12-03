@@ -126,7 +126,7 @@ describe('SettingsForm (#40)', () => {
       n => n.type === Text && n.props.accessibilityRole === 'header',
     );
     // Storage's own caption is the section's bar title (#705).
-    expect(headings.map(h => h.props.children)).toEqual(['ICS feeds']);
+    expect(headings.map(h => h.props.children)).toEqual(['ICS Feeds']);
     for (const heading of headings) {
       expect(StyleSheet.flatten(heading.props.style)).toEqual(
         expect.objectContaining({color: metrics.context}),
@@ -292,7 +292,7 @@ describe('the tablet-only notice, said once at its own setting (#411)', () => {
     expect(tabletOnlyNotice('todo', sending, ran('todo', 1))).toBe('1 task goes to Todoist at the next sync.');
   });
 
-  it('shows the count only under «Send tablet-only items», not in the module status', () => {
+  it('shows the count only under «Send Tablet-Only Items», not in the module status', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = renderer.create(<SettingsForm settings={todoOn} onChange={() => {}} modules={[ran('todo', 233)]} />);

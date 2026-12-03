@@ -1,9 +1,9 @@
 /**
  * Bridge's modules as native Settings draws a page (#40, #411): one `RowGroup` per module under its
  * caption. The module's switch carries its status in one line (`statusLine`); each provider's switch
- * is followed by its account row, the sign-in and its «Sign out» or «Connect» at the row's trailing
- * edge; «Send tablet-only items» says once how many items it concerns; a module that is off offers
- * «Remove what Account Sync wrote» as a row action, asked once more (#89). Every control is a ui-kit
+ * is followed by its account row, the sign-in and its «Sign Out» or «Connect» at the row's trailing
+ * edge; «Send Tablet-Only Items» says once how many items it concerns; a module that is off offers
+ * «Remove What Account Sync Wrote» as a row action, asked once more (#89). Every control is a ui-kit
  * row, whose switch a screen reader hears as checked or not (#274). A destructive action asks in
  * the host's own confirm dialog (#273, #296). The Calendar module's ICS feed
  * addresses follow its group (#30). A provider stays disabled while its module is off, and every
@@ -76,7 +76,7 @@ export type SettingsFormProps = {
   loading?: boolean;
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
-  /** The «Todoist titles» section (#681), listed before Storage; without it, no such section. */
+  /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
   titles?: Pick<SettingsSection, 'fixed' | 'content'>;
 };
 
@@ -273,7 +273,7 @@ export function tabletOnlyNotice(
     : plural('sendTabletOnly.kept', count, values);
 }
 
-/** A provider's account as one row (#411): its sign-in in words, «Sign out» or «Connect» at its end. */
+/** A provider's account as one row (#411): its sign-in in words, «Sign Out» or «Connect» at its end. */
 function AccountRow({
   provider,
   onConnect,
@@ -339,7 +339,7 @@ function logAskFailed(detail: string): void {
   console.log(`[Bridge] confirm: the dialog failed: ${detail}; asked in the view`);
 }
 
-/** «Remove what Account Sync wrote», offered while a module is off (#89). */
+/** «Remove What Account Sync Wrote», offered while a module is off (#89). */
 function RemoveRow({
   module,
   onConfirm,

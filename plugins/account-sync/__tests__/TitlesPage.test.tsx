@@ -1,5 +1,5 @@
 /**
- * The «Todoist titles» section (#681, #705): live preview, refusals naming the fields, Restore
+ * The «Todoist Titles» section (#681, #705): live preview, refusals naming the fields, Restore
  * Defaults, and its place in Settings' two panes.
  */
 import React from 'react';
@@ -58,10 +58,10 @@ test('the preview shows #680 marks, and a typed mark changes it at once and is s
 test('a set that cannot be read back says why, naming both fields, and is not saved', () => {
   const {tree, saved} = render();
   type(tree, copy['titles.field.comments'], '🔁');
-  expect(texts(tree)).toContain('Not saved: Repeat mark and Comment mark are the same. Change one of them. Titles keep the last saved marks until this is fixed.');
+  expect(texts(tree)).toContain('Not saved: Repeat Mark and Comment Mark are the same. Change one of them. Titles keep the last saved marks until this is fixed.');
   expect(saved).toEqual([]);
   type(tree, copy['titles.field.comments'], '');
-  expect(texts(tree)).toContain('Not saved: Comment mark is empty. Type its characters or turn it off. Titles keep the last saved marks until this is fixed.');
+  expect(texts(tree)).toContain('Not saved: Comment Mark is empty. Type its characters or turn it off. Titles keep the last saved marks until this is fixed.');
   type(tree, copy['titles.field.comments'], '💭');
   expect(texts(tree).some(t => t.includes('Change one of them') || t.includes('is empty'))).toBe(false);
   expect(saved.at(-1)?.comments.text).toBe('💭');
@@ -78,7 +78,7 @@ test('the sample with every mark stays above the pages, and a long parent word i
 test('a parent length that is not a whole number in order is refused', () => {
   const {tree, saved} = render();
   type(tree, copy['titles.parent.max'], '4');
-  expect(texts(tree)).toContain('Not saved: Shortest parent name must be 1 or more, and Longest parent name at least as long. Titles keep the last saved marks until this is fixed.');
+  expect(texts(tree)).toContain('Not saved: Shortest Parent Name must be 1 or more, and Longest Parent Name at least as long. Titles keep the last saved marks until this is fixed.');
   type(tree, copy['titles.parent.max'], '');
   expect(saved).toEqual([]);
   type(tree, copy['titles.parent.max'], '20');
@@ -93,7 +93,7 @@ test('a mark the keyboard can type warns that typing it reads as the mark; a pri
   expect(texts(tree).filter(t => t === copy['titles.typed'])).toHaveLength(1);
 });
 
-test('Restore defaults asks first, then brings back exactly #680 set', async () => {
+test('Restore Defaults asks first, then brings back exactly #680 set', async () => {
   const mine: TitleMarks = {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '↻'}};
   const asked: string[] = [];
   const ask: Ask = async question => {
@@ -107,7 +107,7 @@ test('Restore defaults asks first, then brings back exactly #680 set', async () 
   expect(saved.at(-1)).toEqual(DEFAULT_TITLE_MARKS);
 });
 
-/** Account Sync's Settings with the «Todoist titles» section, as App draws them on the Manta. */
+/** Account Sync's Settings with the «Todoist Titles» section, as App draws them on the Manta. */
 function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: Ask; onClose?: () => void}) {
   const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
   const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next), ask);
@@ -120,7 +120,7 @@ function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: 
   );
 }
 
-describe('Todoist titles in Settings (#705)', () => {
+describe('Todoist Titles in Settings (#705)', () => {
   beforeEach(() => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({width: 1024, height: 1365.3, scale: 1.875, fontScale: 1});
   });
@@ -163,7 +163,7 @@ describe('Todoist titles in Settings (#705)', () => {
     open(tree, copy['module.todo']);
     open(tree, copy['titles.title']);
     expect(field(tree, copy['titles.field.repeat']).props.value).toBe('');
-    expect(texts(tree).some(t => t.includes('Repeat mark is empty'))).toBe(true);
+    expect(texts(tree).some(t => t.includes('Repeat Mark is empty'))).toBe(true);
     expect(saved).toEqual([]);
   });
 

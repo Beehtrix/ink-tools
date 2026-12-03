@@ -1,5 +1,5 @@
 /**
- * What runs a sync on the tablet (#28, #44): the Settings view's «Sync now» (#40) and the automatic
+ * What runs a sync on the tablet (#28, #44): the Settings view's «Sync Now» (#40) and the automatic
  * pass, one at PluginHost start and one every `AUTO_SYNC_MINUTES` while the host lives, on the
  * timers `index.js` passes (the native ones, #283). Before
  * this, no code on the tablet called `runBridgeSync`. This file binds sync-core's runner to the
@@ -100,7 +100,7 @@ export interface SyncDevice {
   probe?: (capabilities: Capability[]) => Promise<CapabilityStatus[]>;
   /**
    * Moves the sign-in drop files `inkctl secret set` left into the private folder (#116,
-   * `importSecretDrops`); each pass runs it first, so a start and «Sync now» both take them.
+   * `importSecretDrops`); each pass runs it first, so a start and «Sync Now» both take them.
    */
   importSecrets?: () => Promise<SecretDrop[]>;
   /** The Google OAuth client the refresh needs (#200); null when it is not on the tablet. */
@@ -336,7 +336,7 @@ export interface SyncSnapshot {
   /** The last pass's failure, kept until a pass ends with no error (#675). */
   lastError?: LastError;
   /**
-   * «Remove what Account Sync wrote» of `module`: waiting behind a running sync pass, or running, its
+   * «Remove What Account Sync Wrote» of `module`: waiting behind a running sync pass, or running, its
    * count in `step` (#685); absent otherwise.
    */
   removal?: {state: 'waiting' | 'running'; module: TwoWayModule};
@@ -347,7 +347,7 @@ export interface PassOptions {
    * The pass when PluginHost loads Bridge: it moves the sign-in drops in and runs only modules an
    * earlier probe of this host cleared, which is none, as the host just started. It never probes:
    * every plugin install restarts the host, and the old insert probe left a Calendar row on each
-   * start (#43). The probe runs at «Sync now» and at the automatic pass.
+   * start (#43). The probe runs at «Sync Now» and at the automatic pass.
    */
   load?: boolean;
   /** Only this module, when it is on: inkctl's `sync --module` (#283). */
@@ -366,7 +366,7 @@ export interface SyncRunner {
   /** One pass; a press while one runs joins it instead of starting a second. */
   syncNow(options?: PassOptions): Promise<SyncSnapshot>;
   /**
-   * «Remove what Account Sync wrote» for a module that is off (#89, #423): the Calendar rows or the
+   * «Remove What Account Sync Wrote» for a module that is off (#89, #423): the Calendar rows or the
    * To-Do tasks it wrote, never the person's own. It waits for a pass that runs, and a pass pressed
    * meanwhile waits for it, so no pass reads a half-removed module.
    */
@@ -497,7 +497,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     const unknown = wanted.filter(c => !cleared.has(c));
     let probe: ProbeProblems = probeProblems(statuses);
     if (load && unknown.length) {
-      log('[Bridge] sync: the load pass checks no device and writes nothing; the first check runs at «Sync now» or the automatic pass');
+      log('[Bridge] sync: the load pass checks no device and writes nothing; the first check runs at «Sync Now» or the automatic pass');
     } else if (device.probe && unknown.length) {
       try {
         for (const status of await device.probe(unknown)) {

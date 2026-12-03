@@ -55,7 +55,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
 - **Sync runner** ([#28](https://github.com/martonpaulo/ink-tools/issues/28), [#44](https://github.com/martonpaulo/ink-tools/issues/44)): `src/sync.ts` runs sync-core's `runBridgeSync`, one
   pass when PluginHost loads Bridge (`index.js`), one every `AUTO_SYNC_MINUTES` while the host
   lives, on the native `BridgeTicks` timer, since a JS timer stops while no view shows
-  ([#283](https://github.com/martonpaulo/ink-tools/issues/283)), the same runner behind Settings' «Sync now» and inkctl's `plugin action account-sync sync`
+  ([#283](https://github.com/martonpaulo/ink-tools/issues/283)), the same runner behind Settings' «Sync Now» and inkctl's `plugin action account-sync sync`
   (`src/actions.ts`, a request in the sign-in drop folder, [#283](https://github.com/martonpaulo/ink-tools/issues/283)), and one after a tablet edit:
   `src/providerWatch.ts` starts a pass on `BridgeProviders`' change event, a `ContentObserver` on the
   Calendar and To-Do, debounced and blind to our own writes (`ChangeGate`, JVM tests in
@@ -64,12 +64,12 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `BridgeProviders`' query, insert, update and delete (`src/deviceRows.ts`, `src/deviceStores.ts`);
   a Calendar event is removed by `status='cancelled'`, never a delete, which that provider ignores. The Google OAuth client is its own file,
   `google-client.secret`, from `inkctl secret set google-client` ([#200](https://github.com/martonpaulo/ink-tools/issues/200)); iCloud reads the `icloud` sign-in, `<Apple ID>:<app-specific password>`, finds its calendars by CalDAV discovery from `services.json`'s `icloudCalDav` each pass and gets the CalDAV writer; ICS reads the `icsFeeds` addresses in `settings.json`, read-only ([#30](https://github.com/martonpaulo/ink-tools/issues/30)); Settings adds and removes them under Calendar (`src/IcsFeeds.tsx`), each row named by its place and the calendar name the feed gave at the last pass, else its host (`icsFeedLabel`), while the tablet calendar keeps `icsFeedName` ([#433](https://github.com/martonpaulo/ink-tools/issues/433)). Not yet run on the tablet.
-  A module's first pass only pulls: tablet-only items stay local unless its «Send tablet-only items»
+  A module's first pass only pulls: tablet-only items stay local unless its «Send Tablet-Only Items»
   switch is on ([#207](https://github.com/martonpaulo/ink-tools/issues/207), an assumption the owner may override).
-  An event made on the tablet goes to Settings' «Calendar for new tablet events», `defaultCalendarId` in
+  An event made on the tablet goes to Settings' «Calendar for New Tablet Events», `defaultCalendarId` in
   `settings.json`, chosen among the Google and iCloud calendars the last pass listed (`ModuleRun.calendars`);
   with none chosen it stays on the tablet and is reported ([#29](https://github.com/martonpaulo/ink-tools/issues/29)).
-  «Remove what Account Sync wrote» ([#89](https://github.com/martonpaulo/ink-tools/issues/89), [#423](https://github.com/martonpaulo/ink-tools/issues/423)), offered under an off Calendar or To-Do, is the
+  «Remove What Account Sync Wrote» ([#89](https://github.com/martonpaulo/ink-tools/issues/89), [#423](https://github.com/martonpaulo/ink-tools/issues/423)), offered under an off Calendar or To-Do, is the
   runner's `removeWritten`, run between passes: sync-core's cleanup removes the Calendar rows tagged
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
@@ -85,7 +85,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   switch calls it yet. Not yet run on the tablet.
 - **Sign-in secrets** ([#90](https://github.com/martonpaulo/supernote-tools/issues/90), owner D16 A): one file per provider (`secretFileName` in
   `packages/sync-core/src/secrets.ts`) in Bridge's private plugin folder. Settings shows no part of a
-  secret: a connected row names its account, «Connected as …» ([#433](https://github.com/martonpaulo/ink-tools/issues/433)), with a «Sign out» per provider,
+  secret: a connected row names its account, «Connected as …» ([#433](https://github.com/martonpaulo/ink-tools/issues/433)), with a «Sign Out» per provider,
   confirmed once more, that deletes the file and forgets the account. A sync pass reads the account
   with the existing sign-in (Todoist `GET /user`, Google's primary calendar id under
   `calendar.readonly`, each ICS feed's `X-WR-CALNAME`) and keeps it only in `settings.json`'s
@@ -100,7 +100,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   sign-in is [#64](https://github.com/martonpaulo/supernote-tools/issues/64)).
   No user-facing text names `inkctl`. On that route `adb` cannot write the private folder, so the value arrives as a one-shot drop
   file in `SECRET_DROP_FOLDER` (`src/secretStore.ts`, hidden, unsynced, allowed by the plugin file
-  guard); each sync pass, at start and on «Sync now», moves it in and deletes the drop file at once
+  guard); each sync pass, at start and on «Sync Now», moves it in and deletes the drop file at once
   (an assumption the owner may override, [`docs/decisions.md`](../../docs/decisions.md#decision-index)). Not yet run on the
   tablet. A file in `MyStyle/` is never a route, as it syncs to Supernote Cloud ([#23](https://github.com/martonpaulo/supernote-tools/issues/23)).
 - **On the Mac, the secrets wait in the login Keychain** (owner, 2026-11-16, [#30](https://github.com/martonpaulo/supernote-tools/issues/30), [#44](https://github.com/martonpaulo/supernote-tools/issues/44)): service

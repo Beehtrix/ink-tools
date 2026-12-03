@@ -1,4 +1,4 @@
-/** Account Sync's actions by command (#283): `sync`, the same pass as «Sync now». */
+/** Account Sync's actions by command (#283): `sync`, the same pass as «Sync Now». */
 import {ActionRefused, ok} from '@ink-tools/sn-adapter/official';
 import {
   defaultSettings,

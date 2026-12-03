@@ -1,7 +1,7 @@
 /**
  * The one sync runner of the plugin host process (#28, #44), bound to the tablet: the saved
  * Settings and the sign-in files in the private plugin folder (#40, #90) and the network. `index.js`
- * starts its automatic pass when PluginHost loads Bridge; the Settings view's «Sync now» presses the
+ * starts its automatic pass when PluginHost loads Bridge; the Settings view's «Sync Now» presses the
  * same runner, so a press during an automatic pass joins it.
  *
  * The Calendar and To-Do are written through `BridgeProviders` (#43, `deviceRows.ts`), and a pass

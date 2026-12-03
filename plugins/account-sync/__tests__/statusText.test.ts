@@ -153,14 +153,14 @@ describe('the step and the last error in plain words (#675)', () => {
   it('says where the last error happened and when, never the provider details', () => {
     const at = new Date(2026, 10, 14, 14, 5).getTime();
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'google'}}, at)).toBe(
-      'Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.',
+      'Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.',
     );
     expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'write', provider: 'todoist'}}, at)).toBe(
-      'Last error, at 14:05: could not write to the tablet To-Do. Try Sync now; if it fails again, sign in to Todoist again.',
+      'Last error, at 14:05: could not write to the tablet To-Do. Try Sync Now; if it fails again, sign in to Todoist again.',
     );
-    expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything. Try Sync now.');
+    expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything. Try Sync Now.');
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'write', provider: 'ics'}}, at)).toBe(
-      'Last error, at 14:05: could not write to the tablet Calendar. Try Sync now.',
+      'Last error, at 14:05: could not write to the tablet Calendar. Try Sync Now.',
     );
   });
 });

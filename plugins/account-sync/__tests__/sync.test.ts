@@ -135,7 +135,7 @@ function device(
   };
 }
 
-test('Sync now runs Google into the Calendar and Todoist into the To-Do, with one token per pass', async () => {
+test('Sync Now runs Google into the Calendar and Todoist into the To-Do, with one token per pass', async () => {
   const net = network();
   const table = rows();
   const d = device({
@@ -211,7 +211,7 @@ test('the load pass never probes and writes nothing; the next pass probes (#43)'
   expect(load.runs).toEqual({});
   expect(table.inserted).toEqual([]);
   expect(d.lines).toEqual([
-    '[Bridge] sync: the load pass checks no device and writes nothing; the first check runs at «Sync now» or the automatic pass',
+    '[Bridge] sync: the load pass checks no device and writes nothing; the first check runs at «Sync Now» or the automatic pass',
   ]);
   const next = await runner.syncNow();
   expect(probe).toHaveBeenCalledTimes(1);
@@ -465,7 +465,7 @@ describe('iCloud and ICS on the tablet (#30)', () => {
     icsFeeds: feeds,
   });
 
-  test('Sync now reads iCloud by discovery and the ICS feed over HTTPS into the native Calendar', async () => {
+  test('Sync Now reads iCloud by discovery and the ICS feed over HTTPS into the native Calendar', async () => {
     const net = apple();
     const table = rows();
     const d = device({
@@ -496,7 +496,7 @@ describe('iCloud and ICS on the tablet (#30)', () => {
     expect((await buildModules(d, ['icloud'], [])).calendar?.defaultCalendarId).toBeUndefined();
   });
 
-  test('Sync now lists the iCloud calendars as choices for new tablet events, never an ICS feed (#29)', async () => {
+  test('Sync Now lists the iCloud calendars as choices for new tablet events, never an ICS feed (#29)', async () => {
     const d = device({
       fetch: apple().fetch,
       loadSettings: async () => ({ok: true, value: on()}),
@@ -584,7 +584,7 @@ test('a pass with only one module probes and runs that module alone (#283)', asy
   expect(Object.keys(done.runs)).toEqual(['todo']);
 });
 
-describe('Remove what Account Sync wrote (#423)', () => {
+describe('Remove What Account Sync Wrote (#423)', () => {
   test('a removed Calendar row is never sent to the service as a delete at the next pass', async () => {
     let clock = NOW;
     const methods: string[] = [];

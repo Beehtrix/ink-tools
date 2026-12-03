@@ -126,7 +126,7 @@ export type ActionRowProps = {
 };
 
 /**
- * A setting with an action instead of a switch, such as an account and its «Sign out» (#411): one
+ * A setting with an action instead of a switch, such as an account and its «Sign Out» (#411): one
  * `ListRow` whose trailing control is a `row` button, so the actions of every row share a column
  * and no action stands apart from the row it belongs to.
  */

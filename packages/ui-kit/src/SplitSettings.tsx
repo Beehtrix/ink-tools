@@ -36,7 +36,7 @@ export type SplitSettingsProps = {
   title: string;
   sections: SettingsSection[];
   onClose: () => void;
-  /** The screen's one action, such as Account Sync's «Sync now» (#411), in the bar of every layout. */
+  /** The screen's one action, such as Account Sync's «Sync Now» (#411), in the bar of every layout. */
   action?: BarAction;
   /**
    * What shows under the panes, the list or a section's page, such as a pass's notices and step

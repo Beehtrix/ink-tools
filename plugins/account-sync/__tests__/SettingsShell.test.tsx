@@ -1,5 +1,5 @@
 /**
- * Bridge's Settings: its states, its title bar with «Sync now», each module as one group with its
+ * Bridge's Settings: its states, its title bar with «Sync Now», each module as one group with its
  * status line, its accounts as rows with their action, and the shared size rules (#93, #411).
  */
 import React from 'react';
@@ -73,7 +73,7 @@ const STATES: Record<string, ShellState> = {
   syncing: {kind: 'ready', sync: {running: true, onSyncNow: () => {}}},
   syncProblem: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, problem: 'storage did not answer'}},
   progress: {kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending 12 of 40 events to Google', step: 'Sending to Google', done: 12, total: 40}}},
-  lastError: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, lastProblem: 'Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.'}},
+  lastError: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, lastProblem: 'Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.'}},
 };
 
 const ON = setModule(setModule(defaultSettings(), 'calendar', true), 'todo', true);
@@ -229,9 +229,9 @@ describe('SettingsShell (#93)', () => {
       const tree = render(READY, () => {}, withSignIns(() => {}), settings);
       expect(allTexts(tree)).toEqual(
         expect.arrayContaining([
-          'Todoist account',
+          'Todoist Account',
           'Connected as tester@example.com',
-          'iCloud account',
+          'iCloud Account',
           'Not connected',
           'The sign-in did not read: read failed',
         ]),
@@ -254,18 +254,18 @@ describe('SettingsShell (#93)', () => {
       expect(tree.root.findAllByProps({accessibilityLabel: 'Connect Todoist'})).toHaveLength(0);
       await press(tree, 'Connect iCloud');
       expect(texts(tree)).toEqual(
-        expect.arrayContaining(['Connect iCloud', 'Apple ID', 'App-specific password', copy['connect.icloud.about']]),
+        expect.arrayContaining(['Connect iCloud', 'Apple ID', 'App-Specific Password', copy['connect.icloud.about']]),
       );
       expect(screenBreaks(tree.root)).toEqual([]);
       const type = (label: string, text: string) =>
         act(() => tree.root.find(n => n.props.accessibilityLabel === label && typeof n.props.onChangeText === 'function').props.onChangeText(text));
       type('Apple ID', 'tester@example.com');
-      type('App-specific password', 'abcd-efgh-ijkl-mnop');
+      type('App-Specific Password', 'abcd-efgh-ijkl-mnop');
       await press(tree, 'Connect iCloud');
       expect(saved).toEqual(['tester@example.com:abcd-efgh-ijkl-mnop']);
       // Saved, the form goes back to Settings, never closes the plugin.
       expect(onClose).not.toHaveBeenCalled();
-      expect(texts(tree)).toContain('iCloud account');
+      expect(texts(tree)).toContain('iCloud Account');
     });
 
     it('keeps the typed values and says why when the save fails (#487)', async () => {
@@ -279,7 +279,7 @@ describe('SettingsShell (#93)', () => {
       const tree = render(READY, () => {}, rows, settings);
       await press(tree, 'Connect iCloud');
       act(() => tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.onChangeText('a:b@example.com'));
-      act(() => tree.root.find(n => n.props.accessibilityLabel === 'App-specific password' && typeof n.props.onChangeText === 'function').props.onChangeText('pw'));
+      act(() => tree.root.find(n => n.props.accessibilityLabel === 'App-Specific Password' && typeof n.props.onChangeText === 'function').props.onChangeText('pw'));
       await press(tree, 'Connect iCloud');
       expect(texts(tree)).toContain(copy['connect.icloud.colon']);
       act(() => tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.onChangeText('tester@example.com'));
@@ -297,7 +297,7 @@ describe('SettingsShell (#93)', () => {
       expect(texts(tree)).toEqual(['Google is not connected', copy['connect.google.unavailable']]);
       expect(screenBreaks(tree.root)).toEqual([]);
       await press(tree, CLOSE_TEXT);
-      expect(texts(tree)).toContain('iCloud account');
+      expect(texts(tree)).toContain('iCloud Account');
     });
 
     it('signs out only after the confirmation, and Cancel keeps the sign-in', async () => {
@@ -339,7 +339,7 @@ describe('SettingsShell (#93)', () => {
   });
 });
 
-describe('«Sync now», the title bar action (#40, #411)', () => {
+describe('«Sync Now», the title bar action (#40, #411)', () => {
   test('a press starts a pass', async () => {
     const onSyncNow = jest.fn();
     const tree = render({kind: 'ready', sync: {running: false, onSyncNow}});
@@ -393,7 +393,7 @@ describe('the progress and the last error (#675)', () => {
   it('shows the last error as an alert, and no bar when no pass runs', () => {
     const tree = render(STATES.lastError);
     const alert = tree.root.findAll(n => n.props.accessibilityRole === 'alert' && n.type === Text);
-    expect(alert.map(n => n.props.children)).toEqual(['Last error, at 14:05: could not read Google. Try Sync now; if it fails again, sign in to Google again.']);
+    expect(alert.map(n => n.props.children)).toEqual(['Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.']);
     expect(tree.root.findAllByProps({testID: 'progress-bar'})).toEqual([]);
   });
 });
