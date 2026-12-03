@@ -15,7 +15,7 @@ const pick = (strings: Record<string, unknown>, keys: RegExp) =>
 
 test('names take title case and no closing mark', () => {
   const names = {
-    ...pick(copy, /^(title|settings\.modules|module\.(text|shapes|gestures))$/),
+    ...pick(copy, /^(title|settings\.modules|module\.(text|shapes|gestures)|storage\.[A-Za-z]+)$/),
     ...pick(gestures, /^(settings\.gestures|gesture\.|action\.)/),
     ...pick(shapes, /^(settings\.(minSize|shapes)$|shape\.)/),
     ...pick(text, /^(button\.|settings\.(start|spacing|wait|font)$|value\.)/),

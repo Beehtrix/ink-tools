@@ -34,8 +34,8 @@ test('measures the settings, the received items and the Note Editor requests, it
   const report = await measureLinkStorage(folder(disk()), async () => ({ok: true, value: PRIVATE}));
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 3300],
-    ['Received files', 90100],
-    ['Note Editor requests', 40300],
+    ['Received Files', 90100],
+    ['Note Editor Requests', 40300],
   ]);
   expect(report.total).toBe(133700);
 });
@@ -44,8 +44,8 @@ test('a private folder the host does not name leaves each private place not meas
   const report = await measureLinkStorage(folder(disk()), async () => fail(-1, 'no plugin folder'));
   expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
     ['Settings', 'no plugin folder'],
-    ['Received files', 'no plugin folder'],
-    ['Note Editor requests', 40300],
+    ['Received Files', 'no plugin folder'],
+    ['Note Editor Requests', 40300],
   ]);
   expect(report.unread).toBe(2);
   expect(LINK_PLACE_LABELS.map(place => place.label)).toEqual(report.items.map(item => item.label));

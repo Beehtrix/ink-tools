@@ -50,10 +50,10 @@ function fake(files: Folders, history: string | null = HISTORY, workDir = ok(WOR
 test('measures the undo history, the style choices, the previews and the saved edit input', async () => {
   const report = await measureImageStorage(fake(disk()));
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
-    ['Undo history', 70300],
-    ['Style choices', 50],
+    ['Undo History', 70300],
+    ['Style Choices', 50],
     ['Previews', 30000],
-    ['Saved edit input', 12000],
+    ['Saved Edit Input', 12000],
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
@@ -78,10 +78,10 @@ test('a history that cannot be read keeps the working folder and is shown as not
   const deps = fake(disk(), 'not a history');
   const report = await measureImageStorage(deps);
   expect(report.items.map(item => [item.label, 'failure' in item ? 'not measured' : item.bytes])).toEqual([
-    ['Undo history', 'not measured'],
-    ['Style choices', 'not measured'],
+    ['Undo History', 'not measured'],
+    ['Style Choices', 'not measured'],
     ['Previews', 'not measured'],
-    ['Saved edit input', 12000],
+    ['Saved Edit Input', 12000],
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);

@@ -14,10 +14,10 @@ export const copy = {
   button: 'Image Editing…',
   'settings.edits': 'Editor buttons',
   /** The places of the Storage group (#645). */
-  'storage.history': 'Undo history',
-  'storage.styles': 'Style choices',
+  'storage.history': 'Undo History',
+  'storage.styles': 'Style Choices',
   'storage.previews': 'Previews',
-  'storage.debug': 'Saved edit input',
+  'storage.debug': 'Saved Edit Input',
   /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,

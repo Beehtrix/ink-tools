@@ -24,7 +24,7 @@ export const copy = {
   'working.timeout': 'Smart Pen is still working.',
   /** The places of the Storage group (#645). */
   'storage.settings': 'Settings',
-  'storage.recordings': 'Pen recordings',
+  'storage.recordings': 'Pen Recordings',
   /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,

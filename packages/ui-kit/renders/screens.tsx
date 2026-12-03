@@ -35,13 +35,13 @@ import {copy as accountSyncCopy} from '../../../plugins/account-sync/src/copy';
 import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
 
 /** Account Sync's Storage group with a synthetic size (#645). */
-const BRIDGE_STORAGE = async () => ({items: [{label: 'Settings and sign-ins', rebuildable: false, bytes: 6 * 1024}]});
+const BRIDGE_STORAGE = async () => ({items: [{label: 'Settings and Sign-Ins', rebuildable: false, bytes: 6 * 1024}]});
 
 /** Smart Pen's Storage group with synthetic sizes (#645). */
 const PEN_STORAGE = async () => ({
   items: [
     {label: 'Settings', rebuildable: false, bytes: 2 * 1024},
-    {label: 'Pen recordings', rebuildable: true, bytes: 186 * 1024},
+    {label: 'Pen Recordings', rebuildable: true, bytes: 186 * 1024},
   ],
 });
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';

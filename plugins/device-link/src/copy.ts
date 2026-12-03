@@ -7,8 +7,8 @@ export const copy = {
   title: 'Device Link',
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
-  storageReceived: 'Received files',
-  storageEditor: 'Note Editor requests',
+  storageReceived: 'Received Files',
+  storageEditor: 'Note Editor Requests',
   sendPage: 'Send Page',
   sendSelection: 'Send Selection',
   sendText: 'Send Text',

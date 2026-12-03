@@ -24,7 +24,7 @@ test('measures the settings and the pen recordings, item by item', async () => {
   const report = await measurePenStorage(async () => ok(PRIVATE), port);
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 300],
-    ['Pen recordings', 4096],
+    ['Pen Recordings', 4096],
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
