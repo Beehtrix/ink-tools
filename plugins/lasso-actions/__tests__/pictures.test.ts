@@ -228,7 +228,7 @@ test('each mode searches with its own style; Lookup keeps its images in MyStyle/
   });
 });
 
-test("the owner's presets (#105): one small size, and the search reads Image sources and Data saver", () => {
+test("the owner's presets (#105): one small size, and the search reads Image Sources and Data Saver", () => {
   expect(PICTURE_WIDTH).toBe(200);
   const saver = modeSearchSettings(illustration, {
     ...defaultSettings,

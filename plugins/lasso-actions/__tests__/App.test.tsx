@@ -77,7 +77,7 @@ test('the Settings view keeps the size rules, names the plugin and heads the ope
   ).toBe('General');
 });
 
-test('Settings keeps only Image sources and Data saver for images, and saves each tap (#105)', async () => {
+test('Settings keeps only Image Sources and Data Saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
   await section(tree, 'Lookup');
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
@@ -87,7 +87,7 @@ test('Settings keeps only Image sources and Data saver for images, and saves eac
     true,
     true,
   ]);
-  expect(isChecked(toggle(tree, 'Data saver'))).toBe(false);
+  expect(isChecked(toggle(tree, 'Data Saver'))).toBe(false);
   for (const gone of ['Size', 'Placement', 'Style', 'Lasso', 'Small']) {
     expect(
       tree.root.findAll(
@@ -99,7 +99,7 @@ test('Settings keeps only Image sources and Data saver for images, and saves eac
     toggle(tree, 'OpenMoji').props.onPress();
   });
   await act(async () => {
-    toggle(tree, 'Data saver').props.onPress();
+    toggle(tree, 'Data Saver').props.onPress();
   });
   const writes = files.writeText.mock.calls as unknown as [string, string][];
   expect(JSON.parse(writes[writes.length - 1][1]).lookup).toMatchObject({
@@ -258,7 +258,7 @@ describe('Saved images (#23)', () => {
     const tree = await open();
     await section(tree, 'Storage');
     const shown = texts(tree);
-    expect(shown).toContain('Saved images');
+    expect(shown).toContain('Saved Images');
     expect(shown.join('\n')).toMatch(/does not read that folder.*0\.14 s/);
     expect(shown.join('\n')).toContain(
       'MyStyle/Ink2Pic/symbols (2 files). Each file adds about 0.14 s to every Supernote file sync. Delete these folders with the File Manager.',
@@ -271,7 +271,7 @@ describe('Saved images (#23)', () => {
     );
     const tree = await open();
     await section(tree, 'Storage');
-    expect(texts(tree)).toContain('Saved images');
+    expect(texts(tree)).toContain('Saved Images');
     expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Lookup' && node.props.accessibilityRole === 'button')).toEqual([]);
   });
 

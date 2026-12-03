@@ -25,8 +25,8 @@ test('measures the settings and the pen recordings, item by item', async () => {
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 300],
     ['Pen recordings', 4096],
-    ['Language packs', 9500],
-    ['Shared files', 200],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.total).toBe(14096);
   expect(PEN_PLACE_LABELS).toEqual(report.items.map(({label, rebuildable}) => ({label, rebuildable})));

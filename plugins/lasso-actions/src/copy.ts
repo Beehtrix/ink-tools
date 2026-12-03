@@ -71,7 +71,7 @@ export const copy = {
       left === 1 ? 'piece' : 'pieces'
     } could not be removed from the collection.`,
   'collection.failed': 'The collection could not be read.',
-  'settings.modes': 'Lasso buttons',
+  'settings.modes': 'Lasso Buttons',
   /** «Heading 1» to «Heading 4» (owner, #304). */
   'button.heading': (level: number) => `Heading ${level}`,
   'permission.heading':
@@ -102,18 +102,18 @@ export const copy = {
   /** One button per direction (#174), by its languages' names (D102 A, #529): «Translate Español → Português». */
   'button.translate': (direction: Direction) =>
     `Translate ${directionLabel(direction)}`,
-  'settings.translate': 'Translation buttons',
+  'settings.translate': 'Translation Buttons',
   /** The picture options left in Settings (owner's presets, #105). */
-  'settings.sources': 'Image sources',
+  'settings.sources': 'Image Sources',
   /** Headings' size choice (owner D90). */
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',
   'settings.headingFull': 'Full Width',
   'settings.headingSizeHint': 'Full Width stretches the handwriting to the width of the page.',
-  'settings.dataSaver': 'Data saver',
+  'settings.dataSaver': 'Data Saver',
   'settings.dataSaverHint': 'Fewer and smaller images per search.',
   /** Where the inserted pictures are kept, and why (#23, owner D13 B). */
-  'settings.pictures': 'Saved images',
+  'settings.pictures': 'Saved Images',
   'settings.picturesHint':
     'Lasso Actions keeps each image it inserted in its own plugin folder, so it can insert it again without a download. Supernote file sync does not read that folder: each file in a synced folder adds about 0.14 s to every file sync.',
   /** The places of the Storage group (#645). */
@@ -122,8 +122,8 @@ export const copy = {
   'storage.stickers': 'Stickers',
   'storage.downloads': 'Downloads',
   'storage.thumbnails': 'Thumbnails',
-  'storage.searchCache': 'Search cache',
-  'storage.requests': 'Developer tool requests',
+  'storage.searchCache': 'Search Cache',
+  'storage.requests': 'Developer Tool Requests',
   /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,

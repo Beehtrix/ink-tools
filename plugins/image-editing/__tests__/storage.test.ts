@@ -54,8 +54,8 @@ test('measures the undo history, the style choices, the previews and the saved e
     ['Style choices', 50],
     ['Previews', 30000],
     ['Saved edit input', 12000],
-    ['Language packs', 9500],
-    ['Shared files', 200],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.total).toBe(122050);
 });
@@ -82,8 +82,8 @@ test('a history that cannot be read keeps the working folder and is shown as not
     ['Style choices', 'not measured'],
     ['Previews', 'not measured'],
     ['Saved edit input', 12000],
-    ['Language packs', 9500],
-    ['Shared files', 200],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.unread).toBe(3);
   const freed = await freeImageStorage(deps);

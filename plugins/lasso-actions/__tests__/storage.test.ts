@@ -47,14 +47,14 @@ test('measures each place item by item; the subfolders are not counted twice', a
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 500],
     ['Collection', 2000],
-    ['Saved images', 50200],
+    ['Saved Images', 50200],
     ['Downloads', 30000],
     ['Thumbnails', 6000],
-    ['Search cache', 8000],
+    ['Search Cache', 8000],
     ['Stickers', 3000],
-    ['Developer tool requests', 90],
-    ['Language packs', 9500],
-    ['Shared files', 200],
+    ['Developer Tool Requests', 90],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.total).toBe(109490);
   expect(report.unread).toBe(0);
@@ -65,14 +65,14 @@ test('a private folder the host does not name leaves each private place not meas
   expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
     ['Settings', 'no plugin folder'],
     ['Collection', 'no plugin folder'],
-    ['Saved images', 'no plugin folder'],
+    ['Saved Images', 'no plugin folder'],
     ['Downloads', 'no plugin folder'],
     ['Thumbnails', 'no plugin folder'],
-    ['Search cache', 'no plugin folder'],
+    ['Search Cache', 'no plugin folder'],
     ['Stickers', 3000],
-    ['Developer tool requests', 90],
-    ['Language packs', 9500],
-    ['Shared files', 200],
+    ['Developer Tool Requests', 90],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.unread).toBe(6);
 });
