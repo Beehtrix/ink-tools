@@ -14,6 +14,13 @@ button in [`src/Button.tsx`](src/Button.tsx); a test refuses text under the mini
 control under the touch target ([#93](https://github.com/martonpaulo/supernote-tools/issues/93)). The e-ink rules behind these conventions are in
 [`docs/supernote.md` › Designing for the screen](../../docs/supernote.md#designing-for-the-screen).
 
+**ui-kit first** (owner, 2026-12-03, [#719](https://github.com/martonpaulo/ink-tools/issues/719)): a visual or interaction
+pattern decided for one plugin becomes a ui-kit component, or a change to one, before any plugin uses
+it, and a plugin never draws again a pattern ui-kit has; plugins only compose ui-kit parts. Each
+component is its own module in `src/`, with its own render test and the e-ink rule checks, and takes
+plain props: no plugin import and no device call, which go through `sn-adapter`. The render harness
+shows each component at the Manta and Nomad sizes, so one review covers every plugin.
+
 ## Contents
 
 - [Layout](#layout)
