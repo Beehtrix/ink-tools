@@ -1,12 +1,14 @@
 # Plugin scope — from the owner interview (2026-11-14)
 
-What each not-yet-built plugin is for, grounded in the owner's real pains. This is the product
-source of truth for scope; delivery issues cite it. Architecture (layers, packages) is in
+What each plugin is for, grounded in the owner's real pains. This is the product source of truth
+for scope; delivery issues cite it. [The five plugins](#plugin-grouping) says which plugin hosts
+each feature; the sections after it keep each feature's detail. Architecture (layers, packages) is in
 [`architecture.md`](architecture.md); decision history in [`decisions.md`](decisions.md).
 
 ## Contents
 
 - [The two pains driving everything](#the-two-pains-driving-everything)
+- [Plugin grouping: the five plugins](#plugin-grouping)
 - [lookup](#lookup)
 - [Lingo app](#lingo-app)
 - [Dictionary and translation engine (shared)](#dictionary-and-translation-engine-shared)
@@ -16,7 +18,6 @@ source of truth for scope; delivery issues cite it. Architecture (layers, packag
 - [New: phone to open note](#new-phone-to-open-note)
 - [relay](#relay)
 - [smart-pen](#smart-pen)
-- [Plugin grouping](#plugin-grouping)
 - [Puzzles](#puzzles)
 - [Rules for every feature](#rules-for-every-feature)
 - [Design direction](#design-direction)
@@ -26,6 +27,104 @@ source of truth for scope; delivery issues cite it. Architecture (layers, packag
 The owner's top frictions with the Supernote today are **getting information in** and **getting
 information out** — not organising or search. "Getting out" means pulling his own content off the
 device into an editable, durable form on the Mac, **not** sharing it with other people.
+
+## Plugin grouping
+
+Ink Tools ships **five user plugins**, each named by the kind of action it holds, so each feature has
+one obvious home (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713), Proposal B of
+[the regrouping study](research/2026-12-plugin-regrouping.md)). The tablet enables at most 10
+plugins and Ink Tools keeps at most 8 ([`supernote.md`](supernote.md#plugins), [#304](https://github.com/martonpaulo/ink-tools/issues/304)); five leaves
+three of those eight free. A feature is a module of its plugin, switched on or off in Settings; Ink
+Tools is never one superplugin (owner, 2026-11-25, [#304](https://github.com/martonpaulo/ink-tools/issues/304)). Ink Tools Probe stays a developer
+tool, off day to day, outside the five.
+
+| Plugin | Holds | Acts on |
+| :--- | :--- | :--- |
+| [Lasso Actions](#plugin-lasso-actions) | everything done on a lassoed item | lassoed handwriting, shapes, text boxes and pictures |
+| [Smart Pen](#plugin-smart-pen) | the pen while writing | new strokes |
+| [Import & Export](#plugin-import--export) (shipped as Device Link until [#718](https://github.com/martonpaulo/ink-tools/issues/718)) | content into and out of a note: files, devices, the Mac | the page, notes and files |
+| [Account Sync](#plugin-account-sync) | the tablet's own apps synced with outside accounts | To-Do, Calendar, Digest |
+| [Puzzles](#plugin-puzzles) | paper puzzles and pen games | a new page after the current one |
+
+Until each move lands, the plugins ship under today's names: Image Editing is still its own plugin
+([#717](https://github.com/martonpaulo/ink-tools/issues/717)) and Device Link keeps its name ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+
+### Plugin: Lasso Actions
+
+Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup's `pluginID` and
+`pluginKey` ([#306](https://github.com/martonpaulo/ink-tools/issues/306)).
+
+- Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252)),
+  **Collection** («Add to Collection», «Cut to Collection», «Paste Collection…», [#249](https://github.com/martonpaulo/ink-tools/issues/249), not in
+  the default build, [#671](https://github.com/martonpaulo/ink-tools/issues/671)), **Merge** («Merge Into Picture», landed, its device check open,
+  [#712](https://github.com/martonpaulo/ink-tools/issues/712)).
+- Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
+  Editing plugin is uninstalled after the migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717); the editor's redesign,
+  [#672](https://github.com/martonpaulo/ink-tools/issues/672), moves with it). Detail: [retouch](#retouch).
+- Planned: a lassoed picture or text box to handwriting ([#711](https://github.com/martonpaulo/ink-tools/issues/711)); «To Hanzi» and «To Pinyin»
+  ([#678](https://github.com/martonpaulo/ink-tools/issues/678)); the result of a lassoed calculation ([#618](https://github.com/martonpaulo/ink-tools/issues/618)); «Make Card» for a spaced-repetition
+  review ([#616](https://github.com/martonpaulo/ink-tools/issues/616)); ask AI about a lassoed passage ([#620](https://github.com/martonpaulo/ink-tools/issues/620)); save a lassoed selection to the
+  Digest's Telegram sync ([#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button); the shared «My languages» and language packs
+  ([#502](https://github.com/martonpaulo/ink-tools/issues/502), [#503](https://github.com/martonpaulo/ink-tools/issues/503)).
+- Limit: the lasso menu could reach about 23 Lasso Actions rows; the capacity rule is decided in
+  [#716](https://github.com/martonpaulo/ink-tools/issues/716) before more rows move in, and it waits on [#667](https://github.com/martonpaulo/ink-tools/issues/667) (button sub-menus).
+
+### Plugin: Smart Pen
+
+The pen while writing; unchanged. Detail: [smart-pen](#smart-pen).
+
+- Built: **Real-Time Text** with «Undo Conversion», **Smart Shapes** ([#305](https://github.com/martonpaulo/ink-tools/issues/305)).
+- Planned: **Gestures**, a finger tap mapped to a pen, the eraser or the lasso ([#270](https://github.com/martonpaulo/ink-tools/issues/270)), which
+  depends on Handwriting Language's accessibility service; one text box per written line in
+  Real-Time Text ([#611](https://github.com/martonpaulo/ink-tools/issues/611)).
+
+### Plugin: Import & Export
+
+Content into and out of a note: send to and receive from an iPhone or a Mac, and the Note Editor
+helper. Device Link renamed, display name only: same `pluginID`, `pluginKey` and data, so saved
+devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/ink-tools/issues/718)). Detail: [relay](#relay).
+
+- Built: «Send Page…», «Send Note…», «Send Selection…», «Send Text…», «Receive…» and receiving in
+  the background; the Note Editor helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
+- Planned: insert a picture, or one PDF or EPUB page, stored on the tablet into the open note
+  ([#710](https://github.com/martonpaulo/ink-tools/issues/710)); its button names are not fixed yet, and its EPUB route may need a Document-toolbar
+  button.
+- Open: the name does not describe the Note Editor helper ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+
+### Plugin: Account Sync
+
+The tablet's To-Do, Calendar and Digest synced with the person's own accounts; unchanged. Detail:
+[bridge](#bridge).
+
+- Built: To-Do with Todoist, Calendar with Google, iCloud and ICS links.
+- Planned: Digest with Telegram «Saved Messages» ([#42](https://github.com/martonpaulo/ink-tools/issues/42)); a published Google sign-in app
+  ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); «Remove what Account Sync wrote» on the tablet and in batches ([#423](https://github.com/martonpaulo/ink-tools/issues/423), [#685](https://github.com/martonpaulo/ink-tools/issues/685));
+  accounts connected on the tablet ([#487](https://github.com/martonpaulo/ink-tools/issues/487)); progress and speed ([#675](https://github.com/martonpaulo/ink-tools/issues/675)); To-Do both ways with
+  projects and subtasks, and its title marks in Settings ([#680](https://github.com/martonpaulo/ink-tools/issues/680), [#681](https://github.com/martonpaulo/ink-tools/issues/681)); Todoist by OAuth with
+  a QR code ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).
+
+### Plugin: Puzzles
+
+Paper puzzles and pen games on a new page; unchanged. Detail: [Puzzles](#puzzles) below ([#376](https://github.com/martonpaulo/ink-tools/issues/376)).
+
+### Risks of the five-plugin grouping
+
+Recorded with the decision of 2026-12-03 ([#713](https://github.com/martonpaulo/ink-tools/issues/713)):
+
+1. Lasso Actions could reach about 23 lasso-menu rows; [#667](https://github.com/martonpaulo/ink-tools/issues/667) (button sub-menus) is unanswered,
+   and its fallback, one view listing the actions, removes the one-tap rule ([#716](https://github.com/martonpaulo/ink-tools/issues/716)).
+2. [#42](https://github.com/martonpaulo/ink-tools/issues/42) and [#620](https://github.com/martonpaulo/ink-tools/issues/620) span two plugins; [#616](https://github.com/martonpaulo/ink-tools/issues/616)'s daily review page has no home (Puzzles is the
+   alternative to a sixth plugin); [#710](https://github.com/martonpaulo/ink-tools/issues/710)'s EPUB route may need a Document-toolbar button.
+3. Migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717), [#718](https://github.com/martonpaulo/ink-tools/issues/718)): update Lasso Actions; grant it file delete at the first Image
+   Editing use; pin «Image Editing…» in the sidebar again (an inference, checked on the device);
+   uninstall Image Editing, whose undo history does not carry over unless a last Image Editing
+   version copies it; update Device Link, which shows as Import & Export with its devices kept.
+4. Lasso Actions becomes the largest plugin: its size and start time are not measured.
+5. Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) depend on Handwriting Language's accessibility service.
+
+The conversion engine is shared package code, used by Smart Pen's live conversion; a lassoed
+paragraph becomes text with the tablet's own «Recognize as Text» ([#609](https://github.com/martonpaulo/ink-tools/issues/609)). Names follow NOTE's
+own naming.
 
 ## lookup
 
@@ -132,7 +231,9 @@ Used by `lookup`'s definition and translation buttons, behind a `DictionaryProvi
 
 ## retouch
 
-Shown on the tablet as **Image Editing**; its buttons keep their names ([#176](https://github.com/martonpaulo/ink-tools/issues/176)).
+Shown on the tablet as **Image Editing**; its buttons keep their names ([#176](https://github.com/martonpaulo/ink-tools/issues/176)). It becomes the
+Image Editing module of [Lasso Actions](#plugin-lasso-actions), its editor and Settings included, and the
+Image Editing plugin is uninstalled after the migration (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713), [#717](https://github.com/martonpaulo/ink-tools/issues/717)).
 
 Edit an image already on the page, **invoked by lassoing the image**. Every choice costs one e-ink
 refresh, so retouch shows finished options at once and the user taps one, like Ink2Pic's results
@@ -241,7 +342,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Collection and Headings on both sides:** the tablet's lasso buttons stay
   ([#249](https://github.com/martonpaulo/ink-tools/issues/249), [#252](https://github.com/martonpaulo/ink-tools/issues/252)); the Mac gets its own version.
 - **The tablet helper lives inside an existing plugin** ([#304](https://github.com/martonpaulo/ink-tools/issues/304)), never a new plugin slot:
-  Device Link (formerly Device Transfer), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
+  Device Link (formerly Device Transfer, to be shown as Import & Export, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
 - **Resize and rotate or flip are in the first release**, for any selection, pictures already in
   the note included.
 - **One note at a time.** Find in Note (Command-F) stays; search across all notes, Spotlight
@@ -355,7 +456,9 @@ Shortcut sends it over LocalSend to the tablet, and a plugin drops it in.
 
 ## relay
 
-Shown on the tablet as **Device Link**, with the buttons «Send Page», «Send Selection» and «Receive» ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#172](https://github.com/martonpaulo/ink-tools/issues/172)).
+Shown on the tablet as **Device Link**, with the buttons «Send Page», «Send Selection» and «Receive» ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#172](https://github.com/martonpaulo/ink-tools/issues/172)),
+to be shown as **Import & Export**, display name only (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713), [#718](https://github.com/martonpaulo/ink-tools/issues/718)).
+It hosts [#710](https://github.com/martonpaulo/ink-tools/issues/710), which inserts a picture or a PDF or EPUB page stored on the tablet.
 
 The plugin that moves pictures and text between the tablet and the owner's iPhone and Mac over
 LocalSend; one plugin for both directions (owner D25 A). Its receive half is the phone-to-note need
@@ -412,26 +515,6 @@ Conversion's `pluginID` and `pluginKey`, so the tablet updates it in place.
   kept (owner D65 A), rather than sn-shapes or new code. It decides first on each pen-up, so a
   stroke it turned into a shape is never also converted.
 
-## Plugin grouping
-
-The tablet enables at most 10 plugins ([`supernote.md`](supernote.md#plugins)), so plugins group by
-surface of use, and a feature below is a module of its plugin, switched on or off in Settings
-(owner, 2026-11-25, [#304](https://github.com/martonpaulo/ink-tools/issues/304)). The sections above and below keep the names the plugins
-ship under until the merges land.
-
-| Target plugin | Modules (today's plugin) | Acts on |
-| :--- | :--- | :--- |
-| Smart Pen ([#305](https://github.com/martonpaulo/ink-tools/issues/305)) | Smart Shapes, Real-Time Text and Undo Conversion (built, smart-pen), Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | the pen while writing |
-| Lasso Actions ([#306](https://github.com/martonpaulo/ink-tools/issues/306)) | Lookup (built, lasso-actions), Headings (built, [#252](https://github.com/martonpaulo/ink-tools/issues/252); buttons «Heading 1» to «Heading 4»), Collection (built, [#249](https://github.com/martonpaulo/ink-tools/issues/249); buttons «Add to Collection», «Cut to Collection», «Paste Collection»), Merge (built, [#712](https://github.com/martonpaulo/ink-tools/issues/712); button «Merge Into Picture») | lassoed handwriting, shapes, text boxes and pictures |
-| Image Editing | unchanged, including «Straighten as document» in Document mode | a lassoed picture |
-| Device Link | unchanged; receives a photo as it is | the page and files |
-| Account Sync | unchanged | outside services |
-| Puzzles ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) | new, planned: the games of [Puzzles](#puzzles) | a new page after the current one |
-
-Ink Tools Probe stays a developer tool, off day to day. The conversion engine is shared package
-code, used by Smart Pen's live conversion; a lassoed paragraph becomes text with the tablet's own
-«Recognize as Text» ([#609](https://github.com/martonpaulo/ink-tools/issues/609)). Names follow NOTE's own naming.
-
 ## Puzzles
 
 Formerly «Note templates», parked by the owner ([#141](https://github.com/martonpaulo/ink-tools/issues/141)). Now approved work (owner, 2026-11-26,
@@ -441,7 +524,7 @@ game is a sub-issue of [#376](https://github.com/martonpaulo/ink-tools/issues/37
 
 - **A plugin of its own**, «Puzzles» (working name), with a full view to pick the game, the language
   and the difficulty, show the solution and check the answer; not a module, because it needs its own
-  surface ([Plugin grouping](#plugin-grouping)).
+  surface ([Plugin grouping](#plugin-grouping)), and the fifth of the five plugins.
 - **A new page after the current one.** A game never draws over a page; its grid and clues are the
   page's background, as a template is, so erasing an entry never erases the grid.
 - **Answers stay off the page.** «Show solution» shows the answer in the plugin's view and leaves the

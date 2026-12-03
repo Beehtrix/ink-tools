@@ -250,15 +250,15 @@ The tablet enables at most 10 plugins and every enabled plugin loads into one Pl
 [#304](https://github.com/martonpaulo/ink-tools/issues/304)):
 
 - A new feature becomes an opt-in/out module of an existing plugin; a new plugin only when it needs its own surface.
-- At most 8 of Ink Tools' plugins are enabled, so third-party plugins keep room.
+- At most 8 of Ink Tools' plugins are enabled, so third-party plugins keep room; the target is five user plugins (owner, 2026-12-03, [#713](https://github.com/martonpaulo/ink-tools/issues/713), [`plugin-scope.md`](plugin-scope.md#plugin-grouping)).
 - Not one superplugin (one crash or update would take everything), not one plugin per feature.
 
 | Plugin | Modules | Surface | Status |
 | :--- | :--- | :--- | :--- |
 | Smart Pen | Smart Shapes, Real-Time Text, Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | the pen while writing | Built ([#305](https://github.com/martonpaulo/ink-tools/issues/305)); Gestures not yet |
-| Lasso Actions | Lookup, Headings, Collection | lassoed handwriting | Built ([#306](https://github.com/martonpaulo/ink-tools/issues/306)): Lookup, Headings and Collection |
-| Image Editing | Enhance, Lighter, Darker, Document, Erase, Crop | a lassoed picture | unchanged |
-| Device Link | send, receive | the page and files | unchanged |
+| Lasso Actions | Lookup, Headings, Collection, Merge, Image Editing | any lassoed item | Built ([#306](https://github.com/martonpaulo/ink-tools/issues/306)): Lookup, Headings, Collection and Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)); Image Editing moves in ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
+| Image Editing | Enhance, Lighter, Darker, Document, Erase, Crop | a lassoed picture | Becomes a Lasso Actions module; the plugin is retired ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
+| Device Link, shown as Import & Export ([#718](https://github.com/martonpaulo/ink-tools/issues/718)) | send, receive, the Note Editor helper | the page, notes and files | Built; the display name changes only |
 | Account Sync | to-do, calendar, digest | outside services | unchanged |
 | Puzzles | the games ([#376](https://github.com/martonpaulo/ink-tools/issues/376)) | its own view and a new page | Shell built ([#453](https://github.com/martonpaulo/ink-tools/issues/453)) with the maze ([#386](https://github.com/martonpaulo/ink-tools/issues/386)), not yet on the device |
 

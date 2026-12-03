@@ -1,7 +1,13 @@
 # Regrouping the plugins into fewer plugins named by what they do
 
 Status: research for [#713](https://github.com/martonpaulo/ink-tools/issues/713), 2026-12-03. A study and a
-decision request only: no code moves before the owner chooses. Read from `main` at `dfdaea6`: every
+decision request: no code moves before the owner chooses.
+
+**Decision (owner, 2026-12-03): Proposal B, five user plugins.** Recorded in
+[`decisions.md`](../decisions.md#decision-index) and [`plugin-scope.md` › Plugin grouping](../plugin-scope.md#plugin-grouping);
+the moves are [#717](https://github.com/martonpaulo/ink-tools/issues/717) (Image Editing into Lasso Actions), [#718](https://github.com/martonpaulo/ink-tools/issues/718) (Device Link shown as Import &
+Export) and [#716](https://github.com/martonpaulo/ink-tools/issues/716) (the lasso-menu capacity, first). [Corrections after the study](#corrections-after-the-study)
+amends the text below. Read from `main` at `dfdaea6`: every
 `plugins/*/` (`PluginConfig.json`, `index.js`, button and module files, Settings), `docs/plugin-scope.md`,
 `docs/product.md`, `docs/decisions.md`, `docs/supernote.md`, `docs/storage.md`, Note Editor's tablet
 routes and `cli/inkctl/src/inkctl`. No tablet round was run for this note.
@@ -17,6 +23,7 @@ routes and `cli/inkctl/src/inkctl`. No tablet round was run for this note.
 - [Comparison](#comparison)
 - [Recommendation](#recommendation)
 - [Unknowns](#unknowns)
+- [Corrections after the study](#corrections-after-the-study)
 
 ## Constraints that shape every proposal
 
@@ -213,3 +220,38 @@ module) is its own issue.
 - Whether the tablet shows a renamed plugin's new name after an update in place, without a reinstall:
   Word Lookup's rename to Lasso Actions ([#306](https://github.com/martonpaulo/ink-tools/issues/306))
   is the precedent; recheck it in the next device round.
+
+## Corrections after the study
+
+Read with the decision of 2026-12-03; each line amends the text above.
+
+- **The count holds**: 6 user plugins and Ink Tools Probe today, and no planned feature asks for a new
+  plugin, so B ends at 5 user plugins with Probe off day to day.
+- **[#712](https://github.com/martonpaulo/ink-tools/issues/712) landed** in `d77c509d` as Lasso Actions' Merge module («Merge Into Picture»); only
+  its device check is open. It is no longer a waiting feature.
+- **Lasso Actions also hosts planned lasso actions** the feature map left out: [#711](https://github.com/martonpaulo/ink-tools/issues/711), [#678](https://github.com/martonpaulo/ink-tools/issues/678)
+  («To Hanzi», «To Pinyin»), [#618](https://github.com/martonpaulo/ink-tools/issues/618) (a lassoed calculation), [#616](https://github.com/martonpaulo/ink-tools/issues/616) («Make Card»), [#620](https://github.com/martonpaulo/ink-tools/issues/620)
+  (ask AI about a passage), [#42](https://github.com/martonpaulo/ink-tools/issues/42)'s lasso button (save to the Digest's Telegram sync), and the
+  shared [#502](https://github.com/martonpaulo/ink-tools/issues/502) («My languages») and [#503](https://github.com/martonpaulo/ink-tools/issues/503) (language packs).
+- **[#710](https://github.com/martonpaulo/ink-tools/issues/710)'s action names are not fixed yet**: «Import Image…» and «Import Page…» above are
+  proposals, not decisions.
+- **What moves with Image Editing is [#672](https://github.com/martonpaulo/ink-tools/issues/672)'s redesign** of its editor (Cancel, Undo, Redo and Done on top,
+  tabs), not only today's editor.
+- **Account Sync has nine planned items**, all staying there: [#42](https://github.com/martonpaulo/ink-tools/issues/42), [#372](https://github.com/martonpaulo/ink-tools/issues/372), [#423](https://github.com/martonpaulo/ink-tools/issues/423), [#487](https://github.com/martonpaulo/ink-tools/issues/487),
+  [#675](https://github.com/martonpaulo/ink-tools/issues/675), [#680](https://github.com/martonpaulo/ink-tools/issues/680), [#681](https://github.com/martonpaulo/ink-tools/issues/681), [#685](https://github.com/martonpaulo/ink-tools/issues/685), [#714](https://github.com/martonpaulo/ink-tools/issues/714).
+- **Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) depend on Handwriting Language's accessibility service**, an app outside the
+  plugins, whose floating button is off ([#617](https://github.com/martonpaulo/ink-tools/issues/617)).
+
+Risks recorded with the decision:
+
+1. Lasso Actions could reach about 23 lasso-menu rows; [#667](https://github.com/martonpaulo/ink-tools/issues/667) (button sub-menus) is unanswered,
+   and its fallback, one view listing the actions, removes the one-tap rule. Decided first in
+   [#716](https://github.com/martonpaulo/ink-tools/issues/716).
+2. [#42](https://github.com/martonpaulo/ink-tools/issues/42) and [#620](https://github.com/martonpaulo/ink-tools/issues/620) span two plugins; [#616](https://github.com/martonpaulo/ink-tools/issues/616)'s daily review page has no home (Puzzles is the
+   alternative to a sixth plugin); [#710](https://github.com/martonpaulo/ink-tools/issues/710)'s EPUB route may need a Document-toolbar button.
+3. Migration: update Lasso Actions; grant it file delete at the first Image Editing use; pin
+   «Image Editing…» in the sidebar again (an inference, to check on the device); uninstall Image
+   Editing, whose undo history does not carry over unless a last Image Editing version copies it;
+   update Device Link, which shows as Import & Export with its devices kept.
+4. Lasso Actions becomes the largest plugin: its size and start time are not measured.
+5. Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) depend on Handwriting Language's accessibility service.
