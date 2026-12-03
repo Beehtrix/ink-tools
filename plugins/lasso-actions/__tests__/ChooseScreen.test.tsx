@@ -213,9 +213,9 @@ describe('the grid leaves the pager clear of every tile (#169)', () => {
       expect(style).not.toHaveProperty('height');
     }
     // The pager is outside the grid, after it in the screen's column.
-    expect(turn(tree, 'Next page')).toBeDefined();
+    expect(turn(tree, 'Next Page')).toBeDefined();
     expect(
-      grid.findAll(node => node.props.accessibilityLabel === 'Next page'),
+      grid.findAll(node => node.props.accessibilityLabel === 'Next Page'),
     ).toEqual([]);
   });
 });
@@ -276,15 +276,15 @@ test('the pager starts at 1 / N, turns both ways and never wraps (#673)', async 
     tree.root.findAll(node => node.props.accessibilityLabel === 'Page 1 of 3'),
   ).not.toEqual([]);
   expect(shownIds(tree)).toEqual(['t0', 't1', 't2', 't3', 't4', 't5']);
-  expect(turn(tree, 'Previous page').props.disabled).toBe(true);
-  expect(turn(tree, 'Next page').props.disabled).toBe(false);
-  await act(async () => turn(tree, 'Next page').props.onPress());
-  await act(async () => turn(tree, 'Next page').props.onPress());
+  expect(turn(tree, 'Previous Page').props.disabled).toBe(true);
+  expect(turn(tree, 'Next Page').props.disabled).toBe(false);
+  await act(async () => turn(tree, 'Next Page').props.onPress());
+  await act(async () => turn(tree, 'Next Page').props.onPress());
   expect(pageLine()).toBe(3);
   expect(shownIds(tree)).toEqual(['t12']);
-  expect(turn(tree, 'Next page').props.disabled).toBe(true);
-  expect(turn(tree, 'Previous page').props.disabled).toBe(false);
-  await act(async () => turn(tree, 'Previous page').props.onPress());
+  expect(turn(tree, 'Next Page').props.disabled).toBe(true);
+  expect(turn(tree, 'Previous Page').props.disabled).toBe(false);
+  await act(async () => turn(tree, 'Previous Page').props.onPress());
   expect(pageLine()).toBe(2);
   expect(shownIds(tree)[0]).toBe('t6');
 });
@@ -329,8 +329,8 @@ test('the pager, the field, its button and the tabs are off while an insert runs
       )
       .props.onPress();
   });
-  expect(turn(tree, 'Next page').props.disabled).toBe(true);
-  expect(turn(tree, 'Last page').props.disabled).toBe(true);
+  expect(turn(tree, 'Next Page').props.disabled).toBe(true);
+  expect(turn(tree, 'Last Page').props.disabled).toBe(true);
   expect(
     tree.root.find(
       node =>

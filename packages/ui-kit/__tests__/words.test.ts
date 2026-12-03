@@ -1,4 +1,5 @@
 /** The Words rule's checker (#529, owner D99 A). */
+import * as controls from '../src/controlsCopy';
 import {isTitleCase, namesBreakingRule} from '../src/wordsTest';
 
 test('title case keeps small words lower inside a name, never first', () => {
@@ -16,4 +17,14 @@ test('a name breaks the rule in sentence case or with a closing mark', () => {
   expect(
     namesBreakingRule({ok: 'Full Width', lower: 'Smallest shape', mark: 'Full Width.'}),
   ).toEqual(['lower: Smallest shape', 'mark: Full Width.']);
+});
+
+test("ui-kit's shared labels, titles and captions are names", () => {
+  const names = Object.fromEntries(
+    Object.entries(controls).filter(
+      (entry): entry is [string, string] => /_(LABEL|TITLE|CAPTION)$/.test(entry[0]) && typeof entry[1] === 'string',
+    ),
+  );
+  expect(Object.keys(names).length).toBeGreaterThan(4);
+  expect(namesBreakingRule(names)).toEqual([]);
 });

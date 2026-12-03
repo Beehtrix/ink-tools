@@ -115,7 +115,7 @@ describe('PagedList', () => {
       tree = renderer.create(list());
     });
     expect(texts(tree)).toEqual(expect.arrayContaining(NAMES));
-    expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Next page')).toHaveLength(0);
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Next Page')).toHaveLength(0);
   });
 
   it('shows the rows that fit, whole, and the pager, then the next page', async () => {
@@ -130,7 +130,7 @@ describe('PagedList', () => {
     );
     const shown = texts(tree).filter(text => text.startsWith('Sample '));
     expect(shown).toEqual(['Sample 1', 'Sample 2', 'Sample 3']);
-    const next = tree.root.find(node => node.props.accessibilityLabel === 'Next page' && node.props.onPress);
+    const next = tree.root.find(node => node.props.accessibilityLabel === 'Next Page' && node.props.onPress);
     await act(async () => next.props.onPress());
     expect(texts(tree).filter(text => text.startsWith('Sample '))).toEqual(['Sample 4', 'Sample 5']);
   });
@@ -185,7 +185,7 @@ describe('PagedColumn with a ChoiceList after an intro (#594)', () => {
             : 50 + 100 * VALUES.length,
     );
     expect(texts(tree)).toEqual(expect.arrayContaining(['Intro', 'Size', 'Value 1']));
-    const next = tree.root.find(node => node.props.accessibilityLabel === 'Next page' && node.props.onPress);
+    const next = tree.root.find(node => node.props.accessibilityLabel === 'Next Page' && node.props.onPress);
     await act(async () => next.props.onPress());
     // The caption goes on the next page with the rest of the values.
     expect(texts(tree)).toEqual(expect.arrayContaining(['Size', 'Value 4']));

@@ -210,10 +210,10 @@ describe('the native controls (#273)', () => {
   });
 
   it.each([
-    [1, 3, ['First page', 'Previous page']],
-    [3, 3, ['Next page', 'Last page']],
-    [1, 0, ['First page', 'Previous page', 'Next page', 'Last page']],
-    [9, 1, ['First page', 'Previous page', 'Next page', 'Last page']],
+    [1, 3, ['First Page', 'Previous Page']],
+    [3, 3, ['Next Page', 'Last Page']],
+    [1, 0, ['First Page', 'Previous Page', 'Next Page', 'Last Page']],
+    [9, 1, ['First Page', 'Previous Page', 'Next Page', 'Last Page']],
   ])('disables what leaves the range on page %i of %i', (page, total, disabled) => {
     const tree = render(<Pager page={page} total={total} onPage={noop} />);
     const off = tree.root
@@ -230,7 +230,7 @@ describe('the native controls (#273)', () => {
     const off = tree.root
       .findAll(n => typeof n.type === 'string' && n.props.accessibilityState?.disabled === true)
       .map(n => n.props.accessibilityLabel);
-    expect(off).toEqual(['First page', 'Previous page', 'Next page', 'Last page']);
+    expect(off).toEqual(['First Page', 'Previous Page', 'Next Page', 'Last Page']);
     expect(tree.root.find(n => n.props.testID === 'current-page' && typeof n.type === 'string').props.children).toBe(2);
   });
 
@@ -254,7 +254,7 @@ describe('the native controls (#273)', () => {
     expect(StyleSheet.flatten(current.props.style).fontWeight).toBe('bold');
     expect(texts(tree)).toEqual([[expect.anything(), ' / 3'], 2]);
     expect(hostByLabel(tree, 'Page 2 of 3')).toBeTruthy();
-    for (const label of ['First page', 'Previous page', 'Next page', 'Last page']) {
+    for (const label of ['First Page', 'Previous Page', 'Next Page', 'Last Page']) {
       press(tree, label);
     }
     expect(onPage.mock.calls).toEqual([[1], [1], [3], [3]]);

@@ -5,10 +5,10 @@ import tokens from './tokens.json';
 export const ON_TEXT = tokens.word.on.value;
 export const OFF_TEXT = tokens.word.off.value;
 export const BACK_LABEL = tokens.word.back.value;
-export const FIRST_PAGE_LABEL = 'First page';
-export const PREVIOUS_PAGE_LABEL = 'Previous page';
-export const NEXT_PAGE_LABEL = 'Next page';
-export const LAST_PAGE_LABEL = 'Last page';
+export const FIRST_PAGE_LABEL = 'First Page';
+export const PREVIOUS_PAGE_LABEL = 'Previous Page';
+export const NEXT_PAGE_LABEL = 'Next Page';
+export const LAST_PAGE_LABEL = 'Last Page';
 /** The pager's number, spoken, so a screen reader never says «5 slash 12» (#287). */
 export const pageOfLabel = (page: number, total: number) => `Page ${page} of ${total}`;
 /** The in-view actions every plugin shares (#529): a plugin's copy imports them, never writes them. */
@@ -40,7 +40,7 @@ export const SHARED_PACKS_LABEL = 'Language Packs';
 export const SHARED_FILES_LABEL = 'Shared Files';
 export const keptText = (tool: string, size: string, unread: number) =>
   unread ? `${tool} keeps at least ${size} on the tablet; ${unread === 1 ? 'one place was' : `${unread} places were`} not measured.` : `${tool} keeps ${size} on the tablet.`;
-export const FREEABLE_TITLE = 'Space that can be freed';
+export const FREEABLE_TITLE = 'Space That Can Be Freed';
 export const FREE_LABEL = 'Free';
 /** «a», «a and b», «a, b and c». */
 const listed = (names: readonly string[]) =>

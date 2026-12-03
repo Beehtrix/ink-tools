@@ -129,7 +129,7 @@ test('while it measures, each known place holds its row, so the page does not gr
     );
   });
   const shown = texts(tree);
-  expect(shown).toEqual(expect.arrayContaining(['Settings', 'Thumbnails', 'Space that can be freed']));
+  expect(shown).toEqual(expect.arrayContaining(['Settings', 'Thumbnails', 'Space That Can Be Freed']));
   expect(shown.filter(text => text === 'Measuring…').length).toBeGreaterThanOrEqual(3);
   expect(freeButton(tree)).toHaveLength(0);
 });

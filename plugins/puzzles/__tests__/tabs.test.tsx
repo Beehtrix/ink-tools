@@ -110,7 +110,7 @@ test('a tab change opens the list on page 1, never the page the last tab was on 
     node.props.testID === 'paged-list' ? 3 * 100 + metrics.touchTarget + 5 : node.props.children?.type === ListRow ? 100 : 100 * 13;
   await layOut(tree, heightOf);
   expect(rows(tree)).toEqual(EXPECTED.logic.slice(0, 3));
-  await act(async () => tree.root.find(node => node.props.accessibilityLabel === 'Next page' && node.props.onPress).props.onPress());
+  await act(async () => tree.root.find(node => node.props.accessibilityLabel === 'Next Page' && node.props.onPress).props.onPress());
   expect(rows(tree)).toEqual(EXPECTED.logic.slice(3, 6));
   await pressTab(tree, 'words');
   await pressTab(tree, 'logic');
