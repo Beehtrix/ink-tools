@@ -168,6 +168,13 @@
     "golden": "cli/inkctl/src/inkctl"
    },
    {
+    "rule": "The tablet's plain page template, style_white: the Note Editor's, named again by Puzzles for a page made blank, as a plugin on the tablet reads no Swift (#663)",
+    "owner": "apps/note-editor/NoteFormat/Sources/NoteFormat/PageImage.swift",
+    "other": "plugins/puzzles/src/play/pages.ts",
+    "pattern": "(?:whiteStyle|PLAIN_TEMPLATE) = ['\"]style_white['\"]",
+    "golden": "docs/supernote.md"
+   },
+   {
     "rule": "LocalSend API path: /api/localsend/v2",
     "owner": "plugins/device-link/native/src/com/relay/localsend/Protocol.java",
     "other": "cli/inkctl/src/inkctl",

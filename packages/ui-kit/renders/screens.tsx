@@ -519,12 +519,15 @@ const binairoInk = (unread = false) => () => {
   });
 };
 /** A game's pages: the current page holds `code` and `ink`, which the tablet reads back, or the host cannot read it. */
-const gamePages = (code: string | null, ink: () => InkStroke<object>[], failing = false): PuzzlesPages => ({
+const gamePages = (code: string | null, ink: () => InkStroke<object>[], failing = false, copyOf: number | null = null): PuzzlesPages => ({
   here: async () => (failing ? {ok: false, code: 118, message: 'no note open'} : {ok: true, value: {notePath: '/Note/Puzzles.note', page: 0, size: {width: 1920, height: 2560}, orientation: 'portrait'}}),
   // A page made now: its background's name carries the current page layout (#553).
   codeOf: async () => ({ok: true, value: code === null ? null : placedPageCode(code)}),
   // A page with no puzzle is drawn as empty, so «This Page» shows as a place to pick (#662).
   empty: async () => ({ok: true, value: code === null}),
+  // An empty copy of the puzzle on page `copyOf`, which the tablet made when a page was added (#663).
+  copyOf: async () => ({ok: true, value: copyOf}),
+  blank: async () => ({ok: true, value: true}),
   insert: async () => ({ok: true, value: true}),
   ink: async () => ({ok: true, value: ink()}),
   read: async (_here, elements) => ({ok: true, text: elements.map(element => (element as {digit?: string}).digit ?? '').join(' ').trim() || null}),
@@ -548,8 +551,8 @@ const puzzlesGame = async (game: PuzzleGame, ink: () => InkStroke<object>[], cod
   return tree;
 };
 /** The Puzzles view opened on a page `code` made, which opens on that game's «This Page» (#601). */
-const puzzlesOnPage = (code: string, ink: () => InkStroke<object>[]) => {
-  const pages = gamePages(code, ink);
+const puzzlesOnPage = (code: string, ink: () => InkStroke<object>[], copyOf: number | null = null) => {
+  const pages = gamePages(code, ink, false, copyOf);
   const games = PUZZLE_GAMES.map(game => puzzleEntry(game, {pages, seed: () => '7K2Q9X'}));
   return mount(<PuzzlesView close={noop} ports={puzzlesPorts('granted')} games={games} pages={pages} space={PUZZLES_SPACE} />);
 };
@@ -748,6 +751,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-list-two-players', render: () => puzzles('granted', [...PUZZLES_LIST], ['Two players'])},
   {name: 'puzzles-open-sudoku-page', render: () => puzzlesOnPage(SUDOKU_CODE, sudokuInk(SUDOKU_CODE))},
   {name: 'puzzles-open-futoshiki-page', render: () => puzzlesOnPage(FUTOSHIKI_CODE, futoshikiInk)},
+  {name: 'puzzles-open-empty-copy', render: () => puzzlesOnPage(MAZE_CODE, () => [], 2)},
   {name: 'puzzles-jigsaw', render: () => puzzlesJigsaw(null)},
   {name: 'puzzles-jigsaw-page', render: () => puzzlesJigsaw(JIGSAW_CODE)},
   {name: 'puzzles-jigsaw-check', render: () => puzzlesJigsaw(JIGSAW_CODE, ['Check'])},

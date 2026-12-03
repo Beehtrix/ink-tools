@@ -75,6 +75,6 @@ describe('the Light Up game (#395)', () => {
     const tree = await mount(LIGHT_UP, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 });

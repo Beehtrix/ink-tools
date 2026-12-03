@@ -58,6 +58,6 @@ describe('the codeword game (#399)', () => {
     const tree = await mount(CODEWORD, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 });

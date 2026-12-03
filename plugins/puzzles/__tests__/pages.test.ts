@@ -1,7 +1,7 @@
 /** The note pages a game reads and writes (#386), against sn-adapter's SDK mock. */
 import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {toBase64} from '@ink-tools/puzzle-core';
-import {devicePages, PAGE_FILE_MODULE, PAGE_FOLDER, type Here} from '../src/play/pages';
+import {devicePages, PAGE_FILE_MODULE, PAGE_FOLDER, systemTemplateFor, type Here} from '../src/play/pages';
 
 const mocked = (fn: unknown) => fn as jest.Mock;
 const NOTE = '/storage/emulated/0/Note/Puzzles.note';
@@ -173,5 +173,86 @@ describe('the ink of a page', () => {
     const ink = await devicePages({}).ink(HERE);
     expect(ink).toEqual({ok: true, value: [{points: [{x: 0, y: 0}, {x: 1, y: 1}], element: stroke}]});
     expect(PluginFileAPI.getElements).toHaveBeenCalledWith(2, NOTE);
+  });
+});
+
+describe('the note\'s own template (#663)', () => {
+  const SYSTEM = ['style_white', 'style_8mm_lines', 'style_8mm_lines_dots'];
+  test('is the system name the page\'s background equals or starts with, the longest', () => {
+    expect(systemTemplateFor('style_white', SYSTEM)).toBe('style_white');
+    expect(systemTemplateFor('style_white_a5x2', SYSTEM)).toBe('style_white');
+    expect(systemTemplateFor('style_8mm_lines_dots_a5x2', SYSTEM)).toBe('style_8mm_lines_dots');
+  });
+
+  test('is the plain page for a user template or no earlier plain page, else the first system one', () => {
+    expect(systemTemplateFor('user_my_grid', SYSTEM)).toBe('style_white');
+    expect(systemTemplateFor('style_whiteboard', SYSTEM)).toBe('style_white');
+    expect(systemTemplateFor(null, SYSTEM)).toBe('style_white');
+    expect(systemTemplateFor(null, ['style_8mm_lines'])).toBe('style_8mm_lines');
+  });
+});
+
+describe('an empty copy of a puzzle page (#663)', () => {
+  const PUZZLE = `user_${CODE}`;
+  /** The note's pages by background, from 0; the current one is `HERE.page`. */
+  const backgrounds = (names: string[]) =>
+    mocked(PluginFileAPI.getNotePageTemplate).mockImplementation(async (_note: string, page: number) => ({success: true, result: {name: names[page], md5: ''}}));
+  beforeEach(() => {
+    mocked(PluginNoteAPI.saveCurrentNote).mockResolvedValue({success: true, result: true});
+    mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: []});
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: []});
+    mocked(PluginFileAPI.insertNotePage).mockResolvedValue({success: true, result: true});
+    mocked(PluginFileAPI.removeNotePage).mockResolvedValue({success: true, result: true});
+    mocked(PluginCommAPI.jumpToPage).mockResolvedValue({success: true, result: true});
+    mocked(PluginCommAPI.getNoteSystemTemplates).mockResolvedValue([{name: 'style_white'}, {name: 'style_8mm_lines'}]);
+  });
+
+  test('is an empty page with the background of the page before, naming the first of the run', async () => {
+    backgrounds(['style_white_a5x2', PUZZLE, PUZZLE]);
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: 1});
+    backgrounds([PUZZLE, PUZZLE, PUZZLE]);
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: 0});
+  });
+
+  test('is no copy with ink, a keyword, another background or on the first page', async () => {
+    backgrounds(['style_white', PUZZLE, PUZZLE]);
+    mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: [{type: 0}]});
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: null});
+    mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: []});
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: [{keyword: 'plan', index: 1}]});
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: null});
+    mocked(PluginFileAPI.getKeyWords).mockResolvedValue({success: true, result: []});
+    backgrounds(['style_white', 'user_MZ-18X24-H-OTHER', PUZZLE]);
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: null});
+    // Two blank pages alike are no copy of a puzzle.
+    backgrounds(['style_white', 'style_white', 'style_white']);
+    await expect(devicePages({}).copyOf(HERE)).resolves.toEqual({ok: true, value: null});
+    backgrounds([PUZZLE]);
+    await expect(devicePages({}).copyOf({...HERE, page: 0})).resolves.toEqual({ok: true, value: null});
+    expect(PluginFileAPI.getNotePageTemplate).not.toHaveBeenCalledWith(NOTE, -1);
+  });
+
+  test('is made blank: a page of the note\'s template after it, then the copy removed and the blank page shown', async () => {
+    backgrounds(['style_white_a5x2', PUZZLE, PUZZLE]);
+    await expect(devicePages({}).blank(HERE)).resolves.toEqual({ok: true, value: true});
+    expect(PluginFileAPI.insertNotePage).toHaveBeenCalledWith({notePath: NOTE, page: 3, template: 'style_white'});
+    expect(PluginFileAPI.removeNotePage).toHaveBeenCalledWith(NOTE, 2);
+    expect(mocked(PluginFileAPI.insertNotePage).mock.invocationCallOrder[0]).toBeLessThan(mocked(PluginFileAPI.removeNotePage).mock.invocationCallOrder[0]);
+    expect(PluginCommAPI.jumpToPage).toHaveBeenCalledWith(2);
+  });
+
+  test('a stroke written since the offer stops it, and nothing is inserted or removed', async () => {
+    backgrounds(['style_white', PUZZLE, PUZZLE]);
+    mocked(PluginFileAPI.getElements).mockResolvedValue({success: true, result: [{type: 0}]});
+    await expect(devicePages({}).blank(HERE)).resolves.toEqual(expect.objectContaining({ok: false, message: 'page 2 is no longer an empty copy'}));
+    expect(PluginFileAPI.insertNotePage).not.toHaveBeenCalled();
+    expect(PluginFileAPI.removeNotePage).not.toHaveBeenCalled();
+  });
+
+  test('a refused removal keeps the blank page after the copy and shows it', async () => {
+    backgrounds(['style_white', PUZZLE, PUZZLE]);
+    mocked(PluginFileAPI.removeNotePage).mockResolvedValue({success: true, result: false});
+    await expect(devicePages({}).blank(HERE)).resolves.toEqual({ok: true, value: true});
+    expect(PluginCommAPI.jumpToPage).toHaveBeenCalledWith(3);
   });
 });

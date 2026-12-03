@@ -59,6 +59,6 @@ describe('the killer sudoku game (#387)', () => {
     const tree = await mount(KILLER, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 });

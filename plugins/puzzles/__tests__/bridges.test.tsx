@@ -86,6 +86,6 @@ describe('the Bridges game (#396)', () => {
     const tree = await mount(BRIDGES, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 });

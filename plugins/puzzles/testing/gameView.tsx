@@ -28,17 +28,23 @@ type FakeOptions = {
   failHere?: boolean;
   /** Whether a page with no puzzle reads as empty, so «This Page» can be picked, or fails to read (#662). */
   empty?: boolean | 'fail';
+  /** The first page of the puzzle the current page is an empty copy of, or a failed read (#663). */
+  copyOf?: number | null | 'fail';
+  /** Whether making the copy blank fails (#663). */
+  failBlank?: boolean;
 };
 
 /**
  * Fake pages: every call is recorded, and every inserted page kept, with the page it went after.
  * `turn` moves to another page, as the page bar does while the view stays mounted (#542).
  */
-export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = () => ({ok: true, text: null}), failHere = false, empty = false}: FakeOptions = {}) {
+export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = () => ({ok: true, text: null}), failHere = false, empty = false, copyOf = null, failBlank = false}: FakeOptions = {}) {
   const calls: string[] = [];
   /** What the view wrote to the plugin's log. */
   const lines: string[] = [];
   const inserted: {code: string; png: Uint8Array; after: number; place: Place}[] = [];
+  /** The pages made blank, by index (#663). */
+  const blanked: number[] = [];
   /** A page's background name: a page of layout 1 has the bare code. */
   const named = (puzzle: string | null) => (puzzle === null || layout === 1 ? puzzle : placedPageCode(puzzle, layout));
   const on = {here: HERE, code: named(code), failHere, empty};
@@ -57,6 +63,16 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
     empty: async () => {
       calls.push('empty');
       return on.empty === 'fail' ? {ok: false, code: THROWN_CODE, message: 'getElements failed'} : {ok: true, value: on.empty};
+    },
+    copyOf: async () => {
+      calls.push('copyOf');
+      return copyOf === 'fail' ? {ok: false, code: THROWN_CODE, message: 'getNotePageTemplate failed'} : {ok: true, value: copyOf};
+    },
+    blank: async here => {
+      calls.push('blank');
+      if (failBlank) {return {ok: false, code: THROWN_CODE, message: 'page 2 is no longer an empty copy'};}
+      blanked.push(here.page);
+      return {ok: true, value: true};
     },
     insert: async (here, puzzle, png, place = 'after') => {
       calls.push('insert');
@@ -89,7 +105,7 @@ export function fakePages({code = null, layout = PAGE_LAYOUT, ink = [], read = (
   const fill = (value: boolean | 'fail') => {
     on.empty = value;
   };
-  return {pages, calls, lines, inserted, turn, failReads, fill};
+  return {pages, calls, lines, inserted, blanked, turn, failReads, fill};
 }
 
 /** Kept choices in memory (#569): `file` is what the device keeps, shared by every view given it. */

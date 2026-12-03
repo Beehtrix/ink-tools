@@ -92,7 +92,7 @@ describe('the maze game (#386)', () => {
     const tree = await mount(pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 
   test('a page the host cannot read shows the Error state, and Retry reads it again', async () => {

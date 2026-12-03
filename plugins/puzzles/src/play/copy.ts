@@ -32,6 +32,11 @@ export const playCopy = {
   /** Why «This Page» cannot be picked when the page could not be read. */
   'place.unread': 'Puzzles could not read this page',
   'here.caption': 'Puzzle on This Page',
+  // An empty page the tablet gave an earlier puzzle page's background when it was added (#663).
+  'copy.caption': 'Copied Background',
+  'copy.title': (page: number) => `Empty Copy of Page ${page}`,
+  'copy.subtitle': 'The tablet copies the background to a page added after it.',
+  'copy.blank': 'Make Blank',
   'here.check': 'Check',
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */
   'here.others': 'Other Games',
@@ -81,6 +86,7 @@ export const playCopy = {
   /** The Error states of a game view. */
   'error.here': 'Puzzles could not read this page.',
   'error.add': 'Puzzles could not add the page.',
+  'error.blank': 'Puzzles could not make this page blank.',
   'error.check': 'Puzzles could not check this page.',
   'error.make': 'Puzzles could not set up the puzzle on this page.',
   'error.makeHint': 'Press Retry. If it fails again, add a new page of this game.',

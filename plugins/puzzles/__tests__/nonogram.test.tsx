@@ -112,7 +112,7 @@ describe('the nonogram game (#384)', () => {
     const tree = await mount(NONOGRAM, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 
   test('a page printed before the page bar margin is checked in the grid it printed (#553)', async () => {

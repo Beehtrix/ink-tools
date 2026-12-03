@@ -13,6 +13,9 @@
  * A game whose solver gives one named step adds «Hint» beside «Check» (#661): it reads the ink as
  * «Check» does and circles one cell with a line naming the reasoning, or shows the mistakes to fix
  * first; like «Show Solution», it shows here only and never changes the note.
+ * A page the tablet gave an earlier puzzle page's background when it was added, still empty, shows
+ * «Empty Copy of Page N» with «Make Blank», which puts a page of the note's own template in its
+ * place (#663, D166 A): no plugin call stops the copy, and a page with ink is never offered.
  */
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
@@ -63,7 +66,8 @@ type PageBoard = {code: string; made: () => Puzzle | null; make: () => Puzzle};
 type Screen =
   /** `quiet` while the view starts from the page the Puzzles view read: a wait that short shows no mark (#601). */
   | {kind: 'reading'; quiet?: boolean}
-  | {kind: 'ready'; board: PageBoard | null; newer?: boolean}
+  /** `copyOf`, from 0: the page whose puzzle this empty page copies (#663). */
+  | {kind: 'ready'; board: PageBoard | null; newer?: boolean; copyOf?: number}
   | {kind: 'working'; text?: string}
   | {kind: 'verdict'; board: PageBoard; verdict: Verdict}
   | {kind: 'answer'; board: PageBoard; picture: Raster}
@@ -193,16 +197,24 @@ export function GameView({
     [game, pages],
   );
 
-  /** Shows the page whose background is named `name`, and its puzzle when this game made it. */
+  /**
+   * Shows the page whose background is named `name`, and its puzzle when this game made it; a page of
+   * this game that is an empty copy of an earlier one offers «Make Blank» (#663).
+   */
   const show = useCallback(
-    (here: Here, name: string | null) => {
+    async (here: Here, name: string | null) => {
       // A page drawn by a layout this Puzzles does not know says so, not that it holds no puzzle.
       const newer = name !== null && !knownPageLayout(name);
       // The puzzle itself is made only when a press needs it, so «Check» shows at once (#595).
       const board = name !== null && !newer ? boardOf(name, here) : null;
-      setScreen({kind: 'ready', board, newer});
+      // A copy that cannot be read only offers nothing, never fails the view.
+      const copy = board ? await pages.copyOf(here) : null;
+      if (copy && !copy.ok) {pages.log(`${game.id}: page ${here.page} not read as a copy: ${copy.message}`);}
+      const copyOf = copy?.ok && copy.value !== null ? copy.value : undefined;
+      if (copyOf !== undefined) {pages.log(`${game.id}: page ${here.page} is an empty copy of page ${copyOf}`);}
+      setScreen({kind: 'ready', board, newer, copyOf});
     },
-    [boardOf],
+    [boardOf, game.id, pages],
   );
 
   /** Reads the current page, and the puzzle on it when this game made it. */
@@ -221,7 +233,7 @@ export function GameView({
     const blank = code.value === null ? await pages.empty(here.value) : null;
     if (blank && !blank.ok) {pages.log(`${game.id}: page ${here.value.page} not read as empty: ${blank.message}`);}
     setFill(blank === null ? 'full' : !blank.ok ? 'unread' : blank.value ? 'empty' : 'full');
-    show(here.value, code.value);
+    await show(here.value, code.value);
   }, [failed, game, pages, show]);
 
   useEffect(() => {
@@ -355,6 +367,29 @@ export function GameView({
   );
 
   /**
+   * «Make Blank» (#663): the page on screen now, made blank when it is still an empty copy. The view
+   * closes first, as for «Add Page»; only a failure opens it again, on its Error.
+   */
+  const makeBlank = useCallback(async () => {
+    const retry = () => {
+      makeBlank();
+    };
+    setScreen({kind: 'working'});
+    const here = await pages.here();
+    if (!here.ok) {return failed(playCopy['error.here'], retry, here.message);}
+    pages.log(`${game.id}: making page ${here.value.page} blank`);
+    await pages.hide();
+    const made = await pages.blank(here.value);
+    if (!made.ok) {
+      await pages.show();
+      return failed(playCopy['error.blank'], () => {
+        read();
+      }, made.message);
+    }
+    onBack();
+  }, [failed, game.id, onBack, pages, read]);
+
+  /**
    * The page on screen, its puzzle and its ink, read for a press of «Check» or «Hint» named `press`,
    * then `use` of them; a failure shows its Error with `retry`.
    */
@@ -481,6 +516,7 @@ export function GameView({
           choices={settled}
           onChoose={(id, value) => setChoices(current => settle(options, {...current, [id]: value}))}
           onAdd={add}
+          onBlank={makeBlank}
           onCheck={check}
           onHint={hint}
           onAnswer={answer}
@@ -510,6 +546,7 @@ function Ready({
   choices,
   onChoose,
   onAdd,
+  onBlank,
   onCheck,
   onHint,
   onAnswer,
@@ -522,10 +559,12 @@ function Ready({
   options: readonly PuzzleOption[];
   /** The game list, offered as a row under the page's puzzle when Puzzles opened on it (#601). */
   onOthers?: () => void;
-  screen: {board: PageBoard | null; newer?: boolean};
+  screen: {board: PageBoard | null; newer?: boolean; copyOf?: number};
   choices: Choices;
   onChoose: (id: string, value: string) => void;
   onAdd: () => void;
+  /** Makes the page on screen blank, offered on an empty copy (#663). */
+  onBlank: () => void;
   onCheck: (board: PageBoard) => void;
   onHint: (board: PageBoard) => void;
   onAnswer: (board: PageBoard) => void;
@@ -557,6 +596,16 @@ function Ready({
       {/* Nothing scrolls: the parts page with ui-kit's Pager, in the room the fixed button below leaves (#548, #578). */}
       {(game.open || hasChoices) && (
         <PagedColumn>
+          {/* First, as it is what the person added the page for (#663). Pages count from 1 on screen. */}
+          {board && screen.copyOf !== undefined && (
+            <RowGroup caption={playCopy['copy.caption']}>
+              <ActionRow
+                title={playCopy['copy.title'](screen.copyOf + 1)}
+                subtitle={playCopy['copy.subtitle']}
+                action={{label: playCopy['copy.blank'], onPress: onBlank}}
+              />
+            </RowGroup>
+          )}
           {board && thisPage}
           {board && onOthers && (
             <RowGroup>

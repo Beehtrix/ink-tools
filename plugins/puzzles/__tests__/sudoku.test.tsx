@@ -94,7 +94,7 @@ describe('the sudoku game (#383)', () => {
     const tree = await mount(SUDOKU, pages);
     await press(tree, playCopy['here.answer']);
     expect(shownTexts(tree.root)).toContain(playCopy['answer.note']);
-    expect(calls).toEqual(['clear', 'here', 'codeOf', 'here', 'codeOf']);
+    expect(calls).toEqual(['clear', 'here', 'codeOf', 'copyOf', 'here', 'codeOf']);
   });
 
   // Photo 57: the Solution picture stood at the start edge, since a flexed image with an aspectRatio is
@@ -130,7 +130,7 @@ describe('the sudoku game (#383)', () => {
       expect(shownTexts(tree.root)).toContain(sudokuCopy.placed(placed?.value ?? 0, step?.unit));
       // It only reads: nothing is inserted or written, so the note keeps its bytes.
       expect(fake.inserted).toEqual([]);
-      expect(new Set(fake.calls)).toEqual(new Set(['clear', 'here', 'codeOf', 'ink', 'read']));
+      expect(new Set(fake.calls)).toEqual(new Set(['clear', 'here', 'codeOf', 'copyOf', 'ink', 'read']));
       // The picture is the page with the ink and one ring, around the step's cell, and no answer drawn.
       const puzzle = SUDOKU.open?.(hardCode, SHAPE);
       const found = await puzzle?.hint?.(writtenCells(hardGrid, filled), async elements => readDigits(elements));
