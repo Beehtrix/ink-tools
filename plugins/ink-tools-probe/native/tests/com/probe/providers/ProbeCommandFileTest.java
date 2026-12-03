@@ -1,8 +1,11 @@
 package com.probe.providers;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /** Plain JVM test, no framework: run by `npm run test:native`. */
 public final class ProbeCommandFileTest {
@@ -20,7 +23,37 @@ public final class ProbeCommandFileTest {
     } catch (IOException expected) {
       // refused, as it must be
     }
+    inFolder();
     System.out.println("ProbeCommandFileTest ok");
+  }
+
+  /** A file in the folder is read whole; one in the folder over the limit is refused by its size (#302). */
+  static void inFolder() throws IOException {
+    File folder = Files.createTempDirectory("probe-command").toFile();
+    File command = new File(folder, "command.json");
+    File large = new File(folder, "large.json");
+    try {
+      Files.write(command.toPath(), "{\"op\":\"ping\"}".getBytes(StandardCharsets.UTF_8));
+      String text = ProbeCommandFile.read(command.getPath(), folder.getPath());
+      if (!text.equals("{\"op\":\"ping\"}")) {
+        throw new AssertionError("a command file in the folder is read, was " + text);
+      }
+      try (RandomAccessFile file = new RandomAccessFile(large, "rw")) {
+        file.setLength(ProbeCommandFile.MAX_BYTES + 1L);
+      }
+      try {
+        ProbeCommandFile.read(large.getPath(), folder.getPath());
+        throw new AssertionError("a file in the folder over the limit is refused");
+      } catch (IOException error) {
+        if (!error.getMessage().startsWith("larger than ")) {
+          throw new AssertionError("refused for the wrong reason: " + error.getMessage());
+        }
+      }
+    } finally {
+      command.delete();
+      large.delete();
+      folder.delete();
+    }
   }
 
   static void refused(String path) {

@@ -20,10 +20,15 @@ final class ProbeCommandFile {
 
   /** The file's text; throws with a one-line reason for a path outside FOLDER, a missing or a too large file. */
   static String read(String path) throws IOException {
+    return read(path, FOLDER);
+  }
+
+  /** {@link #read(String)} against `folder`, so a JVM test can name a folder it may write (#302). */
+  static String read(String path, String folder) throws IOException {
     File file = new File(path);
     String parent = file.getCanonicalFile().getParent();
-    if (parent == null || !parent.equals(new File(FOLDER).getCanonicalPath())) {
-      throw new IOException("not in " + FOLDER + ": " + path);
+    if (parent == null || !parent.equals(new File(folder).getCanonicalPath())) {
+      throw new IOException("not in " + folder + ": " + path);
     }
     if (file.length() > MAX_BYTES) {
       throw new IOException("larger than " + MAX_BYTES + " bytes: " + path);
