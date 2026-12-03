@@ -30,31 +30,31 @@ export const copy = {
   cancel: CANCEL_TEXT,
   /** «Send Selection»'s choice of text or image (#307). */
   sendTo: (alias: string) => `To ${alias}`,
-  asImage: 'Send as image',
+  asImage: 'Send as Image',
   asImageHint: 'An image of the selection instead of its text',
   textPreview: 'Text to send',
   textPreviewHint: 'Correct the text before you send it.',
   send: 'Send',
   devices: 'Send to',
   /** The last row under the saved devices: it searches for the others (#670, #666's «…» rule). */
-  otherDevices: 'Other devices…',
+  otherDevices: 'Other Devices…',
   /** The second line of a receiver whose alias another one shares (#307). */
   twinDevice: (model: string | undefined, tail: string) =>
     model === undefined ? `ends ${tail}` : `${model} · ends ${tail}`,
-  listedFirst: 'Show first when sending',
+  listedFirst: 'Show First When Sending',
   /** Settings' saved devices, the ones a send lists (#670). */
-  savedHeading: 'Saved devices',
-  /** «Other devices…» found only the saved ones: the line under the saved list (#670). */
+  savedHeading: 'Saved Devices',
+  /** «Other Devices…» found only the saved ones: the line under the saved list (#670). */
   noOtherDevices: 'No other device found',
   noSaved: 'None yet. A device is saved when you send to it.',
   remove: REMOVE_LABEL,
   removeLabel: (label: string) => `Remove ${label}`,
   removeQuestion: (label: string) =>
-    `Remove ${label}? Sends no longer list it until you send to it again from «Other devices…».`,
+    `Remove ${label}? Sends no longer list it until you send to it again from «Other Devices…».`,
   /** The heading over the device search's result line (#608). */
-  searchHeading: 'LocalSend devices',
+  searchHeading: 'LocalSend Devices',
   searching: 'Searching for LocalSend devices…',
-  searchAgain: 'Search again',
+  searchAgain: 'Search Again',
   noDevice: 'No LocalSend device found',
   /** The same result after a send that found no receiver (#638). */
   noDeviceNothingSent: 'No LocalSend device found. Nothing was sent.',
@@ -115,7 +115,7 @@ export const copy = {
     },
     receiveOn: {
       what: 'Device Link is not receiving',
-      step: 'Press Receive in the note sidebar, or turn on Receive in the background.',
+      step: 'Press Receive in the note sidebar, or turn on Receive in the Background.',
     },
     noteOpen: {
       what: 'No note is open',
@@ -125,7 +125,7 @@ export const copy = {
   noNote: 'Open a note first',
   /** A background receive with no note open (#289): the item waits for the next open note. */
   keptForNote: 'Received: it goes into the next note you write in',
-  receiveInBackground: 'Receive in the background',
+  receiveInBackground: 'Receive in the Background',
   receiveInBackgroundHint: 'Takes what LocalSend sends while the tablet is awake.',
   receiveInBackgroundNote:
     'You do not need to open Receive. Each text or image goes into the open note, or waits for the next note you write in. This switch turns it on and off.',

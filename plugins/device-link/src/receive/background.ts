@@ -1,5 +1,5 @@
 /**
- * «Receive in the background» (#289): with the Settings switch on, the receiver starts at plugin
+ * «Receive in the Background» (#289): with the Settings switch on, the receiver starts at plugin
  * start, with no tap and no view, and places each item in the open note as it lands; with no note
  * open the item waits (`pending.ts`) for the next «Receive» tap or pen-up. One receiver only: a
  * tap while it runs shows its view, and the switch turned off stops it, also while it still starts.

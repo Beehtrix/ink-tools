@@ -1,14 +1,18 @@
 /**
- * The Storage rows of this plugin follow the Words rule of packages/ui-kit/README.md (#529, owner
- * D99 A), as ui-kit's shared rows beside them do; the rest of its names join this test next.
+ * Every Device Link name follows the Words rule of packages/ui-kit/README.md (#529, owner D99 A).
+ * The text field's placeholder is a hint and the toasts are sentences, so they are left out; the
+ * permission names are the tablet's own words.
  */
 import {namesBreakingRule} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
-test('storage rows take title case and no closing mark', () => {
+const NAMES =
+  /^(title|storage[A-Z]\w*|send(Page|Selection|Text|Note)(Button)?|receive(Button|InBackground)?|asImage|devices|otherDevices|listedFirst|savedHeading|searchHeading|searchAgain|stop|send)$/;
+
+test('names take title case and no closing mark', () => {
   const names = Object.fromEntries(
-    Object.entries(copy).filter((entry: [string, unknown]): entry is [string, string] => /^storage[A-Z][A-Za-z]+$/.test(entry[0]) && typeof entry[1] === 'string'),
+    Object.entries(copy).filter((entry): entry is [string, string] => NAMES.test(entry[0]) && typeof entry[1] === 'string'),
   );
-  expect(Object.keys(names).length).toBeGreaterThan(0);
+  expect(Object.keys(names).length).toBeGreaterThan(20);
   expect(namesBreakingRule(names)).toEqual([]);
 });

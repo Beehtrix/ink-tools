@@ -8,7 +8,7 @@ import {TextState} from './send/textSession';
 
 /**
  * «Send Text» (#99): the recognised text, read before it is sent, with the saved devices and
- * «Other devices…», or the receivers found when none is saved, one tap each to send (#307, #670); an empty recognition shows only its line. The title bar's × is its one
+ * «Other Devices…», or the receivers found when none is saved, one tap each to send (#307, #670); an empty recognition shows only its line. The title bar's × is its one
  * Cancel, except while the text is read or sent, which ends by itself (#256, #526).
  */
 export function TextView({
@@ -19,7 +19,7 @@ export function TextView({
 }: {
   state: TextState;
   onSend: (device: Device) => void;
-  /** «Other devices…» under the saved devices (#670). */
+  /** «Other Devices…» under the saved devices (#670). */
   onOthers?: () => void;
   onCancel: () => void;
 }) {

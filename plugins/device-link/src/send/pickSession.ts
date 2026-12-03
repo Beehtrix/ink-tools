@@ -1,6 +1,6 @@
 /**
  * The pick of «Send Page» and «Send Selection» (#307): the view lists the saved devices, read with
- * no search, and «Other devices…», which searches and lists the receivers found that are not saved
+ * no search, and «Other Devices…», which searches and lists the receivers found that are not saved
  * (#670); with none saved, the receivers one search finds. One tap sends to that one under the «Loading…» strip, then the toast says
  * how it went. A selection first asks how to send: as text, in an editable preview, or as an image,
  * preselected by `preselect`. Back or × closes the view, and nothing is sent.
@@ -15,11 +15,11 @@ export type Capture = 'page' | 'selection' | 'note';
 export type PickState =
   | {phase: 'idle'}
   /**
-   * `saved`: the list is the saved devices, and its last row is «Other devices…» (#670); `noOthers`:
+   * `saved`: the list is the saved devices, and its last row is «Other Devices…» (#670); `noOthers`:
    * that search found no other device, and the list says so.
    */
   | {phase: 'picking'; capture: Capture; devices: Device[]; saved: boolean; noOthers?: boolean}
-  /** «Other devices…» searches (#670); the view shows the search line. */
+  /** «Other Devices…» searches (#670); the view shows the search line. */
   | {phase: 'searching'; capture: Capture}
   /** The selection is read for the choice, after the tap on its receiver. */
   | {phase: 'reading'; device: Device}
@@ -75,7 +75,7 @@ export function clearNoReceiver(): void {
 export type PickDeps = {
   /** Sends the capture to the picked receiver; answers its toast line or its failure. */
   send(capture: Capture, device: Device): Promise<Outcome>;
-  /** «Other devices…» (#670): the receivers one search finds that are not saved. */
+  /** «Other Devices…» (#670): the receivers one search finds that are not saved. */
   others(): Promise<Device[]>;
   /** Reads the lasso for the choice: its recognized text and the preselected kind. */
   read(): Promise<SelectionRead>;
@@ -120,7 +120,7 @@ export async function pickDevice(deps: PickDeps, device: Device): Promise<void> 
 }
 
 /**
- * «Other devices…» under the saved devices (#670): one search, then the receivers it found that are
+ * «Other Devices…» under the saved devices (#670): one search, then the receivers it found that are
  * not saved; a tap on one sends and saves it. None found returns to the saved list with a line that
  * no other device was found. Back or × during the search closes the view.
  */

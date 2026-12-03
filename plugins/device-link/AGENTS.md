@@ -8,9 +8,9 @@ only what is specific here. A `CLAUDE.md` symlink points at this file.
 **Built, not yet on the device** ([#98](https://github.com/martonpaulo/supernote-tools/issues/98)): «Send Page» (sidebar) and «Send Selection» (lasso
 toolbar) send a PNG to the LocalSend device picked from a list on each send ([#307](https://github.com/martonpaulo/ink-tools/issues/307): `findForSend`,
 `src/send/pickSession.ts`, `src/PickDevice.tsx`; none found opens Settings' «No LocalSend device
-found»), with a toast for the result. The list holds only the saved devices (`saved`, each receiver that took an item, the last used first), read with no search, and «Other devices…», which searches and lists the ones not saved (`findOthers`, `otherReceivers`), and with none found goes back to the saved list under the line «No other device found»; with none saved, a send searches as before. Settings' «Saved devices» removes one behind the host's confirm (`forget`), dropping its pin ([#670](https://github.com/martonpaulo/ink-tools/issues/670)). «Send Selection» then asks text or image
+found»), with a toast for the result. The list holds only the saved devices (`saved`, each receiver that took an item, the last used first), read with no search, and «Other Devices…», which searches and lists the ones not saved (`findOthers`, `otherReceivers`), and with none found goes back to the saved list under the line «No other device found»; with none saved, a send searches as before. Settings' «Saved Devices» removes one behind the host's confirm (`forget`), dropping its pin ([#670](https://github.com/martonpaulo/ink-tools/issues/670)). «Send Selection» then asks text or image
 (`SelectionView`, `src/send/selectionKind.ts`): the recognized text in an editable preview, a
-«Send as image» switch that works at any time, text preselected for plain handwriting and image
+«Send as Image» switch that works at any time, text preselected for plain handwriting and image
 for a shape, a picture, a text box or arrows ([#307](https://github.com/martonpaulo/ink-tools/issues/307)). `src/localsend/protocol.ts` owns the LocalSend v2 bodies and
 answers; `src/send/sendPng.ts` the flow; `src/settings/device.ts` the pins, a fingerprint per alias
 set on the first sent item and refused when it changes (`pinnedSend`), and the last pick, listed
@@ -62,7 +62,7 @@ receive again ([#289](https://github.com/martonpaulo/ink-tools/issues/289); on 0
 stopped it and the next send met «connection refused»). Its waits tick on `DeviceLinkTicks`, as a
 JS timer never fires with the view closed. Back reaches the view through sn-adapter's
 `BackKeyModule`, registered as `DeviceLinkBack` ([#300](https://github.com/martonpaulo/ink-tools/issues/300)): on beta 1 Back went past the view and
-closed the note behind it. Settings' «Receive in the background» switch, off by default, starts
+closed the note behind it. Settings' «Receive in the Background» switch, off by default, starts
 the same receiver at plugin start with no tap and no window end, until «Stop» or the switch turned
 off (`src/receive/background.ts`, `runBackgroundReceive`). A background receive that ends by
 «Stop» or a failure turns the switch off and tells an open Settings view; a failure also says why

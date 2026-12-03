@@ -1,4 +1,4 @@
-/** «Receive in the background» (#289): the receiver with no tap, its hand-off and the no-note wait. */
+/** «Receive in the Background» (#289): the receiver with no tap, its hand-off and the no-note wait. */
 import {fail, ok} from '@ink-tools/sn-adapter/official';
 import {copy} from '../src/copy';
 import {Arrival} from '../src/native';

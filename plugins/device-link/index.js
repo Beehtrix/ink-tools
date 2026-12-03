@@ -184,7 +184,7 @@ report(
   }),
 );
 
-// «Receive in the background» (#289): with the switch on, the receiver starts here, with no tap.
+// «Receive in the Background» (#289): with the switch on, the receiver starts here, with no tap.
 const backgroundDeps = {native: relay(), host: noteHost, alias: ALIAS, onItem: showLine};
 startBackgroundIfOn(backgroundDeps).catch(error =>
   console.error(`Relay: background receive failed: ${error.message}`),

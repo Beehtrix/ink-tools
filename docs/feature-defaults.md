@@ -110,13 +110,13 @@ Settings live in the private folder's `settings.json`.
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
-| Send Page | lists the device picked last first | Device Link › Show first when sending | `last` |
-| Send Selection | lists the device picked last first | Device Link › Show first when sending | - |
-| Send Page › Saved devices | each receiver that took an item, listed on each send with no search, the last used first; «Other devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Device Link › Saved devices › Remove | `saved` |
-| Send Page › Trusted receivers | each receiver pinned on the first send | Device Link › Show first when sending: picking the device again trusts a changed identity | `pins` |
+| Send Page | lists the device picked last first | Device Link › Show First When Sending | `last` |
+| Send Selection | lists the device picked last first | Device Link › Show First When Sending | - |
+| Send Page › Saved Devices | each receiver that took an item, listed on each send with no search, the last used first; «Other Devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Device Link › Saved Devices › Remove | `saved` |
+| Send Page › Trusted receivers | each receiver pinned on the first send | Device Link › Show First When Sending: picking the device again trusts a changed identity | `pins` |
 | Send Page › Own identity | random, made once | fixed: a receiver knows this tablet by it | `fingerprint` |
 | Send Page › Name shown to LocalSend | «Supernote» | fixed: no setting yet; the owner decides whether one is needed | - |
-| Receive | off in the background; a tap on «Receive» listens for 2 minutes | Device Link › Receive in the background | `background` |
+| Receive | off in the background; a tap on «Receive» listens for 2 minutes | Device Link › Receive in the Background | `background` |
 | Receive › Largest file | 30 MB | fixed: the native receiver's limit | - |
 | Receive › Most pages of a PDF | 50 | fixed: more pages than a scan of study cards needs, few enough to render in seconds | - |
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |

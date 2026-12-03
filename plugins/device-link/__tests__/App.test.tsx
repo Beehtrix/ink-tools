@@ -93,14 +93,14 @@ test('picking a found device in Settings lists it first on each send (#307)', as
     tree.root.find(
       node =>
         typeof node.type === 'string' &&
-        node.props.accessibilityLabel === 'Show first when sending: Mac',
+        node.props.accessibilityLabel === 'Show First When Sending: Mac',
     );
   expect(radio().props.accessibilityState.checked).toBe(false);
   await act(async () => {
     tree.root
       .findAll(
         node =>
-          node.props.accessibilityLabel === 'Show first when sending: Mac' &&
+          node.props.accessibilityLabel === 'Show First When Sending: Mac' &&
           typeof node.props.onPress === 'function',
       )[0]
       .props.onPress();
@@ -128,8 +128,8 @@ test('two receivers with one alias show apart as two radios (#274)', async () =>
       typeof node.type === 'string' && node.props.accessibilityRole === 'radio',
   );
   expect(radios.map(node => node.props.accessibilityLabel)).toEqual([
-    `Show first when sending: Mac · ${lan(10, 0, 0, 2)}`,
-    `Show first when sending: Mac · ${lan(10, 0, 0, 3)}`,
+    `Show First When Sending: Mac · ${lan(10, 0, 0, 2)}`,
+    `Show First When Sending: Mac · ${lan(10, 0, 0, 3)}`,
   ]);
   expect(screenBreaks(tree.root)).toEqual([]);
 });
@@ -293,7 +293,7 @@ test('Settings opened by the person searches and keeps the plain no-receiver lin
 });
 
 test('the first search on opening Settings lists a receiver that answers late (#568)', async () => {
-  // The receiver misses the first announce and answers the next one, as «Search again» found it.
+  // The receiver misses the first announce and answers the next one, as «Search Again» found it.
   const discover = jest
     .fn()
     .mockResolvedValueOnce([])
@@ -301,7 +301,7 @@ test('the first search on opening Settings lists a receiver that answers late (#
   const tree = await render(fakeRelay({discover}).api);
   await act(async () => {});
   expect(discover).toHaveBeenCalledTimes(2);
-  expect(rows(tree, 'Show first when sending: Mac').length).toBeGreaterThan(0);
+  expect(rows(tree, 'Show First When Sending: Mac').length).toBeGreaterThan(0);
   expect(tree.root.findAllByProps({children: 'No LocalSend device found'})).toHaveLength(0);
 });
 
@@ -320,7 +320,7 @@ test('a send with no receiver replaces an open Settings list with its own result
   const listed = () =>
     tree.root.findAll(
       node =>
-        typeof node.type === 'string' && node.props.accessibilityLabel === 'Show first when sending: Mac',
+        typeof node.type === 'string' && node.props.accessibilityLabel === 'Show First When Sending: Mac',
     );
   expect(listed()).toHaveLength(1);
   await act(async () => showNoReceiver());
@@ -484,7 +484,7 @@ test('«Send Text» shows the text with one row per receiver and the title bar �
   expect(rows(empty, 'Mac')).toEqual([]);
 });
 
-const BACKGROUND = 'Receive in the background';
+const BACKGROUND = 'Receive in the Background';
 const backgroundOn = (tree: ReactTestRenderer) => row(tree, BACKGROUND).props.accessibilityState.checked;
 
 /** Presses the switch, then lets the save and the receiver's start or end settle, `turns` times. */
@@ -499,10 +499,10 @@ async function pressBackground(tree: ReactTestRenderer, turns = 1) {
   }
 }
 
-test('Settings has «Receive in the background», off by default, and turning it on saves it (#289)', async () => {
+test('Settings has «Receive in the Background», off by default, and turning it on saves it (#289)', async () => {
   const {api, calls} = fakeRelay();
   const tree = await render(api);
-  const toggle = row(tree, 'Receive in the background');
+  const toggle = row(tree, 'Receive in the Background');
   expect(toggle.props.accessibilityState.checked).toBe(false);
   expect(screenBreaks(tree.root)).toEqual([]);
   await act(async () => {
@@ -515,7 +515,7 @@ test('Settings has «Receive in the background», off by default, and turning it
   expect(receivingInBackground()).toBe(false);
 });
 
-test('turning «Receive in the background» on in Settings starts the receiver and keeps Settings in front (#559)', async () => {
+test('turning «Receive in the Background» on in Settings starts the receiver and keeps Settings in front (#559)', async () => {
   // A receiver that keeps running until the switch stops it, as on the tablet.
   let release = () => {};
   const files: Record<string, string> = {};

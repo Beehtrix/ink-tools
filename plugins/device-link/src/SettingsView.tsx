@@ -35,7 +35,7 @@ export function deviceLabel(device: Device, all: Device[]): string {
 
 /**
  * The devices a label is judged against: the saved and the found, one entry per fingerprint, so one
- * Mac reads the same in «Saved devices» and in «Show first when sending» (#670).
+ * Mac reads the same in «Saved Devices» and in «Show First When Sending» (#670).
  */
 export function labelPool(saved: Device[], found: Device[] | null): Device[] {
   const seen = new Set<string>();
@@ -50,7 +50,7 @@ export function labelPool(saved: Device[], found: Device[] | null): Device[] {
 
 /**
  * `afterEmptySend`: a send's own search found no receiver (#638, #639). The view says nothing was
- * sent and shows that result at once, with no second search; «Search again» still searches.
+ * sent and shows that result at once, with no second search; «Search Again» still searches.
  */
 export function SettingsView({
   native,
@@ -75,7 +75,7 @@ export function SettingsView({
       setDevices(null);
       const sender = {alias: ALIAS, fingerprint: await ownFingerprint(native, current)};
       let found = await discoverDevices(native, sender);
-      // The first search on opening found no receiver that «Search again» found at once (#568):
+      // The first search on opening found no receiver that «Search Again» found at once (#568):
       // it searches once more before «No LocalSend device found».
       // Only an empty answer is searched again; a failed search shows its failure at once.
       for (let left = retries; left > 0 && found.ok && found.value.length === 0; left--) {
@@ -128,7 +128,7 @@ export function SettingsView({
     saveSettings(native, next);
   };
 
-  // «Receive in the background» (#289): saved, then the receiver starts or stops at once.
+  // «Receive in the Background» (#289): saved, then the receiver starts or stops at once.
   const switchBackground = (on: boolean) => {
     if (settings === null) {
       return;
@@ -166,7 +166,7 @@ export function SettingsView({
 }
 
 /**
- * Settings (#307, #289): «Receive in the background» first, in its own group with its note, so it
+ * Settings (#307, #289): «Receive in the Background» first, in its own group with its note, so it
  * stays in place while the search below fills in; then the saved devices a send lists, each with
  * «Remove» behind a confirm (#670); then the receivers found, the one listed first on
  * the next send chosen, named as its row is, and «Search Again». Until the saved values are read

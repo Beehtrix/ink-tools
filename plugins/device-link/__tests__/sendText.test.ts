@@ -166,7 +166,7 @@ describe('the view', () => {
     expect(textState().phase).toBe('idle');
   });
 
-  test('lists the saved devices, then «Other devices…» lists the ones not saved, and a tap sends (#670)', async () => {
+  test('lists the saved devices, then «Other Devices…» lists the ones not saved, and a tap sends (#670)', async () => {
     const d = deps({
       devices: jest.fn(async () => ({devices: [mac], saved: true})),
       others: jest.fn(async () => [iphone]),
@@ -180,7 +180,7 @@ describe('the view', () => {
     expect(d.send).toHaveBeenCalledWith(iphone, 'Buy milk');
   });
 
-  test('«Other devices…» that finds nothing returns to the saved list with a line saying so (#670)', async () => {
+  test('«Other Devices…» that finds nothing returns to the saved list with a line saying so (#670)', async () => {
     const d = deps({devices: jest.fn(async () => ({devices: [mac], saved: true}))});
     await startTextSend(d);
     await findOtherText(d);

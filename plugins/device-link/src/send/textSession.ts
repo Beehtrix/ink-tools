@@ -1,7 +1,7 @@
 /**
  * The «Send Text» view's state (#99): the lasso is read when the button is pressed, then the view
  * shows the recognised text with the saved devices, or the receivers found when none is saved, one
- * tap each to send (#307, #670), and «Other devices…» under saved ones, and «Cancel»,
+ * tap each to send (#307, #670), and «Other Devices…» under saved ones, and «Cancel»,
  * or «No text recognized» with «Close». With no receiver found, the view shows Settings and its
  * «No LocalSend device found».
  */
@@ -11,7 +11,7 @@ import {Device} from '../localsend/protocol';
 export type TextState =
   | {phase: 'idle'}
   | {phase: 'reading'}
-  /** `saved`: the saved devices, with «Other devices…» last (#670); `searching` while it searches. */
+  /** `saved`: the saved devices, with «Other Devices…» last (#670); `searching` while it searches. */
   | {phase: 'ready'; text: string; devices: Device[]; saved: boolean; searching?: boolean; noOthers?: boolean}
   | {phase: 'empty'}
   | {phase: 'sending'; text: string; devices: Device[]; saved: boolean; to: Device};
@@ -49,7 +49,7 @@ export type TextDeps = {
    * search finds (#307, #670); empty when none answers.
    */
   devices(): Promise<{devices: Device[]; saved: boolean}>;
-  /** «Other devices…» (#670): the receivers one search finds that are not saved. */
+  /** «Other Devices…» (#670): the receivers one search finds that are not saved. */
   others(): Promise<Device[]>;
   /** Sends the text; answers the toast line. */
   send(device: Device, text: string): Promise<string>;
@@ -88,7 +88,7 @@ export async function startTextSend(deps: TextDeps): Promise<void> {
 }
 
 /**
- * «Other devices…» under the saved devices (#670): one search, then the receivers found that are
+ * «Other Devices…» under the saved devices (#670): one search, then the receivers found that are
  * not saved, under the same text; none found returns to the saved list with a line saying so.
  */
 export async function findOtherText(deps: Pick<TextDeps, 'others'>): Promise<void> {

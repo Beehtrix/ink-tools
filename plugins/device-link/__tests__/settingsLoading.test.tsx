@@ -1,7 +1,7 @@
 /**
- * Settings before its file is read (owner D101 A, D152 A, #528): «Receive in the background» shows at
+ * Settings before its file is read (owner D101 A, D152 A, #528): «Receive in the Background» shows at
  * once with its default, grey and not acting, as every plugin's settings do; never a bare title bar.
- * The search part and «Search again» are in place too, so nothing moves when the file is read.
+ * The search part and «Search Again» are in place too, so nothing moves when the file is read.
  */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
@@ -38,7 +38,7 @@ test('the switch shows its default, disabled, while the settings are not read (#
   expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
 });
 
-test('«Search again» waits for the settings after a send found no receiver (#528)', () => {
+test('«Search Again» waits for the settings after a send found no receiver (#528)', () => {
   let tree!: ReactTestRenderer;
   act(() => {
     tree = renderer.create(

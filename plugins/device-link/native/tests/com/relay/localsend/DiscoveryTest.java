@@ -99,7 +99,7 @@ public final class DiscoveryTest {
   }
 
   /**
-   * With Receive in the background on, the running receiver holds the LocalSend port, so LocalSend's
+   * With Receive in the Background on, the running receiver holds the LocalSend port, so LocalSend's
    * `POST /register` answer reaches it (#642). Before the fix it answered 200 and dropped the body,
    * and the search found no one. Now the search hears it, and only during its window.
    */

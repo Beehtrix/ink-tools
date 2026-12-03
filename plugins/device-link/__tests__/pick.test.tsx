@@ -463,7 +463,7 @@ describe('saved devices (#670)', () => {
   /** The Mac and the iPhone, each saved by a first send; the iPhone used last. */
   const both: Settings = afterSent(afterSent(fresh, mac), iphone);
 
-  test('two saved devices are listed at once, the last used first, with «Other devices…» and no search', async () => {
+  test('two saved devices are listed at once, the last used first, with «Other Devices…» and no search', async () => {
     const {api, native} = network([mac, iphone], both);
     const found = await findForSend(api, async () => null, pluginDir);
     expect(found).toEqual({kind: 'pick', devices: [iphone, mac], saved: true});
@@ -479,7 +479,7 @@ describe('saved devices (#670)', () => {
     view.unmount();
   });
 
-  test('a device picked from «Other devices…» is saved, and listed on the next send', async () => {
+  test('a device picked from «Other Devices…» is saved, and listed on the next send', async () => {
     const pinnedMac = afterSent(fresh, mac);
     const {api, native, file} = network([mac, iphone], pinnedMac);
     const d = pickDeps({others: () => otherReceivers(api, pluginDir)});
@@ -504,7 +504,7 @@ describe('saved devices (#670)', () => {
     expect(native.discover).not.toHaveBeenCalled();
   });
 
-  test('«Other devices…» that finds nothing new returns to the saved list with a line saying so', async () => {
+  test('«Other Devices…» that finds nothing new returns to the saved list with a line saying so', async () => {
     startPick('page', [mac], true);
     await findOthers(pickDeps({others: jest.fn(async () => [])}));
     expect(pickState()).toEqual({phase: 'picking', capture: 'page', devices: [mac], saved: true, noOthers: true});
@@ -517,7 +517,7 @@ describe('saved devices (#670)', () => {
     view.unmount();
   });
 
-  test('a saved Mac and a found twin read the same in «Saved devices» and in «Show first when sending»', async () => {
+  test('a saved Mac and a found twin read the same in «Saved Devices» and in «Show First When Sending»', async () => {
     const twin: Device = {...mac, ip: lan(192, 168, 1, 30), fingerprint: 'mac2-fp'};
     const label = `Mac · ${mac.ip}`;
     expect(deviceLabel(mac, labelPool([mac], [mac, twin]))).toBe(label);
@@ -538,7 +538,7 @@ describe('saved devices (#670)', () => {
     view.unmount();
   });
 
-  test('Back during the search of «Other devices…» closes the view and lists nothing', async () => {
+  test('Back during the search of «Other Devices…» closes the view and lists nothing', async () => {
     let answer: (found: Device[]) => void = () => {};
     const d = pickDeps({others: () => new Promise(resolve => (answer = resolve))});
     startPick('page', [mac], true);
@@ -592,7 +592,7 @@ describe('saved devices (#670)', () => {
   test('a saved device whose certificate changed is refused, with no offer (#307)', async () => {
     const {api, native} = network([], both);
     const changed = {...mac, fingerprint: 'new-fp'};
-    // Found by «Other devices…» as a new receiver, since its fingerprint is not the saved one.
+    // Found by «Other Devices…» as a new receiver, since its fingerprint is not the saved one.
     expect(savedDevices(both).some(each => each.fingerprint === changed.fingerprint)).toBe(false);
     const line = await pinnedSend(
       api,

@@ -159,7 +159,7 @@ export async function listForSend(
   return {devices: await findReceivers(native, pluginDir), saved: false};
 }
 
-/** «Other devices…» (#670): the receivers one search finds that are not saved. */
+/** «Other Devices…» (#670): the receivers one search finds that are not saved. */
 export async function otherReceivers(
   native: Relay,
   pluginDir: () => Promise<Result<string>> = getPluginDirPath,

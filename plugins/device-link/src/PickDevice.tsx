@@ -1,6 +1,6 @@
 /**
  * The receivers one send can go to (#307, #670): one row per saved device, the last used first,
- * then «Other devices…», with a chevron, since it opens the search's list; with none saved, one row
+ * then «Other Devices…», with a chevron, since it opens the search's list; with none saved, one row
  * per LocalSend device found. One tap on a device sends, so its row has no chevron. Two receivers with one alias are told apart by their model and the
  * end of their fingerprint (Plan › Review focus).
  */
@@ -46,11 +46,11 @@ export function PickDevice({
   devices: Device[];
   /** Absent while a send runs: the rows show, and a tap does nothing. */
   onPick?: (device: Device) => void;
-  /** «Other devices…», the last row under the saved devices (#670); absent for a search's list. */
+  /** «Other Devices…», the last row under the saved devices (#670); absent for a search's list. */
   onOthers?: () => void;
-  /** «Other devices…» searches: its line shows in place of the rows (#670). */
+  /** «Other Devices…» searches: its line shows in place of the rows (#670). */
   searching?: boolean;
-  /** «Other devices…» found no other device: a line says so under the saved ones (#670). */
+  /** «Other Devices…» found no other device: a line says so under the saved ones (#670). */
   noOthers?: boolean;
 }) {
   if (searching) {
@@ -105,7 +105,7 @@ export function PickView({
 }
 
 /**
- * «Send Selection»'s choice (#307): the receiver, the «Send as image» switch, which works at any
+ * «Send Selection»'s choice (#307): the receiver, the «Send as Image» switch, which works at any
  * time, and, while it is off, the recognized text in an editable field with its hint under it, then
  * «Send». The title bar's Close, or Back, cancels: no second Cancel button beside it (#307).
  * `kind` null while the lasso is read: only the reading line shows.

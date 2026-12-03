@@ -27,13 +27,13 @@ export type Settings = {
    * used first. A send lists only these, with no search before it shows; Settings removes one.
    */
   saved: Device[];
-  /** «Receive in the background» (#289): a receiver started at plugin start; off by default. */
+  /** «Receive in the Background» (#289): a receiver started at plugin start; off by default. */
   background: boolean;
   /** The person refused File delete, which only removes a long text's copy; not asked again (#593). */
   deleteRefused: boolean;
 };
 
-/** «Receive in the background» before the person turns it on, and while the file is not read yet. */
+/** «Receive in the Background» before the person turns it on, and while the file is not read yet. */
 export const BACKGROUND_DEFAULT = false;
 
 /** What a receiver's announced fingerprint is to its pin (#307). */
@@ -104,7 +104,7 @@ export function forget(settings: Settings, device: Device): Settings {
   };
 }
 
-/** The found receivers that are not saved, for «Other devices…» (#670). */
+/** The found receivers that are not saved, for «Other Devices…» (#670). */
 export function notSaved(found: Device[], settings: Settings): Device[] {
   const saved = new Set(savedDevices(settings).map(device => device.fingerprint));
   return found.filter(device => !saved.has(device.fingerprint));
