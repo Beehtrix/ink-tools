@@ -12,6 +12,7 @@
       // plugin-files' Storage report, its measure and free over RelayLocalSend's listing (#645).
       "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
+      "@ink-tools/ink-core/sendKind": ["../../packages/ink-core/src/sendKind"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

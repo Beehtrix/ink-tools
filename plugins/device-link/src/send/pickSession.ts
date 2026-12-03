@@ -7,7 +7,7 @@
  */
 import {Device} from '../localsend/protocol';
 import type {Outcome} from './sendPng';
-import type {SelectionRead, SendKind} from '@ink-tools/ink-core';
+import type {SelectionRead, SendKind} from '@ink-tools/ink-core/sendKind';
 
 /** What a send captures: the open page, the lasso selection, or the whole open note (#504). */
 export type Capture = 'page' | 'selection' | 'note';

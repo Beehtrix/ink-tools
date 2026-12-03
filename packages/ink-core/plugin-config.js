@@ -31,6 +31,8 @@ exports.jestModuleNameMapper = {
   [`^${NAME}/conversion$`]: path.join(SOURCE, 'conversion'),
   // The language registry's reader (#500), which Metro finds as `languages.ts` at the package root.
   [`^${NAME}/languages$`]: path.join(SOURCE, 'languages'),
+  // The send's text-or-image preselection (#42), which Metro finds as `sendKind.ts` at the package root.
+  [`^${NAME}/sendKind$`]: path.join(SOURCE, 'sendKind'),
 };
 
 /** The synthetic strokes the engine's tests write, for a plugin's tests of it (#305). */

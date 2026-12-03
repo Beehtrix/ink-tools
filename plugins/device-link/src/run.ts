@@ -35,7 +35,8 @@ import {
   timerWait,
   saveBeforeExport,
 } from '@ink-tools/sn-adapter/official';
-import {insertPictureAt, OccupiedRead, PlaceHost, preselect, readLassoQuery, Rect, SelectionRead} from '@ink-tools/ink-core';
+import {insertPictureAt, OccupiedRead, PlaceHost, readLassoQuery, Rect} from '@ink-tools/ink-core';
+import {preselect, SelectionRead} from '@ink-tools/ink-core/sendKind';
 import {relay, Relay} from './native';
 import {ensurePermissions, holdsDelete, refusedProblem} from './permissions';
 

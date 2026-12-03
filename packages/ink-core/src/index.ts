@@ -11,6 +11,5 @@ export * from './pageText';
 export * from './pairs';
 export * from './pinyin';
 export * from './place';
-export * from './sendKind';
 export * from './translation';
 export * from './wiktionary';
