@@ -1,6 +1,6 @@
 /**
  * Every game view names its choices as the new page's (#549): on a puzzle page the «New page»
- * caption comes after «This page» and above the first choice, so the choices never read as the
+ * caption comes after «This Page» and above the first choice, so the choices never read as the
  * open puzzle's.
  */
 import {shownTexts} from '@ink-tools/ui-kit/problemTest';
@@ -27,7 +27,7 @@ const SHAPE = {orientation: HERE.orientation, hand: 'right' as const};
 
 describe('the «New page» caption heads the choices (#549)', () => {
   test.each(PUZZLES.filter(game => game.options.length > 0).map(game => [game.id, game] as const))(
-    '%s: on its own page, «New page» sits between «This page» and the first choice',
+    '%s: on its own page, «New page» sits between «This Page» and the first choice',
     async (_id, game) => {
       const {code} = game.create(settle(game.options, {}), SEED, SHAPE);
       const tree = await mount(game, fakePages({code}).pages);

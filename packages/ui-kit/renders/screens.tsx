@@ -524,7 +524,7 @@ const gamePages = (code: string | null, ink: () => InkStroke<object>[], failing 
   here: async () => (failing ? {ok: false, code: 118, message: 'no note open'} : {ok: true, value: {notePath: '/Note/Puzzles.note', page: 0, size: {width: 1920, height: 2560}, orientation: 'portrait'}}),
   // A page made now: its background's name carries the current page layout (#553).
   codeOf: async () => ({ok: true, value: code === null ? null : placedPageCode(code)}),
-  // A page with no puzzle is drawn as empty, so «This page» shows as a place to pick (#662).
+  // A page with no puzzle is drawn as empty, so «This Page» shows as a place to pick (#662).
   empty: async () => ({ok: true, value: code === null}),
   insert: async () => ({ok: true, value: true}),
   ink: async () => ({ok: true, value: ink()}),
@@ -548,7 +548,7 @@ const puzzlesGame = async (game: PuzzleGame, ink: () => InkStroke<object>[], cod
   }
   return tree;
 };
-/** The Puzzles view opened on a page `code` made, which opens on that game's «This page» (#601). */
+/** The Puzzles view opened on a page `code` made, which opens on that game's «This Page» (#601). */
 const puzzlesOnPage = (code: string, ink: () => InkStroke<object>[]) => {
   const pages = gamePages(code, ink);
   const games = PUZZLE_GAMES.map(game => puzzleEntry(game, {pages, seed: () => '7K2Q9X'}));

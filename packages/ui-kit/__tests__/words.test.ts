@@ -6,6 +6,7 @@ test('title case keeps small words lower inside a name, never first', () => {
   expect(isTitleCase('Start with Real-Time Text')).toBe(true);
   expect(isTitleCase('Unable to Read the PDF')).toBe(true);
   expect(isTitleCase('Pen 1')).toBe(true);
+  expect(isTitleCase('4 x 4')).toBe(true);
   expect(isTitleCase('Word spacing')).toBe(false);
   expect(isTitleCase('Two-finger Tap')).toBe(false);
   expect(isTitleCase('the Shapes')).toBe(false);

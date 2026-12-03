@@ -157,7 +157,7 @@ export type PuzzleGame = {
   unread?: (count: number) => string;
   /** The note for wrong entries, when the shared one, «circled», does not fit the game's mark (#393). */
   wrong?: (count: number) => string;
-  /** What «This page» adds after the size, read from the code's size token, when the size alone does not name the puzzle: Star Battle's stars per line. */
+  /** What «This Page» adds after the size, read from the code's size token, when the size alone does not name the puzzle: Star Battle's stars per line. */
   sizeExtra?: (token: string) => string | undefined;
   /**
    * Set for a game whose solver gives one step with a named rule, whose `Puzzle` then has `hint`:

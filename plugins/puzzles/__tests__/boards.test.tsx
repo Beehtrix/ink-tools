@@ -30,11 +30,11 @@ describe('the pass-and-play boards (#402)', () => {
     expect(back).toHaveBeenCalled();
   });
 
-  test('a board page shows no «This page», «Check» or «Show Solution»', async () => {
+  test('a board page shows no «This Page», «Check» or «Show Solution»', async () => {
     const {pages} = fakePages({code: `gomoku-${SEED}`});
     const tree = await mount(BOARDS[0], pages);
     const texts = shownTexts(tree.root);
-    // «This page» shows once, as the place of the new board (#662), never as the page's group.
+    // «This Page» shows once, as the place of the new board (#662), never as the page's group.
     expect(texts.filter(text => text === playCopy['here.caption'])).toEqual([playCopy['place.this']]);
     expect(pressables(tree.root, playCopy['here.check'])).toHaveLength(0);
     expect(pressables(tree.root, playCopy['here.answer'])).toHaveLength(0);

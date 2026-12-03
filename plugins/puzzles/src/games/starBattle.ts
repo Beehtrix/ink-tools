@@ -27,8 +27,8 @@ import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzl
 export const starBattleCopy = {
   title: 'Star Battle',
   subtitle: 'Draw 1 or 2 stars in each row, column and region; no two stars touch',
-  stars: 'New page stars in each row, column and region',
-  starsLabel: (stars: number) => (stars === 1 ? '1 star' : `${stars} stars`),
+  stars: 'New Puzzle Stars in Each Row, Column and Region',
+  starsLabel: (stars: number) => (stars === 1 ? '1 Star' : `${stars} Stars`),
   /** Under the stars when the size allows one star only. */
   starsNote: (side: number) => `2 stars from ${side} x ${side}.`,
   /** Under the bands when the size and stars allow fewer of them. */

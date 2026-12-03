@@ -1,9 +1,9 @@
 /** The strings every game view shares (#386); each game keeps its own beside it. English only (#93). */
 export const playCopy = {
   /**
-   * The choices' titles say they are the new puzzle's, so «Size» and «Difficulty» beside «This page» never
+   * The choices' titles say they are the new puzzle's, so «Size» and «Difficulty» beside «This Page» never
    * read as describing the puzzle on screen, whose row names its own size and band (#545), and never
-   * promise a new page when Place is «This page»; title case as every row title (D160, D165, #697).
+   * promise a new page when Place is «This Page»; title case as every row title (D160, D165, #697).
    */
   difficulty: 'New Puzzle Difficulty',
   /** A word game's language choice (#398). */
@@ -16,22 +16,22 @@ export const playCopy = {
   bands: {easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert'} as Record<string, string>,
   'new.caption': 'New Puzzle',
   'new.add': 'Add Page',
-  /** On «This page» no page is added, so the button says what it does (D169, #697). */
+  /** On «This Page» no page is added, so the button says what it does (D169, #697). */
   'new.addThis': 'Add Puzzle',
   'new.note': 'The puzzle goes on a new page after this one, as its background, so erasing never erases the grid.',
   'new.noteBoard': 'The board goes on a new page after this one, as its background, so erasing never erases the board.',
-  /** On «This page», the same notes for the current empty page (#662). */
+  /** On «This Page», the same notes for the current empty page (#662). */
   'new.noteThis': 'The puzzle goes on this empty page, as its background, so erasing never erases the grid.',
   'new.noteBoardThis': 'The board goes on this empty page, as its background, so erasing never erases the board.',
   /** Where the new puzzle goes, in the owner's words (#662). */
   'place.title': 'Place',
-  'place.after': 'New page after',
-  'place.this': 'This page',
-  /** Why «This page» cannot be picked on a page that holds ink, an element or a puzzle. */
+  'place.after': 'New Page After',
+  'place.this': 'This Page',
+  /** Why «This Page» cannot be picked on a page that holds ink, an element or a puzzle. */
   'place.notEmpty': 'Only on an empty page',
-  /** Why «This page» cannot be picked when the page could not be read. */
+  /** Why «This Page» cannot be picked when the page could not be read. */
   'place.unread': 'Puzzles could not read this page',
-  'here.caption': 'This page',
+  'here.caption': 'This Page',
   'here.check': 'Check',
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */
   'here.others': 'Other Games',

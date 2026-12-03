@@ -95,7 +95,7 @@ function pageBoard(open: NonNullable<PuzzleGame['open']>, name: string, here: He
 }
 
 /**
- * The size «This page» names (#545), read from the page's code so the row needs no puzzle made:
+ * The size «This Page» names (#545), read from the page's code so the row needs no puzzle made:
  * `7 x 7` for a square, `10 x 15` for columns by rows, then the game's own extra (`2 stars`); none for a game with no size choice.
  */
 function sizeOf(game: PuzzleGame, name: string): string | undefined {
@@ -158,12 +158,12 @@ export function GameView({
   const pages = useMemo(() => given ?? devicePages(), [given]);
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
   const [screen, setScreen] = useState<Screen>({kind: 'reading', quiet: opened !== undefined});
-  // Whether the page on screen is empty, so «This page» can take the new puzzle (#662).
+  // Whether the page on screen is empty, so «This Page» can take the new puzzle (#662).
   const [fill, setFill] = useState<PageFill>('full');
   const options = useMemo(() => [...game.options, placeOption(fill)], [game.options, fill]);
-  // The kept «This page» is recalled as offered, so an empty page opens on it; what the view shows,
-  // adds and keeps is `settled`, which reads «New page after» on a page with content, so an Add Page
-  // there keeps «New page after».
+  // The kept «This Page» is recalled as offered, so an empty page opens on it; what the view shows,
+  // adds and keeps is `settled`, which reads «New Page After» on a page with content, so an Add Page
+  // there keeps «New Page After».
   const [choices, setChoices] = useState<Choices>(() => recalled([...game.options, placeOption('empty')], null));
   const settled = useMemo(() => settle(options, choices), [options, choices]);
 
@@ -217,7 +217,7 @@ export function GameView({
     pages.log(`${game.id}: on page ${here.value.page}`);
     const code = await pages.codeOf(here.value);
     if (!code.ok) {return failed(playCopy['error.here'], retry, code.message);}
-    // A page that cannot be read as empty only keeps «This page» back, never fails the view (#662).
+    // A page that cannot be read as empty only keeps «This Page» back, never fails the view (#662).
     const blank = code.value === null ? await pages.empty(here.value) : null;
     if (blank && !blank.ok) {pages.log(`${game.id}: page ${here.value.page} not read as empty: ${blank.message}`);}
     setFill(blank === null ? 'full' : !blank.ok ? 'unread' : blank.value ? 'empty' : 'full');
@@ -309,7 +309,7 @@ export function GameView({
       const [here] = await Promise.all([pages.here(), nextFrame()]);
       pages.log(`${game.id}: page read ${Math.round(clock() - reading)} ms`);
       if (!here.ok) {return failed(playCopy['error.here'], retry, here.message);}
-      // «This page» was offered for the page the view read; the page may have turned or been written
+      // «This Page» was offered for the page the view read; the page may have turned or been written
       // on since. Not empty now, the view reads the page again, so its Place shows what it allows,
       // instead of an Error whose Retry would fail the same way (#662 review).
       const place = placeOf(settled);
@@ -532,7 +532,7 @@ function Ready({
 }): React.JSX.Element {
   useBackKey(onBack);
   const {board} = screen;
-  // A board's page holds nothing the view reads back, so it has no «This page» (#402).
+  // A board's page holds nothing the view reads back, so it has no «This Page» (#402).
   const thisPage = !game.open ? null : board ? (
     <RowGroup caption={playCopy['here.caption']}>
       <ActionRow

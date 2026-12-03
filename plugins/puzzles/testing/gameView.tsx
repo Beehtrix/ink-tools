@@ -26,7 +26,7 @@ type FakeOptions = {
   /** The tablet's reading of some strokes; by default it reads nothing. */
   read?: (elements: object[]) => ReadText;
   failHere?: boolean;
-  /** Whether a page with no puzzle reads as empty, so «This page» can be picked, or fails to read (#662). */
+  /** Whether a page with no puzzle reads as empty, so «This Page» can be picked, or fails to read (#662). */
   empty?: boolean | 'fail';
 };
 

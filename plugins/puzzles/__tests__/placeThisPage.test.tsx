@@ -1,4 +1,4 @@
-/** «This page» puts the puzzle on the current page when it is empty, «New page after» after it (#662). */
+/** «This Page» puts the puzzle on the current page when it is empty, «New Page After» after it (#662). */
 import {PluginCommAPI, PluginFileAPI, PluginNoteAPI} from 'sn-plugin-lib';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {BINAIRO} from '../src/games/binairo';
@@ -16,13 +16,13 @@ describe('the place of a new puzzle in the game view', () => {
     expect(pressables(tree.root, choice(playCopy['place.after']))[0].props.accessibilityState?.checked).toBe(true);
   });
 
-  test('on a page with content «This page» cannot be picked and says why', async () => {
+  test('on a page with content «This Page» cannot be picked and says why', async () => {
     const tree = await mount(BINAIRO, fakePages({empty: false}).pages);
     expect(thisPage(tree).props.accessibilityState?.disabled).toBe(true);
     expect(shownTexts(tree.root)).toContain(playCopy['place.notEmpty']);
   });
 
-  test('«This page» adds the puzzle on the current page and is kept for the game', async () => {
+  test('«This Page» adds the puzzle on the current page and is kept for the game', async () => {
     const fake = fakePages({empty: true});
     const kept = fakeKept();
     const tree = await mount(BINAIRO, fake.pages, () => {}, kept);
@@ -41,13 +41,13 @@ describe('the place of a new puzzle in the game view', () => {
     expect(full.inserted.map(page => page.place)).toEqual(['after']);
   });
 
-  test('a page that cannot be read keeps «This page» back and says why', async () => {
+  test('a page that cannot be read keeps «This Page» back and says why', async () => {
     const tree = await mount(BINAIRO, fakePages({empty: 'fail'}).pages);
     expect(thisPage(tree).props.accessibilityState?.disabled).toBe(true);
     expect(shownTexts(tree.root)).toContain(playCopy['place.unread']);
   });
 
-  test('«This page» on a page written on since the view read it reads the page again, with no Error', async () => {
+  test('«This Page» on a page written on since the view read it reads the page again, with no Error', async () => {
     const fake = fakePages({empty: true});
     const tree = await mount(BINAIRO, fake.pages);
     await press(tree, choice(playCopy['place.this']));
@@ -70,7 +70,7 @@ const CODE = 'MZ-10X13-E-7K2Q9X';
 const PNG = new Uint8Array([137, 80, 78, 71]);
 const modules = {[PAGE_FILE_MODULE]: {writeBase64: async () => true, removePages: async () => 1}};
 
-describe('«This page» on the tablet (#662)', () => {
+describe('«This Page» on the tablet (#662)', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -114,14 +114,14 @@ describe('«This page» on the tablet (#662)', () => {
     expect(PluginFileAPI.removeNotePage).not.toHaveBeenCalled();
   });
 
-  test('«New page after» removes nothing', async () => {
+  test('«New Page After» removes nothing', async () => {
     await expect(devicePages(modules).insert(HERE, CODE, PNG)).resolves.toEqual({ok: true, value: true});
     expect(PluginFileAPI.removeNotePage).not.toHaveBeenCalled();
   });
 });
 
 describe('the new puzzle\'s words, whatever Place is (#697)', () => {
-  test('no label promises a new page on «This page», and the button says «Add Puzzle» there', async () => {
+  test('no label promises a new page on «This Page», and the button says «Add Puzzle» there', async () => {
     const tree = await mount(BINAIRO, fakePages({empty: true}).pages);
     expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(['New Puzzle', 'New Puzzle Size', 'New Puzzle Difficulty', 'Add Page']));
     await press(tree, choice(playCopy['place.this']));

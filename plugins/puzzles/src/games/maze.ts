@@ -23,7 +23,7 @@ import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzl
 export const mazeCopy = {
   title: 'Maze',
   subtitle: 'Draw the way from the start to the end',
-  shape: 'New page shape',
+  shape: 'New Puzzle Shape',
   shapes: {rectangle: 'Rectangle', circle: 'Circle'} as Record<MazeShape, string>,
 } as const;
 

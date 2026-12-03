@@ -51,7 +51,7 @@ async function open(pages: PagePorts, ports: RequirementPorts = granted()) {
   return tree;
 }
 
-/** The screen shows `game`'s «This page» with its two actions, and no game list. */
+/** The screen shows `game`'s «This Page» with its two actions, and no game list. */
 function expectOnPuzzle(tree: ReactTestRenderer, game: PuzzleGame, name: string) {
   const texts = shownTexts(tree.root);
   const band = playCopy.bands[parsePuzzleCode(pageCodeParts(name).code).difficulty];

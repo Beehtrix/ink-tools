@@ -29,7 +29,7 @@ data folder. Log lines start `Puzzles:`.
   cannot answer. Nothing is asked before a game is opened, so the empty list asks for nothing.
 - Each press of the button first reads the page on screen, as «Check» reads it: a page whose
   background names a puzzle of the list (any page layout «Check» knows) opens that game's view at
-  once, which starts from that read: «This page» with «Check» and «Show Solution» first, then an
+  once, which starts from that read: «This Page» with «Check» and «Show Solution» first, then an
   «Other Games» row to the game list, then the new page's choices, with «Add Page» outlined, not
   filled. ‹, «Other Games» and the Back key all go to the game list. Any other page, or one that
   cannot be read, opens on the list. The read shows the title bar alone, no Loading mark, as it is
@@ -47,7 +47,7 @@ its view is the choices and «Add Page» alone ([#402](https://github.com/marton
 pages: a new puzzle is `<code>.png` in the plugin's hidden folder (`.data/plugin/inktools-puzzles/pages/`,
 never `MyStyle/`, which Supernote Cloud syncs), written by the native module `PuzzlesPages`
 (`native/com/puzzles/view/PageFileModule.java`, as sn-plugin-lib writes no bytes), and inserted as
-the background of a new page after the current one once the note saved. The choices sit under the caption «New Puzzle», titled «New Puzzle Size» and «New Puzzle Difficulty» whatever Place is, and with «This page» picked the button reads «Add Puzzle» ([#697](https://github.com/martonpaulo/ink-tools/issues/697)). A «Place» choice offers «This page» only on an empty page (no element, no keyword, no puzzle background): the new page goes in after it, then the empty page, read again once saved, is removed; a page no longer empty at «Add Puzzle» is read again instead ([#662](https://github.com/martonpaulo/ink-tools/issues/662)). A successful insert reloads
+the background of a new page after the current one once the note saved. The choices sit under the caption «New Puzzle», titled «New Puzzle Size» and «New Puzzle Difficulty» whatever Place is, and with «This Page» picked the button reads «Add Puzzle» ([#697](https://github.com/martonpaulo/ink-tools/issues/697)). A «Place» choice offers «This Page» only on an empty page (no element, no keyword, no puzzle background): the new page goes in after it, then the empty page, read again once saved, is removed; a page no longer empty at «Add Puzzle» is read again instead ([#662](https://github.com/martonpaulo/ink-tools/issues/662)). A successful insert reloads
 the note and ends the plugin's JavaScript, so the view closes before it; the picture is deleted
 right after the insert when the JavaScript still runs, else by the next game view, which deletes
 the page files an earlier one left ([#541](https://github.com/martonpaulo/ink-tools/issues/541)); each press of the button starts again from the page on
@@ -88,7 +88,7 @@ only, so the note never changes. Sudoku has it, from puzzle-core's `hintSudoku` 
    option's choices may follow the earlier ones, as futoshiki's bands follow its size,
    [#390](https://github.com/martonpaulo/ink-tools/issues/390)) and `create`, and for a puzzle `open`, whose `Puzzle` has its `check` and `answer`, each a call into
    puzzle-core; a pass-and-play board has no `open` ([#402](https://github.com/martonpaulo/ink-tools/issues/402)). A game
-   with a size choice gives its `Puzzle` the `size` label its list shows, which «This page» names
+   with a size choice gives its `Puzzle` the `size` label its list shows, which «This Page» names
    ([#545](https://github.com/martonpaulo/ink-tools/issues/545)). Its
    strings are its own, the shared ones in `src/play/copy.ts`. Its `category` names its tab: a word
    game, Crossword, Arrowword and Codeword too, is `words`

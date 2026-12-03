@@ -9,7 +9,7 @@
  * solution» find the puzzle of the current page again from it, and the plugin stores no puzzle; it
  * keeps only each game's last choices (`kept.ts`, #569).
  *
- * «This page» puts the puzzle on the current page when it is empty (#662). No call sets an existing
+ * «This Page» puts the puzzle on the current page when it is empty (#662). No call sets an existing
  * page's background, so the new page goes in after it, then the empty page is removed: the order that
  * works on every note, a one-page note too (`docs/supernote.md`, measured on the Manta).
  */
@@ -121,7 +121,7 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
     const template = await pageTemplate(here.notePath, here.page);
     return template.ok ? ok(codeOfTemplate(template.value.name)) : template;
   };
-  // A keyword is a footer entry, not an element, so it is read on its own: «This page» removes the
+  // A keyword is a footer entry, not an element, so it is read on its own: «This Page» removes the
   // page, and a page that holds only a typed keyword would lose it (#662 review).
   const empty = async (here: Here): Promise<Result<boolean>> => {
     const [elements, keywords, code] = await Promise.all([
@@ -173,7 +173,7 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
         at = clock();
         return saved;
       };
-      // «This page» removes the page, so it is read again once saved: ink written since the view
+      // «This Page» removes the page, so it is read again once saved: ink written since the view
       // read it stops the insert, and nothing is removed (#662).
       const insertAfterSave = async (): Promise<Result<boolean>> => {
         if (place === 'this') {
@@ -187,7 +187,7 @@ export function devicePages(modules: Record<string, unknown> = NativeModules, cl
       if (inserted.ok) {log(`${code}: insert ${since(at)}`);}
       if (!inserted.ok) {return inserted;}
       if (!inserted.value) {return fail(THROWN_CODE, 'insertNotePage answered false');}
-      // «This page»: the empty page goes, so the new one takes its place. A refused removal leaves
+      // «This Page»: the empty page goes, so the new one takes its place. A refused removal leaves
       // the empty page before the puzzle's, which loses nothing, so it is only logged (#662).
       let target = here.page + 1;
       if (place === 'this') {

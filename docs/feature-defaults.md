@@ -161,7 +161,7 @@ below are what a game never used opens on ([#569](https://github.com/martonpaulo
 | Slitherlink | 5 x 5, Easy | Puzzles › Slitherlink › Size, Difficulty | `slitherlink` |
 | Bridges | 7 x 7, Easy | Puzzles › Bridges › Size, Difficulty | `bridges` |
 | Nonogram | 5 x 5, Easy | Puzzles › Nonogram › Size, Difficulty | `nonogram` |
-| Star Battle | 5 x 5, 1 star, Easy | Puzzles › Star Battle › Size, Stars, Difficulty | `star-battle` |
+| Star Battle | 5 x 5, 1 Star, Easy | Puzzles › Star Battle › Size, Stars, Difficulty | `star-battle` |
 | Binairo | 6 x 6, Easy | Puzzles › Binairo › Size, Difficulty | `binairo` |
 | Hitori | 5 x 5, Easy | Puzzles › Hitori › Size, Difficulty | `hitori` |
 | Light Up | 5 x 5, Easy | Puzzles › Light Up › Size, Difficulty | `light-up` |
@@ -173,7 +173,7 @@ below are what a game never used opens on ([#569](https://github.com/martonpaulo
 | Gomoku | no choices | fixed: a pass-and-play board has one layout | `gomoku` |
 | Ultimate Tic-Tac-Toe | no choices | fixed: a pass-and-play board has one layout | `ultimate-tic-tac-toe` |
 | Page hand | right | fixed: every page is laid out for the right hand until a player asks for the choice | - |
-| New page place | New page after | Puzzles › <game> › Place; «This page» only on an empty page ([#662](https://github.com/martonpaulo/ink-tools/issues/662)) | the game's key |
+| New page place | New Page After | Puzzles › <game> › Place; «This Page» only on an empty page ([#662](https://github.com/martonpaulo/ink-tools/issues/662)) | the game's key |
 
 ## Handwriting Language
 

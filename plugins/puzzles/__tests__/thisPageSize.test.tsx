@@ -1,5 +1,5 @@
 /**
- * «This page» names the puzzle's size for every game with a size choice (#545), as the size list
+ * «This Page» names the puzzle's size for every game with a size choice (#545), as the size list
  * labels it, and no size for a game without one.
  */
 import {shownTexts} from '@ink-tools/ui-kit/problemTest';
@@ -26,7 +26,7 @@ const SIZED: readonly PuzzleGame[] = [SUDOKU, CALCUDOKU, FUTOSHIKI, KAKURO, SLIT
 const UNSIZED: readonly PuzzleGame[] = [MAZE, JIGSAW, KILLER];
 const SHAPE = {orientation: HERE.orientation, hand: 'right' as const};
 
-/** «This page» of a page `game` made from `choices`: the row's title. */
+/** «This Page» of a page `game` made from `choices`: the row's title. */
 async function rowOf(game: PuzzleGame, choices: Record<string, string>) {
   const {code} = game.create(settle(game.options, choices), SEED, SHAPE);
   const tree = await mount(game, fakePages({code}).pages);
@@ -34,7 +34,7 @@ async function rowOf(game: PuzzleGame, choices: Record<string, string>) {
   return {texts: shownTexts(tree.root), band};
 }
 
-describe('«This page» names the puzzle size (#545)', () => {
+describe('«This Page» names the puzzle size (#545)', () => {
   test.each(SIZED.map(game => [game.id, game] as const))('%s: shows the size of a page of its second size', async (_id, game) => {
     const size = game.options.find(option => option.id === 'size');
     expect(size).toBeDefined();

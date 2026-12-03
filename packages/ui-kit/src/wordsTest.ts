@@ -4,10 +4,13 @@
  * out of the bundle, as `backKeyTest` is.
  */
 
-/** Words a name keeps in lower case inside it: articles, conjunctions and short prepositions. */
+/**
+ * Words a name keeps in lower case inside it: articles, conjunctions and short prepositions, and
+ * «x», the times sign of a grid size («4 x 4»).
+ */
 const SMALL_WORDS = new Set([
   'a', 'an', 'the', 'and', 'but', 'or', 'nor', 'for', 'so', 'yet',
-  'as', 'at', 'by', 'in', 'of', 'off', 'on', 'per', 'to', 'up', 'via', 'with',
+  'as', 'at', 'by', 'in', 'of', 'off', 'on', 'per', 'to', 'up', 'via', 'with', 'x',
 ]);
 
 function titleCasePart(part: string, first: boolean): boolean {

@@ -12,7 +12,7 @@ export const PLACE_ID = 'place';
 /** What the view knows of the current page: empty, holding something, or not read (#662). */
 export type PageFill = 'empty' | 'full' | 'unread';
 
-/** The placement choice, with «This page» held back, with its reason, unless the current page is empty. */
+/** The placement choice, with «This Page» held back, with its reason, unless the current page is empty. */
 export function placeOption(page: PageFill): PuzzleOption {
   return {
     id: PLACE_ID,
@@ -25,5 +25,5 @@ export function placeOption(page: PageFill): PuzzleOption {
   };
 }
 
-/** The place `choices` hold, «New page after» unless they hold «This page». */
+/** The place `choices` hold, «New Page After» unless they hold «This Page». */
 export const placeOf = (choices: Choices): Place => (choices[PLACE_ID] === 'this' ? 'this' : 'after');
