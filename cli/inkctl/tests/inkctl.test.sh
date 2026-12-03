@@ -2922,6 +2922,17 @@ print(re.search(rf"^{re.escape(url)}$", inkctl, re.M) is not None, 0 < wait < li
 PY
 check "inkctl's help names Word Lookup's repository URL, and its no-press wait ends inside Probe's listen window" "$(python3 "$work/twins.py" "$repo_root/../../plugins" "$repo_root/src/inkctl")" "True True"
 
+# The Helper's result codes are written in Java and in inkctl; this test holds them equal (#302).
+cat > "$work/bridge_results.py" <<'PY'
+import ast, re, sys
+java, inkctl = open(sys.argv[1]).read(), open(sys.argv[2]).read()
+helper = {int(n): name.lower() for name, n in re.findall(r"public static final int (\w+) = (\d+);", java)}
+ours = ast.literal_eval(re.search(r"^BRIDGE_RESULTS = (\{.*\})$", inkctl, re.M).group(1))
+named = {int(n): name.lower() for name, n in re.findall(r"^BRIDGE_(OK|FAILED|USAGE|TIMEOUT)(?:_RESULT)? = (\d+)", inkctl, re.M)}
+print(len(helper) > 0 and helper == ours and all(helper.get(n) == name for n, name in named.items()))
+PY
+check "inkctl's bridge result codes are the Helper's Outcome codes" "$(python3 "$work/bridge_results.py" "$repo_root/../../apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Outcome.java" "$repo_root/src/inkctl")" "True"
+
 check "no test reached the real browser opener" "$([ -f "$work/real-browser-reached" ] && echo reached || echo never)" "never"
 
 [ "$failures" -eq 0 ]
