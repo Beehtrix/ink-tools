@@ -12,7 +12,7 @@ describe('an empty copy of a puzzle page (#663)', () => {
   test('offers «Make Blank», naming the page the puzzle came from, counted from 1', async () => {
     const fake = fakePages({code: CODE, copyOf: 1});
     const tree = await mount(MAZE, fake.pages);
-    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['copy.title'](2), playCopy['copy.subtitle']]));
+    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['copy.title'](2), playCopy['copy.subtitle'](2)]));
     expect(pressables(tree.root, playCopy['copy.blank']).length).toBeGreaterThan(0);
   });
 
@@ -52,7 +52,7 @@ describe('an empty copy of a puzzle page (#663)', () => {
     const fake = fakePages({code: CODE, copyOf: 1, failBlank: true});
     const tree = await mount(MAZE, fake.pages);
     await press(tree, playCopy['copy.blank']);
-    expect(shownTexts(tree.root)).toContain(playCopy['error.blank']);
+    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['error.blank'], playCopy['error.blankHint']]));
     expect(fake.calls).toContain('show');
     const reads = fake.calls.filter(call => call === 'copyOf').length;
     await press(tree, RETRY_TEXT);

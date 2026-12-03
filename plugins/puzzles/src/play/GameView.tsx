@@ -176,7 +176,13 @@ export function GameView({
       pages.log(`${game.id}: ${what}: ${why}`);
       // Only a page that cannot be read points at the note; another failure has no known cause.
       const reason =
-        what === playCopy['error.here'] ? playCopy['error.hereHint'] : what === playCopy['error.make'] ? playCopy['error.makeHint'] : playCopy['error.hint'];
+        what === playCopy['error.here']
+          ? playCopy['error.hereHint']
+          : what === playCopy['error.make']
+            ? playCopy['error.makeHint']
+            : what === playCopy['error.blank']
+              ? playCopy['error.blankHint']
+              : playCopy['error.hint'];
       setScreen({kind: 'error', problem: {what, reason}, retry});
     },
     [game.id, pages],
@@ -598,10 +604,10 @@ function Ready({
         <PagedColumn>
           {/* First, as it is what the person added the page for (#663). Pages count from 1 on screen. */}
           {board && screen.copyOf !== undefined && (
-            <RowGroup caption={playCopy['copy.caption']}>
+            <RowGroup>
               <ActionRow
                 title={playCopy['copy.title'](screen.copyOf + 1)}
-                subtitle={playCopy['copy.subtitle']}
+                subtitle={playCopy['copy.subtitle'](screen.copyOf + 1)}
                 action={{label: playCopy['copy.blank'], onPress: onBlank}}
               />
             </RowGroup>
