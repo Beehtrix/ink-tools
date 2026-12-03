@@ -159,6 +159,10 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   ([#554](https://github.com/martonpaulo/ink-tools/issues/554)); ui-kit's `SwitchRow` turns by a
   press anywhere on its row, which differs from the native switch row (checked on Smart Pen's
   Settings: a press on the title turns the setting).
+- The tablet's own screens, measured (tabs, selected and disabled states, toolbars, popovers,
+  dialogs, thumbnails, sizes, radii and spacing):
+  [`research/2026-12-supernote-native-ui.md`](research/2026-12-supernote-native-ui.md)
+  [measured, Manta, 2026-12-03].
 
 ## Plugins
 
