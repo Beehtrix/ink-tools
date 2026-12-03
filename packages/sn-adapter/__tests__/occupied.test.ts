@@ -4,7 +4,7 @@
  * with its partial answer, and every element whose read ended recycled.
  */
 import {PluginFileAPI} from 'sn-plugin-lib';
-import {OCCUPIED_READS_IN_FLIGHT, occupiedRects} from '@ink-tools/sn-adapter/official';
+import {OCCUPIED_READS_IN_FLIGHT, occupiedRects} from '../src/official';
 
 const getElements = PluginFileAPI.getElements as jest.Mock;
 
