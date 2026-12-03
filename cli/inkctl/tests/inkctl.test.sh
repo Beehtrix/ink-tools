@@ -2933,6 +2933,16 @@ print(len(helper) > 0 and helper == ours and all(helper.get(n) == name for n, na
 PY
 check "inkctl's bridge result codes are the Helper's Outcome codes" "$(python3 "$work/bridge_results.py" "$repo_root/../../apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/Outcome.java" "$repo_root/src/inkctl")" "True"
 
+# The language cycle is written in the Lingo app's Java and in inkctl; this test holds them equal (#302).
+cat > "$work/language_cycle.py" <<'PY'
+import ast, re, sys
+java, inkctl = open(sys.argv[1]).read(), open(sys.argv[2]).read()
+lingo = re.findall(r'"(\w+)"', re.search(r"List<String> DEFAULT = .*?asList\((.*?)\)", java).group(1))
+ours = ast.literal_eval(re.search(r"^LANGUAGE_CYCLE = (\(.*?\))", inkctl, re.M).group(1))
+print(len(lingo) > 0 and tuple(lingo) == ours)
+PY
+check "inkctl's language cycle is the Lingo app's LanguageCycle.DEFAULT" "$(python3 "$work/language_cycle.py" "$repo_root/../../apps/handwriting-language/src/com/supernotetools/lingo/LanguageCycle.java" "$repo_root/src/inkctl")" "True"
+
 check "no test reached the real browser opener" "$([ -f "$work/real-browser-reached" ] && echo reached || echo never)" "never"
 
 [ "$failures" -eq 0 ]
