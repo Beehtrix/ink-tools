@@ -24,6 +24,9 @@ public final class ProtocolTest {
             && PinnedClient.MAX_ANSWER_BYTES == Protocol.MAX_MESSAGE_BYTES
             && Discovery.MAX_BYTES == Protocol.MAX_MESSAGE_BYTES,
         "the receiver, the client and discovery keep the one limit");
+    check(
+        String.valueOf(Receiver.MAX_FILE_BYTES).equals(field(golden, "maxFileBytes")),
+        "the file limit is the golden one, the one protocol.ts refuses above (#302)");
     System.out.println("ProtocolTest: all passed");
   }
 

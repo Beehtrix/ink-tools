@@ -3,8 +3,8 @@
  * turned into our own types. The native module only moves bytes; everything it hands back is
  * untrusted and is checked here before use.
  *
- * Protocol: https://github.com/localsend/protocol (v2.1). The port, the API base and the message
- * limit come from `localsend-golden.json`, the golden file the Java tests and inkctl's test read too (#295).
+ * Protocol: https://github.com/localsend/protocol (v2.1). The port, the API base, the message
+ * limit and the file limit come from `localsend-golden.json`, the golden file the Java tests and inkctl's test read too (#295).
  */
 import golden from './localsend-golden.json';
 
@@ -292,8 +292,8 @@ export function announceAnswer(self: Sender): string {
   return JSON.stringify({...info(self), announce: false});
 }
 
-/** The largest image or PDF we take; Java's `Receiver.MAX_FILE_BYTES` is the same number. */
-export const MAX_FILE_BYTES = 30 * 1024 * 1024;
+/** The largest image or PDF we take, 30 MiB; ProtocolTest.java holds `Receiver.MAX_FILE_BYTES` to it (#302). */
+export const MAX_FILE_BYTES = golden.maxFileBytes;
 
 /** The image types `insertImage` takes, with the extension the file is saved under. */
 const IMAGE_TYPES: Record<string, 'png' | 'jpg'> = {
