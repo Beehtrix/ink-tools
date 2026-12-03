@@ -108,8 +108,8 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
   ends with its question mark, a wait with «…».
 - A failure title is a name in the tablet's own form, «Unable to <Verb> <What>», in title case
   with no closing mark («Unable to Read the PDF», as the tablet's «Unable to Delete Files»; owner
-  D155 A), and `stoppedText` from `src/controlsCopy.ts` when the plugin cannot name it. A toast or
-  a reason under the title stays a sentence.
+  D155 A). A toast or a reason under the title stays a sentence, as `stoppedText` from
+  `src/controlsCopy.ts` is: the toast of a press that failed with no named cause.
 - `namesBreakingRule` in `src/wordsTest.ts` checks a plugin's names against the first two lines;
   each plugin's `__tests__/words.test.ts` picks its names by key (Smart Pen, Puzzles and Ink Tools
   Probe so far). Puzzles leaves out its tabs and permission names, which keep the tablet's own
@@ -151,7 +151,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 
 | Component | What it draws |
 | :--- | :--- |
-| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centred; with `paneTitle`, the native two levels, «× Settings ‹ Language & Region»; with `action`, the screen's one action as text at its trailing edge, such as «Sync now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
+| `TitleBar` | the black band: the drawn × to close (`onClose`), ‹ to go back (`onBack`), each a target the band's full height, the title centred; with `paneTitle`, the native two levels, «× Settings ‹ Language & Region»; with `action`, the screen's one action as text at its trailing edge, such as «Sync Now» ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | `NavList` | the left navigation list: an optional icon and a label per item, the dotted line under each, the open item marked by an ink bar at its trailing edge |
 | `Tabs` | tabs over one screen's content: an outlined button per tab in a row that wraps, the open one in the selection border, the row's role `tablist` ([#665](https://github.com/martonpaulo/ink-tools/issues/665)) |
 | `ListRow` | a title, an optional subtitle, a `leading` slot (the ✓) and a `trailing` slot (its control), at the native `rowHeight`, with no line of its own; with `onPress` the whole row is one button |
@@ -164,7 +164,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `Pager` | \|‹ ‹ page / total › ›\| with drawn arrows, the current page in bold; a button that would leave the range is disabled, its arrow grey |
 | `IconButton` | `remove` (⊖), `delete` (a trash) and `download` (an arrow over a tray), each with its spoken name |
 | `Button` | one button hierarchy ([#411](https://github.com/martonpaulo/ink-tools/issues/411)): `kind` `primary`, the small filled black button such as «Scan», the one main action of a screen; `secondary` (the default), an outlined button as wide as its label; `row`, a settings row's action, `rowButtonWidth` wide; `destructive`, the outlined button that spans the width at a page's end, as the native «Uninstall» |
-| `ActionRow` | a setting with an action instead of a switch, such as an account and its «Sign out»: a `ListRow` whose trailing control is a `row` button, with an optional second one, such as Cancel while it asks to confirm |
+| `ActionRow` | a setting with an action instead of a switch, such as an account and its «Sign Out»: a `ListRow` whose trailing control is a `row` button, with an optional second one, such as Cancel while it asks to confirm |
 | `ReportBugRow` | «Report a bug» with «Open», the last row of every plugin's Settings: it opens the repository's bug form prefilled with the plugin's name and `versionName` (`reportBugUrl`, field ids of `.github/ISSUE_TEMPLATE/bug_report.yml`), and shows the address to type when the tablet cannot open it ([#659](https://github.com/martonpaulo/ink-tools/issues/659)) |
 | `SwitchRow` | an on/off setting: a `ListRow` whose trailing `Switch` speaks the row's title |
 | `SwitchGroup` | an on/off setting with no caption: a `SwitchRow` that is its own `RowGroup`, closed by the solid line |
