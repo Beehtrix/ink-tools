@@ -39,6 +39,8 @@ const CLUE_LISTS = Object.fromEntries(Object.keys(CLUE_BANKS).flatMap(language =
 
 /** Every side from the smallest to the largest whose page fits either orientation. */
 const SIDES = Array.from({length: CROSSWORD_PAGE_MAX_SIDE - CROSSWORD_LIMITS.minSide + 1}, (_, i) => CROSSWORD_LIMITS.minSide + i);
+/** The side picked first: the largest the game offered before its clues could sit beside the grid (#400). */
+const FIRST_SIDE = 9;
 
 function board(puzzle: Crossword, shape: PageShape): Puzzle {
   const text = {game: crosswordCopy.title, difficulty: playCopy.bands[puzzle.id.difficulty], rule: crosswordCopy.rule, across: crosswordCopy.across, down: crosswordCopy.down};
@@ -71,7 +73,7 @@ export const CROSSWORD: PuzzleGame = {
       id: 'size',
       title: playCopy.size,
       choices: SIDES.map(side => ({value: String(side), label: playCopy.sizeLabel(side)})),
-      initial: String(CROSSWORD_PAGE_MAX_SIDE),
+      initial: String(FIRST_SIDE),
     },
     {
       id: 'band',

@@ -74,6 +74,16 @@ describe.each(WORD_LANGUAGES)('the %s clue bank', language => {
     }
   });
 
+  // Below the grid, the clues of a 12 x 12 overflowed a landscape page; they go beside it (D170 A, #400).
+  test('a 13 x 13 landscape page sets its clues beside the grid', () => {
+    for (const hand of ['right', 'left'] as const) {
+      const page = drawCrosswordPage(generateCrossword('P1', 13, 'hard', bank), { orientation: 'landscape', hand }, TEXT);
+      expect(page.layout.belowPanel).toBeNull();
+      expect(page.layout.sidePanel).not.toBeNull();
+      assertNativeGreys(page.raster);
+    }
+  });
+
   test('a 13 x 13 page fits the grid and its clues in portrait', () => {
     const page = drawCrosswordPage(generateCrossword('P1', 13, 'hard', bank), { orientation: 'portrait', hand: 'right' }, TEXT);
     expect(page.layout.belowPanel).not.toBeNull();

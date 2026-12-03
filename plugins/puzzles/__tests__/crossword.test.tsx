@@ -24,7 +24,7 @@ describe('the crossword game (#400)', () => {
 
   test('offers every side from 5 to the largest whose page fits either orientation', () => {
     const size = CROSSWORD.options.find(option => option.id === 'size')!;
-    expect(offered(size, {}).map(choice => choice.value)).toEqual(['5', '6', '7', '8', '9']);
+    expect(offered(size, {}).map(choice => choice.value)).toEqual(['5', '6', '7', '8', '9', '10', '11', '12', '13']);
   });
 
   test('its page fits either orientation and hand at the largest side and the hardest band', () => {

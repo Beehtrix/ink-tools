@@ -1,13 +1,14 @@
 /**
  * The crossword's page (#400), composed from the shared renderer (#379): the square grid with its
  * blocks in the line grey, the slot numbers in the cells' corners, the givens, then the clues in
- * two columns below the grid, «Across» and «Down», and the footer. The answers are never drawn.
+ * two columns, «Across» and «Down», below the grid on a portrait page and beside it on a landscape
+ * one (owner, D170 A), and the footer. The answers are never drawn.
  */
 import { type Crossword, type CrosswordDirection, type CrosswordSlot } from './crossword';
 import { FONT_WEIGHTS, drawText, measureText, pageText } from './page/font';
 import { drawCellText, drawSquareLattice, shadeCells, type Cell } from './page/grid';
-import { createPage, drawFooter, fitCellMm, layoutPage, pageSideMarginPx, type FooterText, type PageLayout } from './page/layout';
-import { PAGE_MM, PAGE_SIZE, TEXT_SIZE, mmToPx, pxToMm, type Hand, type Orientation } from './page/look';
+import { PageFitError, createPage, drawFooter, fitCellMm, layoutPage, pageSideMarginPx, type FooterText, type PageLayout } from './page/layout';
+import { CELL_PRESETS_MM, PAGE_MM, PAGE_SIZE, TEXT_SIZE, mmToPx, pxToMm, type Hand, type Orientation } from './page/look';
 import { type Raster } from './page/raster';
 import { puzzleCode } from './code';
 
@@ -35,12 +36,11 @@ interface ClueLine {
 }
 
 /**
- * The largest side whose grid and clues fit a page in either orientation (#400): measured on 20
- * seeds of every language and band, 9 always fit; from 10 the clues overflow a landscape page
- * (6 of 600 at 10, 528 at 11, all at 12). shortcut: a game offers only these sides, as a size choice
- * cannot follow the page's orientation; upgrade once the clues can sit beside the grid in landscape.
+ * The largest side whose grid and clues fit a page in either orientation (#400): below the grid the
+ * clues overflowed a landscape page from 10, so a landscape page sets them beside the grid
+ * (owner, D170 A), where every side up to the generator's 13 fits.
  */
-export const CROSSWORD_PAGE_MAX_SIDE = 9;
+export const CROSSWORD_PAGE_MAX_SIDE = 13;
 
 const COLUMNS = 2;
 /** A clue's text starts this many ems right of its number's column. */
@@ -84,9 +84,12 @@ function clueColumn(slots: readonly CrosswordSlot[], heading: string, columnWidt
   return { lines, numberWidth };
 }
 
-function columnWidthOf(orientation: Orientation): number {
-  const areaWidth = PAGE_SIZE[orientation].width - 2 * pageSideMarginPx(orientation);
-  return Math.floor((areaWidth - mmToPx(PAGE_MM.gap)) / COLUMNS);
+function areaWidthOf(orientation: Orientation): number {
+  return PAGE_SIZE[orientation].width - 2 * pageSideMarginPx(orientation);
+}
+
+function columnWidthOf(panelWidth: number): number {
+  return Math.floor((panelWidth - mmToPx(PAGE_MM.gap)) / COLUMNS);
 }
 
 /** The clue list's height in whole millimetres, the taller of the two columns. */
@@ -99,15 +102,58 @@ function slotsOf(puzzle: Crossword, direction: CrosswordDirection): CrosswordSlo
   return puzzle.slots.filter(slot => slot.direction === direction);
 }
 
+function clueColumns(puzzle: Crossword, text: CrosswordPageText, columnWidth: number): ClueColumn[] {
+  return [clueColumn(slotsOf(puzzle, 'across'), text.across, columnWidth), clueColumn(slotsOf(puzzle, 'down'), text.down, columnWidth)];
+}
+
+interface PlacedClues {
+  layout: PageLayout;
+  columns: ClueColumn[];
+  columnWidth: number;
+  panel: { x: number; y: number };
+}
+
+/** Portrait: the clues below the grid, as wide as the page's text area, at the largest cell that fits. */
+function cluesBelow(puzzle: Crossword, options: CrosswordPageOptions, text: CrosswordPageText): PlacedClues {
+  const columnWidth = columnWidthOf(areaWidthOf(options.orientation));
+  const columns = clueColumns(puzzle, text, columnWidth);
+  const spec = { ...options, lattice: 'square' as const, columns: puzzle.size, rows: puzzle.size, belowPanelMm: listHeightMm(columns) };
+  const layout = layoutPage({ ...spec, cellMm: fitCellMm(spec) });
+  if (!layout.belowPanel) throw new Error('the crossword layout has no clue panel');
+  return { layout, columns, columnWidth, panel: layout.belowPanel };
+}
+
+/**
+ * Landscape: the clues beside the grid, in the width the grid leaves, at the largest cell preset at
+ * which they fit the page's height. Throws `PageFitError` when even 7 mm cells leave too little room.
+ */
+function cluesBeside(puzzle: Crossword, options: CrosswordPageOptions, text: CrosswordPageText): PlacedClues {
+  const base = { ...options, lattice: 'square' as const, columns: puzzle.size, rows: puzzle.size };
+  let error: unknown;
+  for (const cellMm of [...CELL_PRESETS_MM].reverse()) {
+    // The panel takes the whole millimetres the grid and the panel gap leave in the text area.
+    const panelMm = Math.floor(pxToMm(areaWidthOf(options.orientation) - mmToPx(cellMm) * puzzle.size - mmToPx(PAGE_MM.gap)) - 1);
+    if (panelMm <= 0) continue;
+    const columnWidth = columnWidthOf(mmToPx(panelMm));
+    const columns = clueColumns(puzzle, text, columnWidth);
+    try {
+      const layout = layoutPage({ ...base, cellMm, sidePanelMm: panelMm, sidePanelHeightMm: listHeightMm(columns) });
+      if (!layout.sidePanel) throw new Error('the crossword layout has no clue panel');
+      return { layout, columns, columnWidth, panel: layout.sidePanel };
+    } catch (e) {
+      if (!(e instanceof PageFitError)) throw e;
+      error = e;
+    }
+  }
+  throw error ?? new PageFitError({ ...base, cellMm: CELL_PRESETS_MM[0] }, 1, 0);
+}
+
 /**
  * Draws the puzzle's page at the largest cell preset that fits the grid and its clues. Throws
  * `PageFitError` when even 7 mm cells leave no room for the clues on this orientation.
  */
 export function drawCrosswordPage(puzzle: Crossword, options: CrosswordPageOptions, text: CrosswordPageText): CrosswordPage {
-  const columnWidth = columnWidthOf(options.orientation);
-  const columns = [clueColumn(slotsOf(puzzle, 'across'), text.across, columnWidth), clueColumn(slotsOf(puzzle, 'down'), text.down, columnWidth)];
-  const spec = { ...options, lattice: 'square' as const, columns: puzzle.size, rows: puzzle.size, belowPanelMm: listHeightMm(columns) };
-  const layout = layoutPage({ ...spec, cellMm: fitCellMm(spec) });
+  const { layout, columns, columnWidth, panel } = options.orientation === 'landscape' ? cluesBeside(puzzle, options, text) : cluesBelow(puzzle, options, text);
   const raster = createPage(layout);
   const { grid } = layout;
   const blocks: Cell[] = puzzle.letters.flatMap((letter, cell) => (letter === null ? [[cell % puzzle.size, Math.floor(cell / puzzle.size)] as const] : []));
@@ -117,8 +163,6 @@ export function drawCrosswordPage(puzzle: Crossword, options: CrosswordPageOptio
   for (const [cell, number] of numbers) drawCellText(raster, grid, cell % puzzle.size, Math.floor(cell / puzzle.size), String(number), 'clue');
   for (const cell of puzzle.givens) drawCellText(raster, grid, cell % puzzle.size, Math.floor(cell / puzzle.size), puzzle.letters[cell] as string, 'given');
 
-  const panel = layout.belowPanel;
-  if (!panel) throw new Error('the crossword layout has no clue panel');
   const size = textSize();
   const step = size * TEXT_SIZE.clueLineStep;
   columns.forEach(({ lines, numberWidth }, c) => {

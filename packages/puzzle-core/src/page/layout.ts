@@ -22,6 +22,8 @@ export interface PageSpec {
   clues?: Partial<Record<Side, number>>;
   /** A panel beside the grid (a word search's list), in millimetres wide. */
   sidePanelMm?: number;
+  /** The side panel's height in millimetres when its content is taller than the grid (a crossword's clues in landscape, #400). */
+  sidePanelHeightMm?: number;
   /** A panel below the grid as wide as the page's text area (a crossword's clues), in millimetres high. */
   belowPanelMm?: number;
 }
@@ -170,8 +172,9 @@ export function layoutPage(spec: PageSpec): PageLayout {
   const blockHeight = depth.top + gridHeight + depth.bottom;
   const panelGap = mmToPx(measures.panelGapMm);
   const contentWidth = blockWidth + (panelWidth > 0 ? panelGap + panelWidth : 0);
+  const panelHeight = panelWidth > 0 ? Math.max(blockHeight, spec.sidePanelHeightMm ? mmToPx(spec.sidePanelHeightMm) : 0) : 0;
   const belowHeight = spec.belowPanelMm ? mmToPx(spec.belowPanelMm) : 0;
-  const contentHeight = blockHeight + (belowHeight > 0 ? gap + belowHeight : 0);
+  const contentHeight = Math.max(blockHeight, panelHeight) + (belowHeight > 0 ? gap + belowHeight : 0);
 
   const areaWidth = width - 2 * side;
   // The gap keeps the grid's lowest line clear of the footer's first line, as it does the clues (#553).
@@ -186,7 +189,7 @@ export function layoutPage(spec: PageSpec): PageLayout {
   const blockLeft = panelFirst ? left + panelWidth + panelGap : left;
   const sidePanel =
     panelWidth > 0
-      ? { x: panelFirst ? left : blockLeft + blockWidth + panelGap, y: top, width: panelWidth, height: blockHeight }
+      ? { x: panelFirst ? left : blockLeft + blockWidth + panelGap, y: top, width: panelWidth, height: panelHeight }
       : null;
   return {
     width,
@@ -194,7 +197,7 @@ export function layoutPage(spec: PageSpec): PageLayout {
     grid: { lattice: spec.lattice, x: blockLeft + depth.left, y: top + depth.top, cell, columns: spec.columns, rows: spec.rows },
     clueGap: gap,
     sidePanel,
-    belowPanel: belowHeight > 0 ? { x: side, y: top + blockHeight + gap, width: areaWidth, height: belowHeight } : null,
+    belowPanel: belowHeight > 0 ? { x: side, y: top + Math.max(blockHeight, panelHeight) + gap, width: areaWidth, height: belowHeight } : null,
     footer: { x: side, y: height - bottom - footerHeight, width: areaWidth, height: footerHeight },
     version: activeLayout,
   };
