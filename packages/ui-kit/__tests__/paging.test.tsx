@@ -56,6 +56,17 @@ describe('paginate', () => {
     expect(paginate([row(60), other(80), other(80), other(80)], 60 + 50 + 80 + 60 + 5, 60)[0]).toEqual({from: 0, to: 2});
   });
 
+  it('keeps a lone first row after the end of a group whose note shows on each page, when the rest uses under half (#706)', () => {
+    const other = (height: number) => ({height, group: {key: 'h', chrome: 50, gap: 1}});
+    // Page 2 holds the end of g, 295 of the 603 above the pager: h's first row stays beside it.
+    const units = [...Array.from({length: 6}, () => inGroup(122)), other(200), other(200), other(200)];
+    expect(paginate(units, 603 + 60, 60)).toEqual([
+      {from: 0, to: 4},
+      {from: 4, to: 7},
+      {from: 7, to: 9},
+    ]);
+  });
+
   it('gives a part taller than a page a page of its own', () => {
     expect(paginate([row(500), row(80)], 300, 60)).toEqual([
       {from: 0, to: 1},

@@ -60,11 +60,12 @@ export function paginate(units: readonly Unit[], room: number, pager: number): P
       to += 1;
     }
     // Never leave one row of a group alone on a page, last or first: it moves with its neighbour,
-    // unless that leaves its page under half used, as the intro alone would be (#594).
+    // unless that leaves its page under half used, as the intro alone would be (#594). Half is of
+    // the room above the pager, as the renders' rule measures it (#706).
     const [last, before, next, after] = [units[to - 1], units[to - 2], units[to], units[to + 1]];
     const sameAs = (unit: Unit | undefined) => Boolean(unit?.group && unit.group.key === last.group?.key);
     const widow = sameAs(before) && sameAs(next) && !sameAs(after);
-    const orphan = !sameAs(before) && sameAs(next) && pageHeight(units.slice(from, to - 1)) + pager > room / 2;
+    const orphan = !sameAs(before) && sameAs(next) && pageHeight(units.slice(from, to - 1)) >= (room - pager) / 2;
     if (to - from > 1 && last.group && (widow || orphan)) {
       to -= 1;
     }
