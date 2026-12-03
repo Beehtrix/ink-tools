@@ -37,7 +37,7 @@ test.each(['page', 'selection'] as const)(
       expect(working.isWorking()).toBe(false);
       expect(pickState()).toEqual({phase: 'none'});
     }
-    expect(copy.noDevice).toBe('No LocalSend device found');
+    expect(copy.noDevice).toBe('No LocalSend device found.');
   },
 );
 

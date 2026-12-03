@@ -127,7 +127,7 @@ test('a PDF that arrives over LocalSend goes to a note, not into the open one', 
     wait: async () => {},
   };
   const line = await receiveOne(api, host, 'Supernote');
-  expect(line).toMatch(/^Scan .* made with 2 pages$/);
+  expect(line).toMatch(/^Scan .* made with 2 pages\.$/);
   expect(calls.answers[0].slice(2)).toEqual(['p', 'pdf']);
   expect(host.insertImage).not.toHaveBeenCalled();
   expect(calls.stopped).toBe(1);

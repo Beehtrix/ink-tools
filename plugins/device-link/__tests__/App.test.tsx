@@ -54,7 +54,7 @@ test('the Settings view keeps the size rules and has a header', async () => {
     tree.root.findAllByProps({accessibilityRole: 'header'})[0].props.children,
   ).toBe('Device Link');
   expect(
-    tree.root.findAllByProps({children: 'No LocalSend device found'}).length,
+    tree.root.findAllByProps({children: 'No LocalSend device found.'}).length,
   ).toBeGreaterThan(0);
 });
 
@@ -63,7 +63,7 @@ test('«No LocalSend device found» closes by its Close button and by Back (#98)
   const close = jest.fn();
   const tree = await render(fakeRelay().api, close);
   expect(
-    tree.root.findAllByProps({children: 'No LocalSend device found'}).length,
+    tree.root.findAllByProps({children: 'No LocalSend device found.'}).length,
   ).toBeGreaterThan(0);
   await act(async () => {
     tree.root
@@ -111,7 +111,7 @@ test('picking a found device in Settings lists it first on each send (#307)', as
   });
   expect(radio().props.accessibilityState.checked).toBe(true);
   expect(
-    tree.root.findAllByProps({children: 'Mac shows first when you send'}).length,
+    tree.root.findAllByProps({children: 'Mac shows first when you send.'}).length,
   ).toBeGreaterThan(0);
 });
 
@@ -157,7 +157,7 @@ test('the receive view keeps the size rules, names the tablet and stops (#49)', 
   });
   expect(screenBreaks(tree.root)).toEqual([]);
   expect(
-    tree.root.findAllByProps({children: 'Ready to receive as Supernote'})
+    tree.root.findAllByProps({children: 'Ready to receive as Supernote.'})
       .length,
   ).toBeGreaterThan(0);
   await act(async () => {
@@ -288,7 +288,7 @@ test('Settings opened by the person searches and keeps the plain no-receiver lin
   const tree = await render(fakeRelay({discover}).api);
   // The opening search, then its one retry (#568).
   expect(discover).toHaveBeenCalledTimes(2);
-  expect(tree.root.findAllByProps({children: 'No LocalSend device found'}).length).toBeGreaterThan(0);
+  expect(tree.root.findAllByProps({children: 'No LocalSend device found.'}).length).toBeGreaterThan(0);
   expect(tree.root.findAllByProps({children: 'No LocalSend device found. Nothing was sent.'})).toHaveLength(0);
 });
 
@@ -302,7 +302,7 @@ test('the first search on opening Settings lists a receiver that answers late (#
   await act(async () => {});
   expect(discover).toHaveBeenCalledTimes(2);
   expect(rows(tree, 'Show First When Sending: Mac').length).toBeGreaterThan(0);
-  expect(tree.root.findAllByProps({children: 'No LocalSend device found'})).toHaveLength(0);
+  expect(tree.root.findAllByProps({children: 'No LocalSend device found.'})).toHaveLength(0);
 });
 
 test('a failed first search is shown at once, never searched again (#568)', async () => {

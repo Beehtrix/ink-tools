@@ -130,7 +130,7 @@ describe('sending a note', () => {
       .mockResolvedValueOnce({status: 200, body: JSON.stringify({sessionId: 's', files: {image: 't'}})})
       .mockResolvedValueOnce({status: 200, body: ''});
     const {api, calls} = fakeRelay({post});
-    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toBe('Sent to Mac');
+    await expect(sendNote(api, sender, {device: mac}, PLAN)).resolves.toBe('Sent to Mac.');
     const offered = JSON.parse(post.mock.calls[0][2]);
     expect(offered.files.image).toMatchObject({
       fileName: 'Plan.note',

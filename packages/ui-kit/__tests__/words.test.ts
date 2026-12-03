@@ -1,6 +1,6 @@
 /** The Words rule's checker (#529, owner D99 A). */
 import * as controls from '../src/controlsCopy';
-import {isTitleCase, namesBreakingRule} from '../src/wordsTest';
+import {isTitleCase, namesBreakingRule, sentencesBreakingRule} from '../src/wordsTest';
 
 test('title case keeps small words lower inside a name, never first', () => {
   expect(isTitleCase('Heading Size')).toBe(true);
@@ -27,4 +27,10 @@ test("ui-kit's shared labels, titles and captions are names", () => {
   );
   expect(Object.keys(names).length).toBeGreaterThan(4);
   expect(namesBreakingRule(names)).toEqual([]);
+});
+
+test('a sentence breaks the rule without its closing mark (#529)', () => {
+  expect(
+    sentencesBreakingRule({stop: 'Nothing arrived.', ask: 'Remove it?', wait: 'Sending…', bare: 'Receiving stopped'}),
+  ).toEqual(['bare: Receiving stopped']);
 });

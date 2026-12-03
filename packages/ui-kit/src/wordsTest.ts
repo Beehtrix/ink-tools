@@ -42,3 +42,13 @@ export function namesByKey(copy: object, keys: RegExp): Record<string, string> {
     Object.entries(copy).filter((entry): entry is [string, string] => keys.test(entry[0]) && typeof entry[1] === 'string'),
   );
 }
+
+/**
+ * The sentences, by key, that break the rule's third line: a status line, a toast or a reason ends
+ * with a full stop, a question with its question mark, a wait with «…» (#529).
+ */
+export function sentencesBreakingRule(sentences: Record<string, string>): string[] {
+  return Object.entries(sentences)
+    .filter(([, sentence]) => !/[.?…]$/.test(sentence.trim()))
+    .map(([key, sentence]) => `${key}: ${sentence}`);
+}

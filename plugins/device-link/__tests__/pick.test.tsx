@@ -258,7 +258,7 @@ describe('the pinned send', () => {
       (self, delivered) => sendText(api, self, iphone, 'Buy milk', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe('Sent to iPhone');
+    expect(line).toBe('Sent to iPhone.');
     expect(file().pins).toEqual({iPhone: 'iphone-fp'});
     expect(file().last).toMatchObject({alias: 'iPhone', fingerprint: 'iphone-fp'});
   });
@@ -289,7 +289,7 @@ describe('the pinned send', () => {
       (self, delivered) => sendText(api, self, mac, 'x', undefined, delivered),
       pluginDir,
     );
-    expect(line).toBe('Mac not reachable');
+    expect(line).toBe('Mac not reachable.');
     expect(file()).toBeNull();
   });
 
@@ -310,13 +310,13 @@ function pickDeps(overrides: Partial<PickDeps> = {}): PickDeps {
   return {
     send: jest.fn(async (_capture, device: Device) => ({
       kind: 'toast' as const,
-      text: `Sent to ${device.alias}`,
+      text: `Sent to ${device.alias}.`,
     })),
     others: jest.fn(async () => []),
     read: jest.fn(async () => ({text: 'Buy milk', kind: 'text' as const})),
     sendText: jest.fn(async (device: Device) => ({
       kind: 'toast' as const,
-      text: `Sent to ${device.alias}`,
+      text: `Sent to ${device.alias}.`,
     })),
     run: jest.fn(task => task()),
     toast: jest.fn(),
@@ -336,7 +336,7 @@ describe('the pick', () => {
     expect(d.send).toHaveBeenCalledTimes(1);
     expect(d.send).toHaveBeenCalledWith('page', iphone);
     expect(d.run).toHaveBeenCalledTimes(1);
-    expect(d.toast).toHaveBeenCalledWith('Sent to iPhone');
+    expect(d.toast).toHaveBeenCalledWith('Sent to iPhone.');
     expect(pickState().phase).toBe('idle');
   });
 

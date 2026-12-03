@@ -50,10 +50,10 @@ afterEach(() => {
 function deps(read: SelectionRead = {text: 'Buy milk', kind: 'text'}, overrides: Partial<PickDeps> = {}): PickDeps {
   const toast = (text: string) => async () => ({kind: 'toast' as const, text});
   return {
-    send: jest.fn(toast('Sent to Mac')),
+    send: jest.fn(toast('Sent to Mac.')),
     others: jest.fn(async () => []),
     read: jest.fn(async () => read),
-    sendText: jest.fn(toast('Sent to Mac')),
+    sendText: jest.fn(toast('Sent to Mac.')),
     run: jest.fn(task => task()),
     toast: jest.fn(),
     fail: jest.fn(),
@@ -128,7 +128,7 @@ describe('the choice', () => {
     await confirmChoice(d);
     expect(d.sendText).toHaveBeenCalledTimes(1);
     expect(d.sendText).toHaveBeenCalledWith(mac, 'Buy oat milk');
-    expect(d.toast).toHaveBeenCalledWith('Sent to Mac');
+    expect(d.toast).toHaveBeenCalledWith('Sent to Mac.');
     expect(pickState().phase).toBe('idle');
   });
 

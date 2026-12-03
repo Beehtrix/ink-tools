@@ -496,7 +496,7 @@ describe('a received text longer than the page\'s room goes whole over new pages
     const h = host();
     const {api} = fakeRelay({remove: jest.fn(async () => false)}, [offer({t: {fileType: 'text/plain', preview: long}})]);
     const result = await receiveOne(api, h, 'Supernote');
-    expect(result).toEqual(expect.stringMatching(/^Text added to the note, over 3 pages\. A copy is kept beside the note as note received text \d+\.txt$/));
+    expect(result).toEqual(expect.stringMatching(/^Text added to the note, over 3 pages\. A copy is kept beside the note as note received text \d+\.txt\.$/));
     const lines = (h.log as jest.Mock).mock.calls.map(call => call[0]);
     expect(lines).toContainEqual(expect.stringMatching(/^receive: the saved copy of the text could not be removed: \/note received text \d+\.txt$/));
   });
@@ -507,7 +507,7 @@ describe('a received text longer than the page\'s room goes whole over new pages
     const result = await receiveOne(api, h, 'Supernote');
     expect(calls.removed).toEqual([]);
     expect(calls.written).toEqual([long]);
-    expect(result).toEqual(expect.stringMatching(/^Text added to the note, over 3 pages\. A copy is kept beside the note as note received text \d+\.txt$/));
+    expect(result).toEqual(expect.stringMatching(/^Text added to the note, over 3 pages\. A copy is kept beside the note as note received text \d+\.txt\.$/));
   });
 
   test('no text box goes in while the note reloads after a page insert (tablet row 141)', async () => {
@@ -538,7 +538,7 @@ describe('a received text longer than the page\'s room goes whole over new pages
     const h = host(overrides);
     const {api, calls} = fakeRelay({}, [offer({t: {fileType: 'text/plain', preview: long}})]);
     const result = await receiveOne(api, h, 'Supernote');
-    expect(result).toEqual(expect.stringMatching(/^Text over 3 pages, not all added: saved whole as note received text \d+\.txt, beside the note$/));
+    expect(result).toEqual(expect.stringMatching(/^Text over 3 pages, not all added: saved whole as note received text \d+\.txt, beside the note\.$/));
     expect(calls.written).toEqual([long]);
     expect(calls.removed).toEqual([]);
   });

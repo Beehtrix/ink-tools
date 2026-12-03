@@ -62,7 +62,7 @@ test('the picked device is sent to, pinned to its fingerprint', async () => {
   const post = answers({status: 200, body: session}, {status: 200});
   const {api, calls} = fakeRelay({post});
   const outcome = await sendCapture(api, sender, mac, TMP, 'page', made, () => 7);
-  expect(outcome).toEqual({kind: 'toast', text: 'Sent to Mac'});
+  expect(outcome).toEqual({kind: 'toast', text: 'Sent to Mac.'});
   const [prepare, upload] = post.mock.calls;
   expect(prepare[0]).toBe(
     `https://${mac.ip}:53317/api/localsend/v2/prepare-upload`,
@@ -92,15 +92,15 @@ test('an http receiver gets no pin', async () => {
 });
 
 test.each([
-  [{status: 204}, 'Mac refused the file'],
-  [{status: 403}, 'Mac declined'],
-  [{status: 409}, 'Mac is busy with another transfer'],
-  [{status: 500}, 'Mac answered 500'],
+  [{status: 204}, 'Mac refused the file.'],
+  [{status: 403}, 'Mac declined.'],
+  [{status: 409}, 'Mac is busy with another transfer.'],
+  [{status: 500}, 'Mac answered 500.'],
   [coded('IDENTITY'), 'Mac identity changed, not sent. Pick it in Device Link Settings to trust it again.'],
-  [coded('TIMEOUT'), 'Mac not reachable'],
+  [coded('TIMEOUT'), 'Mac not reachable.'],
   // The offer arrived and was not accepted in time: never «not reachable» (#98).
-  [coded('NO_ANSWER'), 'Mac did not accept in time'],
-  [coded('IO'), 'Mac not reachable'],
+  [coded('NO_ANSWER'), 'Mac did not accept in time.'],
+  [coded('IO'), 'Mac not reachable.'],
 ])(
   'prepare answer %p reads «%s», and the PNG is removed',
   async (reply, text) => {
@@ -122,11 +122,11 @@ test('each step and the outcome are logged as a line, with no body or token (#98
   // The target first: on the tablet, a send read only «ConnectException», with no address.
   expect(lines[0]).toBe(`Relay: send: to Mac at ${mac.ip}:53317 over https`);
   expect(lines[1]).toMatch(/^Relay: send: prepare-upload failed: IO SSLException in \d+ ms$/);
-  expect(lines[2]).toBe('Relay: send: selection: Mac not reachable');
+  expect(lines[2]).toBe('Relay: send: selection: Mac not reachable.');
   expect(lines[3]).toBe(`Relay: send: to Mac at ${mac.ip}:53317 over https`);
   expect(lines[4]).toMatch(/^Relay: send: prepare-upload 200 in \d+ ms$/);
   expect(lines[5]).toMatch(/^Relay: send: upload 200 in \d+ ms$/);
-  expect(lines[6]).toBe('Relay: send: page: Sent to Mac');
+  expect(lines[6]).toBe('Relay: send: page: Sent to Mac.');
   expect(lines.join('\n')).not.toContain('mac-fp');
   expect(lines.join('\n')).not.toMatch(/sessionId|token|"s"/);
 });
@@ -163,7 +163,7 @@ describe('a receiver that moved (#98)', () => {
   test('is found again by its fingerprint, saved there, and sent to', async () => {
     const {api, native, calls} = moving([moved], dead, {status: 200, body: session}, {status: 200});
     const outcome = await sendFinding(api, mac, 'selection');
-    expect(outcome).toEqual({kind: 'toast', text: 'Sent to Mac'});
+    expect(outcome).toEqual({kind: 'toast', text: 'Sent to Mac.'});
     expect((native.post as jest.Mock).mock.calls.map(call => new URL(call[0]).host)).toEqual([
       `${mac.ip}:53317`,
       `${moved.ip}:53317`,
@@ -198,7 +198,7 @@ describe('a receiver that moved (#98)', () => {
         ),
       });
       const outcome = await sendFinding(api, before, 'page');
-      expect(outcome).toEqual({kind: 'toast', text: 'Mac refused the file'});
+      expect(outcome).toEqual({kind: 'toast', text: 'Mac refused the file.'});
       const posts = (native.post as jest.Mock).mock.calls;
       expect(posts.map(call => new URL(call[0]).protocol)).toEqual([`${was}:`, `${now}:`]);
       // Only https is pinned; http has no certificate to check.
@@ -213,7 +213,7 @@ describe('a receiver that moved (#98)', () => {
   test('found nowhere else, it is not reachable, with one offer and nothing saved', async () => {
     const {api, calls} = moving([], dead);
     const outcome = await sendFinding(api, mac, 'page');
-    expect(outcome).toEqual({kind: 'toast', text: 'Mac not reachable'});
+    expect(outcome).toEqual({kind: 'toast', text: 'Mac not reachable.'});
     expect(calls.written).toEqual([]);
     expect(logged.mock.calls.map(call => call[0])).toContain(
       'Relay: send: Mac found at no other address',
@@ -267,7 +267,7 @@ test('an upload with no answer is not reachable, since only the offer waits for 
   });
   await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toEqual({
     kind: 'toast',
-    text: 'Mac not reachable',
+    text: 'Mac not reachable.',
   });
 });
 
@@ -277,7 +277,7 @@ test('a failed upload is never «sent»', async () => {
   });
   await expect(sendCapture(api, sender, mac, TMP, 'page', made)).resolves.toEqual({
     kind: 'toast',
-    text: 'Mac answered 500',
+    text: 'Mac answered 500.',
   });
 });
 
@@ -286,7 +286,7 @@ test('an empty lasso says «Nothing selected» and sends nothing', async () => {
   const outcome = await sendCapture(api, sender, mac, TMP, 'selection', () =>
     Promise.resolve(fail(EMPTY_LASSO_CODE, 'empty')),
   );
-  expect(outcome).toEqual({kind: 'toast', text: 'Nothing selected'});
+  expect(outcome).toEqual({kind: 'toast', text: 'Nothing selected.'});
   expect(native.post).not.toHaveBeenCalled();
   expect(calls.removed).toHaveLength(1);
 });
@@ -319,7 +319,7 @@ test('a receiver outside the LAN is refused before any request', async () => {
     'page',
     made,
   );
-  expect(outcome).toEqual({kind: 'toast', text: 'Mac is not on this network'});
+  expect(outcome).toEqual({kind: 'toast', text: 'Mac is not on this network.'});
   expect(native.post).not.toHaveBeenCalled();
 });
 
