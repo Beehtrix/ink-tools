@@ -111,7 +111,9 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
   D155 A), and `stoppedText` from `src/controlsCopy.ts` when the plugin cannot name it. A toast or
   a reason under the title stays a sentence.
 - `namesBreakingRule` in `src/wordsTest.ts` checks a plugin's names against the first two lines;
-  each plugin's `__tests__/words.test.ts` picks its names by key (Smart Pen, Puzzles and Ink Tools Probe so far; Puzzles leaves out its tabs and permission names, which keep the tablet's own sentence case).
+  each plugin's `__tests__/words.test.ts` picks its names by key (Smart Pen, Puzzles and Ink Tools
+  Probe so far). Puzzles leaves out its tabs and permission names, which keep the tablet's own
+  sentence case.
 - One thing has one word: «image», never «picture» (owner D100, [`GLOSSARY.md`](../../GLOSSARY.md)),
   and a language its name, never its code (owner D102 A): «Translate Español → Português».
   ink-core's `LANGUAGE_NAMES` owns the names.
