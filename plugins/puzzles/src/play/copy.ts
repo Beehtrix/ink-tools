@@ -31,7 +31,7 @@ export const playCopy = {
   'place.notEmpty': 'Only on an empty page',
   /** Why «This Page» cannot be picked when the page could not be read. */
   'place.unread': 'Puzzles could not read this page',
-  'here.caption': 'This Page',
+  'here.caption': 'Puzzle on This Page',
   'here.check': 'Check',
   /** The row under the page's puzzle when Puzzles opened on it, to the game list for another game (#601). */
   'here.others': 'Other Games',

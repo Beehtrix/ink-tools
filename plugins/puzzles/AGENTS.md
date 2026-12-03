@@ -29,7 +29,7 @@ data folder. Log lines start `Puzzles:`.
   cannot answer. Nothing is asked before a game is opened, so the empty list asks for nothing.
 - Each press of the button first reads the page on screen, as «Check» reads it: a page whose
   background names a puzzle of the list (any page layout «Check» knows) opens that game's view at
-  once, which starts from that read: «This Page» with «Check» and «Show Solution» first, then an
+  once, which starts from that read: «Puzzle on This Page» with «Check» and «Show Solution» first, then an
   «Other Games» row to the game list, then the new page's choices, with «Add Page» outlined, not
   filled. ‹, «Other Games» and the Back key all go to the game list. Any other page, or one that
   cannot be read, opens on the list. The read shows the title bar alone, no Loading mark, as it is

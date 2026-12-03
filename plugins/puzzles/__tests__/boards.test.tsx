@@ -34,8 +34,9 @@ describe('the pass-and-play boards (#402)', () => {
     const {pages} = fakePages({code: `gomoku-${SEED}`});
     const tree = await mount(BOARDS[0], pages);
     const texts = shownTexts(tree.root);
-    // «This Page» shows once, as the place of the new board (#662), never as the page's group.
-    expect(texts.filter(text => text === playCopy['here.caption'])).toEqual([playCopy['place.this']]);
+    // «This Page» shows once, as the place of the new board (#662), and the page's group not at all.
+    expect(texts.filter(text => text === playCopy['place.this'])).toHaveLength(1);
+    expect(texts).not.toContain(playCopy['here.caption']);
     expect(pressables(tree.root, playCopy['here.check'])).toHaveLength(0);
     expect(pressables(tree.root, playCopy['here.answer'])).toHaveLength(0);
   });
