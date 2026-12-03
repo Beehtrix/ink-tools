@@ -68,12 +68,11 @@ describe('drawArrowwordPage (#401)', () => {
     }
   });
 
-  // Measured on 2026-12-02: 7 and 8 cells fit a landscape page at 15 mm; the hard band's 9 do not.
-  test('easy and medium fit a landscape page; hard does not, until its layout is chosen', () => {
-    for (const difficulty of ['easy', 'medium'] as const) {
+  // Hard was 9 x 9, which a landscape page cannot hold at 15 mm; the owner chose 8 x 8 for it (D171 B, #401).
+  test('every band fits a landscape page', () => {
+    for (const difficulty of ['easy', 'medium', 'hard'] as const) {
       expect(() => drawArrowwordPage(generateArrowword('PAGE', difficulty, bank), { orientation: 'landscape', hand: 'right' }, TEXT)).not.toThrow();
     }
-    expect(() => drawArrowwordPage(generateArrowword('PAGE', 'hard', bank), { orientation: 'landscape', hand: 'right' }, TEXT)).toThrow('does not fit a landscape page');
   });
 });
 
