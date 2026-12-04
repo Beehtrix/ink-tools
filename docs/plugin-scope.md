@@ -316,7 +316,7 @@ an image ([#130](https://github.com/martonpaulo/ink-tools/issues/130)).
 Named by the owner on 2026-11-16, a brand-free name; the working name was `desk` ([#175](https://github.com/martonpaulo/ink-tools/issues/175)).
 
 A macOS app that **reads and edits** the owner's `.note` files **without breaking the format**: a
-computer editor for one note at a time, with mouse and keyboard. **The Mac shows, the tablet
+computer editor for `.note` files, several at once ([#519](https://github.com/martonpaulo/ink-tools/issues/519)), with mouse and keyboard. **The Mac shows, the tablet
 writes**: by default each edit is one request to a helper on the tablet, whose own file API applies it; the
 Mac pulls the saved file back and redraws it (owner, 2026-11-26, [#48](https://github.com/martonpaulo/ink-tools/issues/48)).
 
@@ -347,8 +347,8 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   Device Link (formerly Device Transfer, to be shown as Import & Export, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
 - **Resize and rotate or flip are in the first release**, for any selection, pictures already in
   the note included.
-- **One note at a time.** Find in Note (Command-F) stays; search across all notes, Spotlight
-  indexing, tabs and two notes side by side are out.
+- **Several notes at once.** Find in Note (Command-F) stays; search across all notes, Spotlight
+  indexing, tabs and two notes side by side are in ([#519](https://github.com/martonpaulo/ink-tools/issues/519)).
 - **Speed is a requirement** (Edit without waiting): the Mac draws an edit at once and sends it in
   the background, undoing it with a message if the tablet refuses; it reads strokes from its own
   copy of the file and sends only the targets, never reading a whole page on the tablet; a run of
@@ -387,9 +387,7 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
 - **Order of the first release:** the write-path tablet round ([#263](https://github.com/martonpaulo/ink-tools/issues/263)) first; then what only reads
   (view, find, copy), which does not wait on it; then the helper and the live session; then the edits.
 
-**Out of scope:** handwriting or drawing input on the Mac; search across all notes, Spotlight
-indexing of handwritten words, tabs and two notes side by side (one note at a time; Find in Note
-stays); colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
+**Out of scope:** handwriting or drawing input on the Mac; colour in a note, or a colour preview the tablet cannot show; Word Lookup, translation,
 definitions, summaries and AI writing; Real-Time Text, Smart Shapes and pen gestures; managing
 To-Do, Calendar or Digest (Quick capture only sends to them); sharing, collaboration, comments,
 publishing; the Partner app, its database, or any own sync server; writing to Supernote Cloud

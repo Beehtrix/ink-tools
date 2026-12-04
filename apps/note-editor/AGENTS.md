@@ -13,7 +13,7 @@ The reader and a read-only app exist ([#262](https://github.com/martonpaulo/ink-
 
 ## Scope
 
-A computer editor for one note at a time (owner, 2026-11-26; the feature list is in
+A computer editor for `.note` files (owner, 2026-11-26; several notes at once since 2026-12-02, [#519](https://github.com/martonpaulo/ink-tools/issues/519); the feature list is in
 [`docs/plugin-scope.md` › Note Editor](../../docs/plugin-scope.md#note-editor)):
 
 - Open a `.note` file on the Mac and show every page faithfully.
@@ -47,7 +47,6 @@ A computer editor for one note at a time (owner, 2026-11-26; the feature list is
 ## Out of scope
 
 - Handwriting or drawing input on the Mac.
-- Search across all notes, Spotlight indexing, tabs and two notes side by side; Find in Note stays.
 - Sharing with other people, collaboration, comments, publishing.
 - Managing To-Do, Calendar or Digest; a later Quick capture only sends to them (Todoist, Apple
   Calendar, and Telegram «Saved Messages» for Digest) and never writes the tablet's database.
