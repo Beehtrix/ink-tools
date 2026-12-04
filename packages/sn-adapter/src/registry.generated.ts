@@ -67,7 +67,7 @@ export const REGISTRY = {
   imageEditingStyles: {
     styles: ['photo', 'line_art', 'black_white', 'dither', 'atkinson'],
     options: ['transparent', 'thick'],
-    edits: ['enhance', 'lighter', 'darker', 'undo', 'restore', 'rotate', 'mirror', 'flip', 'invert', 'trim', 'background', 'sticker', 'document', 'styles', 'enhance_all', 'undo_all', 'crop', 'erase'],
+    edits: ['enhance', 'lighter', 'darker', 'undo', 'restore', 'rotate', 'mirror', 'flip', 'invert', 'trim', 'background', 'sticker', 'document', 'styles', 'crop', 'erase'],
   },
   notefileFormatVersions: {
     signaturePrefix: 'SN_FILE_VER_',

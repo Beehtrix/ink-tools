@@ -44,7 +44,6 @@ export const copy = {
   'editor.edits': 'Edit',
   'editor.pen': 'Draw with the Pen',
   'editor.back': 'Go Back',
-  'editor.page': 'Every Image on the Page',
   /** Erase erases each stroke when the pen lifts, and Done keeps them (#278). */
   'editor.drawErase':
     'Draw over the part to erase. It is erased when you lift the pen. Press Done to keep the changes.',
@@ -77,8 +76,6 @@ export const copy = {
   'edit.sticker': 'Make Sticker',
   'edit.document': 'Document',
   'edit.styles': 'Styles',
-  'edit.enhance_all': 'Enhance All Images',
-  'edit.undo_all': 'Undo All Images',
   'edit.crop': 'Crop',
   'edit.erase': 'Erase',
   'settings.styles': 'Styles',
@@ -123,18 +120,11 @@ export const copy = {
   'press.failed': (edit: string, why: string) => `${edit} did not work: ${why}`,
   /** The Error state of a press that failed on the tablet (#256); the details go to the log. */
   'press.failedTitle': (edit: string) => `Unable to Apply «${edit}»`,
-  'page.failedTitle': 'Unable to Read the Page',
   'press.failedReason': closeThen('press the edit again.'),
   /** The Error state when the pen marks of Crop or Erase could not be deleted (#556). */
   'press.guideKeptTitle': (edit: string) => `${edit} changed nothing`,
   'press.guideKept':
     'The tablet did not let Image Editing delete the pen marks drawn on the image, so the image and the marks stay as they were.',
-  /** The toast of a page-wide press (#140). */
-  'page.done': (edited: number, pictures: number) =>
-    pictures === 0
-      ? 'There is no image on this page.'
-      : `${edited} of ${pictures} images changed.`,
-  'page.failed': (why: string) => `The page could not be read: ${why}`,
   /** Toasts that replace the «Loading…» strip (#103). */
   'working.failed': stoppedText('Image Editing'),
   'working.timeout': 'Image Editing is still working.',

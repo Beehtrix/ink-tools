@@ -28,7 +28,6 @@ import {
 import {MARKS_OUTSIDE, NO_MARKS, NOT_PICTURE_AND_MARKS, runErase} from './erase';
 import {EditDefinition, EditId} from './edits';
 import {NO_OPTIONS} from './native';
-import {PAGE_EDITS, PageDone, runPageEdit} from './page';
 import {sweepOrphans} from './orphans';
 import {dropHostCopies} from './hostCopies';
 import {askFilePermissions} from './permissions';
@@ -50,8 +49,6 @@ export type PressDeps = {
   ask: () => Promise<void>;
   /** The edit under the strip. */
   edit: (edit: EditId) => Promise<Done>;
-  /** A page-wide edit under the strip, shown at once: it runs one edit per picture (#140). */
-  page: (edit: EditId) => Promise<PageDone>;
   toast: (text: string) => void;
   /** Holds a failure on the tablet on the Error state, with its reason and Close (#256). */
   fail: (problem: Problem) => void;
@@ -92,7 +89,6 @@ export const PRESS_DEVICE: PressDeps = {
     });
   },
   edit: edit => working.run(() => runPress(edit), {showAfterMs: STRIP_AFTER_MS}),
-  page: edit => working.run(() => runPageEdit(edit)),
   toast: showToast,
   fail: problem => working.hold(problem),
   sweep: async () => {
@@ -129,13 +125,6 @@ export function reasonOf(name: string, done: Done): string | null {
     : copy['press.failed'](name, done.why);
 }
 
-/** The toast of a page-wide press. */
-export function pageToast(done: PageDone): string {
-  return done.kind === 'failed'
-    ? copy['page.failed'](done.why)
-    : copy['page.done'](done.edited, done.pictures);
-}
-
 /** The Error state of a press that failed on the tablet: what failed and what to do (#256). */
 function failedProblem(what: string): Problem {
   return {what, reason: copy['press.failedReason']};
@@ -152,7 +141,7 @@ function pressProblem(name: string, done: Extract<Done, {kind: 'failed'}>): Prob
 export async function pressEdit(
   edit: EditDefinition,
   deps: PressDeps = PRESS_DEVICE,
-): Promise<Done | PageDone | null> {
+): Promise<Done | null> {
   let missing = await deps.missing();
   if (missing.length > 0) {
     deps.log(`${edit.id}: missing ${missing.join(', ')}; opening Settings`);
@@ -167,18 +156,6 @@ export async function pressEdit(
       return null;
     }
     deps.log(`${edit.id}: allowed in Settings; the press goes on`);
-  }
-  const each = PAGE_EDITS[edit.id];
-  if (each) {
-    const page = await deps.page(each);
-    if (page.kind === 'failed') {
-      deps.log(`${edit.id}: page failed: ${page.why}`);
-      deps.fail(failedProblem(copy['page.failedTitle']));
-    } else {
-      deps.toast(pageToast(page));
-    }
-    await deps.sweep();
-    return page;
   }
   const done = await deps.edit(edit.id);
   const reason = reasonOf(edit.name, done);

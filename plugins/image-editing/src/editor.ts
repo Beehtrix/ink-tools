@@ -56,7 +56,6 @@ import {splitGuides} from './guide';
 import {NO_OPTIONS} from './native';
 import {PRESS_DEVICE, PressDeps, pressEdit, runPress} from './press';
 import {askFilePermissions} from './permissions';
-import {PageDone, runPageEdit} from './page';
 import {openStyles} from './styles';
 import {showToast} from './working';
 
@@ -64,12 +63,9 @@ import {showToast} from './working';
 export type DrawEdit = 'erase' | 'crop';
 export const DRAW_EDITS: readonly EditId[] = ['erase', 'crop'];
 
-/** The page-wide edits: they change other pictures, so the view closes after them (#140). */
-export const PAGE_WIDE: readonly EditId[] = ['enhance_all', 'undo_all'];
-
 /** The editor's button groups, each under its heading, in the order the view shows them. */
 export const EDITOR_GROUPS: readonly {
-  heading: 'editor.edits' | 'editor.pen' | 'editor.back' | 'editor.page';
+  heading: 'editor.edits' | 'editor.pen' | 'editor.back';
   edits: readonly EditId[];
 }[] = [
   {
@@ -91,7 +87,6 @@ export const EDITOR_GROUPS: readonly {
   },
   {heading: 'editor.pen', edits: DRAW_EDITS},
   {heading: 'editor.back', edits: ['undo', 'restore']},
-  {heading: 'editor.page', edits: PAGE_WIDE},
 ];
 
 /** The note and page the editor opened on (#522). */
@@ -159,7 +154,7 @@ export type EditorDeps = {
     edit: EditDefinition,
     run: (edit: EditId) => Promise<Done>,
     message: (text: string) => void,
-  ) => Promise<Done | PageDone | null>;
+  ) => Promise<Done | null>;
   /** Opens the Styles grid on the lassoed picture (#133). */
   styles: () => Promise<void>;
   /** A pen edit with the marks drawn in the view. */
@@ -238,7 +233,6 @@ export const EDITOR_DEVICE: EditorDeps = {
       ...PRESS_DEVICE,
       ask: EDITOR_DEVICE.ask,
       edit: run,
-      page: each => runPageEdit(each),
       toast: message,
     };
     return pressEdit(edit, deps);
@@ -568,15 +562,6 @@ async function runOnPicture(
       message = text;
     },
   );
-  if (PAGE_WIDE.includes(edit.id)) {
-    setState({phase: 'idle'});
-    await dropPreview(at, deps);
-    closeView();
-    if (message !== null) {
-      deps.toast(message);
-    }
-    return;
-  }
   await showAfter({...at, busy: edit.id}, done, message, deps);
 }
 
@@ -589,7 +574,7 @@ async function runOnPicture(
  */
 async function showAfter(
   at: Ready,
-  done: Done | PageDone | null,
+  done: Done | null,
   message: string | null,
   deps: EditorDeps,
 ): Promise<void> {

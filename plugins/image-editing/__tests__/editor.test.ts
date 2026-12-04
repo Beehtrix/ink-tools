@@ -435,22 +435,10 @@ describe('the editor finds its picture again by its rect, within the measured to
   });
 });
 
-test('the page-wide edits run on the page, then close the view with the count', async () => {
-  for (const id of ['enhance_all', 'undo_all'] as EditId[]) {
-    resetEditorForTests();
-    close.mockClear();
-    const f = fakeDeps();
-    f.deps.press = jest.fn(async (_edit, _run, message) => {
-      message('2 of 3 pictures changed.');
-      return {kind: 'done' as const, pictures: 3, edited: 2, skipped: []};
-    });
-    await openEditor(f.deps);
-    await runEditorEdit(editOf(id), close, f.deps);
-    expect(editorState()).toEqual({phase: 'idle'});
-    expect(close).toHaveBeenCalledTimes(1);
-    expect(f.toasts).toEqual(['2 of 3 pictures changed.']);
-    expect(f.removed).toEqual(['/w/editor-0.png']);
-  }
+test('the editor holds no page-wide edit: every edit works on its one picture (#672)', () => {
+  const ids: string[] = EDITS.map(e => e.id);
+  expect(ids).not.toContain('enhance_all');
+  expect(ids).not.toContain('undo_all');
 });
 
 test('Styles opens the grid on the picture, and a picked style shows the picture again', async () => {

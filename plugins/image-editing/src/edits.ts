@@ -31,9 +31,12 @@ export const EDITOR_TOOLBAR_ID = 301;
 const FIRST_LEGACY_BUTTON_ID = 200;
 
 /**
- * The edits in their order. Each new edit is appended to the registry list (#131, #134, #137), so
- * the legacy lasso ids above keep theirs.
+ * How many edits those builds had, one button each. The list shrank since (#672 removed the
+ * page-wide edits), so the count is fixed here, not read from `ORDER`.
  */
+const LEGACY_BUTTON_COUNT = 18;
+
+/** The edits in their order, as the registry list holds them (#131, #134, #137). */
 const ORDER: readonly EditId[] = REGISTRY.imageEditingStyles.edits;
 
 export const EDITS: readonly EditDefinition[] = ORDER.map(id => ({
@@ -41,7 +44,8 @@ export const EDITS: readonly EditDefinition[] = ORDER.map(id => ({
   name: copy[`edit.${id}`],
 }));
 
-export const LEGACY_BUTTON_IDS: readonly number[] = ORDER.map(
+export const LEGACY_BUTTON_IDS: readonly number[] = Array.from(
+  {length: LEGACY_BUTTON_COUNT},
   (_, index) => FIRST_LEGACY_BUTTON_ID + index,
 );
 

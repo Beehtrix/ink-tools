@@ -82,7 +82,10 @@ test('the rows of earlier builds, one per edit, are removed after the registrati
   expect((deps.register as jest.Mock).mock.invocationCallOrder[0]).toBeLessThan(
     (deps.unregister as jest.Mock).mock.invocationCallOrder[0],
   );
-  expect(LEGACY_BUTTON_IDS).toHaveLength(EDITS.length);
+  // The builds before #226 had 18 edits; Crop and Erase were the last, at 216 and 217. Their rows
+  // still go after #672 shortened the list.
+  expect(LEGACY_BUTTON_IDS).toEqual(Array.from({length: 18}, (_, index) => 200 + index));
+  expect(EDITS.length).toBeLessThanOrEqual(LEGACY_BUTTON_IDS.length);
   expect(LEGACY_BUTTON_IDS).not.toContain(EDITOR_BUTTON_ID);
   expect(logs).toEqual([
     'register Image Editing: ok',

@@ -276,9 +276,9 @@ Very useful:
 - The picture Lasso Actions just inserted stays lassoed, so Image Editing's buttons are one tap
   away; Lookup never opens Image Editing by itself (owner, replacing
   [#139](https://github.com/martonpaulo/ink-tools/issues/139); [#168](https://github.com/martonpaulo/ink-tools/issues/168)).
-- «Enhance All Images» and «Undo All Images», in the editor of any one picture, run Enhance or
-  Undo on every picture of the page; a picture with ink across it is skipped, as the rect lasso
-  would take the ink too ([#140](https://github.com/martonpaulo/ink-tools/issues/140)).
+- Every edit works on the one picture in the editor; the page-wide «Enhance All Images» and «Undo
+  All Images» of [#140](https://github.com/martonpaulo/ink-tools/issues/140) were removed (owner,
+  2026-12-03, [#672](https://github.com/martonpaulo/ink-tools/issues/672)).
 
 Limit: each edit finishes within 2 s on the Manta; a longer one shows the «Loading…» strip of
 [Design direction](#design-direction) ([#103](https://github.com/martonpaulo/ink-tools/issues/103)). Before building, existing
