@@ -36,6 +36,7 @@ import {
   saveBeforeExport,
 } from '@ink-tools/sn-adapter/official';
 import {insertPictureAt, OccupiedRead, PlaceHost, readLassoQuery, Rect} from '@ink-tools/ink-core';
+import {preselect, SelectionRead} from '@ink-tools/ink-core/sendKind';
 import {relay, Relay} from './native';
 import {ensurePermissions, holdsDelete, refusedProblem} from './permissions';
 
@@ -55,7 +56,6 @@ import {sendText} from './send/sendText';
 import {sendNote} from './send/sendNote';
 import {TextDeps} from './send/textSession';
 import {Capture, PickDeps, showNoReceiver, startPick} from './send/pickSession';
-import {preselect, SelectionRead} from './send/selectionKind';
 import {working} from './working';
 import {Device} from './localsend/protocol';
 import {copy} from './copy';

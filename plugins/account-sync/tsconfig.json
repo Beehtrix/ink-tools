@@ -14,6 +14,7 @@
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
       // The conversion engine, for Smart Pen's Settings view in the renders (#305).
       "@ink-tools/ink-core/conversion": ["../../packages/ink-core/src/conversion"],
+      "@ink-tools/ink-core/sendKind": ["../../packages/ink-core/src/sendKind"],
       // Word Lookup's Settings in the renders, which this plugin runs and checks (#288).
       // plugin-files: the files, settings and log picture-search builds on (#623).
       "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
