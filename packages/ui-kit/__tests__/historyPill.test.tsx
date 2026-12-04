@@ -40,7 +40,7 @@ describe('HistoryPill (#719)', () => {
     expect(colours).toEqual([shared.text.color, shared.text.color, metrics.context]);
     // The off step alone wears the dashed grey outline, so it reads apart from the others at a glance.
     const outlines = found.map(step => step.findAll(node => node.props.testID === 'off-outline' && node.type === View));
-    expect(outlines.map(found => found.length)).toEqual([0, 0, 1]);
+    expect(outlines.map(hits => hits.length)).toEqual([0, 0, 1]);
     expect(StyleSheet.flatten(outlines[2][0].props.style)).toMatchObject({borderStyle: 'dashed', borderColor: metrics.context});
     act(() => {
       found[0].props.onPress();
