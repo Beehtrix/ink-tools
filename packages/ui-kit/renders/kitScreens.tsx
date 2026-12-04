@@ -121,9 +121,9 @@ function Segmented({long = false}: {long?: boolean}): React.JSX.Element {
 
 /**
  * The editor's tab row (#719): the segmented tabs and the history pill after one edit, so Revert and
- * Undo act and Redo is off.
+ * Undo act and Redo is off; `fresh`, before any edit, so all three are off.
  */
-function TabRow(): React.JSX.Element {
+function TabRow({fresh = false}: {fresh?: boolean}): React.JSX.Element {
   return (
     <View style={shared.screen}>
       <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
@@ -141,7 +141,7 @@ function TabRow(): React.JSX.Element {
             onOpen={noop}
           />
         </View>
-        <HistoryPill onRevert={noop} onUndo={noop} onRedo={noop} canRevert canUndo canRedo={false} />
+        <HistoryPill onRevert={noop} onUndo={noop} onRedo={noop} canRevert={!fresh} canUndo={!fresh} canRedo={false} />
       </View>
     </View>
   );
@@ -287,6 +287,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},
   {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},
   {name: 'ui-kit-tab-row-history', render: () => mount(<TabRow />)},
+  {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

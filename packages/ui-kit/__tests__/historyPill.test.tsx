@@ -1,6 +1,6 @@
 /** An editor's history pill (#719): Revert, Undo and Redo in order, an empty step off. */
 import React from 'react';
-import {Pressable, StyleSheet, Text} from 'react-native';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {HistoryPill, metrics, shared} from '../src';
 
@@ -38,11 +38,20 @@ describe('HistoryPill (#719)', () => {
     expect(found.map(step => step.props.accessibilityState.disabled)).toEqual([false, false, true]);
     const colours = found.map(step => StyleSheet.flatten(step.findByType(Text).props.style).color);
     expect(colours).toEqual([shared.text.color, shared.text.color, metrics.context]);
+    // The off step alone wears the dashed grey outline, so it reads apart from the others at a glance.
+    const outlines = found.map(step => step.findAll(node => node.props.testID === 'off-outline' && node.type === View));
+    expect(outlines.map(found => found.length)).toEqual([0, 0, 1]);
+    expect(StyleSheet.flatten(outlines[2][0].props.style)).toMatchObject({borderStyle: 'dashed', borderColor: metrics.context});
     act(() => {
       found[0].props.onPress();
       found[1].props.onPress();
     });
     expect(pressed).toEqual(['revert', 'undo']);
+  });
+
+  it('gives the three steps one width, whatever their words', () => {
+    const widths = steps(mount({revert: true, undo: true, redo: true})).map(step => StyleSheet.flatten(step.props.style).width);
+    expect(widths).toEqual([metrics.smallButtonWidth, metrics.smallButtonWidth, metrics.smallButtonWidth]);
   });
 
   it('shares the segmented tabs outline, corners and height', () => {

@@ -1,9 +1,10 @@
 /**
  * An editor's history (#719, the Image Editing design's version 6.5): Revert, Undo and Redo, in that
  * order, as one rounded group with the segmented tabs' outline, corners and height, so it sits on
- * the tab row beside them. A step that is empty is off: its word in the context grey, as a control
- * that cannot act (#233), and no tap; the screen reader hears it as disabled. «Revert» is spoken as
- * «Revert to Original».
+ * the tab row beside them, each step one width. A step that is empty is off as every ui-kit control
+ * that cannot act (#233): its word in the context grey inside a dashed grey outline, the tablet's own
+ * dotted Undo that cannot run (docs/research/2026-12-supernote-native-ui.md › Icon style), and no
+ * tap; the screen reader hears it as disabled. «Revert» is spoken as «Revert to Original».
  * shortcut: each step is its word alone; the design's glyph over the word waits for drawn undo and
  * redo marks in `marks.tsx`, add them when Image Editing composes the pill (#672).
  */
@@ -51,6 +52,7 @@ export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRe
               <Text numberOfLines={1} style={[shared.text, segmentGroup.label, !step.enabled && shared.disabledText]}>
                 {step.text}
               </Text>
+              {!step.enabled && <View testID="off-outline" style={styles.offOutline} />}
               {pressed && <View testID="press-bar" style={segmentGroup.pressBar} />}
             </>
           )}
@@ -61,6 +63,15 @@ export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRe
 }
 
 const styles = StyleSheet.create({
-  // Each step keeps its word's width, so the tabs beside the pill keep the rest of the row.
-  segment: {paddingHorizontal: metrics.controlPadding},
+  // One width for every step, the small button's, so the tabs beside the pill keep the rest of the row.
+  segment: {width: metrics.smallButtonWidth, paddingHorizontal: metrics.controlPadding / 2},
+  // The off step's dashed outline, inside the segment so the group's own outline stays whole (#233).
+  offOutline: {
+    ...StyleSheet.absoluteFillObject,
+    margin: metrics.controlPadding / 2,
+    borderWidth: metrics.border,
+    borderStyle: 'dashed',
+    borderColor: metrics.context,
+    borderRadius: metrics.selectionRadius,
+  },
 });
