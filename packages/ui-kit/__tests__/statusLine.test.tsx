@@ -1,8 +1,8 @@
-/** A view's status line (#719): a message after an action, its room kept, read as a live region. */
+/** A view's status line (#719): a message after an action, its one line of room kept, read as a live region. */
 import React from 'react';
 import {StyleSheet, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {metrics, STATUS_LINES, StatusLine} from '../src';
+import {metrics, StatusLine} from '../src';
 
 function line(text?: string) {
   let tree!: ReactTestRenderer;
@@ -23,7 +23,9 @@ describe('StatusLine (#719)', () => {
     const empty = StyleSheet.flatten(line().props.style);
     const shown = StyleSheet.flatten(line('Rotated.').props.style);
     expect(line().props.children).toBe('');
-    expect(empty.minHeight).toBe(metrics.statusLineHeight * STATUS_LINES);
+    // One line of room, as the Task asks (#719).
+    expect(empty.minHeight).toBe(metrics.statusLineHeight);
+    expect(empty.lineHeight).toBe(metrics.statusLineHeight);
     expect(shown.minHeight).toBe(empty.minHeight);
   });
 

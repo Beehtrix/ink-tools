@@ -59,7 +59,7 @@ export const shared = StyleSheet.create({
   heading: textStyles.caption,
   /** A row's subtitle or value, a group's note, a description (the `subtitle` role, #272). */
   subtitle: textStyles.subtitle,
-  /** A hint or a status line of Ink Tools' own, in the context grey (the `hint` role, #50). */
+  /** A hint of Ink Tools' own, in the context grey (the `hint` role, #50). */
   hint: textStyles.hint,
   /** The title in the black bar: the screen's, the left pane's and the page's (the `barTitle` role, #272). */
   barTitle: textStyles.barTitle,
