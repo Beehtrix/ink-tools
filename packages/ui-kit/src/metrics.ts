@@ -97,6 +97,12 @@ export const metrics = {
   radioDot: mm(MM.radioDot.value),
   smallButtonWidth: mm(MM.smallButtonWidth.value),
   smallButtonHeight: mm(MM.smallButtonHeight.value),
+  /**
+   * An option card's side (#719): the small button's width, so seven cards and their gaps fit one
+   * row on the Manta, as the Image Editing design's Style tab needs; read in millimetres, so each
+   * tablet gets its own size in layout units.
+   */
+  optionCard: mm(MM.smallButtonWidth.value),
   iconSize: mm(MM.iconSize.value),
   pagerArrow: mm(MM.pagerArrow.value),
   pagerNumberGap: mm(MM.pagerNumberGap.value),

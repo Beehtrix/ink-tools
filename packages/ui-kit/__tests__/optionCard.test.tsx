@@ -1,0 +1,53 @@
+/** An editor's option cards (#719): one size, spoken by the full name, set centred from the top. */
+import React from 'react';
+import {Image, Pressable, StyleSheet, View} from 'react-native';
+import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {metrics, OPTION_GRID_ID, OptionCard, OptionGrid} from '../src';
+
+const PICTURE = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280"/>';
+// Synthetic options: a short label, one shortened with its full name, one that wraps.
+const OPTIONS = [
+  {label: 'Enhance'},
+  {label: 'Flip ↔', spokenLabel: 'Flip Horizontal'},
+  {label: 'Black & White'},
+];
+
+function mount(pressed: string[] = []): ReactTestRenderer {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(
+      <OptionGrid>
+        {OPTIONS.map(option => (
+          <OptionCard key={option.label} {...option} image={PICTURE} onPress={() => pressed.push(option.label)} />
+        ))}
+      </OptionGrid>,
+    );
+  });
+  return tree;
+}
+
+const cards = (tree: ReactTestRenderer) => tree.root.findAll(node => node.type === Pressable);
+
+describe('OptionCard and OptionGrid (#719)', () => {
+  it('gives every card one size, whatever its label', () => {
+    const styles = cards(mount()).map(card => StyleSheet.flatten(card.props.style));
+    expect(styles.map(style => style.width)).toEqual([metrics.optionCard, metrics.optionCard, metrics.optionCard]);
+    const pictures = mount().root.findAllByType(Image).map(picture => StyleSheet.flatten(picture.props.style));
+    expect(new Set(pictures.map(picture => `${picture.width}x${picture.height}`)).size).toBe(1);
+    expect(metrics.optionCard).toBeGreaterThanOrEqual(metrics.touchTarget);
+  });
+
+  it('speaks each card by its full name, and presses it', () => {
+    const pressed: string[] = [];
+    const found = cards(mount(pressed));
+    expect(found.map(card => card.props.accessibilityLabel)).toEqual(['Enhance', 'Flip Horizontal', 'Black & White']);
+    expect(found.every(card => card.props.accessibilityRole === 'button')).toBe(true);
+    act(() => found[1].props.onPress());
+    expect(pressed).toEqual(['Flip ↔']);
+  });
+
+  it('sets the cards centred and from the top, wrapping when full', () => {
+    const grid = StyleSheet.flatten(mount().root.find(node => node.type === View && node.props.nativeID === OPTION_GRID_ID).props.style);
+    expect(grid).toMatchObject({flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start'});
+  });
+});

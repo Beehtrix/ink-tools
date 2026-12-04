@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -143,6 +143,30 @@ function TabRow({fresh = false}: {fresh?: boolean}): React.JSX.Element {
         </View>
         <HistoryPill onRevert={noop} onUndo={noop} onRedo={noop} canRevert={!fresh} canUndo={!fresh} canRedo={false} />
       </View>
+    </View>
+  );
+}
+
+/** Image Editing's Adjust and Style options (#719): four cards, then seven, each one size. */
+const ADJUST = ['Enhance', 'Lighter', 'Darker', 'Invert Colors'];
+const STYLES = ['Photo', 'Line Art', 'Black & White', 'Dither', 'Clean Dither', 'Poster', 'All Styles…'];
+
+function Options(): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
+      <RowGroup caption="Adjust" />
+      <OptionGrid>
+        {ADJUST.map(label => (
+          <OptionCard key={label} label={label} image={picture(400, 280)} onPress={noop} />
+        ))}
+      </OptionGrid>
+      <RowGroup caption="Style" />
+      <OptionGrid>
+        {STYLES.map(label => (
+          <OptionCard key={label} label={label} spokenLabel={label === 'All Styles…' ? 'Compare Styles' : undefined} image={picture(400, 280)} onPress={noop} />
+        ))}
+      </OptionGrid>
     </View>
   );
 }
@@ -288,6 +312,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},
   {name: 'ui-kit-tab-row-history', render: () => mount(<TabRow />)},
   {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
+  {name: 'ui-kit-option-cards', render: () => mount(<Options />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

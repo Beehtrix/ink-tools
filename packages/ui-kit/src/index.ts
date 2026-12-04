@@ -27,6 +27,9 @@ export type {SegmentedTabsProps} from './SegmentedTabs';
 // An editor's Revert, Undo and Redo as one group on the tab row (#719).
 export {HISTORY_PILL_ID, HistoryPill} from './HistoryPill';
 export type {HistoryPillProps} from './HistoryPill';
+// An editor's options: a picture over a short label, one size, in a centred row (#719).
+export {OPTION_CARD_ID, OPTION_GRID_ID, OptionCard, OptionGrid} from './OptionCard';
+export type {OptionCardProps, OptionGridProps} from './OptionCard';
 export type {NavItem, NavListProps} from './NavList';
 export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
