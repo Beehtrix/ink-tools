@@ -115,6 +115,7 @@
           "status": "status",
           "due": "dueTime",
           "completedAt": "completedTime",
+          "links": "links",
           "deleted": "deleted",
           "hasSync": "hasSync"
         }

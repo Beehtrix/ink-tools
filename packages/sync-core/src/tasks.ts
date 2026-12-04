@@ -150,6 +150,40 @@ export interface TaskLink {
   list?: string | null;
 }
 
+/** The note page a tablet task was made from, by its lasso (#680). */
+export interface NoteLink {
+  /** The note's file name, without `.note`. */
+  note: string;
+  /** Counted from 1. */
+  page: number;
+}
+
+const NOTE_LINE_START = 'Linked to Supernote › ';
+
+/** The last detail line a linked task carries on the service: `Linked to Supernote › <note> › Page <n>` (#680). */
+export const noteLine = (link: NoteLink): string => `${NOTE_LINE_START}${link.note} › Page ${link.page}`;
+
+/**
+ * The detail without its note link lines, wherever they stand (#680): text added below the line on
+ * the service must not keep it on the tablet, where the next read would add it a second time.
+ */
+export function withoutNoteLine(detail: string): string {
+  return detail
+    .split('\n')
+    .filter(line => !line.startsWith(NOTE_LINE_START))
+    .join('\n');
+}
+
+/**
+ * The detail as the sync compares it (#680): the tablet's own detail, then the link's line when the
+ * task links to a note page, so the service gets the line with the link and loses it with the link.
+ */
+export function withNoteLine(detail: string, link: NoteLink | null): string {
+  const own = withoutNoteLine(detail);
+  if (!link) return own;
+  return own ? `${own}\n${noteLine(link)}` : noteLine(link);
+}
+
 export function content(t: TaskContent): TaskContent {
   return {title: t.title, detail: t.detail, due: t.due, completed: t.completed};
 }

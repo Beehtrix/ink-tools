@@ -29,7 +29,9 @@ import {
   todoTaskToRow,
   toTodoInsert,
 } from '@ink-tools/sn-adapter';
-import {content, fingerprint, listNameOf} from '@ink-tools/sync-core';
+import {content, fingerprint, listNameOf, withNoteLine, withoutNoteLine, type NoteLink} from '@ink-tools/sync-core';
+// The one base64 package, read from its folder as sync-core reads it (#535).
+import {fromBase64} from '../../../packages/base64/src';
 import type {
   CalendarEvent,
   DeviceCalendarEditor,
@@ -302,6 +304,30 @@ export function createDeviceCalendar(
   };
 }
 
+/**
+ * The note page a To-Do row links to, from its `links` column: Base64 of one JSON object whose
+ * `filePath` names the note and whose `page` counts from 1 (docs/supernote.md, #680). Null for no
+ * link, and for a value this cannot read, which then leaves the detail as it is.
+ */
+export function noteLinkOf(value: unknown): NoteLink | null {
+  if (typeof value !== 'string' || value === '') {
+    return null;
+  }
+  try {
+    // The bytes are UTF-8: each one percent-escaped, decodeURIComponent reads them, on any runtime.
+    // A wrapped value (Android's Base64.DEFAULT ends lines at 76 characters) reads as one line.
+    const text = decodeURIComponent(Array.from(fromBase64(value.replace(/\s+/g, '')), b => `%${b.toString(16).padStart(2, '0')}`).join(''));
+    const {filePath, page} = JSON.parse(text) as {filePath?: unknown; page?: unknown};
+    if (typeof filePath !== 'string' || typeof page !== 'number' || !Number.isInteger(page) || page < 1) {
+      return null;
+    }
+    const note = filePath.slice(filePath.lastIndexOf('/') + 1).replace(/\.note$/i, '');
+    return note ? {note, page} : null;
+  } catch {
+    return null;
+  }
+}
+
 export function createDeviceTasks(
   rows: ContentRows,
   now: () => number,
@@ -552,6 +578,8 @@ export function createDeviceTasks(
     }
     return {moved, found};
   };
+  /** The row of a task's content; the note line comes from the row's link, so the tablet's detail never holds it (#680). */
+  const ownRow = (c: TaskContent, at: number) => todoTaskToRow(d, {...c, detail: withoutNoteLine(c.detail)}, at);
   const saved = (localId: string, c: TaskContent, at: number): DeviceTask => ({
     localId,
     title: c.title,
@@ -579,7 +607,9 @@ export function createDeviceTasks(
         }
       }
       return (await rows.query(tasks, {})).map(row => {
-        const task: DeviceTask = rowToTodoTask(d, row);
+        const read = rowToTodoTask(d, row);
+        // A task made from a lasso carries its note page as the detail's last line (#680).
+        const task: DeviceTask = {...read, detail: withNoteLine(read.detail, noteLinkOf(row[col('links')]))};
         const listId = row[col('listId')];
         if (empty(listId)) {
           return {...task, list: null};
@@ -635,7 +665,7 @@ export function createDeviceTasks(
             tasks,
             {[rowId]: gone[rowId]},
             {
-              ...todoTaskToRow(d, c, at),
+              ...ownRow(c, at),
               [col('listId')]: listId,
               [col('deleted')]: 0,
               [col('hasSync')]: d.todo.rules.writeHasSync,
@@ -648,7 +678,7 @@ export function createDeviceTasks(
       const row = toTodoInsert(
         d,
         {
-          ...todoTaskToRow(d, c, at),
+          ...ownRow(c, at),
           [col('listId')]: listId,
           [col('taskId')]: taskId,
         },
@@ -669,7 +699,7 @@ export function createDeviceTasks(
           tasks,
           {[rowId]: row[rowId]},
           {
-            ...todoTaskToRow(d, c, at),
+            ...ownRow(c, at),
             [col('hasSync')]: d.todo.rules.writeHasSync,
           },
         ),
