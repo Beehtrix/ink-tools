@@ -132,6 +132,7 @@ export const REGISTRY = {
   },
   storageSharedFolder: {
     folder: '/storage/emulated/0/.data/plugin/inktools-shared',
+    languagesFile: 'my-languages.json',
     permissions: ['plugin.permission.FILE:READ', 'plugin.permission.FILE:WRITE'],
   },
   systemScreen: {
