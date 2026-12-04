@@ -98,7 +98,7 @@ function CancelDone(): React.JSX.Element {
 }
 
 /** An editor's segmented tabs (#719): Image Editing's four, the second open, under Cancel and Done. */
-function Segmented(): React.JSX.Element {
+function Segmented({long = false}: {long?: boolean}): React.JSX.Element {
   return (
     <View style={shared.screen}>
       <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
@@ -109,6 +109,8 @@ function Segmented(): React.JSX.Element {
           {key: 'crop', label: 'Crop & Rotate'},
           {key: 'cut', label: 'Cut Out'},
           {key: 'style', label: 'Style'},
+          // Six tabs, one label long: it wraps to two lines and the row grows with it (#719).
+          ...(long ? [{key: 'remove', label: 'Remove Background'}, {key: 'sticker', label: 'Make Sticker'}] : []),
         ]}
         openKey="crop"
         onOpen={noop}
@@ -255,6 +257,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
   {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},
+  {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

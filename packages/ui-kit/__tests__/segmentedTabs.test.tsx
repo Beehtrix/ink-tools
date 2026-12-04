@@ -63,7 +63,8 @@ describe('SegmentedTabs (#719)', () => {
   it('opens the pressed tab and speaks each tab by its name', () => {
     const opened: Key[] = [];
     const found = tabs(mount('adjust', key => opened.push(key)));
-    expect(found.map(tab => tab.props.accessibilityLabel)).toEqual(ITEMS.map(item => item.label));
+    // The label is the tab's own text, which the screen reader speaks.
+    expect(found.map(tab => tab.findByType(Text).props.children)).toEqual(ITEMS.map(item => item.label));
     act(() => found[3].props.onPress());
     expect(opened).toEqual(['style']);
   });

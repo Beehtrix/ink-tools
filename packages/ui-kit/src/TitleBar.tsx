@@ -31,9 +31,10 @@ export type TitleBarProps = {
   /**
    * A text action at the band's leading edge, in place of the ×, such as «Cancel» that leaves an
    * editor with no change while `action` is «Done» (#719, #672). It takes the trailing action's
-   * slot width, so the title stays centred.
+   * slot width, so the title stays centred. It always acts, so it takes `onPress`; with it the
+   * trailing action is the one primary, in bold.
    */
-  cancel?: BarAction;
+  cancel?: Required<BarAction>;
 };
 
 export type BarAction = {label: string; onPress?: () => void};
@@ -75,9 +76,11 @@ export const BAR_CANCEL_ID = 'bar-cancel';
  * The bar's text action at its trailing edge, or with `leading` at its leading edge; its target
  * the band's full height (#411, #719).
  */
-function Action({action, leading = false}: {action: BarAction; leading?: boolean}): React.JSX.Element {
+function Action({action, leading = false, primary = false}: {action: BarAction; leading?: boolean; primary?: boolean}): React.JSX.Element {
   const edge = leading ? styles.lead : styles.action;
-  const label = <Text style={[shared.barAction, leading ? styles.leadText : styles.actionText]}>{action.label}</Text>;
+  const label = (
+    <Text style={[shared.barAction, leading ? styles.leadText : styles.actionText, primary && styles.primaryText]}>{action.label}</Text>
+  );
   if (!action.onPress) {
     return (
       <View accessibilityLiveRegion="polite" style={edge}>
@@ -109,7 +112,7 @@ function Centred({
   lead: React.ReactNode;
   slot: number;
   action?: BarAction;
-  cancel?: BarAction;
+  cancel?: Required<BarAction>;
 }): React.JSX.Element {
   const width = action || cancel ? Math.max(slot, ACTION_SLOT) : slot;
   return (
@@ -122,7 +125,7 @@ function Centred({
       <Text accessibilityRole="header" numberOfLines={2} style={[shared.barTitle, styles.main]}>
         {title}
       </Text>
-      <View style={[styles.trail, {width}]}>{action && <Action action={action} />}</View>
+      <View style={[styles.trail, {width}]}>{action && <Action action={action} primary={cancel !== undefined} />}</View>
     </View>
   );
 }
@@ -131,8 +134,9 @@ export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: Ti
   if (paneTitle !== undefined) {
     return (
       <View style={styles.band} testID={TITLE_BAR_ID}>
-        <View style={[styles.pane, !onClose && {paddingLeft: metrics.sideMargin}]}>
-          {onClose && <Close onClose={onClose} />}
+        {/* Cancel is the one way out, so the × is not drawn beside it (#719). */}
+        <View style={[styles.pane, (!onClose || cancel) && {paddingLeft: metrics.sideMargin}]}>
+          {onClose && !cancel && <Close onClose={onClose} />}
           <Text numberOfLines={1} style={[shared.barTitle, styles.paneTitle]}>
             {paneTitle}
           </Text>
@@ -210,4 +214,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   leadText: {textAlign: 'left'},
+  // Done beside Cancel: the one primary action, in bold, as the black fill marks it on a button (#719).
+  primaryText: {fontWeight: 'bold'},
 });

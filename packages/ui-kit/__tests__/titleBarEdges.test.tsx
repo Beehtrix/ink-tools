@@ -1,6 +1,6 @@
 /** The title bar runs from edge to edge at the top, as NOTE's native band does (#309). */
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {metrics, shared, TitleBar} from '../src';
 import {BAR_ACTION_ID, BAR_CANCEL_ID, TITLE_BAR_ID} from '../src/TitleBar';
@@ -99,6 +99,27 @@ describe('TitleBar with Cancel and Done (#719)', () => {
     const slots = tree.root.findAll(node => node.type === View && typeof StyleSheet.flatten(node.props.style)?.width === 'number');
     expect(slots.map(node => StyleSheet.flatten(node.props.style).width)).toEqual([expect.any(Number), StyleSheet.flatten(slots[0].props.style).width]);
     expect(StyleSheet.flatten(slots[0].props.style).width).toBeGreaterThan(0);
+  });
+
+  it('sets Done in bold beside Cancel, as the one primary, and a lone action in regular weight', () => {
+    const weight = (element: React.ReactElement) => {
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(element);
+      });
+      const done = tree.root.find(node => node.props.nativeID === BAR_ACTION_ID && node.props.accessibilityRole === 'button');
+      return StyleSheet.flatten(done.findByType(Text).props.style).fontWeight;
+    };
+    expect(weight(<TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: () => {}}} action={{label: 'Done', onPress: () => {}}} />)).toBe('bold');
+    expect(weight(<TitleBar title="Sample" onClose={() => {}} action={{label: 'Sync Now', onPress: () => {}}} />)).toBeUndefined();
+  });
+
+  it('draws no × beside Cancel in the two-level bar either', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<TitleBar title="Page" paneTitle="Settings" onClose={() => {}} cancel={{label: 'Cancel', onPress: () => {}}} />);
+    });
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === CLOSE_TEXT)).toHaveLength(0);
   });
 
   it('draws Cancel in place of the ×, never both', () => {

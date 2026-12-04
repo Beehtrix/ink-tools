@@ -2,7 +2,8 @@
  * Segmented tabs over an editor's panel (#719, the Image Editing design's version 6.5): equal
  * segments in one rounded ink outline, a thin ink line between two segments, and the open segment
  * filled black with its label in white bold, the fill clipped to the outline's corners. A label that
- * does not fit wraps to a second line, so every tab stays in one row on the Nomad. The open tab is
+ * does not fit wraps to a second line and the row grows with it, so every tab stays in one row on the
+ * Nomad; a third line is cut, so a tab's label stays one or two short words. The open tab is
  * told by its `selected` state as well as by the fill, never by grey alone. A finger down shows the
  * press bar along the segment's bottom edge, as `Button` does (#287). The outlined `Tabs` that wrap
  * stay for screens whose tabs are buttons (#665).
@@ -34,7 +35,6 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen}: Segmen
           <Pressable
             key={item.key}
             accessibilityRole="tab"
-            accessibilityLabel={item.label}
             accessibilityState={{selected: open}}
             style={[styles.segment, index > 0 && styles.divider, open && styles.open]}
             onPress={() => onOpen(item.key)}>
