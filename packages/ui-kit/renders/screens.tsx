@@ -42,11 +42,13 @@ const BRIDGE_STORAGE = async () => ({
   ],
 });
 
-/** Smart Pen's Storage group with synthetic sizes (#645). */
+/** Smart Pen's Storage group with synthetic sizes, the shared folder's places too (#645). */
 const PEN_STORAGE = async () => ({
   items: [
-    {label: 'Settings', rebuildable: false, bytes: 2 * 1024},
-    {label: 'Pen Recordings', rebuildable: true, bytes: 186 * 1024},
+    {label: smartPenCopy['storage.settings'], rebuildable: false, bytes: 2 * 1024},
+    {label: smartPenCopy['storage.recordings'], rebuildable: true, bytes: 186 * 1024},
+    {label: smartPenCopy['storage.packs'], rebuildable: false, bytes: 0},
+    {label: smartPenCopy['storage.shared'], rebuildable: false, bytes: 1024},
   ],
 });
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
