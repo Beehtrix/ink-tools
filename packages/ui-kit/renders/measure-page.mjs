@@ -142,6 +142,26 @@ export function measurePage() {
         // The first part down to the end of its first row: what must fit for the part to start here.
         start: first ? (firstRow ? boxOf(firstRow.getBoundingClientRect()).bottom : first.bottom) - first.top : 0,
         paged: Boolean(pager),
+        // A Settings page, which must fit one screen (#715).
+        settings: Boolean(el.closest('[data-kind="split-settings"]')),
+      };
+    });
+
+  // A Settings page's bar titles and the section captions under them, so a caption that repeats
+  // the bar's title is found (#715); the bar's action is left out, as it names a deed, not the page.
+  const settingsTitles = [...document.querySelectorAll('[data-kind="split-settings"]')]
+    .filter(shown)
+    .map(el => {
+      const bar = el.querySelector(BAR);
+      const texts = (scope) => [...scope.querySelectorAll('[data-type="Text"]')]
+        .filter(text => shown(text) && !text.closest('[data-kind="bar-action"]'))
+        .map(text => (text.textContent ?? '').trim())
+        .filter(Boolean);
+      return {
+        bar: bar ? texts(bar) : [],
+        captions: [...el.querySelectorAll('[data-kind="section-caption"]')]
+          .filter(caption => shown(caption) && !inBar(caption))
+          .map(caption => (caption.textContent ?? '').trim()),
       };
     });
 
@@ -250,5 +270,5 @@ export function measurePage() {
         contrast: el.closest('[aria-disabled="true"]') ? undefined : contrastOf(el),
       };
     });
-  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages};
+  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages, settingsTitles};
 }

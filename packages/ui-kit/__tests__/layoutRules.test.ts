@@ -5,7 +5,7 @@
  * (#546), and no text falls under the contrast floor (#575). Fixtures in layout units, so each rule
  * is shown to fail on the break it names and to pass the shape that keeps it.
  */
-import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, pageCapBreaks} from '../renders/rules';
+import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, pageCapBreaks, repeatedTitleBreaks, settingsPagerBreaks} from '../renders/rules';
 
 const LIMITS = {textContrast: 7};
 const box = (left: number, top: number, right: number, bottom: number) => ({left, top, right, bottom});
@@ -149,6 +149,19 @@ describe('emptyPageBreaks (#594)', () => {
   });
 });
 
+describe('settingsPagerBreaks (#715)', () => {
+  const list = (paged: boolean, settings?: boolean) => ({name: 'Sync', room: 800, used: 700, start: 0, paged, settings});
+
+  it('fails a Settings page that pages', () => {
+    expect(settingsPagerBreaks([list(true, true)])).toEqual([expect.stringMatching(/^the Settings page Sync pages: .*\(#715\)$/)]);
+  });
+
+  it('passes a Settings page that fits, and a paged list outside Settings', () => {
+    expect(settingsPagerBreaks([list(false, true)])).toEqual([]);
+    expect(settingsPagerBreaks([list(true, false), list(true)])).toEqual([]);
+  });
+});
+
 describe('the pages the renders turn to (#645)', () => {
   it('turns well past Smart Pen\'s nine pages, which a cap of 6 left unchecked', () => {
     expect(MAX_PAGES).toBeGreaterThanOrEqual(20);
@@ -159,5 +172,17 @@ describe('the pages the renders turn to (#645)', () => {
     expect(pageCapBreaks(MAX_PAGES, true)).toHaveLength(1);
     expect(pageCapBreaks(MAX_PAGES, false)).toEqual([]);
     expect(pageCapBreaks(6, true, 6)[0]).toContain('past page 6');
+  });
+});
+
+describe('repeatedTitleBreaks (#715)', () => {
+  it('fails a caption that repeats the bar title, plural and case aside', () => {
+    expect(repeatedTitleBreaks([{bar: ['Sample Tool', 'Style'], captions: ['Styles']}])).toEqual([
+      expect.stringMatching(/^the Settings caption «Styles» repeats the title bar: .*\(#715\)$/),
+    ]);
+  });
+
+  it('passes captions that name groups other than the page', () => {
+    expect(repeatedTitleBreaks([{bar: ['Sample Tool', 'General'], captions: ['Modules', 'Storage']}])).toEqual([]);
   });
 });
