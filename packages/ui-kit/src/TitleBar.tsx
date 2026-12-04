@@ -28,6 +28,12 @@ export type TitleBarProps = {
    * `onPress` it shows a state, such as «Syncing…», and takes no tap.
    */
   action?: BarAction;
+  /**
+   * A text action at the band's leading edge, in place of the ×, such as «Cancel» that leaves an
+   * editor with no change while `action` is «Done» (#719, #672). It takes the trailing action's
+   * slot width, so the title stays centred.
+   */
+  cancel?: BarAction;
 };
 
 export type BarAction = {label: string; onPress?: () => void};
@@ -62,12 +68,19 @@ function Back({onBack}: {onBack: () => void}): React.JSX.Element {
 /** The band's testID, which the renders' edge rule finds the band by (#309). */
 export const TITLE_BAR_ID = 'title-bar';
 
-/** The bar's text action at its trailing edge, its target the band's full height (#411). */
-function Action({action}: {action: BarAction}): React.JSX.Element {
-  const label = <Text style={[shared.barAction, styles.actionText]}>{action.label}</Text>;
+/** The `nativeID` of the bar's leading text action (#719). */
+export const BAR_CANCEL_ID = 'bar-cancel';
+
+/**
+ * The bar's text action at its trailing edge, or with `leading` at its leading edge; its target
+ * the band's full height (#411, #719).
+ */
+function Action({action, leading = false}: {action: BarAction; leading?: boolean}): React.JSX.Element {
+  const edge = leading ? styles.lead : styles.action;
+  const label = <Text style={[shared.barAction, leading ? styles.leadText : styles.actionText]}>{action.label}</Text>;
   if (!action.onPress) {
     return (
-      <View accessibilityLiveRegion="polite" style={styles.action}>
+      <View accessibilityLiveRegion="polite" style={edge}>
         {label}
       </View>
     );
@@ -76,8 +89,8 @@ function Action({action}: {action: BarAction}): React.JSX.Element {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={action.label}
-      nativeID={BAR_ACTION_ID}
-      style={styles.action}
+      nativeID={leading ? BAR_CANCEL_ID : BAR_ACTION_ID}
+      style={edge}
       onPress={action.onPress}>
       {label}
     </Pressable>
@@ -90,16 +103,21 @@ function Centred({
   lead,
   slot,
   action,
+  cancel,
 }: {
   title: string;
   lead: React.ReactNode;
   slot: number;
   action?: BarAction;
+  cancel?: BarAction;
 }): React.JSX.Element {
-  const width = action ? Math.max(slot, ACTION_SLOT) : slot;
+  const width = action || cancel ? Math.max(slot, ACTION_SLOT) : slot;
   return (
     <View style={styles.level}>
-      <View style={[styles.slot, {width}]}>{lead}</View>
+      <View style={[styles.slot, {width}]}>
+        {lead}
+        {cancel && <Action action={cancel} leading />}
+      </View>
       {/* Two lines at most, never cut short; the band grows with them (interface rule 9, #275). */}
       <Text accessibilityRole="header" numberOfLines={2} style={[shared.barTitle, styles.main]}>
         {title}
@@ -109,7 +127,7 @@ function Centred({
   );
 }
 
-export function TitleBar({title, onClose, onBack, paneTitle, action}: TitleBarProps): React.JSX.Element {
+export function TitleBar({title, onClose, onBack, paneTitle, action, cancel}: TitleBarProps): React.JSX.Element {
   if (paneTitle !== undefined) {
     return (
       <View style={styles.band} testID={TITLE_BAR_ID}>
@@ -124,6 +142,7 @@ export function TitleBar({title, onClose, onBack, paneTitle, action}: TitleBarPr
           lead={onBack && <Back onBack={onBack} />}
           slot={onBack ? BACK_SLOT : 0}
           action={action}
+          cancel={cancel}
         />
       </View>
     );
@@ -137,7 +156,7 @@ export function TitleBar({title, onClose, onBack, paneTitle, action}: TitleBarPr
   const slot = (onClose ? CLOSE_SLOT : 0) + (onBack ? BACK_SLOT : 0);
   return (
     <View style={styles.band} testID={TITLE_BAR_ID}>
-      <Centred title={title} lead={lead} slot={slot} action={action} />
+      <Centred title={title} lead={lead} slot={slot} action={action} cancel={cancel} />
     </View>
   );
 }
@@ -182,4 +201,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   actionText: {textAlign: 'right'},
+  // The leading action's text starts at the side margin, in line with the rows' text (#719).
+  lead: {
+    minWidth: metrics.touchTarget,
+    minHeight: metrics.titleBarHeight,
+    paddingLeft: metrics.sideMargin,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+  },
+  leadText: {textAlign: 'left'},
 });

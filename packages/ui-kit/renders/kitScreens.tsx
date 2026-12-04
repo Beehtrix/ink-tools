@@ -87,6 +87,16 @@ function ImageEditingSettings(): React.JSX.Element {
   );
 }
 
+/** An editor's title bar (#719): Cancel at the leading edge, Done at the trailing one. */
+function CancelDone(): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
+      <MediaFrame uri={picture(1600, 1200)} width={1600} height={1200} accessibilityLabel="A sample image" />
+    </View>
+  );
+}
+
 /** The Storage group alone (#645): a read place, an unread one, and the Free row. */
 function Storage(): React.JSX.Element {
   return (
@@ -223,6 +233,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},
   {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
+  {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},
