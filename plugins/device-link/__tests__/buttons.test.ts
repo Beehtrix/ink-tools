@@ -19,6 +19,6 @@ test('index.js registers every button, each name by its kind', async () => {
   jest.useRealTimers();
 
   const names = register.mock.calls.map(([, , config]) => config.name);
-  expect(names).toEqual(['Send Page…', 'Send Selection…', 'Send Text…', 'Send Note…', 'Receive…', 'Insert Picture…']);
+  expect(names).toEqual(['Send Page…', 'Send Selection…', 'Send Text…', 'Send Note…', 'Receive…', 'Insert Picture…', 'Add Page to Note']);
   expect(errors.mock.calls.flat().filter(line => String(line).includes('registerButton refused'))).toEqual([]);
 });
