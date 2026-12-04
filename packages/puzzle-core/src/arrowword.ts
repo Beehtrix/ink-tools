@@ -51,11 +51,16 @@ export interface Arrowword {
   slots: ArrowwordSlot[];
 }
 
-/** The grid side (clue frame included), the chance of a clue cell inside and the longest answer, by band. */
+/**
+ * The grid side (clue frame included), the chance of a clue cell inside and the longest answer, by band.
+ * Hard keeps Medium's 8 x 8, so every band fits a portrait and a landscape page at 15 mm cells (owner,
+ * D171 B, #401). shortcut: Hard differs from Medium only by fewer clue cells until the language pack's
+ * clues carry a difficulty (#506); then Hard takes the harder clues.
+ */
 export const ARROWWORD_BANDS: Readonly<Record<string, { side: number; clueChance: number; maxWord: number }>> = {
   easy: { side: 7, clueChance: 30, maxWord: 5 },
   medium: { side: 8, clueChance: 26, maxWord: 6 },
-  hard: { side: 9, clueChance: 24, maxWord: 6 },
+  hard: { side: 8, clueChance: 24, maxWord: 6 },
 };
 export const ARROWWORD_DIFFICULTIES: readonly Difficulty[] = ['easy', 'medium', 'hard'];
 const MIN_WORD = 2;
