@@ -9,7 +9,10 @@ import {
   BUTTON_TYPE_LASSO,
   BUTTON_TYPE_SIDEBAR,
   closePluginView,
+  docPageImage,
   EDIT_DATA_STROKES,
+  getCurrentPageNum,
+  getPluginDirPath,
   initPlugin,
   nativeTimers,
   onMotion,
@@ -33,6 +36,7 @@ import {
   SEND_TEXT_ID,
   SEND_NOTE_ID,
   INSERT_PICTURE_ID,
+  ADD_PAGE_ID,
   log,
   textDeps,
 } from './src/run';
@@ -44,6 +48,9 @@ import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
 import {placePicked} from './src/receive/receive';
 import {insertPicture} from './src/insert/pickPicture';
+import {addDocPage} from './src/insert/addDocPage';
+import {addPending} from './src/receive/pending';
+import {PAGE} from './src/editor/operations';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
 import {working} from './src/working';
 import {editAction} from './src/editor/operations';
@@ -121,6 +128,14 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
   showType: SHOW_NO_VIEW,
 }, {opensView: true}).then(result => report('insert picture button', result));
+
+// «Add Page to Note» (#710): on the Document toolbar; the page waits for the next open note.
+registerButton(BUTTON_TYPE_SIDEBAR, ['DOC'], {
+  id: ADD_PAGE_ID,
+  name: copy.addPageButton,
+  icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
+  showType: SHOW_NO_VIEW,
+}).then(result => report('add page button', result));
 
 function showLine(line) {
   closePluginView();
@@ -206,6 +221,19 @@ report(
           }
         })
         .catch(error => console.error(`Relay: insert picture failed: ${error.message}`));
+      return true;
+    }
+    if (id === ADD_PAGE_ID) {
+      addDocPage({
+        page: getCurrentPageNum,
+        pluginDir: getPluginDirPath,
+        render: (page, path) => docPageImage(page, path, PAGE),
+        keep: (dir, item) => addPending(relay(), dir, item),
+        stamp: () => String(Date.now()),
+        log,
+      })
+        .then(showLine)
+        .catch(error => console.error(`Relay: add page failed: ${error.message}`));
       return true;
     }
     return false;

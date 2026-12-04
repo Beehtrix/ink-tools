@@ -95,6 +95,10 @@ export const copy = {
   insertPictureTitle: 'Insert Picture',
   pickFailed: 'Unable to Open the File Picker',
   pictureKindRefused: (kind: string) => `A ${kind} picture cannot be added to a note. Pick a PNG or a JPEG.`,
+  /** «Add Page to Note» (#710): the Document toolbar's button, and where the page goes. */
+  addPageButton: 'Add Page to Note',
+  pageKeptForNote: (page: number) => `Page ${page} goes into the next note you write in.`,
+  addPageFailed: 'Unable to Add the Page',
   nothingArrived: 'Nothing arrived.',
   receiveStopped: 'Receiving stopped.',
   receiveFailed: 'Unable to Start Receiving',

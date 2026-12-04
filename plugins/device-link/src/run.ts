@@ -84,6 +84,7 @@ export const RECEIVE_ID = 102;
 export const SEND_TEXT_ID = 103;
 export const SEND_NOTE_ID = 107;
 export const INSERT_PICTURE_ID = 108;
+export const ADD_PAGE_ID = 109;
 
 export type {Capture} from './send/pickSession';
 
