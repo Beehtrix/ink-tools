@@ -29,6 +29,11 @@ export type SettingsSection = {
   content: React.ReactNode;
   /** What stays above the section's pages on every page, such as a live preview and its state (#705). */
   fixed?: React.ReactNode;
+  /**
+   * The section holds a list the person grows, such as Account Sync's ICS feeds, so it may page:
+   * the renders leave it out of the rule that a Settings page fits one screen (#715).
+   */
+  grows?: boolean;
 };
 
 export type SplitSettingsProps = {
@@ -64,6 +69,20 @@ export const SECTION_PANE_ID = 'section-pane';
  * pages there, as every page must fit one screen (#715).
  */
 export const SETTINGS_ID = 'split-settings';
+/** The `nativeID` around a section that grows (`SettingsSection.grows`), which may page (#715). */
+export const GROWS_ID = 'settings-grows';
+
+/** A section's rows, one page after another, marked when the section grows (#715). */
+function SectionPages({section, pageKey}: {section?: SettingsSection; pageKey?: string}): React.JSX.Element {
+  const column = <PagedColumn key={pageKey}>{section?.content}</PagedColumn>;
+  return section?.grows ? (
+    <View nativeID={GROWS_ID} style={styles.grows}>
+      {column}
+    </View>
+  ) : (
+    column
+  );
+}
 
 /**
  * The last section open in each plugin's Settings, by its title, so the next open shows it again.
@@ -108,7 +127,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
           </View>
           <View nativeID={SECTION_PANE_ID} style={styles.right}>
             {shown?.fixed}
-            <PagedColumn key={shownKey}>{shown?.content}</PagedColumn>
+            <SectionPages key={shownKey} section={shown} pageKey={shownKey} />
           </View>
         </View>
         {footer}
@@ -120,7 +139,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
       <View nativeID={SETTINGS_ID} style={shared.screen}>
         <TitleBar title={shown.label} onClose={onClose} onBack={() => setOpenKey(undefined)} action={action} />
         {shown.fixed}
-        <PagedColumn key={shownKey}>{shown.content}</PagedColumn>
+        <SectionPages key={shownKey} section={shown} pageKey={shownKey} />
         {footer}
       </View>
     );
@@ -147,6 +166,7 @@ export function SplitSettings({title, sections, onClose, action, footer}: SplitS
 
 const styles = StyleSheet.create({
   panes: {flex: 1, flexDirection: 'row'},
+  grows: {flex: 1},
   // Under the bar's pane title, the divider where the pane title's part of the bar ends.
   // A column of its own, so the size rules never count its rows as one row of buttons (#705).
   left: {

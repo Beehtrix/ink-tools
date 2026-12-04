@@ -28,28 +28,19 @@
   "smart-pen-shapes@turned": [
    "#715"
   ],
-  "account-sync-owner-calendar@turned": [
-   "#715"
-  ],
-  "account-sync-connect@turned": [
-   "#715"
-  ],
-  "account-sync-ics-feeds@turned": [
-   "#715"
-  ],
   "lasso-actions-storage@nomad": [
    "#715"
   ],
   "smart-pen-shapes@nomad": [
    "#715"
   ],
-  "account-sync-owner-calendar@nomad": [
+  "device-link-settings": [
    "#715"
   ],
-  "account-sync-connect@nomad": [
+  "lasso-actions-storage-measuring@turned": [
    "#715"
   ],
-  "account-sync-ics-feeds@nomad": [
+  "lasso-actions-storage-measuring@nomad": [
    "#715"
   ]
  }

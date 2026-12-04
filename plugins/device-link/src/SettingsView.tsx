@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Text, ToastAndroid, View} from 'react-native';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, shared, RowGroup, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, shared, RowGroup, SETTINGS_ID, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
 import type {ConfirmAsk, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
@@ -207,7 +207,8 @@ export function SettingsForm({
   const chosen = settings?.last ?? null;
   const pool = labelPool(settings === null ? [] : savedDevices(settings), devices);
   return (
-    <View style={shared.screen}>
+    // Marked as Settings, so the renders hold it to one screen until it moves onto SplitSettings (#715).
+    <View nativeID={SETTINGS_ID} style={shared.screen}>
       <TitleBar title={copy.title} onClose={onClose} />
       {/* The groups, the receivers and the Storage group outgrow the Manta's height: they page, the button stays under them (#548, #645). */}
       <PagedColumn>

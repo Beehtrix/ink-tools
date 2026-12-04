@@ -108,7 +108,8 @@ export function settingsSections({
         </RowGroup>
       )};
     }
-    return {key: module, label: name, content: (
+    // The calendar section holds the ICS feeds and the calendars, lists the person grows (#715).
+    return {key: module, label: name, grows: module === 'calendar', content: (
       <>
         <RowGroup>
           <SwitchRow

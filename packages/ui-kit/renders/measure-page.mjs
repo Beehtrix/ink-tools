@@ -143,7 +143,8 @@ export function measurePage() {
         start: first ? (firstRow ? boxOf(firstRow.getBoundingClientRect()).bottom : first.bottom) - first.top : 0,
         paged: Boolean(pager),
         // A Settings page, which must fit one screen (#715).
-        settings: Boolean(el.closest('[data-kind="split-settings"]')),
+        // A section that grows, such as a feed list, may page, so it is left out (#715).
+        settings: Boolean(el.closest('[data-kind="split-settings"]')) && !el.closest('[data-kind="settings-grows"]'),
       };
     });
 

@@ -89,7 +89,8 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   screen on the Manta, the Manta turned and the Nomad. A group that does not fit is split into more
   sections in the left pane, named by what they hold, never into pages. The renders fail a
   `SplitSettings` page that shows a `Pager`, in each window they run in (`RENDER_WINDOW`); a page
-  that still pages waits in `renders/known-breaks.json` under its window (owner, 2026-12-03,
+  that still pages waits in `renders/known-breaks.json` under its window. A section that holds a
+  list the person grows, such as Account Sync's ICS feeds, sets `grows` and may page (owner, 2026-12-03,
   [#715](https://github.com/martonpaulo/ink-tools/issues/715)).
 - A Settings page never repeats its title: when the title bar names the page, such as «Style», no
   section caption under it says the same, such as «Styles», as the tablet's own Settings shows. A

@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestInstance, ReactTestRenderer} from 'react-test-renderer';
 import {BackHandler, Dimensions, Text} from 'react-native';
-import {forgetOpenSections, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
+import {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
 import {BACK_LABEL} from '../src/controlsCopy';
 import {CLOSE_TEXT} from '../src/problem';
 import {screenBreaks} from '../src/screenBreaks';
@@ -223,5 +223,25 @@ describe('SplitSettings with a bar action and a footer (#705)', () => {
       tree.update(<SplitSettings title="Sample Tool" sections={SECTIONS.slice(0, 2)} onClose={jest.fn()} />);
     });
     expect(texts(tree)).toContain('First body');
+  });
+});
+
+describe('SplitSettings sections that grow (#715)', () => {
+  beforeEach(() => windowOf(MANTA));
+  afterEach(() => jest.restoreAllMocks());
+
+  it('marks only an open section that grows, so the renders let it page', () => {
+    const grown = (key: string) => SECTIONS.map(section => ({...section, grows: section.key === key}));
+    const marks = (sections: SettingsSection[]) => {
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(<SplitSettings title="Sample Tool" sections={sections} onClose={jest.fn()} />);
+      });
+      return tree.root.findAll(node => node.props.nativeID === GROWS_ID).length > 0;
+    };
+    forgetOpenSections();
+    expect(marks(grown('first'))).toBe(true);
+    forgetOpenSections();
+    expect(marks(grown('second'))).toBe(false);
   });
 });

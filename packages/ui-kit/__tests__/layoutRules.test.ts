@@ -5,7 +5,7 @@
  * (#546), and no text falls under the contrast floor (#575). Fixtures in layout units, so each rule
  * is shown to fail on the break it names and to pass the shape that keeps it.
  */
-import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, pageCapBreaks, repeatedTitleBreaks, settingsPagerBreaks} from '../renders/rules';
+import {emptyPageBreaks, layoutBreaks, MAX_PAGES, Measured, meaningOf, pageCapBreaks, repeatedTitleBreaks, settingsPagerBreaks} from '../renders/rules';
 
 const LIMITS = {textContrast: 7};
 const box = (left: number, top: number, right: number, bottom: number) => ({left, top, right, bottom});
@@ -184,5 +184,12 @@ describe('repeatedTitleBreaks (#715)', () => {
 
   it('passes captions that name groups other than the page', () => {
     expect(repeatedTitleBreaks([{bar: ['Sample Tool', 'General'], captions: ['Modules', 'Storage']}])).toEqual([]);
+  });
+});
+
+describe('meaningOf (#715)', () => {
+  it('reads a plural in «ies» and in «s» as its singular', () => {
+    expect(meaningOf('Entries')).toBe(meaningOf('Entry'));
+    expect(meaningOf(' Styles ')).toBe(meaningOf('style'));
   });
 });

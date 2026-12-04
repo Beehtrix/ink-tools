@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -206,8 +206,9 @@ function PluginStorage({tool, items, measuring = false, removed}: {tool: string;
     removed,
     log: noop,
   });
+  // A plugin's Storage section, so the renders hold it to one screen as Settings (#715).
   return (
-    <View style={shared.screen}>
+    <View nativeID={SETTINGS_ID} style={shared.screen}>
       <TitleBar title={tool} onClose={noop} />
       <PagedColumn>{storage}</PagedColumn>
     </View>

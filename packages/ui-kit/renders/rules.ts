@@ -136,8 +136,13 @@ export function settingsPagerBreaks(pages: NonNullable<Measured['pagedPages']>):
     .map(page => `the Settings page ${page.name} pages: split its rows into more sidebar sections, named by what they hold (#715)`);
 }
 
-/** A title's meaning for the repeated-title check: case, spaces and a plural «s» left out. */
-const meaningOf = (title: string) => title.trim().toLowerCase().replace(/\s+/g, ' ').replace(/s$/, '');
+/**
+ * A title's meaning for the repeated-title check: case, spaces and a plural left out («Entries» is
+ * «Entry», «Styles» is «Style»). shortcut: English plurals in «ies» and «s» only; upgrade when a
+ * caption repeats its title through another plural («Boxes»).
+ */
+export const meaningOf = (title: string) =>
+  title.trim().toLowerCase().replace(/\s+/g, ' ').replace(/ies$/, 'y').replace(/s$/, '');
 
 /**
  * The breaks of a Settings page that repeats its title (#715): when the title bar already names
