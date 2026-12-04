@@ -2,14 +2,16 @@ const {getDefaultConfig, mergeConfig} = require('@react-native/metro-config');
 const path = require('path');
 const uiKit = require('../../packages/ui-kit/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
+// The shared folder's places for the Storage group (#645).
+const packStore = require('../../packages/pack-store/plugin-config');
 
 /** sync-core's source, so `@ink-tools/sync-core/settings` bundles that one file (#40). */
 const SYNC_CORE = path.join(__dirname, '../../packages/sync-core/src');
 /** The one base64 encoder, which sync-core reads from its folder for the CalDAV credentials (#535). */
 const BASE64 = path.join(__dirname, '../../packages/base64/src');
 
-/** ui-kit and sn-adapter; mergeConfig replaces watchFolders and extraNodeModules, so join here. */
-const shared = snAdapter.metro(uiKit.metro(__dirname));
+/** ui-kit, sn-adapter and pack-store; mergeConfig replaces watchFolders and extraNodeModules, so join here. */
+const shared = packStore.metro(snAdapter.metro(uiKit.metro(__dirname)));
 
 /**
  * Metro configuration

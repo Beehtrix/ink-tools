@@ -1,4 +1,4 @@
-import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
@@ -15,8 +15,10 @@ export const copy = {
   'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
   'status.blocked': 'On, but not running: {reasons}.',
   'status.tried': 'Last tried at {time}.',
-  /** The one place of the Storage group (#645). */
+  /** The places of the Storage group (#645): the private folder, then the shared folder's. */
   'storage.private': 'Settings and Sign-Ins',
+  'storage.packs': SHARED_PACKS_LABEL,
+  'storage.shared': SHARED_FILES_LABEL,
   /**
    * sync-core's `BlockedReason` codes in words (#295); each follows «On, but not running: », so it
    * holds no colon of its own (#368).

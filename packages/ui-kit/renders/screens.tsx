@@ -33,8 +33,14 @@ import {copy as accountSyncCopy} from '../../../plugins/account-sync/src/copy';
 // Lasso Actions' and Device Link's Storage groups with synthetic sizes (#645).
 import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
 
-/** Account Sync's Storage group with a synthetic size (#645). */
-const BRIDGE_STORAGE = async () => ({items: [{label: 'Settings and Sign-Ins', rebuildable: false, bytes: 6 * 1024}]});
+/** Account Sync's Storage group with synthetic sizes, the shared folder's places too (#645). */
+const BRIDGE_STORAGE = async () => ({
+  items: [
+    {label: accountSyncCopy['storage.private'], rebuildable: false, bytes: 6 * 1024},
+    {label: accountSyncCopy['storage.packs'], rebuildable: false, bytes: 0},
+    {label: accountSyncCopy['storage.shared'], rebuildable: false, bytes: 1024},
+  ],
+});
 
 /** Smart Pen's Storage group with synthetic sizes (#645). */
 const PEN_STORAGE = async () => ({
