@@ -1,4 +1,5 @@
 import { PAGE_BAR_PX, TOOLBAR_PX } from '../../ink-core/src/pageArea';
+import { createHash } from 'crypto';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { crc32, inflateSync } from 'zlib';
@@ -43,7 +44,9 @@ import {
   type PageSpec,
   type Raster,
 } from '../src';
+import { drawWordSearchPage, newWordSearch } from '../src/games/word-search';
 import { cellPolygon } from '../src/page/grid';
+import { WORD_AVOID, WORD_LISTS } from '../src/words-data';
 import { CELL_PRESETS_MM, mmToPx, PAGE_MM, TONES } from '../src/page/look';
 import * as rasterModule from '../src/page/raster';
 import { kakuroFromCode } from '../src/kakuro';
@@ -169,6 +172,22 @@ describe('the PNG', () => {
       const raster = draw();
       expect([name, Buffer.from(encodePng(raster)).equals(Buffer.from(encodePng(unflagged(raster))))]).toEqual([name, true]);
     }
+  });
+
+  test('a dense page of letters packs to the same bytes as before its literals were written inline (#602)', () => {
+    // The hashes of encodePng as main wrote it at dfdaea6d: the inline bit writer of #602 must not
+    // change one byte. The Word Search page outgrows the encoder's first buffer, so it grows once.
+    const sha = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+    const game = newWordSearch('B1', 'en', 'easy', { list: WORD_LISTS.en, avoid: WORD_AVOID.en });
+    const page = drawWordSearchPage(game, { orientation: 'portrait', hand: 'right' }).raster;
+    const png = encodePng(page);
+    expect(png.length).toBeGreaterThan(1 << 17);
+    expect(sha(png)).toBe('6e52bcb2434f68b65c2172357f0ee0e6549a473e05fa4f40061087367ced303f');
+    expect(Buffer.from(decodePng(png).pixels).equals(Buffer.from(page.pixels))).toBe(true);
+    // An odd width takes the byte-by-byte path, and noise in every grey takes every literal.
+    const odd = unflagged(createRaster(1001, 300));
+    for (let i = 0; i < odd.pixels.length; i++) odd.pixels[i] = NATIVE_GREYS[(i * 7919) % 16];
+    expect(sha(encodePng(odd))).toBe('befe3dd2a75b5b93cee2ab9907375ed0143daf4708949b1de54dd7e85047bacc');
   });
 
   test('a blank page packs small', () => {

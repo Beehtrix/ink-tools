@@ -32,57 +32,6 @@ const FIRST_LENGTH_CODE = 257;
 /** The symbol just before the length codes ends the block. */
 const END_OF_BLOCK = FIRST_LENGTH_CODE - 1;
 
-class ByteSink {
-  private buffer = new Uint8Array(1 << 16);
-  length = 0;
-  push(byte: number): void {
-    if (this.length === this.buffer.length) {
-      const bigger = new Uint8Array(this.buffer.length * 2);
-      bigger.set(this.buffer);
-      this.buffer = bigger;
-    }
-    this.buffer[this.length++] = byte;
-  }
-  pushAll(bytes: ArrayLike<number>): void {
-    if (this.length + bytes.length > this.buffer.length) {
-      const bigger = new Uint8Array(Math.max(this.buffer.length * 2, this.length + bytes.length));
-      bigger.set(this.buffer.subarray(0, this.length));
-      this.buffer = bigger;
-    }
-    this.buffer.set(bytes, this.length);
-    this.length += bytes.length;
-  }
-  bytes(): Uint8Array {
-    return this.buffer.slice(0, this.length);
-  }
-}
-
-/**
- * Deflate's bit stream, least significant bit first. Each symbol is written in one call from a
- * table that holds its code already reversed, so a symbol costs one shift and one or two bytes
- * out: round 11 measured 1.9 to 3.6 s of encoding on the tablet when each bit was a call (#379).
- */
-class BitWriter {
-  private bits = 0;
-  private count = 0;
-  constructor(readonly sink: ByteSink) {}
-  /** Writes the low `n` bits of `value`, n at most 24. */
-  put(value: number, n: number): void {
-    this.bits |= value << this.count;
-    this.count += n;
-    while (this.count >= BYTE_BITS) {
-      this.sink.push(this.bits & 0xff);
-      this.bits >>>= BYTE_BITS;
-      this.count -= BYTE_BITS;
-    }
-  }
-  finish(): void {
-    if (this.count > 0) this.sink.push(this.bits & 0xff);
-    this.bits = 0;
-    this.count = 0;
-  }
-}
-
 const BYTE_BITS = 8;
 
 /** RFC 1951 3.2.6: the fixed codes, as ranges of symbols [first, end) with the first code and its bits. */
@@ -125,14 +74,6 @@ for (let length = MIN_MATCH; length <= MAX_MATCH; length++) {
   MATCH_BITS[length] = SYMBOL_BITS[symbol] + extra + DISTANCE_ONE.bits;
 }
 
-function writeSymbol(out: BitWriter, symbol: number): void {
-  out.put(SYMBOL_CODE[symbol], SYMBOL_BITS[symbol]);
-}
-
-function writeMatch(out: BitWriter, length: number): void {
-  out.put(MATCH_CODE[length], MATCH_BITS[length]);
-}
-
 /** True for each byte value that is one of the 16 native greys. */
 const NATIVE = (() => {
   const table = new Uint8Array(256);
@@ -144,16 +85,69 @@ const NATIVE = (() => {
 const WORD = 4;
 
 /**
+ * The page's bytes as they grow: the PNG chunks before the image data are written first, then the
+ * deflate stream straight after them, so nothing is copied before the page is returned (#602).
+ */
+/** The first buffer's size: a page of puzzle and footer packs to some tens of kilobytes. */
+const FIRST_BUFFER = 1 << 17;
+
+class Out {
+  buffer = new Uint8Array(FIRST_BUFFER);
+  length = 0;
+  /** Makes room for `n` more bytes. */
+  room(n: number): void {
+    if (this.length + n <= this.buffer.length) return;
+    const bigger = new Uint8Array(Math.max(this.buffer.length * 2, this.length + n));
+    bigger.set(this.buffer.subarray(0, this.length));
+    this.buffer = bigger;
+  }
+  pushAll(bytes: ArrayLike<number>): void {
+    this.room(bytes.length);
+    this.buffer.set(bytes, this.length);
+    this.length += bytes.length;
+  }
+}
+
+/** The most bytes one word of the page adds: four literals of at most 9 bits each, and the bits held. */
+const WORD_ROOM = 8;
+/** The most bytes one match or one literal adds, with the bits held. */
+const SYMBOL_ROOM = 4;
+
+/**
  * One pass over the page: checks each grey, filters each row by the row above, deflates the
  * filtered bytes as literals and runs, and sums their Adler-32. A page is 4.9 million pixels and
  * the tablet's engine has no JIT, so pixels equal to the ones above (most of a page) are found a
  * 32-bit word at a time and added as zero runs in closed form; only the rest go byte by byte.
+ * Deflate's bits are written least significant first from tables that hold each code already
+ * reversed; the bytes that differ from the row above write theirs inline, with no call per byte:
+ * round 11 measured 1.9 to 3.6 s of encoding on the tablet when each bit was a call (#379), and
+ * a dense page of letters still spent 0.86 s with a call per symbol (#602).
  */
-function deflatePage(raster: Raster, sink: ByteSink): number {
+function deflatePage(raster: Raster, out: Out): number {
   const { width, height, pixels } = raster;
-  const out = new BitWriter(sink);
-  out.put(1, 1); // the last block
-  out.put(1, 2); // fixed Huffman codes
+  let buf = out.buffer;
+  let len = out.length;
+  let bits = 0;
+  let count = 0;
+  /** Makes room for `n` more bytes in `buf`. */
+  const room = (n: number) => {
+    if (len + n <= buf.length) return;
+    out.length = len;
+    out.room(n);
+    buf = out.buffer;
+  };
+  const put = (value: number, n: number) => {
+    room(SYMBOL_ROOM);
+    bits |= value << count;
+    count += n;
+    while (count >= BYTE_BITS) {
+      buf[len++] = bits & 0xff;
+      bits >>>= BYTE_BITS;
+      count -= BYTE_BITS;
+    }
+  };
+  put(1, 1); // the last block
+  put(1, 2); // fixed Huffman codes
   let a = 1;
   let b = 0;
   let sinceReduce = 0;
@@ -161,14 +155,14 @@ function deflatePage(raster: Raster, sink: ByteSink): number {
   let runLength = 0;
   const flushRun = () => {
     if (runLength === 0) return;
-    writeSymbol(out, runByte);
+    put(SYMBOL_CODE[runByte], SYMBOL_BITS[runByte]);
     let left = runLength - 1;
     while (left >= MIN_MATCH) {
       const length = Math.min(left, MAX_MATCH);
-      writeMatch(out, length);
+      put(MATCH_CODE[length], MATCH_BITS[length]);
       left -= length;
     }
-    for (; left > 0; left--) writeSymbol(out, runByte);
+    for (; left > 0; left--) put(SYMBOL_CODE[runByte], SYMBOL_BITS[runByte]);
     runLength = 0;
   };
   const take = (byte: number) => {
@@ -222,8 +216,9 @@ function deflatePage(raster: Raster, sink: ByteSink): number {
       }
       if (same > 0) zeros(same * WORD);
       same = 0;
-      // take() and byteAt(), written inline for the bytes that differ from the row above: the
-      // tablet's engine pays for every call (#379, device round 11).
+      if (len + WORD_ROOM > buf.length) room(WORD_ROOM);
+      // take(), byteAt() and a one-byte flushRun(), written inline for the bytes that differ from
+      // the row above: the tablet's engine pays for every call (#379, #602).
       const end = (w + 1) * WORD + y * width;
       for (let at = w * WORD + y * width; at < end; at++) {
         const v = pixels[at];
@@ -238,7 +233,21 @@ function deflatePage(raster: Raster, sink: ByteSink): number {
         }
         if (byte === runByte) runLength++;
         else {
-          flushRun();
+          if (runLength === 1) {
+            // A literal is at most 9 bits, so at most two whole bytes are ready after it.
+            bits |= SYMBOL_CODE[runByte] << count;
+            count += SYMBOL_BITS[runByte];
+            if (count >= BYTE_BITS) {
+              buf[len++] = bits & 0xff;
+              bits >>>= BYTE_BITS;
+              count -= BYTE_BITS;
+              if (count >= BYTE_BITS) {
+                buf[len++] = bits & 0xff;
+                bits >>>= BYTE_BITS;
+                count -= BYTE_BITS;
+              }
+            }
+          } else if (runLength > 1) flushRun();
           runByte = byte;
           runLength = 1;
         }
@@ -247,8 +256,12 @@ function deflatePage(raster: Raster, sink: ByteSink): number {
     if (same > 0) zeros(same * WORD);
   }
   flushRun();
-  writeSymbol(out, END_OF_BLOCK);
-  out.finish();
+  put(SYMBOL_CODE[END_OF_BLOCK], SYMBOL_BITS[END_OF_BLOCK]);
+  if (count > 0) {
+    room(1);
+    buf[len++] = bits & 0xff;
+  }
+  out.length = len;
   return (((b % ADLER_MOD) << 16) | (a % ADLER_MOD)) >>> 0;
 }
 
@@ -262,9 +275,10 @@ const CRC_TABLE = (() => {
   return table;
 })();
 
-function crc32(bytes: Uint8Array): number {
+/** CRC-32 of `bytes[start, end)`. */
+function crc32(bytes: Uint8Array, start: number, end: number): number {
   let c = 0xffffffff;
-  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  for (let i = start; i < end; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
 
@@ -279,26 +293,38 @@ function uint32(value: number): number[] {
   return [...bytes];
 }
 
-function chunk(sink: ByteSink, type: string, data: Uint8Array): void {
-  const typed = new Uint8Array(TYPE_BYTES + data.length);
-  for (let i = 0; i < TYPE_BYTES; i++) typed[i] = type.charCodeAt(i);
-  typed.set(data, TYPE_BYTES);
-  sink.pushAll(uint32(data.length));
-  sink.pushAll(typed);
-  sink.pushAll(uint32(crc32(typed)));
+/** Writes a chunk's length and type, and returns where its type starts, for `endChunk`. */
+function startChunk(out: Out, type: string, dataLength: number): number {
+  out.pushAll(uint32(dataLength));
+  const typeAt = out.length;
+  out.pushAll(Array.from(type, letter => letter.charCodeAt(0)));
+  return typeAt;
+}
+
+/** Writes the CRC of the chunk whose type starts at `typeAt`, over its type and data. */
+function endChunk(out: Out, typeAt: number): void {
+  out.pushAll(uint32(crc32(out.buffer, typeAt, out.length)));
+}
+
+function chunk(out: Out, type: string, data: ArrayLike<number>): void {
+  const typeAt = startChunk(out, type, data.length);
+  out.pushAll(data);
+  endChunk(out, typeAt);
 }
 
 /** The page as a greyscale PNG; refuses a page with a grey the screen does not show. */
 export function encodePng(raster: Raster): Uint8Array {
-  const zlib = new ByteSink();
-  zlib.pushAll(ZLIB_HEADER);
-  const adler = deflatePage(raster, zlib);
-  zlib.pushAll(uint32(adler));
-
-  const png = new ByteSink();
-  png.pushAll(SIGNATURE);
-  chunk(png, 'IHDR', new Uint8Array([...uint32(raster.width), ...uint32(raster.height), BIT_DEPTH, COLOUR_GREY, 0, 0, 0]));
-  chunk(png, 'IDAT', zlib.bytes());
-  chunk(png, 'IEND', new Uint8Array(0));
-  return png.bytes();
+  const out = new Out();
+  out.pushAll(SIGNATURE);
+  chunk(out, 'IHDR', [...uint32(raster.width), ...uint32(raster.height), BIT_DEPTH, COLOUR_GREY, 0, 0, 0]);
+  // IDAT's length is known only once the page is deflated: written as 0 here, set after.
+  const lengthAt = out.length;
+  const typeAt = startChunk(out, 'IDAT', 0);
+  out.pushAll(ZLIB_HEADER);
+  const adler = deflatePage(raster, out);
+  out.pushAll(uint32(adler));
+  out.buffer.set(uint32(out.length - typeAt - TYPE_BYTES), lengthAt);
+  endChunk(out, typeAt);
+  chunk(out, 'IEND', []);
+  return out.buffer.slice(0, out.length);
 }
