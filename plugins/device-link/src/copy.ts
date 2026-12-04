@@ -9,7 +9,8 @@ function sentence(text: string): string {
 }
 
 export const copy = {
-  title: 'Device Link',
+  /** The display name (#718); the folder, pluginID and pluginKey keep Device Link's. */
+  title: 'Import & Export',
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
   storageReceived: 'Received Files',
@@ -28,8 +29,8 @@ export const copy = {
   sendTextButton: 'Send Text…',
   receiveButton: 'Receive…',
   /** Toasts that replace the «Loading…» strip (#103). */
-  workingFailed: stoppedText('Device Link'),
-  workingTimeout: 'Device Link is still working.',
+  workingFailed: stoppedText('Import & Export'),
+  workingTimeout: 'Import & Export is still working.',
   readingText: 'Reading the handwriting…',
   noText: 'No text recognized.',
   cancel: CANCEL_TEXT,
@@ -70,7 +71,7 @@ export const copy = {
   unreachable: (alias: string) => `${alias} not reachable.`,
   noAnswer: (alias: string) => `${alias} did not accept in time.`,
   identityChanged: (alias: string) =>
-    `${alias} identity changed, not sent. Pick it in Device Link Settings to trust it again.`,
+    `${alias} identity changed, not sent. Pick it in Import & Export Settings to trust it again.`,
   notLocal: (alias: string) => `${alias} is not on this network.`,
   receive: 'Receive',
   ready: (alias: string) => `Ready to receive as ${alias}.`,
@@ -98,7 +99,7 @@ export const copy = {
   receiveStopped: 'Receiving stopped.',
   receiveFailed: 'Unable to Start Receiving',
   notAnImage: 'Send a JPEG, a PNG, a PDF or a note.',
-  refusedOffer: 'Device Link takes one text, one image, one PDF or one note.',
+  refusedOffer: 'Import & Export takes one text, one image, one PDF or one note.',
   tooLarge: 'The file is over 30 MB.',
   receivedPdf: (name: string, pages: number) =>
     `${name} made with ${pages} ${pages === 1 ? 'page' : 'pages'}.`,
@@ -124,7 +125,7 @@ export const copy = {
       step: 'Open LocalSend on the Mac.',
     },
     receiveOn: {
-      what: 'Device Link is not receiving',
+      what: 'Import & Export is not receiving',
       step: 'Press Receive in the note sidebar, or turn on Receive in the Background.',
     },
     noteOpen: {
@@ -143,7 +144,7 @@ export const copy = {
   backgroundStopped: (why: string) => `Receiving in the background stopped: ${sentence(why)}`,
   insertFailed: 'Unable to Add It to the Note',
   permissionReason:
-    'Device Link sends and receives pages, images and texts over LocalSend',
+    'Import & Export sends and receives pages, images and texts over LocalSend',
   permissionNames: {
     'plugin.permission.INTERNET': 'Network',
     'plugin.permission.FILE:READ': 'File read',
@@ -152,16 +153,16 @@ export const copy = {
   } as Record<string, string>,
   /** The Needs state of a refused permission (#256): what is missing, then the steps that allow it. */
   permissionNeeded: (name: string) =>
-    `Device Link needs the ${name} permission`,
+    `Import & Export needs the ${name} permission`,
   permissionSteps: (name: string) => [
-    'Open Settings > Apps > Plugins > Device Link.',
+    'Open Settings > Apps > Plugins > Import & Export.',
     `Allow ${name}.`,
     'Press the button again.',
   ],
   /** The Error state's reason under a send that failed on the tablet (#256). */
   sendFailedReason: closeThen('press the button again.'),
   permissionRefused: (name: string) =>
-    `${name} permission not allowed: allow it in Settings > Apps > Plugins > Device Link.`,
+    `${name} permission not allowed: allow it in Settings > Apps > Plugins > Import & Export.`,
   result(result: SendResult, alias: string): string {
     switch (result.kind) {
       case 'sent':
