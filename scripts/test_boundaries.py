@@ -11,7 +11,7 @@ import boundaries  # noqa: E402
 
 class Boundaries(unittest.TestCase):
     def tree(self, files, pending=frozenset(), pending_host=None, pending_toasts=None, pending_language=None,
-             pending_platform=None):
+             pending_platform=None, pending_settings=frozenset()):
         """A fixture tree of {relative path: text}; returns the findings as (path, rule) pairs."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -20,7 +20,8 @@ class Boundaries(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
             return [(rel, rule) for rel, _number, rule, _text in boundaries.findings(
-                root, pending, pending_host or {}, pending_toasts or {}, pending_language or {}, pending_platform or {})]
+                root, pending, pending_host or {}, pending_toasts or {}, pending_language or {}, pending_platform or {},
+                pending_settings)]
 
     def test_sdk_only_in_the_official_tier(self):
         self.assertEqual(self.tree({
@@ -335,6 +336,30 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(self.tree(files, frozenset({"plugins/a/src/A.tsx"})), [])
         self.assertEqual(self.tree(files, frozenset({"plugins/a/src/A.tsx", "plugins/a/src/B.tsx"})),
                          [("plugins/a/src/B.tsx", "controls")])
+
+    def test_every_settings_composes_split_settings(self):
+        # Marked Settings that compose SplitSettings, and picker and game pages with RowGroup, pass (#719).
+        split = "import {SETTINGS_ID, SplitSettings, TitleBar} from '@ink-tools/ui-kit';\nconst a = SETTINGS_ID;\n<SplitSettings title={t} />\n"
+        picker = "import {RowGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';\n<TitleBar onClose={c} />\n<RowGroup />\n"
+        self.assertEqual(self.tree({
+            "plugins/a/src/SettingsShell.tsx": split,
+            "plugins/a/src/PickDevice.tsx": picker,
+            "plugins/a/src/Collection.tsx": "<TitleBar onClose={c} />\nsaveSettings(next);\n",
+            "plugins/b/App.tsx": "<SplitSettings title={t} />\nsaveSettings(next);\n",
+            "plugins/c/src/Note.tsx": "// Marked as SETTINGS_ID once it moves (#715).\n<TitleBar onClose={c} />\n",
+        }), [])
+        # A marked view with no SplitSettings, and a root view that saves settings under its own TitleBar, fail.
+        self.assertEqual(self.tree({
+            "plugins/a/src/SettingsView.tsx": "<View nativeID={SETTINGS_ID}>\n<TitleBar onClose={c} />\n<RowGroup />\n",
+            "plugins/b/App.tsx": "<TitleBar title={t} onClose={c} />\nrememberSettings(next);\n",
+        }), [("plugins/a/src/SettingsView.tsx", "settings"), ("plugins/b/App.tsx", "settings")])
+
+    def test_pending_settings_only_shrink(self):
+        own = {"plugins/b/App.tsx": "<TitleBar title={t} onClose={c} />\nrememberSettings(next);\n"}
+        self.assertEqual(self.tree(own, pending_settings=frozenset({"plugins/b/App.tsx"})), [])
+        moved = {"plugins/b/App.tsx": "<SplitSettings title={t} />\nrememberSettings(next);\n"}
+        self.assertEqual(self.tree(moved, pending_settings=frozenset({"plugins/b/App.tsx"})),
+                         [("plugins/b/App.tsx", "settings")])
 
     def test_a_host_tools_python_is_read_even_without_a_suffix(self):
         # inkctl is one extensionless file (#295): it was never read before.

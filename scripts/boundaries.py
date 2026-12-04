@@ -76,6 +76,16 @@ The rules are `docs/architecture.md` › Layer rules:
   `failure`. shortcut: a failure is told by its words; upgrade to a typed failure value when one
   slips through.
 
+- `settings`: every plugin's Settings composes ui-kit's `SplitSettings` and draws no Settings frame of
+  its own (#719). A Settings view is a plugin view's `.tsx`, not a test, that names ui-kit's
+  `SETTINGS_ID`, the mark the renders' one-screen rule reads (#715), or a plugin's root `App.tsx`
+  that draws a `<TitleBar` and saves settings (`save…Settings(` or `remember…Settings(`). It fails
+  unless it draws `<SplitSettings`. A picker or game page that uses `RowGroup` or `SwitchRow` is no
+  Settings view. The Settings that stood when this landed are `PENDING_SETTINGS`: a listed file that
+  now composes `SplitSettings`, or is no Settings view, is a finding too, so the list only shrinks.
+  shortcut: a Settings view is told by its mark or by a root view that saves settings; upgrade to a
+  typed screen kind when an unmarked Settings in `src/` slips through.
+
 - `language-code`: no tool code (under `plugins/`, `packages/`, `apps/`, `cli/`) writes a language
   code of the language registry as a string literal, alone (`'pt'`) or with a region (`'pt-BR'`,
   `"pt_BR"`), outside the registry's readers and its generated copies, `LANGUAGE_OWNERS` (#500): it
@@ -184,6 +194,13 @@ HELD = re.compile(r"\b(?:hold|fail|needs|ask)\(|\bthrow\b|\bset\w*(?:Problem|Err
 STRING = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
 # The plugin files whose failure toasts stood alone when the toast rule landed (#259); #428 emptied it.
 PENDING_TOASTS = {}
+# A plugin's Settings (#719): ui-kit's Settings mark, a root view's settings save, and the split layout.
+SETTINGS_MARK = re.compile(r"\bSETTINGS_ID\b")
+SETTINGS_SAVE = re.compile(r"\b(?:save|remember)\w*Settings\(")
+SPLIT_SETTINGS = re.compile(r"<SplitSettings\b")
+ROOT_VIEW = re.compile(r"^plugins/[^/]+/App\.tsx$")
+# The plugin Settings that drew their own frame when the settings rule landed (#719); #715 moves each.
+PENDING_SETTINGS = frozenset({"plugins/device-link/src/SettingsView.tsx", "plugins/image-editing/App.tsx"})
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
 # The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).
 STOPPED_SUFFIX = " stopped with an error."
@@ -434,6 +451,15 @@ def own_kit_words(rel, lines, words):
     return found
 
 
+def settings_view(rel, lines):
+    """(is a Settings view, draws ui-kit's SplitSettings) for a plugin view's code lines (#719)."""
+    code = [line for line in lines if not LINE_COMMENT.match(line)]
+    marked = any(SETTINGS_MARK.search(line) for line in code)
+    saves = bool(ROOT_VIEW.match(rel)) and any(TITLE_BAR.search(line) for line in code) and any(
+        SETTINGS_SAVE.search(line) for line in code)
+    return marked or saves, any(SPLIT_SETTINGS.search(line) for line in code)
+
+
 def failure_texts(rel, lines):
     """[(path, line number, rule, text)] for each failure a full view draws as a plain Text (#528)."""
     code = "\n".join("" if LINE_COMMENT.match(line) else line for line in lines)
@@ -582,12 +608,14 @@ def host_ratchet(found, pending):
 
 
 def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
-             pending_language=None, pending_platform=None):
+             pending_language=None, pending_platform=None, pending_settings=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
     pending_host = PENDING_HOST if pending_host is None else pending_host
     pending_toasts = PENDING_TOASTS if pending_toasts is None else pending_toasts
     pending_language = PENDING_LANGUAGE if pending_language is None else pending_language
     pending_platform = PENDING_PLATFORM if pending_platform is None else pending_platform
+    pending_settings = PENDING_SETTINGS if pending_settings is None else pending_settings
+    own_settings = set()
     codes = language_codes(root)
     languages = []
     found = []
@@ -622,6 +650,11 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
             if suffix == ".tsx":
                 found += no_close(rel, lines)
                 found += failure_texts(rel, lines)
+                is_settings, split = settings_view(rel, lines)
+                if is_settings and not split and not exempt:
+                    own_settings.add(rel)
+                    if rel not in pending_settings:
+                        found.append((rel, 1, "settings", "a Settings view that draws its own frame; compose ui-kit's SplitSettings"))
             toasts += lone_toasts(rel, lines)
             if COPY_MODULE.match(rel):
                 found += own_kit_words(rel, lines, words)
@@ -667,6 +700,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                            "platform-language", "platform language calls", "PENDING_PLATFORM")
     for rel in sorted(pending - drawn):
         found.append((rel, 0, "controls", "draws no control of its own any more; remove it from PENDING_CONTROLS"))
+    for rel in sorted(pending_settings - own_settings):
+        found.append((rel, 0, "settings", "draws no Settings frame of its own any more; remove it from PENDING_SETTINGS"))
     return sorted(found)
 
 
