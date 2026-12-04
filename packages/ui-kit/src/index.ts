@@ -21,6 +21,9 @@ export type {BarAction, TitleBarProps} from './TitleBar';
 export {NavList} from './NavList';
 export {Tabs} from './Tabs';
 export type {TabItem, TabsProps} from './Tabs';
+// An editor's tabs: equal segments in one rounded outline, the open one black (#719).
+export {SEGMENTED_TABS_ID, SegmentedTabs} from './SegmentedTabs';
+export type {SegmentedTabsProps} from './SegmentedTabs';
 export type {NavItem, NavListProps} from './NavList';
 export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';

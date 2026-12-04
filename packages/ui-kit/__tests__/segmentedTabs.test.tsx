@@ -1,0 +1,70 @@
+/** An editor's segmented tabs (#719): one row of equal segments, the open one told by state and fill. */
+import React from 'react';
+import {Pressable, StyleSheet, Text, View} from 'react-native';
+import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
+import {metrics, SEGMENTED_TABS_ID, SegmentedTabs} from '../src';
+
+// Synthetic tab names, as long as Image Editing's four.
+const ITEMS = [
+  {key: 'adjust', label: 'Adjust'},
+  {key: 'crop', label: 'Crop & Rotate'},
+  {key: 'cut', label: 'Cut Out'},
+  {key: 'style', label: 'Style'},
+] as const;
+type Key = (typeof ITEMS)[number]['key'];
+
+function mount(openKey: Key, onOpen: (key: Key) => void = () => {}): ReactTestRenderer {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<SegmentedTabs items={ITEMS} openKey={openKey} onOpen={onOpen} />);
+  });
+  return tree;
+}
+
+const tabs = (tree: ReactTestRenderer) => tree.root.findAll(node => node.type === Pressable && node.props.accessibilityRole === 'tab');
+
+describe('SegmentedTabs (#719)', () => {
+  it('draws one rounded row that never wraps, its corners clipping the open fill', () => {
+    const group = StyleSheet.flatten(mount('adjust').root.find(node => node.type === View && node.props.nativeID === SEGMENTED_TABS_ID).props.style);
+    expect(group.flexDirection).toBe('row');
+    expect(group.flexWrap).toBeUndefined();
+    expect(group.overflow).toBe('hidden');
+    expect(group.borderRadius).toBe(metrics.selectionRadius);
+    expect(group.borderWidth).toBe(metrics.border);
+  });
+
+  it('gives every segment one equal share of the row and a line before all but the first', () => {
+    const styles = tabs(mount('adjust')).map(tab => StyleSheet.flatten(tab.props.style));
+    expect(styles).toHaveLength(ITEMS.length);
+    styles.forEach((style, index) => {
+      expect(style.flex).toBe(1);
+      expect(style.flexBasis).toBe(0);
+      expect(style.minHeight).toBeGreaterThanOrEqual(metrics.touchTarget);
+      expect(style.borderLeftWidth).toBe(index === 0 ? undefined : metrics.border);
+    });
+  });
+
+  it('marks only the open tab: selected state, black fill, white bold label', () => {
+    const tree = mount('crop');
+    const found = tabs(tree);
+    expect(found.map(tab => tab.props.accessibilityState.selected)).toEqual([false, true, false, false]);
+    expect(found.map(tab => StyleSheet.flatten(tab.props.style).backgroundColor)).toEqual([undefined, metrics.ink, undefined, undefined]);
+    const labels = tree.root.findAll(node => node.type === Text).map(node => StyleSheet.flatten(node.props.style));
+    expect(labels[1]).toMatchObject({color: metrics.paper, fontWeight: 'bold'});
+    expect(labels[0].fontWeight).toBeUndefined();
+    expect(labels.every(label => label.textAlign === 'center')).toBe(true);
+  });
+
+  it('lets a long label wrap once, never more', () => {
+    const lines = mount('adjust').root.findAll(node => node.type === Text).map(node => node.props.numberOfLines);
+    expect(lines).toEqual([2, 2, 2, 2]);
+  });
+
+  it('opens the pressed tab and speaks each tab by its name', () => {
+    const opened: Key[] = [];
+    const found = tabs(mount('adjust', key => opened.push(key)));
+    expect(found.map(tab => tab.props.accessibilityLabel)).toEqual(ITEMS.map(item => item.label));
+    act(() => found[3].props.onPress());
+    expect(opened).toEqual(['style']);
+  });
+});
