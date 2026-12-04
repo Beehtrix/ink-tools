@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -121,13 +121,15 @@ function Segmented({long = false}: {long?: boolean}): React.JSX.Element {
 
 /**
  * The editor's tab row (#719): the segmented tabs and the history pill after one edit, so Revert and
- * Undo act and Redo is off; `fresh`, before any edit, so all three are off.
+ * Undo act and Redo is off, with the status line saying how to take the edit back; `fresh`, before
+ * any edit, so all three are off and the status line keeps its empty room.
  */
 function TabRow({fresh = false}: {fresh?: boolean}): React.JSX.Element {
   return (
     <View style={shared.screen}>
       <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
       <MediaFrame uri={picture(1600, 1200)} width={1600} height={1200} accessibilityLabel="A sample image" />
+      <StatusLine text={fresh ? undefined : 'Made lighter. Undo puts it back.'} />
       <View style={shared.row}>
         <View style={styles.fill}>
           <SegmentedTabs

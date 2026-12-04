@@ -30,6 +30,9 @@ export type {HistoryPillProps} from './HistoryPill';
 // An editor's options: a picture over a short label, one size, in a centred row (#719).
 export {OPTION_CARD_ID, OPTION_GRID_ID, OptionCard, OptionGrid} from './OptionCard';
 export type {OptionCardProps, OptionGridProps} from './OptionCard';
+// A view's one status line after every action, its room kept (#719).
+export {STATUS_LINE_ID, StatusLine} from './StatusLine';
+export type {StatusLineProps} from './StatusLine';
 export type {NavItem, NavListProps} from './NavList';
 export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
