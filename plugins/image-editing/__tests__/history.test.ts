@@ -1,5 +1,6 @@
 import {
   EMPTY,
+  entryPaths,
   findEntry,
   MAX_PICTURES,
   MAX_STATES,
@@ -7,6 +8,7 @@ import {
   Place,
   placeAt,
   recordEdit,
+  redoStep,
   restoreStep,
   stateRect,
   undoStep,
@@ -62,38 +64,92 @@ test('the picture edited longest ago goes first, with its files', () => {
   expect(history.entries).toHaveLength(MAX_PICTURES);
 });
 
-test('Undo steps back one state, and back at the original keeps only the original (#134)', () => {
+test('Undo steps back one state and keeps it for Redo; back at the original the entry holds it (#134, #672)', () => {
   let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
   history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
   const first = undoStep(history, PLACE)!;
   expect(first.show.path).toBe('e1');
   const after = first.after(RECT, 3);
-  expect(after.drop).toEqual(['e2']);
+  expect(after.drop).toEqual([]);
   const second = undoStep(after.history, PLACE)!;
   expect(second.show.path).toBe('o');
   const end = second.after(RECT, 4);
-  expect(end.drop).toEqual(['e1']);
-  expect(findEntry(end.history, PLACE)?.states.map(s => s.path)).toEqual(['o']);
+  expect(end.drop).toEqual([]);
+  const entry = findEntry(end.history, PLACE)!;
+  expect(entry.states.map(s => s.path)).toEqual(['o']);
+  expect(entryPaths(entry).sort()).toEqual(['e1', 'e2', 'o']);
   expect(undoStep(end.history, PLACE)).toBeNull();
   expect(restoreStep(end.history, PLACE)).toBeNull();
-  // The next edit finds the picture and records no second original.
-  const next = recordEdit(end.history, PLACE, RECT, state('e3'), null, 5).history;
-  expect(findEntry(next, PLACE)?.states.map(s => s.path)).toEqual(['o', 'e3']);
+  // The next edit finds the picture, records no second original and drops what Redo held.
+  const next = recordEdit(end.history, PLACE, RECT, state('e3'), null, 5);
+  expect(next.drop.sort()).toEqual(['e1', 'e2']);
+  expect(findEntry(next.history, PLACE)).toMatchObject({states: [state('o'), state('e3')]});
+  expect(findEntry(next.history, PLACE)?.ahead).toBeUndefined();
+  expect(redoStep(next.history, PLACE)).toBeNull();
 });
 
-test('Restore Original shows the first state and drops every file but it (#134)', () => {
+test('Undo then Redo returns the same state; a new edit after Undo clears Redo (#672)', () => {
+  let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
+  history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
+  expect(redoStep(history, PLACE)).toBeNull();
+  const before = findEntry(history, PLACE)!;
+  const undone = undoStep(history, PLACE)!.after(RECT, 3).history;
+  const redo = redoStep(undone, PLACE)!;
+  expect(redo.show).toEqual(state('e2'));
+  const redone = redo.after(RECT, 4);
+  expect(redone.drop).toEqual([]);
+  expect(findEntry(redone.history, PLACE)).toEqual({...before, used: 4});
+  expect(redoStep(redone.history, PLACE)).toBeNull();
+  // Two steps back come forward in their order.
+  let back = undoStep(history, PLACE)!.after(RECT, 5).history;
+  back = undoStep(back, PLACE)!.after(RECT, 6).history;
+  expect(redoStep(back, PLACE)!.show.path).toBe('e1');
+  back = redoStep(back, PLACE)!.after(RECT, 7).history;
+  expect(redoStep(back, PLACE)!.show.path).toBe('e2');
+  // A new edit after Undo clears Redo and drops its file.
+  const fresh = recordEdit(undone, PLACE, RECT, state('e3'), null, 8);
+  expect(fresh.drop).toEqual(['e2']);
+  expect(redoStep(fresh.history, PLACE)).toBeNull();
+});
+
+test('Revert to Original is one more step that Undo takes back, and drops no file it still names (#672)', () => {
   let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
   history = recordEdit(history, PLACE, RECT, state('e2'), null, 2).history;
   const step = restoreStep(history, PLACE)!;
   expect(step.show.path).toBe('o');
-  expect(step.after(RECT, 3)).toEqual({
-    history: {
-      version: 1,
-      entries: [{note: PLACE.note, page: 0, rect: RECT, states: [state('o')], used: 3}],
-    },
-    drop: ['e1', 'e2'],
-  });
+  const reverted = step.after(RECT, 3);
+  expect(reverted.drop).toEqual([]);
+  expect(findEntry(reverted.history, PLACE)?.states.map(s => s.path)).toEqual(['o', 'e1', 'e2', 'o']);
+  // The original is on the page: nothing to revert.
+  expect(restoreStep(reverted.history, PLACE)).toBeNull();
+  const undo = undoStep(reverted.history, PLACE)!;
+  expect(undo.show.path).toBe('e2');
+  expect(undo.after(RECT, 4).drop).toEqual([]);
   expect(restoreStep(EMPTY, PLACE)).toBeNull();
+  // At the cap the oldest edit goes; the original's file stays while a state names it.
+  let full = reverted.history;
+  for (let i = 3; findEntry(full, PLACE)!.states.length < MAX_STATES; i++) {
+    full = recordEdit(full, PLACE, RECT, state(`e${i}`), null, i).history;
+  }
+  const capped = recordEdit(full, PLACE, RECT, state('last'), null, 99);
+  expect(capped.drop).toEqual(['e1']);
+  let shifted = capped.history;
+  shifted = recordEdit(shifted, PLACE, RECT, state('later'), null, 100).history;
+  const again = recordEdit(shifted, PLACE, RECT, state('end'), null, 101);
+  // The revert's own state of 'o' is the oldest now: its file is the original's, kept.
+  expect(again.drop).toEqual([]);
+  expect(findEntry(again.history, PLACE)!.states[0].path).toBe('o');
+});
+
+test('Redo never holds more than the cap of states (#672)', () => {
+  let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
+  for (let i = 2; i < MAX_STATES + 4; i++) {
+    history = recordEdit(history, PLACE, RECT, state(`e${i}`), null, i).history;
+  }
+  for (let i = 0; i < 4; i++) {
+    history = undoStep(history, PLACE)!.after(RECT, 50 + i).history;
+  }
+  expect(entryPaths(findEntry(history, PLACE)!)).toHaveLength(MAX_STATES);
 });
 
 test('a picture keeps its corner and stays inside the page', () => {

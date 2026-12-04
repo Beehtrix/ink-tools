@@ -7,7 +7,7 @@
  */
 import {Result, SHARED_ROOT} from '@ink-tools/sn-adapter/official';
 import {historyPath} from './edit';
-import {parseHistory} from './history';
+import {entryPaths, parseHistory} from './history';
 import {RetouchNative} from './native';
 
 /** The folder builds before #198 wrote their PNGs to. */
@@ -81,9 +81,9 @@ export async function namedIn(
   const prefix = `${work}/`;
   const names = new Set<string>();
   for (const entry of history.entries) {
-    for (const state of entry.states) {
-      if (state.path.startsWith(prefix)) {
-        names.add(state.path.slice(prefix.length));
+    for (const path of entryPaths(entry)) {
+      if (path.startsWith(prefix)) {
+        names.add(path.slice(prefix.length));
       }
     }
   }

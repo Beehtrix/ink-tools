@@ -16,7 +16,7 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
 - **Enhance**: grey that keeps colour contrast, a gamma step, sharpen and the 16 greys of the
   screen. A picture wider than the page is scaled down to the page width, never up.
 - **Lighter** and **Darker**: one fixed gamma step each tap.
-- **Undo** and **Restore Original**: back one edit, or back to the picture as it was before Retouch.
+- **Undo** and **Restore Original**: back one edit, or back to the picture as it was before Retouch; Restore Original is one more step, so Undo takes it back.
 - **Rotate 90°** clockwise, **Mirror** left to right, **Flip** top to bottom, and **Invert**, which
   turns a dark-mode screenshot into paper and keeps colour.
 - **Trim**: cuts the white or clear margins around the picture, which keeps its place on the page.

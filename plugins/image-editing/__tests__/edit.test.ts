@@ -150,7 +150,7 @@ test('no private plugin folder: the press fails and the page is left as it was (
   expect(w.files.size).toBe(0);
 });
 
-test('a second edit saves no new original, and Undo then Restore bring the original back', async () => {
+test('a second edit saves no new original, Undo then Revert bring the original back, and Undo takes the Revert back (#672)', async () => {
   const w = world();
   await runEdit('enhance', w.deps);
   await runEdit('lighter', w.deps);
@@ -160,10 +160,13 @@ test('a second edit saves no new original, and Undo then Restore bring the origi
   expect(w.element.picture.picturePath).toBe(enhanced.path);
   expect(await runEdit('restore', w.deps)).toMatchObject({kind: 'edited'});
   expect(w.element.picture.picturePath).toBe(original.path);
-  // Only the original stays, for the next edit (#134); the host copied every PNG it showed.
-  expect(w.history().entries.map(e => e.states)).toEqual([[original]]);
-  expect(w.pngs()).toEqual([original.path]);
-  expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'nothing'});
+  // The Revert is one more state, over the original's own file; the state Redo held is dropped.
+  expect(w.history().entries.map(e => e.states)).toEqual([[original, enhanced, original]]);
+  expect(w.pngs().sort()).toEqual([original.path, enhanced.path].sort());
+  expect(await runEdit('restore', w.deps)).toMatchObject({kind: 'nothing'});
+  expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'edited'});
+  expect(w.element.picture.picturePath).toBe(enhanced.path);
+  expect(w.pngs().sort()).toEqual([original.path, enhanced.path].sort());
 });
 
 test('an edit right after an Undo back to the original reads the original, with no lasso preview (#134)', async () => {
@@ -180,7 +183,9 @@ test('an edit right after an Undo back to the original reads the original, with 
     // No second original is written: the kept one stays the first state.
     expect(call[2]).toBe('');
     const states = w.history().entries[0].states.map(s => s.path);
-    expect(states).toEqual([original, w.element.picture.picturePath]);
+    // Undo left the original alone; Revert left it as one more step after the edit (#672).
+    const before = back === 'undo' ? [original] : [original, states[1], original];
+    expect(states).toEqual([...before, w.element.picture.picturePath]);
     expect(await runEdit('undo', w.deps)).toMatchObject({kind: 'edited'});
     expect(w.element.picture.picturePath).toBe(original);
   }

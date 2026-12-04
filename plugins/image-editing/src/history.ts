@@ -1,5 +1,5 @@
 /**
- * Where Retouch keeps each picture's states for Undo and Restore Original (#136). The page keeps
+ * Where Retouch keeps each picture's states for Undo, Redo and Revert to Original (#136, #672). The page keeps
  * only the newest picture, so the original and each earlier state stay as PNG files in Retouch's
  * folder, listed in one JSON file. A picture is found again by its note, page and rect, which
  * Retouch itself wrote, so the next lasso of the same picture finds its states.
@@ -8,7 +8,10 @@
  */
 import type {Rect} from '@ink-tools/ink-core';
 
-/** States per picture, the original included; the oldest edit after the original goes first. */
+/**
+ * States per picture, the original and the states Redo can bring back included; the oldest edit
+ * after the original goes first. Redo adds no file beyond it (#672).
+ */
 export const MAX_STATES = 10;
 /** Pictures with states; the one edited longest ago goes first, with its files. */
 export const MAX_PICTURES = 30;
@@ -41,6 +44,11 @@ export type Entry = {
   rect: Rect;
   /** Oldest first: `states[0]` is the original, the last one is on the page. */
   states: State[];
+  /**
+   * The states Undo stepped back from, for Redo (#672): the last one comes back first. A new edit
+   * or a Revert drops them, as every editor does. A history written before #672 has none.
+   */
+  ahead?: State[];
   /** When it was last edited, in ms, for {@link MAX_PICTURES}. */
   used: number;
 };
@@ -80,6 +88,20 @@ export function sameRect(a: Rect, b: Rect): boolean {
 }
 
 export type Place = {note: string; page: number; rect: Rect};
+
+/** Every file `entry` names: its states and the ones Redo can bring back. */
+export function entryPaths(entry: Entry): string[] {
+  return [...entry.states, ...(entry.ahead ?? [])].map(s => s.path);
+}
+
+/**
+ * The files of `before` that `after` no longer names, once each: Revert puts the original back as
+ * a later state of the same file, so a dropped state may still be named (#672).
+ */
+function dropped(before: string[], after: string[]): string[] {
+  const kept = new Set(after);
+  return [...new Set(before)].filter(path => !kept.has(path));
+}
 
 function indexOf(history: History, place: Place): number {
   return history.entries.findIndex(
@@ -137,18 +159,20 @@ export function recordEdit(
     }
     states = [original, result];
   } else {
-    states = [...entries[index].states, result];
+    const known = entries[index];
+    states = [...known.states, result];
+    while (states.length > MAX_STATES) {
+      states.splice(1, 1);
+    }
+    // A new edit after an Undo drops what Redo could bring back.
+    drop.push(...dropped(entryPaths(known), states.map(s => s.path)));
     entries.splice(index, 1);
-  }
-  while (states.length > MAX_STATES) {
-    drop.push(states[1].path);
-    states.splice(1, 1);
   }
   entries.push({note: place.note, page: place.page, rect, states, used: now});
   entries.sort((a, b) => a.used - b.used);
   while (entries.length > MAX_PICTURES) {
     const oldest = entries.shift() as Entry;
-    drop.push(...oldest.states.map(s => s.path));
+    drop.push(...dropped(entryPaths(oldest), []));
   }
   return {history: {version: 1, entries}, drop};
 }
@@ -160,41 +184,69 @@ export type Step = {
   after: (rect: Rect, now: number) => Change;
 };
 
+/** The history with `entry` replaced by `next`, used `now`, and the files it no longer names. */
+function replaceEntry(history: History, entry: Entry, next: Entry, now: number): Change {
+  const entries = history.entries.filter(e => e !== entry);
+  const kept: Entry = {
+    note: next.note,
+    page: next.page,
+    rect: next.rect,
+    states: next.states,
+    used: now,
+  };
+  // An empty Redo list is left out, so the file reads as before #672.
+  entries.push(next.ahead?.length ? {...kept, ahead: next.ahead} : kept);
+  const named = entries.flatMap(entryPaths);
+  return {history: {version: 1, entries}, drop: dropped(entryPaths(entry), named)};
+}
+
 /**
- * Undo: the state before the one on the page. Back at the original, it does what Restore Original
- * does. Null when the picture has nothing to undo.
+ * Undo: the state before the one on the page. The state it steps back from waits for Redo, so it
+ * keeps its file; back at the original, the entry holds the original, which the next edit reads
+ * with no lasso preview (#134). Null when the picture has nothing to undo.
  */
 export function undoStep(history: History, place: Place): Step | null {
   const entry = findEntry(history, place);
   if (!entry || entry.states.length < 2) {
     return null;
   }
-  const show = entry.states[entry.states.length - 2];
-  if (entry.states.length === 2) {
-    return restoreStep(history, place);
+  const top = entry.states[entry.states.length - 1];
+  return {
+    show: entry.states[entry.states.length - 2],
+    after: (rect, now) =>
+      replaceEntry(
+        history,
+        entry,
+        {...entry, rect, states: entry.states.slice(0, -1), ahead: [...(entry.ahead ?? []), top]},
+        now,
+      ),
+  };
+}
+
+/** Redo (#672): the state the last Undo stepped back from. Null when there is none. */
+export function redoStep(history: History, place: Place): Step | null {
+  const entry = findEntry(history, place);
+  const ahead = entry?.ahead ?? [];
+  if (!entry || ahead.length === 0) {
+    return null;
   }
+  const show = ahead[ahead.length - 1];
   return {
     show,
-    after: (rect, now) => {
-      const entries = history.entries.filter(e => e !== entry);
-      entries.push({
-        ...entry,
-        rect,
-        states: entry.states.slice(0, -1),
-        used: now,
-      });
-      return {
-        history: {version: 1, entries},
-        drop: [entry.states[entry.states.length - 1].path],
-      };
-    },
+    after: (rect, now) =>
+      replaceEntry(
+        history,
+        entry,
+        {...entry, rect, states: [...entry.states, show], ahead: ahead.slice(0, -1)},
+        now,
+      ),
   };
 }
 
 /**
- * Restore Original: the first state. The picture keeps an entry that holds only the original, so
- * the next edit reads that file and asks the host for no lasso preview (#134); every other file is
- * dropped once the original is shown. With nothing after the original, there is nothing to undo.
+ * Revert to Original: the first state, put back as one more step, so Undo takes it back (owner,
+ * 2026-12-03, #672). Like a new edit it drops what Redo could bring back, and the oldest edit goes
+ * at the cap. Null when the original is already on the page.
  */
 export function restoreStep(history: History, place: Place): Step | null {
   const entry = findEntry(history, place);
@@ -202,16 +254,18 @@ export function restoreStep(history: History, place: Place): Step | null {
     return null;
   }
   const original = entry.states[0];
+  if (entry.states[entry.states.length - 1].path === original.path) {
+    return null;
+  }
   return {
     show: original,
-    // The host copies the PNG it shows (docs/supernote.md, #130), so the later states can go.
+    // The host copies the PNG it shows (docs/supernote.md, #130), so one file serves both states.
     after: (rect, now) => {
-      const entries = history.entries.filter(e => e !== entry);
-      entries.push({...entry, rect, states: [original], used: now});
-      return {
-        history: {version: 1, entries},
-        drop: entry.states.slice(1).map(s => s.path),
-      };
+      const states = [...entry.states, original];
+      while (states.length > MAX_STATES) {
+        states.splice(1, 1);
+      }
+      return replaceEntry(history, entry, {...entry, rect, states, ahead: []}, now);
     },
   };
 }
