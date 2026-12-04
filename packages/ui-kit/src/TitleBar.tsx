@@ -115,8 +115,8 @@ function Centred({
   return (
     <View style={styles.level}>
       <View style={[styles.slot, {width}]}>
-        {lead}
-        {cancel && <Action action={cancel} leading />}
+        {/* Cancel takes the place of the × and ‹, so the slot holds one way out (#719). */}
+        {cancel ? <Action action={cancel} leading /> : lead}
       </View>
       {/* Two lines at most, never cut short; the band grows with them (interface rule 9, #275). */}
       <Text accessibilityRole="header" numberOfLines={2} style={[shared.barTitle, styles.main]}>

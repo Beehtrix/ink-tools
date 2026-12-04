@@ -4,6 +4,7 @@ import {StyleSheet, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {metrics, shared, TitleBar} from '../src';
 import {BAR_ACTION_ID, BAR_CANCEL_ID, TITLE_BAR_ID} from '../src/TitleBar';
+import {CLOSE_TEXT} from '../src/problem';
 import {barBreaks, breaksOf, Box, Measured, missingBarBreaks} from '../renders/rules';
 
 const SCREEN: Box = {left: 0, top: 0, right: 1024, bottom: 1365};
@@ -98,5 +99,14 @@ describe('TitleBar with Cancel and Done (#719)', () => {
     const slots = tree.root.findAll(node => node.type === View && typeof StyleSheet.flatten(node.props.style)?.width === 'number');
     expect(slots.map(node => StyleSheet.flatten(node.props.style).width)).toEqual([expect.any(Number), StyleSheet.flatten(slots[0].props.style).width]);
     expect(StyleSheet.flatten(slots[0].props.style).width).toBeGreaterThan(0);
+  });
+
+  it('draws Cancel in place of the ×, never both', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<TitleBar title="Sample Editor" onClose={() => {}} cancel={{label: 'Cancel', onPress: () => {}}} />);
+    });
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === CLOSE_TEXT)).toHaveLength(0);
+    expect(tree.root.findAll(node => node.props.nativeID === BAR_CANCEL_ID && node.props.accessibilityRole === 'button')).not.toHaveLength(0);
   });
 });
