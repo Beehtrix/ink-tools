@@ -5,6 +5,8 @@
  * that cannot act (#233): its word in the context grey inside a dashed grey outline, the tablet's own
  * dotted Undo that cannot run (docs/research/2026-12-supernote-native-ui.md › Icon style), and no
  * tap; the screen reader hears it as disabled. «Revert» is spoken as «Revert to Original».
+ * `disabled` turns every step off, for a mode with no history of its own; a pen mode keeps Undo and
+ * Redo on for its strokes and turns only Revert off (the design's version 6.3).
  * shortcut: each step is its word alone; the design's glyph over the word waits for drawn undo and
  * redo marks in `marks.tsx`, add them when Image Editing composes the pill (#672).
  */
@@ -23,6 +25,8 @@ export type HistoryPillProps = {
   canRevert: boolean;
   canUndo: boolean;
   canRedo: boolean;
+  /** Every step off, whatever `can…` says (#719). */
+  disabled?: boolean;
 };
 
 /** The `nativeID` of the group, which tests and the render rules find it by. */
@@ -30,11 +34,11 @@ export const HISTORY_PILL_ID = 'history-pill';
 
 type Step = {text: string; label: string; onPress: () => void; enabled: boolean};
 
-export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRedo}: HistoryPillProps): React.JSX.Element {
+export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRedo, disabled = false}: HistoryPillProps): React.JSX.Element {
   const steps: Step[] = [
-    {text: REVERT_TEXT, label: REVERT_LABEL, onPress: onRevert, enabled: canRevert},
-    {text: UNDO_TEXT, label: UNDO_TEXT, onPress: onUndo, enabled: canUndo},
-    {text: REDO_TEXT, label: REDO_TEXT, onPress: onRedo, enabled: canRedo},
+    {text: REVERT_TEXT, label: REVERT_LABEL, onPress: onRevert, enabled: canRevert && !disabled},
+    {text: UNDO_TEXT, label: UNDO_TEXT, onPress: onUndo, enabled: canUndo && !disabled},
+    {text: REDO_TEXT, label: REDO_TEXT, onPress: onRedo, enabled: canRedo && !disabled},
   ];
   return (
     <View nativeID={HISTORY_PILL_ID} style={segmentGroup.group}>

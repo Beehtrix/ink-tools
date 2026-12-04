@@ -69,7 +69,8 @@ describe('OptionCard and OptionGrid (#719)', () => {
     expect(rotate.props.disabled).toBe(true);
     expect(rotate.props.accessibilityState).toEqual({selected: false, disabled: true});
     expect(StyleSheet.flatten(rotate.findByType(Text).props.style).color).toBe(metrics.context);
-    expect(rotate.findAll(node => node.type === View && node.props.testID === 'off-outline')).toHaveLength(1);
+    // The card's own outline turns dashed grey, so no second line meets the picture's edge.
+    expect(StyleSheet.flatten(rotate.props.style)).toMatchObject({borderStyle: 'dashed', borderColor: metrics.context});
   });
 
   it('sets the cards centred and from the top, wrapping when full', () => {

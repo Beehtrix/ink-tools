@@ -7,7 +7,7 @@
  * compute. The label is short («Flip ↔»); the screen reader hears the full name («Flip Horizontal»).
  * A press shows the press bar along the card's bottom edge, as `Button` does (#287). While a pen mode
  * runs, its tool's card is `active`: black, its word in white bold, spoken as selected; the other
- * cards are `disabled`: the kit's dashed grey outline and grey word, and no tap (#233).
+ * cards are `disabled`: the card's own outline dashed in grey, a grey word, and no tap (#233).
  */
 import React from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
@@ -46,7 +46,7 @@ export function OptionCard({label, spokenLabel, image, onPress, active = false, 
       accessibilityState={{selected: active, disabled}}
       disabled={disabled}
       nativeID={OPTION_CARD_ID}
-      style={[shared.outline, styles.card, active && styles.active]}
+      style={[shared.outline, styles.card, active && styles.active, disabled && shared.disabledOutline]}
       onPress={onPress}>
       {({pressed}) => (
         <>
@@ -54,7 +54,6 @@ export function OptionCard({label, spokenLabel, image, onPress, active = false, 
           <Text style={[shared.subtitle, styles.label, active && styles.activeLabel, disabled && shared.disabledText]}>
             {label}
           </Text>
-          {disabled && <View testID="off-outline" style={segmentGroup.offOutline} />}
           {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, active && segmentGroup.pressBarOnInk]} />}
         </>
       )}

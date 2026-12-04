@@ -49,6 +49,14 @@ describe('HistoryPill (#719)', () => {
     expect(pressed).toEqual(['revert', 'undo']);
   });
 
+  it('turns every step off with disabled, whatever each step could do (#719)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<HistoryPill onRevert={() => {}} onUndo={() => {}} onRedo={() => {}} canRevert canUndo canRedo disabled />);
+    });
+    expect(steps(tree).map(step => step.props.disabled)).toEqual([true, true, true]);
+  });
+
   it('gives the three steps one width, whatever their words', () => {
     const widths = steps(mount({revert: true, undo: true, redo: true})).map(step => StyleSheet.flatten(step.props.style).width);
     expect(widths).toEqual([metrics.smallButtonWidth, metrics.smallButtonWidth, metrics.smallButtonWidth]);
