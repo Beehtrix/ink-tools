@@ -2449,7 +2449,8 @@ providers=$(grep '^export const SECRET_PROVIDERS' "$repo_root/../../packages/syn
 check "the providers are sync-core's" "$providers" "todoist,icloud,google,google-client"
 check "the file name is sync-core's" "$(grep -c '`${provider}.secret`' "$repo_root/../../packages/sync-core/src/secrets.ts")" "1"
 # Account Sync's Settings writes the sign-in it takes on the tablet to the same file (#487), so both routes stay one contract.
-check "the tablet sign-in writes sync-core's file name" "$(grep -c 'secretFileName(provider)' "$repo_root/../../plugins/account-sync/src/secretStore.ts")" "1"
+check "the tablet sign-in writes sync-core's file name" "$(grep -c 'return secretPath(dir.value, provider);' "$repo_root/../../plugins/account-sync/src/secretStore.ts")" "1"
+check "sync-core's path is its file name" "$(grep -c '/${secretFileName(provider)}`' "$repo_root/../../packages/sync-core/src/secrets.ts")" "1"
 check "the tablet sign-in has a write" "$(grep -c 'async write(provider, value)' "$repo_root/../../plugins/account-sync/src/secretStore.ts")" "1"
 
 # Every Keychain account inkctl names is the secret's name in upper snake case (credential naming rule, #277).
