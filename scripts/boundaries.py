@@ -86,6 +86,14 @@ The rules are `docs/architecture.md` › Layer rules:
   now composes `SplitSettings`, or is no Settings view, is a finding too, so the list only shrinks.
   shortcut: a Settings view is told by its mark or by a root view that saves settings; upgrade to a
   typed screen kind when an unmarked Settings in `src/` slips through.
+- `kit-parts`: no plugin view draws again a part of the Image Editing design that ui-kit owns (#719):
+  a segmented or tab row (a view with role `tab` or `tablist`, or ui-kit's `segmentGroup` styles,
+  which also draw the history pill), an option card (`metrics.optionCard`) or a status line
+  (`shared.statusLine`); it takes `SegmentedTabs`, `HistoryPill`, `OptionCard` or `StatusLine`. The
+  files that still do are `PENDING_KIT_PARTS` (the older status lines, which keep two lines for their
+  failure sentences until the owner's card on #719 is answered): a listed file that no longer draws
+  one is a finding too, so the list only shrinks. shortcut: a part is told by the role or kit style it
+  draws with; upgrade to a typed part when a plugin draws one with styles of its own.
 
 - `language-code`: no tool code (under `plugins/`, `packages/`, `apps/`, `cli/`) writes a language
   code of the language registry as a string literal, alone (`'pt'`) or with a region (`'pt-BR'`,
@@ -201,6 +209,19 @@ SETTINGS_SAVE = re.compile(r"\b(?:save|remember)\w*Settings\(")
 SPLIT_SETTINGS = re.compile(r"<SplitSettings\b")
 ROOT_VIEW = re.compile(r"^plugins/[^/]+/App\.tsx$")
 # The plugin Settings that drew their own frame when the settings rule landed (#719); #715 moves each.
+# The kit parts of the Image Editing design a plugin draws itself (#719), with the rule's text.
+OWN_KIT_PARTS = (
+    (re.compile(r"""accessibilityRole=\{?['"]tab(?:list)?['"]"""), "its own segmented or tab row; take SegmentedTabs or Tabs"),
+    (re.compile(r"\bsegmentGroup\b"), "its own segmented group; take SegmentedTabs or HistoryPill"),
+    (re.compile(r"\bmetrics\.optionCard\b"), "its own option card; take OptionCard"),
+    (re.compile(r"\bshared\.statusLine\b"), "its own status line; take StatusLine"),
+)
+# The plugin views that drew a kit part when the rule landed (#719): their two-line status lines.
+PENDING_KIT_PARTS = frozenset({
+    "plugins/image-editing/src/EditorView.tsx",
+    "plugins/lasso-actions/src/ui/ChooseScreen.tsx",
+    "plugins/lasso-actions/src/ui/CollectionScreen.tsx",
+})
 PENDING_SETTINGS = frozenset({"plugins/device-link/src/SettingsView.tsx", "plugins/image-editing/App.tsx"})
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
 # The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).
@@ -360,6 +381,13 @@ def own_controls(rel, lines):
     return [(rel, number, "controls", "draws " + text)
             for number, line in enumerate(lines, 1) if not LINE_COMMENT.match(line)
             for pattern, text in OWN_CONTROLS if pattern.search(line)]
+
+
+def own_kit_parts(rel, lines):
+    """[(path, line number, rule, text)] for each kit part of the Image Editing design a plugin file draws itself."""
+    return [(rel, number, "kit-parts", "draws " + text)
+            for number, line in enumerate(lines, 1) if not LINE_COMMENT.match(line)
+            for pattern, text in OWN_KIT_PARTS if pattern.search(line)]
 
 
 def elements(code, start, tag):
@@ -610,14 +638,16 @@ def host_ratchet(found, pending):
 
 
 def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=None,
-             pending_language=None, pending_platform=None, pending_settings=None):
+             pending_language=None, pending_platform=None, pending_settings=None, pending_parts=None):
     """[(path, line number, rule, text)] for every broken rule under root."""
     pending_host = PENDING_HOST if pending_host is None else pending_host
     pending_toasts = PENDING_TOASTS if pending_toasts is None else pending_toasts
     pending_language = PENDING_LANGUAGE if pending_language is None else pending_language
     pending_platform = PENDING_PLATFORM if pending_platform is None else pending_platform
     pending_settings = PENDING_SETTINGS if pending_settings is None else pending_settings
+    pending_parts = PENDING_KIT_PARTS if pending_parts is None else pending_parts
     own_settings = set()
+    parts_drawn = set()
     codes = language_codes(root)
     languages = []
     found = []
@@ -648,6 +678,11 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                 drawn.add(rel)
             if rel not in pending:
                 found.extend(controls)
+            parts = own_kit_parts(rel, lines)
+            if parts:
+                parts_drawn.add(rel)
+            if rel not in pending_parts:
+                found.extend(parts)
         if suffix in SCRIPT and not test and PLUGIN_VIEW.match(rel):
             if suffix == ".tsx":
                 found += no_close(rel, lines)
@@ -702,6 +737,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                            "platform-language", "platform language calls", "PENDING_PLATFORM")
     for rel in sorted(pending - drawn):
         found.append((rel, 0, "controls", "draws no control of its own any more; remove it from PENDING_CONTROLS"))
+    for rel in sorted(pending_parts - parts_drawn):
+        found.append((rel, 0, "kit-parts", "draws no kit part of its own any more; remove it from PENDING_KIT_PARTS"))
     for rel in sorted(pending_settings - own_settings):
         found.append((rel, 0, "settings", "draws no Settings frame of its own any more; remove it from PENDING_SETTINGS"))
     return sorted(found)

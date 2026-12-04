@@ -11,7 +11,7 @@ import boundaries  # noqa: E402
 
 class Boundaries(unittest.TestCase):
     def tree(self, files, pending=frozenset(), pending_host=None, pending_toasts=None, pending_language=None,
-             pending_platform=None, pending_settings=frozenset()):
+             pending_platform=None, pending_settings=frozenset(), pending_parts=frozenset()):
         """A fixture tree of {relative path: text}; returns the findings as (path, rule) pairs."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -21,7 +21,7 @@ class Boundaries(unittest.TestCase):
                 path.write_text(text, encoding="utf-8")
             return [(rel, rule) for rel, _number, rule, _text in boundaries.findings(
                 root, pending, pending_host or {}, pending_toasts or {}, pending_language or {}, pending_platform or {},
-                pending_settings)]
+                pending_settings, pending_parts)]
 
     def test_sdk_only_in_the_official_tier(self):
         self.assertEqual(self.tree({
@@ -363,6 +363,29 @@ class Boundaries(unittest.TestCase):
         moved = {"plugins/b/App.tsx": "<SplitSettings title={t} />\nrememberSettings(next);\n"}
         self.assertEqual(self.tree(moved, pending_settings=frozenset({"plugins/b/App.tsx"})),
                          [("plugins/b/App.tsx", "settings")])
+
+    def test_a_plugin_takes_the_kit_parts_and_draws_none_again(self):
+        # Composing the kit's parts passes, in a view and at a root App.tsx; a comment naming one too (#719).
+        self.assertEqual(self.tree({
+            "plugins/a/src/Editor.tsx": "<SegmentedTabs items={tabs} />\n<HistoryPill onUndo={u} />\n<OptionCard label={l} />\n<StatusLine text={t} />\n",
+            "plugins/a/App.tsx": "// Not shared.statusLine: StatusLine keeps one line.\n<StatusLine text={t} />\n",
+            "plugins/a/__tests__/Editor.test.tsx": "<View accessibilityRole=\"tab\" />\n",
+        }), [])
+        # A tab role, the segmented group's styles, the option card's size and the status line style fail.
+        self.assertEqual(self.tree({
+            "plugins/a/src/Tabs.tsx": "<View accessibilityRole=\"tablist\">\n<Pressable accessibilityRole='tab' />\n",
+            "plugins/a/src/Pill.tsx": "<View style={segmentGroup.group} />\n",
+            "plugins/a/src/Card.tsx": "const card = {width: metrics.optionCard};\n",
+            "plugins/a/App.tsx": "<Text style={[shared.text, shared.statusLine]} />\n",
+        }), [("plugins/a/App.tsx", "kit-parts"), ("plugins/a/src/Card.tsx", "kit-parts"), ("plugins/a/src/Pill.tsx", "kit-parts"),
+             ("plugins/a/src/Tabs.tsx", "kit-parts"), ("plugins/a/src/Tabs.tsx", "kit-parts")])
+
+    def test_pending_kit_parts_only_shrink(self):
+        own = {"plugins/a/src/Edit.tsx": "<Text style={[shared.text, shared.statusLine]} />\n"}
+        self.assertEqual(self.tree(own, pending_parts=frozenset({"plugins/a/src/Edit.tsx"})), [])
+        moved = {"plugins/a/src/Edit.tsx": "<StatusLine text={t} />\n"}
+        self.assertEqual(self.tree(moved, pending_parts=frozenset({"plugins/a/src/Edit.tsx"})),
+                         [("plugins/a/src/Edit.tsx", "kit-parts")])
 
     def test_a_host_tools_python_is_read_even_without_a_suffix(self):
         # inkctl is one extensionless file (#295): it was never read before.
