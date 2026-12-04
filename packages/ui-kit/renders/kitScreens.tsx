@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -164,11 +164,27 @@ function Options(): React.JSX.Element {
       <RowGroup caption="Style" />
       <OptionGrid>
         {STYLES.map(label => (
-          <OptionCard key={label} label={label} spokenLabel={label === 'All Styles…' ? 'Compare Styles' : undefined} image={picture(400, 280)} onPress={noop} />
+          <OptionCard key={label} label={label} image={picture(400, 280)} onPress={noop} />
         ))}
       </OptionGrid>
     </View>
   );
+}
+
+/**
+ * The option cards with the first one held down (#719), so the render shows its press bar inside the
+ * rounded corners: the card's touch starts and is never released.
+ */
+async function pressedOptions(): Promise<ReactTestRenderer> {
+  const tree = await mount(<Options />);
+  const [card] = tree.root.findAll(node => node.type === View && node.props.nativeID === OPTION_CARD_ID && typeof node.props.onResponderGrant === 'function');
+  const touch = {timestamp: 0, pageX: 0, pageY: 0, locationX: 0, locationY: 0, touches: [], changedTouches: []};
+  await act(async () => {
+    card.props.onResponderGrant({nativeEvent: touch, persist: noop, currentTarget: {measure: noop}});
+    // Past the press-in delay, so the pressed state is drawn.
+    await new Promise(resolve => setTimeout(resolve, 200));
+  });
+  return tree;
 }
 
 /** The Storage group alone (#645): a read place, an unread one, and the Free row. */
@@ -313,6 +329,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-tab-row-history', render: () => mount(<TabRow />)},
   {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
   {name: 'ui-kit-option-cards', render: () => mount(<Options />)},
+  {name: 'ui-kit-option-cards-pressed', render: pressedOptions},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

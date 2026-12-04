@@ -1,6 +1,6 @@
 /** An editor's option cards (#719): one size, spoken by the full name, set centred from the top. */
 import React from 'react';
-import {Image, Pressable, StyleSheet, View} from 'react-native';
+import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {metrics, OPTION_GRID_ID, OptionCard, OptionGrid} from '../src';
 
@@ -44,6 +44,12 @@ describe('OptionCard and OptionGrid (#719)', () => {
     expect(found.every(card => card.props.accessibilityRole === 'button')).toBe(true);
     act(() => found[1].props.onPress());
     expect(pressed).toEqual(['Flip ↔']);
+  });
+
+  it('never cuts a label: a long one wraps and its card grows, and the corners clip the press bar', () => {
+    const labels = mount().root.findAllByType(Text);
+    expect(labels.map(label => label.props.numberOfLines)).toEqual([undefined, undefined, undefined]);
+    expect(StyleSheet.flatten(cards(mount())[0].props.style).overflow).toBe('hidden');
   });
 
   it('sets the cards centred and from the top, wrapping when full', () => {

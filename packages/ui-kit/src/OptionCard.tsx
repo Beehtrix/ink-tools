@@ -1,6 +1,7 @@
 /**
  * An editor's option (#719, the Image Editing design's version 6.5): a rounded ink-outlined card with
- * a fixed picture over a short label of one or two lines, every card of one size, and `OptionGrid`,
+ * a fixed picture over a short label, every card of one width and, for a label of one or two lines,
+ * one height; a longer label is never cut, its card grows instead, so labels stay short. `OptionGrid` is
  * the row that sets them centred and from the top, wrapping to a second row when they do not fit.
  * The picture shows the kind of effect, never the person's image, so a tab opens with nothing to
  * compute. The label is short («Flip ↔»); the screen reader hears the full name («Flip Horizontal»).
@@ -28,7 +29,7 @@ export const OPTION_GRID_ID = 'option-grid';
 
 /** The picture frame's height over its width: the design's 400 x 280 pictures. */
 const PICTURE_RATIO = 0.7;
-/** A label wraps once at most, and every card keeps room for two lines, so all are one height. */
+/** Every card keeps room for two lines of label, so cards of short labels are one height. */
 const LABEL_LINES = 2;
 
 export function OptionCard({label, spokenLabel, image, onPress}: OptionCardProps): React.JSX.Element {
@@ -42,7 +43,7 @@ export function OptionCard({label, spokenLabel, image, onPress}: OptionCardProps
       {({pressed}) => (
         <>
           <Image source={{uri: image}} style={styles.picture} resizeMode="contain" fadeDuration={0} />
-          <Text numberOfLines={LABEL_LINES} style={[shared.subtitle, styles.label]}>
+          <Text style={[shared.subtitle, styles.label]}>
             {label}
           </Text>
           {pressed && <View testID="press-bar" style={segmentGroup.pressBar} />}
@@ -79,6 +80,8 @@ const styles = StyleSheet.create({
     gap: PADDING,
     alignItems: 'center',
     borderRadius: metrics.selectionRadius,
+    // The press bar stays inside the rounded corners.
+    overflow: 'hidden',
     backgroundColor: metrics.paper,
   },
   picture: {width: metrics.optionCard - 2 * PADDING, height: (metrics.optionCard - 2 * PADDING) * PICTURE_RATIO},

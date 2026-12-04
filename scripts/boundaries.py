@@ -65,7 +65,8 @@ The rules are `docs/architecture.md` › Layer rules:
   shortcut: a failure is told by its words, its `catch` and an `ok: false` it returns; a toast of a
   failure line returned from another function passes; upgrade to a typed failure port when one
   slips through.
-- `kit-word`: no plugin's copy module (`plugins/<name>/src/copy.ts`) writes a word ui-kit owns as its
+- `kit-word`: no plugin's copy module (`plugins/<name>/src/copy.ts`, or a module's own
+  `copy.ts` under `src/`, #719) writes a word ui-kit owns as its
   own value (#529): the string constants of `packages/ui-kit/src/controlsCopy.ts` and `problem.ts`,
   and the `word` values of its `tokens.json` (Cancel, Close, Done, Remove, Retry and the rest). The
   copy module imports the word from `@ink-tools/ui-kit/controlsCopy` or `/problem` instead.
@@ -208,7 +209,8 @@ KIT_WORD_FILES = ("packages/ui-kit/src/controlsCopy.ts", "packages/ui-kit/src/pr
 KIT_TOKENS = "packages/ui-kit/src/tokens.json"
 KIT_CONSTANT = re.compile(r"^export const [A-Z_]+ = '([^'\\]+)';", re.M)
 # A plugin's copy module and one of its plain string values: `key: 'Value',` or `'a.key': 'Value',`.
-COPY_MODULE = re.compile(r"^plugins/[^/]+/src/copy\.ts$")
+# A plugin's copy module, and a module's own copy file under src/ (#719: Smart Pen's Gestures copy).
+COPY_MODULE = re.compile(r"^plugins/[^/]+/src/(?:.+/)?copy\.ts$")
 COPY_VALUE = re.compile(r"^\s*(?:'[^']+'|\w+)\s*:\s*'([^'\\]*)',?\s*$")
 # A `<Text>` element and its children, read across lines (#528).
 TEXT_ELEMENT = re.compile(r"<Text\b[^>]*>(.*?)</Text>", re.S)

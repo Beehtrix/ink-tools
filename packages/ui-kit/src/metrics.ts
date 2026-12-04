@@ -98,9 +98,10 @@ export const metrics = {
   smallButtonWidth: mm(MM.smallButtonWidth.value),
   smallButtonHeight: mm(MM.smallButtonHeight.value),
   /**
-   * An option card's side (#719): the small button's width, so seven cards and their gaps fit one
-   * row on the Manta, as the Image Editing design's Style tab needs; read in millimetres, so each
-   * tablet gets its own size in layout units.
+   * An option card's width (#719): the small button's width in millimetres, so each tablet gets its
+   * own size in layout units and seven cards fit one row on the Manta.
+   * shortcut: a role of its own in tokens.json selects the Android apps' gate, which only the Mac
+   * runs; give it its own token when a Mac lane next changes tokens.json.
    */
   optionCard: mm(MM.smallButtonWidth.value),
   iconSize: mm(MM.iconSize.value),

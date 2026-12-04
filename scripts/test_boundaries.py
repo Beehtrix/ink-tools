@@ -273,6 +273,9 @@ class Boundaries(unittest.TestCase):
             "plugins/a/src/copy.ts": "export const copy = {\n  cancel: CANCEL_TEXT,\n  'remove.cancel': 'Cancel the sync',\n};\n",
             "plugins/a/src/View.tsx": "const label = 'Cancel';\n",
         }), [])
+        # Refused too (#719): a module's own copy file under src/, as Smart Pen's Gestures copy.
+        self.assertEqual(self.tree({**kit, "plugins/a/src/modules/gestures/copy.ts": "export const copy = {\n  cancel: 'Cancel',\n};\n"}),
+                         [("plugins/a/src/modules/gestures/copy.ts", "kit-word")])
 
     def test_a_full_view_never_shows_its_failure_as_a_plain_text(self):
         # Refused (#528): a failure as a plain Text beside the Close, by its words or its message.
