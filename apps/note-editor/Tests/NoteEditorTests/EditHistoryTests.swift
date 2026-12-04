@@ -70,6 +70,18 @@ import Testing
         #expect(KeywordText.refusal(String(repeating: "😀", count: 51)) == .tooLong)
     }
 
+    /// The limit is Device Link's (#295): `plugins/device-link/src/editor/operations.ts` owns it,
+    /// and this test reads it there, the golden of its `dry-check.json` twins row.
+    @Test func theKeywordLimitIsDeviceLinks() throws {
+        let operations = URL(filePath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "../../plugins/device-link/src/editor/operations.ts")
+            .standardizedFileURL
+        let text = try String(contentsOf: operations, encoding: .utf8)
+        let match = try #require(text.firstMatch(of: /export const LIMITS = \{[^}]*\bkeyword: (\d+)\}/))
+        #expect(Int(match.1) == KeywordText.maxLength)
+    }
+
     /// The Keywords list shows each edit on its way at once: an added keyword last on its page, a
     /// removed one gone by its index on the page.
     @Test func theKeywordsListShowsTheEditsOnTheirWay() throws {

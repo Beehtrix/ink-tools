@@ -15,7 +15,9 @@ and import it. They read the `crossTool` section of `dry-check.json`:
   two tools and drift apart. The same constant value in files of two tools (`plugins/<x>`,
   `packages/<x>`, `apps/<x>`, `cli/<x>`, else the first folder) fails, unless a `twins.rules` row
   names its owner: the row's pattern matches the line, and the file is at or under the row's `owner`
-  or `other`. Ratchet per file (`crossTool.constants.counts`). A value of the language registry
+  or `other`. Two values that only match, with no rule between them, are named instead in
+  `crossTool.constants.unrelated` (`rule`, `pattern`, `paths`); such a row that matches no constant
+  of its paths fails as stale. Ratchet per file (`crossTool.constants.counts`). A value of the language registry
   (`registry/languages/languages.json`: a code, its tag, its tablet form, its ISO 639-3 code) counts
   however short it is, so no language value is owned twice (#500).
 - copies: one tracked copy of each shared Skill Deck script (`SHARED_COPIES`); a second file of the
@@ -253,6 +255,24 @@ def covered(constant, rows):
     return False
 
 
+def unrelated_rows(section):
+    """`crossTool.constants.unrelated` as twins-shaped rows: two values that only match, owned apart."""
+    return [{"rule": row.get("rule"), "pattern": row.get("pattern"), "owner": side}
+            for row in section.get("unrelated", []) for side in row.get("paths", [])]
+
+
+def stale_unrelated(found, section):
+    """One line per `unrelated` row that no longer matches a constant in two of its paths."""
+    problems = []
+    for row in section.get("unrelated", []):
+        sides = [{"owner": side, "pattern": row.get("pattern")} for side in row.get("paths", [])]
+        held = {side["owner"] for side in sides for c in found if covered(c, [side])}
+        if len(held) < 2:
+            problems.append(f"unrelated row «{row.get('rule')}» matches a constant in {len(held)} of its paths; "
+                            "remove it or fix its pattern")
+    return problems
+
+
 def cross_tool(found, rows):
     """The constants whose value is also named in another tool, with no twins row naming its owner."""
     by_value = collections.defaultdict(list)
@@ -266,14 +286,16 @@ def cross_tool(found, rows):
 
 
 def constants_check(root, paths, section, exclude, rows):
-    loose = cross_tool(constants(root, paths, exclude), rows)
+    found_all = constants(root, paths, exclude)
+    loose = cross_tool(found_all, rows + unrelated_rows(section))
     lines = collections.defaultdict(list)
     for c in loose:
         others = sorted({u.tool for u in loose if u.value == c.value} - {c.tool})
         elsewhere = f"also in {', '.join(others)}" if others else "also in a tool whose copy a twins row covers"
         lines[c.path].append(f"{c.path}:{c.line}: {c.text[:dry_check.VALUE_SHOWN]} ({elsewhere}; add a twins row naming its owner)")
     found = collections.Counter(c.path for c in loose)
-    return dry_check.ratchet(found, section.get("counts", {}), {}, "constants named in another tool too", lines), loose, \
+    problems = dry_check.ratchet(found, section.get("counts", {}), {}, "constants named in another tool too", lines)
+    return problems + stale_unrelated(found_all, section), loose, \
         f"{len(loose)} constants another tool names too"
 
 
