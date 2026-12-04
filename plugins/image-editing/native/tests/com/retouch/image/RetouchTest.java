@@ -725,6 +725,18 @@ public final class RetouchTest {
     check(coreKept * 100 >= core * 95, "the apple stays: " + coreKept + " of " + core);
     check(leavesCleared * 100 >= leaves * 95,
         "the leaves go: " + leavesCleared + " of " + leaves + " cleared");
+    // The apple's outline, labelled on the fixture as an ellipse centred at (90, 72), 44 by 38
+    // pixels: the leaf patches joined to it go too, so at most 0.5 % of the pixels outside it stay.
+    long outside = 0;
+    long outsideKept = 0;
+    for (int i = 0; i < bg.length; i++) {
+      if (square((i % w - 90) / 44.0) + square((i / w - 72) / 38.0) > 1) {
+        outside++;
+        outsideKept += bg[i] ? 0 : 1;
+      }
+    }
+    check(outsideKept * 1000 <= outside * 5,
+        "the leaf patches joined to the apple go: " + outsideKept + " of " + outside + " kept");
     System.out.println("background on the " + w + " x " + photo.height + " leaves fixture: " + ms
         + " ms on the JVM");
   }
