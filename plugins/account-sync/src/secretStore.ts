@@ -9,16 +9,13 @@ import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   parseGoogleClient,
   parseSecret,
-  secretFileName,
+  secretPath,
   SECRET_PROVIDERS,
   SecretProvider,
   SecretStore,
 } from '@ink-tools/sync-core/secrets';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
-
-const inFolder = (dir: string, provider: SecretProvider) =>
-  `${dir.replace(/\/+$/, '')}/${secretFileName(provider)}`;
 
 export function createSecretStore(
   folder: Folder,
@@ -29,7 +26,7 @@ export function createSecretStore(
     if (!dir.ok) {
       throw new Error(dir.message);
     }
-    return inFolder(dir.value, provider);
+    return secretPath(dir.value, provider);
   };
   return {
     async read(provider) {
@@ -104,7 +101,7 @@ export async function importSecretDrops(
 ): Promise<SecretDrop[]> {
   const done: SecretDrop[] = [];
   for (const provider of SECRET_PROVIDERS) {
-    const drop = inFolder(dropFolder, provider);
+    const drop = secretPath(dropFolder, provider);
     const read = await callFiles(f => f.readText(drop), files);
     if (read.ok && read.value === null) {
       continue;
@@ -124,7 +121,7 @@ export async function importSecretDrops(
         if (!dir.ok) {
           problem = dir.message;
         } else {
-          const target = inFolder(dir.value, provider);
+          const target = secretPath(dir.value, provider);
           const written = await callFiles(
             f => f.writeText(target, value!),
             files,

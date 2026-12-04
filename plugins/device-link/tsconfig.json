@@ -12,6 +12,8 @@
       // plugin-files' Storage report, its measure and free over RelayLocalSend's listing (#645).
       "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
+      // sync-core's sign-in file rules, for the token the handover page drops for Account Sync (#714).
+      "@ink-tools/sync-core/*": ["../../packages/sync-core/src/*"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

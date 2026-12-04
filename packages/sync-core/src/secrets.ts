@@ -30,6 +30,16 @@ export function secretFileName(provider: SecretProvider): string {
 }
 
 /**
+ * The file of `provider`'s secret in `folder`: the private folder the sync reads, or the sign-in drop
+ * folder `inkctl secret set` and Device Link's page on the local network write to (#116, #714). The
+ * caller names the folder (registry item storage.sign-in-drop-folder for the drop): sync-core never
+ * imports the device adapter.
+ */
+export function secretPath(folder: string, provider: SecretProvider): string {
+  return `${folder.replace(/\/+$/, '')}/${secretFileName(provider)}`;
+}
+
+/**
  * Read a stored secret. One trailing newline (LF or CRLF) from a pipe is dropped. An empty value or
  * one with a control character throws: a broken file never becomes a secret sent to a service.
  */

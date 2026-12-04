@@ -1,5 +1,5 @@
 /** Sign-in secrets: file names, the account a row names and the parse of a stored value (#90, #433). */
-import {SecretStore, composeICloudSignIn, parseGoogleClient, parseICloudSignIn, parseSecret, secretFileName, signInState} from '../src';
+import {SecretStore, composeICloudSignIn, parseGoogleClient, parseICloudSignIn, parseSecret, secretFileName, secretPath, signInState} from '../src';
 
 const SYNTHETIC = 'synthetic-token-0000-wxyz';
 
@@ -8,6 +8,12 @@ test('each provider has its own file, and an unknown one is refused', () => {
   expect(secretFileName('icloud')).toBe('icloud.secret');
   expect(secretFileName('google-client')).toBe('google-client.secret');
   expect(() => secretFileName('../x' as never)).toThrow('unknown provider');
+});
+
+test('a secret\'s file sits in the folder the caller names, with or without its trailing slash (#714)', () => {
+  expect(secretPath('/drop', 'todoist')).toBe('/drop/todoist.secret');
+  expect(secretPath('/private/', 'icloud')).toBe('/private/icloud.secret');
+  expect(() => secretPath('/drop', '../x' as never)).toThrow('unknown provider');
 });
 
 test('a piped newline is dropped; an empty value or a control character is refused', () => {
