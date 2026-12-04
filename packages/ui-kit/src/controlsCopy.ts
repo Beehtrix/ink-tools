@@ -14,6 +14,14 @@ export const pageOfLabel = (page: number, total: number) => `Page ${page} of ${t
 /** The in-view actions every plugin shares (#529): a plugin's copy imports them, never writes them. */
 export const CANCEL_TEXT = 'Cancel';
 export const DONE_TEXT = 'Done';
+/**
+ * The history pill's words (#719): «Revert» is Apple Photos' word, spoken in full as «Revert to
+ * Original»; Undo and Redo as every editor writes them.
+ */
+export const REVERT_TEXT = 'Revert';
+export const REVERT_LABEL = 'Revert to Original';
+export const UNDO_TEXT = 'Undo';
+export const REDO_TEXT = 'Redo';
 export const REMOVE_LABEL = 'Remove';
 export const DELETE_LABEL = 'Delete';
 export const DOWNLOAD_LABEL = 'Download';

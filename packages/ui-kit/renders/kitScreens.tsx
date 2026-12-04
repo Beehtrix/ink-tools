@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -115,6 +115,34 @@ function Segmented({long = false}: {long?: boolean}): React.JSX.Element {
         openKey="crop"
         onOpen={noop}
       />
+    </View>
+  );
+}
+
+/**
+ * The editor's tab row (#719): the segmented tabs and the history pill after one edit, so Revert and
+ * Undo act and Redo is off.
+ */
+function TabRow(): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
+      <MediaFrame uri={picture(1600, 1200)} width={1600} height={1200} accessibilityLabel="A sample image" />
+      <View style={shared.row}>
+        <View style={styles.fill}>
+          <SegmentedTabs
+            items={[
+              {key: 'adjust', label: 'Adjust'},
+              {key: 'crop', label: 'Crop & Rotate'},
+              {key: 'cut', label: 'Cut Out'},
+              {key: 'style', label: 'Style'},
+            ]}
+            openKey="adjust"
+            onOpen={noop}
+          />
+        </View>
+        <HistoryPill onRevert={noop} onUndo={noop} onRedo={noop} canRevert canUndo canRedo={false} />
+      </View>
     </View>
   );
 }
@@ -258,6 +286,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},
   {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},
+  {name: 'ui-kit-tab-row-history', render: () => mount(<TabRow />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

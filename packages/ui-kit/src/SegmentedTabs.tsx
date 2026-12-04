@@ -11,6 +11,7 @@
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {metrics} from './metrics';
+import {segmentGroup} from './segmentGroup';
 import {shared} from './styles';
 import type {TabItem} from './Tabs';
 
@@ -28,7 +29,7 @@ const LABEL_LINES = 2;
 
 export function SegmentedTabs<K extends string>({items, openKey, onOpen}: SegmentedTabsProps<K>): React.JSX.Element {
   return (
-    <View accessibilityRole="tablist" nativeID={SEGMENTED_TABS_ID} style={[shared.outline, styles.group]}>
+    <View accessibilityRole="tablist" nativeID={SEGMENTED_TABS_ID} style={[segmentGroup.group, styles.group]}>
       {items.map((item, index) => {
         const open = item.key === openKey;
         return (
@@ -36,14 +37,14 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen}: Segmen
             key={item.key}
             accessibilityRole="tab"
             accessibilityState={{selected: open}}
-            style={[styles.segment, index > 0 && styles.divider, open && styles.open]}
+            style={[segmentGroup.segment, styles.segment, index > 0 && segmentGroup.divider, open && styles.open]}
             onPress={() => onOpen(item.key)}>
             {({pressed}) => (
               <>
-                <Text numberOfLines={LABEL_LINES} style={[shared.text, styles.label, open && styles.openLabel]}>
+                <Text numberOfLines={LABEL_LINES} style={[shared.text, segmentGroup.label, open && styles.openLabel]}>
                   {item.label}
                 </Text>
-                {pressed && <View testID="press-bar" style={[styles.pressBar, open && styles.pressBarOnInk]} />}
+                {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, open && segmentGroup.pressBarOnInk]} />}
               </>
             )}
           </Pressable>
@@ -54,37 +55,10 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen}: Segmen
 }
 
 const styles = StyleSheet.create({
-  // One row that never wraps; `overflow: hidden` clips the open fill to the rounded corners.
-  group: {
-    flexDirection: 'row',
-    alignSelf: 'stretch',
-    minHeight: metrics.controlHeight,
-    borderRadius: metrics.selectionRadius,
-    overflow: 'hidden',
-    backgroundColor: metrics.paper,
-  },
+  // The row takes its parent's width and never wraps.
+  group: {alignSelf: 'stretch'},
   // Equal segments: each takes one share of the row, whatever its label's length.
-  segment: {
-    flex: 1,
-    flexBasis: 0,
-    minWidth: metrics.touchTarget,
-    minHeight: metrics.touchTarget,
-    paddingHorizontal: metrics.controlPadding / 2,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  divider: {borderLeftWidth: metrics.border, borderColor: metrics.ink},
+  segment: {flex: 1, flexBasis: 0, paddingHorizontal: metrics.controlPadding / 2},
   open: {backgroundColor: metrics.ink},
-  label: {textAlign: 'center'},
   openLabel: {color: metrics.paper, fontWeight: 'bold'},
-  pressBar: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: metrics.pressBar,
-    backgroundColor: metrics.ink,
-  },
-  // On the black segment the bar is paper, so the press still shows.
-  pressBarOnInk: {backgroundColor: metrics.paper},
 });

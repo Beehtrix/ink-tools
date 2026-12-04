@@ -24,6 +24,9 @@ export type {TabItem, TabsProps} from './Tabs';
 // An editor's tabs: equal segments in one rounded outline, the open one black (#719).
 export {SEGMENTED_TABS_ID, SegmentedTabs} from './SegmentedTabs';
 export type {SegmentedTabsProps} from './SegmentedTabs';
+// An editor's Revert, Undo and Redo as one group on the tab row (#719).
+export {HISTORY_PILL_ID, HistoryPill} from './HistoryPill';
+export type {HistoryPillProps} from './HistoryPill';
 export type {NavItem, NavListProps} from './NavList';
 export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
