@@ -92,6 +92,7 @@ public final class Registry {
   /** The Ink Tools shared folder in .data/plugin/, where every Ink Tools plugin reads and writes the values the tools share (storage.shared-folder). */
   public static final class StorageSharedFolder {
     public static final String FOLDER = "/storage/emulated/0/.data/plugin/inktools-shared";
+    public static final String LANGUAGES_FILE = "my-languages.json";
     public static final List<String> PERMISSIONS = Collections.unmodifiableList(Arrays.asList("plugin.permission.FILE:READ", "plugin.permission.FILE:WRITE"));
 
     private StorageSharedFolder() {}

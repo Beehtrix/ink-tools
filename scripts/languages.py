@@ -102,3 +102,75 @@ def label(language: str) -> str:
 
 def pair(source: str, target: str, registry: dict | None = None) -> str:
     return f"{tag(source, registry)}>{tag(target, registry)}"
+
+
+# The My languages file (#502), the twin of ink-core's src/myLanguages.ts: one ordered list in the
+# shared folder, its path from the registry's `storage.shared-folder`, its text
+# `{"languages": ["pt-BR", "en-US"]}`. A missing file reads as None; a broken one raises ValueError.
+STORAGE_ITEMS = REGISTRY.parent.parent / "items" / "storage.json"
+
+
+def my_languages_path(items: pathlib.Path = STORAGE_ITEMS) -> str:
+    """The file's full path on the tablet."""
+    data = json.loads(items.read_text(encoding="utf-8"))
+    values = next(item["values"] for item in data["items"] if item["id"] == "storage.shared-folder")
+    return f"{values['folder']}/{values['languagesFile']}"
+
+
+def normalize_my_languages(languages: list, registry: dict | None = None) -> list[str]:
+    """The list in its stored form: each tag with its likely region, the first of two equal tags kept."""
+    out: list[str] = []
+    for language in languages:
+        if not isinstance(language, str):
+            raise ValueError(f"{json.dumps(language)}: not a language tag")
+        try:
+            code = tag(language, registry)
+        except KeyError:
+            raise ValueError(f"{language}: not in the language registry") from None
+        if code not in out:
+            out.append(code)
+    return out
+
+
+def parse_my_languages(text: str, registry: dict | None = None) -> list[str]:
+    """The list a file's text holds; ValueError says what is wrong with it."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        raise ValueError("not JSON") from None
+    if not isinstance(data, dict):
+        raise ValueError("not a JSON object")
+    if not isinstance(data.get("languages"), list):
+        raise ValueError("no `languages` list")
+    return normalize_my_languages(data["languages"], registry)
+
+
+def serialize_my_languages(languages: list, registry: dict | None = None) -> str:
+    """The file's text for a list, the same bytes the TypeScript twin writes."""
+    return json.dumps({"languages": normalize_my_languages(languages, registry)}, indent=2,
+                      ensure_ascii=False) + "\n"
+
+
+def read_my_languages(read_text) -> list[str] | None:
+    """The list, or None when the file does not exist; `read_text(path)` gives None for a missing file."""
+    path = my_languages_path()
+    text = read_text(path)
+    if text is None:
+        return None
+    try:
+        return parse_my_languages(text)
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from None
+
+
+def write_my_languages(write_text, languages: list) -> list[str]:
+    """Writes the list, replacing the file; the stored list. A bad list raises before any write."""
+    text = serialize_my_languages(languages)
+    write_text(my_languages_path(), text)
+    return normalize_my_languages(languages)
+
+
+def ensure_my_languages(read_text, write_text, initial: list) -> list[str]:
+    """The list; when the file does not exist, it is created with `initial`, the tool's own default."""
+    found = read_my_languages(read_text)
+    return write_my_languages(write_text, initial) if found is None else found

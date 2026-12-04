@@ -1,5 +1,5 @@
 {
-  "about": "The one case table every language-registry reader runs (#500): TypeScript, Python, Java and Swift give these answers from languages.json.",
+  "about": "The one case table every language-registry reader runs (#500): TypeScript, Python, Java and Swift give these answers from languages.json. `myLanguages` and `myLanguagesWritten` are the My languages file's text, read and written (#502): `languages` null means the text is refused.",
   "fold": [
     {"language": "pt", "text": "coração", "grid": "CORACAO"},
     {"language": "pt", "text": "maçã", "grid": "MACA"},
@@ -35,5 +35,19 @@
   "pairs": [
     {"from": "es", "to": "pt", "id": "es-ES>pt-BR"},
     {"from": "pt", "to": "zh", "id": "pt-BR>zh-CN"}
+  ],
+  "myLanguages": [
+    {"text": "{\"languages\": [\"pt-BR\", \"en\"]}", "languages": ["pt-BR", "en-US"]},
+    {"text": "{\"languages\": []}", "languages": []},
+    {"text": "{\"languages\": [\"pt\", \"pt-BR\", \"de\"]}", "languages": ["pt-BR", "de-DE"]},
+    {"text": "{\"languages\": [\"xx\"]}", "languages": null},
+    {"text": "{\"languages\": [1]}", "languages": null},
+    {"text": "{\"languages\": \"pt\"}", "languages": null},
+    {"text": "[\"pt\"]", "languages": null},
+    {"text": "not json", "languages": null}
+  ],
+  "myLanguagesWritten": [
+    {"languages": ["pt", "en-US"], "text": "{\n  \"languages\": [\n    \"pt-BR\",\n    \"en-US\"\n  ]\n}\n"},
+    {"languages": [], "text": "{\n  \"languages\": []\n}\n"}
   ]
 }
