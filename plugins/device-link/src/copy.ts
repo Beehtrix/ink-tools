@@ -89,6 +89,11 @@ export const copy = {
   paired: (alias: string) => `${alias} is paired with this tablet.`,
   pairRefused: 'Pairing refused: the code did not match. Ask Note Editor for a new code.',
   receivedImage: 'Image added to the note.',
+  /** «Insert Picture…» (#710): the picker's title, and why a pick did not land. */
+  insertPictureButton: 'Insert Picture…',
+  insertPictureTitle: 'Insert Picture',
+  pickFailed: 'Unable to Open the File Picker',
+  pictureKindRefused: (kind: string) => `A ${kind} picture cannot be added to a note. Pick a PNG or a JPEG.`,
   nothingArrived: 'Nothing arrived.',
   receiveStopped: 'Receiving stopped.',
   receiveFailed: 'Unable to Start Receiving',

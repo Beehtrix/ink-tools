@@ -13,6 +13,7 @@ import {
   initPlugin,
   nativeTimers,
   onMotion,
+  pickFile,
   startActionChannel,
   registerButton,
   registerSettingsEntry,
@@ -31,6 +32,8 @@ import {
   SEND_SELECTION_ID,
   SEND_TEXT_ID,
   SEND_NOTE_ID,
+  INSERT_PICTURE_ID,
+  log,
   textDeps,
 } from './src/run';
 import {startTextSend} from './src/send/textSession';
@@ -39,6 +42,8 @@ import {relay} from './src/native';
 import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
+import {placePicked} from './src/receive/receive';
+import {insertPicture} from './src/insert/pickPicture';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
 import {working} from './src/working';
 import {editAction} from './src/editor/operations';
@@ -107,6 +112,15 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
   showType: SHOW_FULL_VIEW,
 }).then(result => report('receive button', result));
+
+// A picture stored on the tablet goes onto the open page (#710).
+// shortcut: Receive's icon stands in until an insert icon is drawn; draw one before a release.
+registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
+  id: INSERT_PICTURE_ID,
+  name: copy.insertPictureButton,
+  icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
+  showType: SHOW_NO_VIEW,
+}, {opensView: true}).then(result => report('insert picture button', result));
 
 function showLine(line) {
   closePluginView();
@@ -178,6 +192,20 @@ report(
     }
     if (id === RECEIVE_ID) {
       receive();
+      return true;
+    }
+    if (id === INSERT_PICTURE_ID) {
+      insertPicture({
+        pick: pickFile,
+        place: path => placePicked(relay(), noteHost, path),
+        log,
+      })
+        .then(line => {
+          if (line !== null) {
+            showLine(line);
+          }
+        })
+        .catch(error => console.error(`Relay: insert picture failed: ${error.message}`));
       return true;
     }
     return false;

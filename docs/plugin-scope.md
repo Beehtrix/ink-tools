@@ -86,9 +86,11 @@ devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/i
 
 - Built: «Send Page…», «Send Note…», «Send Selection…», «Send Text…», «Receive…» and receiving in
   the background; the Note Editor helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
-- Planned: insert a picture, or one PDF or EPUB page, stored on the tablet into the open note
-  ([#710](https://github.com/martonpaulo/ink-tools/issues/710)); its button names are not fixed yet, and its EPUB route may need a Document-toolbar
-  button.
+- Built: «Insert Picture…» puts a PNG or JPEG stored on the tablet onto the open page, picked in
+  the tablet's own file picker; a WEBP or BMP is refused by name ([#710](https://github.com/martonpaulo/ink-tools/issues/710)).
+- Planned: one PDF page from the note, and an EPUB or PDF page from a Document-toolbar button
+  «Add Page to Note», placed in the next open note ([#710](https://github.com/martonpaulo/ink-tools/issues/710)); the button names are the agent's
+  until the owner names them.
 - Open: the name does not describe the Note Editor helper ([#718](https://github.com/martonpaulo/ink-tools/issues/718)).
 
 ### Plugin: Account Sync

@@ -83,6 +83,7 @@ export const SEND_SELECTION_ID = 101;
 export const RECEIVE_ID = 102;
 export const SEND_TEXT_ID = 103;
 export const SEND_NOTE_ID = 107;
+export const INSERT_PICTURE_ID = 108;
 
 export type {Capture} from './send/pickSession';
 
@@ -318,7 +319,8 @@ async function currentPageKey(): Promise<Result<string>> {
   return page.ok ? ok(`${note.value}#${page.value}`) : page;
 }
 
-function log(line: string): void {
+/** One line of Device Link's log, with its prefix. */
+export function log(line: string): void {
   console.log(`Relay: ${line}`);
 }
 

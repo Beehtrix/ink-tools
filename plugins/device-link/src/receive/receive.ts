@@ -532,7 +532,17 @@ async function lassoPlaced(host: NoteHost, rect: Rect, before: OccupiedRead | nu
  * floating selection is no lasso for the plugin API (error 904, #196).
  * Under #168's rule, never when the page's ink is not all known or crosses the picture.
  */
-async function placeImage(native: Relay, host: NoteHost, path: string): Promise<string> {
+/**
+ * Places the picture at `path` clear of the writing and lassoes it. `keep` is a received file's:
+ * kept until the next receive, then removed (#196). A file the person picked on the tablet (#710)
+ * is theirs: never kept for removal and never removed, whatever happens.
+ */
+async function placeImage(native: Relay, host: NoteHost, path: string, keep = true): Promise<string> {
+  const kept = (): void => {
+    if (keep) {
+      keptImages.push(path);
+    }
+  };
   const before = await host.occupied();
   const beforeRead = before.ok ? before.value : null;
   const free = beforeRead?.complete ? await freeImageRect(host, path, beforeRead) : null;
@@ -540,7 +550,7 @@ async function placeImage(native: Relay, host: NoteHost, path: string): Promise<
   if (free !== null) {
     const placed = await host.insertImageAt(path, free);
     if (placed.ok && placed.value === true) {
-      keptImages.push(path);
+      kept();
       await lassoPlaced(host, free, beforeRead, 'picture');
       return copy.receivedImage;
     }
@@ -548,10 +558,12 @@ async function placeImage(native: Relay, host: NoteHost, path: string): Promise<
   }
   const inserted = await host.insertImage(path);
   if (!inserted.ok || inserted.value !== true) {
-    await native.remove(path);
+    if (keep) {
+      await native.remove(path);
+    }
     return copy.insertFailed;
   }
-  keptImages.push(path);
+  kept();
   let rect = await waitForAdded(host, beforeRead);
   if (rect === null && beforeRead?.complete) {
     rect = await expectedRect(host, path);
@@ -565,6 +577,16 @@ async function placeImage(native: Relay, host: NoteHost, path: string): Promise<
   }
   await lassoPlaced(host, rect, beforeRead, 'picture');
   return copy.receivedImage;
+}
+
+/** Places a picture the person picked on the tablet (#710): their own file, never removed. */
+export function placePicked(native: Relay, host: NoteHost, path: string): Promise<string> {
+  return placeImage(native, host, path, false);
+}
+
+/** The received pictures kept for removal at the next receive, for the tests (#710). */
+export function keptImagesForTests(): readonly string[] {
+  return keptImages;
 }
 
 function refusedLine(taken: Taken | null): string {

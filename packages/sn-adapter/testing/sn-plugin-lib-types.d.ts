@@ -15,3 +15,5 @@ export declare const PluginFileAPI: any;
 export declare const FileUtils: any;
 export declare const NativeUIUtils: any;
 export declare const PointUtils: any;
+export declare const PluginDocAPI: any;
+export declare const RattaFileSelector: any;
