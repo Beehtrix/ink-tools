@@ -52,7 +52,7 @@ export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRe
               <Text numberOfLines={1} style={[shared.text, segmentGroup.label, !step.enabled && shared.disabledText]}>
                 {step.text}
               </Text>
-              {!step.enabled && <View testID="off-outline" style={styles.offOutline} />}
+              {!step.enabled && <View testID="off-outline" style={segmentGroup.offOutline} />}
               {pressed && <View testID="press-bar" style={segmentGroup.pressBar} />}
             </>
           )}
@@ -65,13 +65,4 @@ export function HistoryPill({onRevert, onUndo, onRedo, canRevert, canUndo, canRe
 const styles = StyleSheet.create({
   // One width for every step, the small button's, so the tabs beside the pill keep the rest of the row.
   segment: {width: metrics.smallButtonWidth, paddingHorizontal: metrics.controlPadding / 2},
-  // The off step's dashed outline, inside the segment so the group's own outline stays whole (#233).
-  offOutline: {
-    ...StyleSheet.absoluteFillObject,
-    margin: metrics.controlPadding / 2,
-    borderWidth: metrics.border,
-    borderStyle: 'dashed',
-    borderColor: metrics.context,
-    borderRadius: metrics.selectionRadius,
-  },
 });

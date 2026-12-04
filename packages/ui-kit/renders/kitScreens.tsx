@@ -189,6 +189,43 @@ async function pressedOptions(): Promise<ReactTestRenderer> {
   return tree;
 }
 
+/**
+ * Crop's pen mode (#719): the tabs off with Crop & Rotate open, Revert off while Undo acts on the
+ * pen's strokes, Crop's card black and the other cards off, and the hint in the status line.
+ */
+const CROP_ROTATE = ['Crop', 'Trim Margins', 'Rotate 90°', 'Flip ↔', 'Flip ↕', 'Scan Page'];
+
+function PenMode(): React.JSX.Element {
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Editor" cancel={{label: 'Cancel', onPress: noop}} action={{label: 'Done', onPress: noop}} />
+      <MediaFrame uri={picture(1600, 1200)} width={1600} height={1200} accessibilityLabel="A sample image" />
+      <StatusLine text="Draw a rectangle with the pen, then press Done." />
+      <View style={shared.row}>
+        <View style={styles.fill}>
+          <SegmentedTabs
+            items={[
+              {key: 'adjust', label: 'Adjust'},
+              {key: 'crop', label: 'Crop & Rotate'},
+              {key: 'cut', label: 'Cut Out'},
+              {key: 'style', label: 'Style'},
+            ]}
+            openKey="crop"
+            onOpen={noop}
+            disabled
+          />
+        </View>
+        <HistoryPill onRevert={noop} onUndo={noop} onRedo={noop} canRevert={false} canUndo canRedo={false} />
+      </View>
+      <OptionGrid>
+        {CROP_ROTATE.map(label => (
+          <OptionCard key={label} label={label} image={picture(400, 280)} onPress={noop} active={label === 'Crop'} disabled={label !== 'Crop'} />
+        ))}
+      </OptionGrid>
+    </View>
+  );
+}
+
 /** The Storage group alone (#645): a read place, an unread one, and the Free row. */
 function Storage(): React.JSX.Element {
   return (
@@ -332,6 +369,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
   {name: 'ui-kit-option-cards', render: () => mount(<Options />)},
   {name: 'ui-kit-option-cards-pressed', render: pressedOptions},
+  {name: 'ui-kit-pen-mode', render: () => mount(<PenMode />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},

@@ -5,7 +5,9 @@
  * the row that sets them centred and from the top, wrapping to a second row when they do not fit.
  * The picture shows the kind of effect, never the person's image, so a tab opens with nothing to
  * compute. The label is short («Flip ↔»); the screen reader hears the full name («Flip Horizontal»).
- * A press shows the press bar along the card's bottom edge, as `Button` does (#287).
+ * A press shows the press bar along the card's bottom edge, as `Button` does (#287). While a pen mode
+ * runs, its tool's card is `active`: black, its word in white bold, spoken as selected; the other
+ * cards are `disabled`: the kit's dashed grey outline and grey word, and no tap (#233).
  */
 import React from 'react';
 import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
@@ -21,6 +23,10 @@ export type OptionCardProps = {
   /** The picture, such as a `data:image/png;base64,…` URI, shown at the design's 400 x 280 frame. */
   image: string;
   onPress: () => void;
+  /** The tool whose pen mode runs: a black card (#719). */
+  active?: boolean;
+  /** A card that cannot act, as every other card while a pen mode runs (#719). */
+  disabled?: boolean;
 };
 
 /** The `nativeID` of a card and of the row, which tests and the render rules find them by. */
@@ -32,21 +38,24 @@ const PICTURE_RATIO = 0.7;
 /** Every card keeps room for two lines of label, so cards of short labels are one height. */
 const LABEL_LINES = 2;
 
-export function OptionCard({label, spokenLabel, image, onPress}: OptionCardProps): React.JSX.Element {
+export function OptionCard({label, spokenLabel, image, onPress, active = false, disabled = false}: OptionCardProps): React.JSX.Element {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={spokenLabel ?? label}
+      accessibilityState={{selected: active, disabled}}
+      disabled={disabled}
       nativeID={OPTION_CARD_ID}
-      style={[shared.outline, styles.card]}
+      style={[shared.outline, styles.card, active && styles.active]}
       onPress={onPress}>
       {({pressed}) => (
         <>
           <Image source={{uri: image}} style={styles.picture} resizeMode="contain" fadeDuration={0} />
-          <Text style={[shared.subtitle, styles.label]}>
+          <Text style={[shared.subtitle, styles.label, active && styles.activeLabel, disabled && shared.disabledText]}>
             {label}
           </Text>
-          {pressed && <View testID="press-bar" style={segmentGroup.pressBar} />}
+          {disabled && <View testID="off-outline" style={segmentGroup.offOutline} />}
+          {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, active && segmentGroup.pressBarOnInk]} />}
         </>
       )}
     </Pressable>
@@ -86,4 +95,6 @@ const styles = StyleSheet.create({
   },
   picture: {width: metrics.optionCard - 2 * PADDING, height: (metrics.optionCard - 2 * PADDING) * PICTURE_RATIO},
   label: {textAlign: 'center', minHeight: LABEL_HEIGHT},
+  active: {backgroundColor: metrics.ink},
+  activeLabel: {color: metrics.paper, fontWeight: 'bold'},
 });

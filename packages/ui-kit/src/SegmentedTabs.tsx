@@ -6,7 +6,9 @@
  * Nomad; a third line is cut, so a tab's label stays one or two short words. The open tab is
  * told by its `selected` state as well as by the fill, never by grey alone. A finger down shows the
  * press bar along the segment's bottom edge, as `Button` does (#287). The outlined `Tabs` that wrap
- * stay for screens whose tabs are buttons (#665).
+ * stay for screens whose tabs are buttons (#665). With `disabled`, as while a pen mode runs, no tab
+ * takes a tap: the open one keeps its fill, the others show the kit's dashed grey outline and grey
+ * word, and the screen reader hears each as disabled.
  */
 import React from 'react';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
@@ -19,6 +21,8 @@ export type SegmentedTabsProps<K extends string> = {
   items: readonly TabItem<K>[];
   openKey: K;
   onOpen: (key: K) => void;
+  /** Every tab off, as while a pen mode runs (#719). */
+  disabled?: boolean;
 };
 
 /** The `nativeID` of the group, which the render rules and tests find it by. */
@@ -27,7 +31,7 @@ export const SEGMENTED_TABS_ID = 'segmented-tabs';
 /** A segment's label wraps once at most: two lines fit the control's height. */
 const LABEL_LINES = 2;
 
-export function SegmentedTabs<K extends string>({items, openKey, onOpen}: SegmentedTabsProps<K>): React.JSX.Element {
+export function SegmentedTabs<K extends string>({items, openKey, onOpen, disabled = false}: SegmentedTabsProps<K>): React.JSX.Element {
   return (
     <View accessibilityRole="tablist" nativeID={SEGMENTED_TABS_ID} style={[segmentGroup.group, styles.group]}>
       {items.map((item, index) => {
@@ -36,14 +40,18 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen}: Segmen
           <Pressable
             key={item.key}
             accessibilityRole="tab"
-            accessibilityState={{selected: open}}
+            accessibilityState={{selected: open, disabled}}
+            disabled={disabled}
             style={[segmentGroup.segment, styles.segment, index > 0 && segmentGroup.divider, open && styles.open]}
             onPress={() => onOpen(item.key)}>
             {({pressed}) => (
               <>
-                <Text numberOfLines={LABEL_LINES} style={[shared.text, segmentGroup.label, open && styles.openLabel]}>
+                <Text
+                  numberOfLines={LABEL_LINES}
+                  style={[shared.text, segmentGroup.label, open && styles.openLabel, disabled && !open && shared.disabledText]}>
                   {item.label}
                 </Text>
+                {disabled && !open && <View testID="off-outline" style={segmentGroup.offOutline} />}
                 {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, open && segmentGroup.pressBarOnInk]} />}
               </>
             )}

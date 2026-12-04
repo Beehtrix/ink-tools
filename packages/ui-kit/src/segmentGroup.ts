@@ -35,4 +35,14 @@ export const segmentGroup = StyleSheet.create({
   },
   // On a black segment the bar is paper, so the press still shows.
   pressBarOnInk: {backgroundColor: metrics.paper},
+  // A segment or card that cannot act: the kit's dashed grey outline inside it, so the group's own
+  // outline stays whole, as the tablet draws an Undo that cannot run (#233, #719).
+  offOutline: {
+    ...StyleSheet.absoluteFillObject,
+    margin: metrics.controlPadding / 2,
+    borderWidth: metrics.border,
+    borderStyle: 'dashed',
+    borderColor: metrics.context,
+    borderRadius: metrics.selectionRadius,
+  },
 });

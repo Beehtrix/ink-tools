@@ -52,6 +52,26 @@ describe('OptionCard and OptionGrid (#719)', () => {
     expect(StyleSheet.flatten(cards(mount())[0].props.style).overflow).toBe('hidden');
   });
 
+  it('marks the pen mode: the active card black and selected, the others off', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        <OptionGrid>
+          <OptionCard label="Crop" image={PICTURE} onPress={() => {}} active />
+          <OptionCard label="Rotate 90°" image={PICTURE} onPress={() => {}} disabled />
+        </OptionGrid>,
+      );
+    });
+    const [crop, rotate] = cards(tree);
+    expect(crop.props.accessibilityState).toEqual({selected: true, disabled: false});
+    expect(StyleSheet.flatten(crop.props.style).backgroundColor).toBe(metrics.ink);
+    expect(StyleSheet.flatten(crop.findByType(Text).props.style)).toMatchObject({color: metrics.paper, fontWeight: 'bold'});
+    expect(rotate.props.disabled).toBe(true);
+    expect(rotate.props.accessibilityState).toEqual({selected: false, disabled: true});
+    expect(StyleSheet.flatten(rotate.findByType(Text).props.style).color).toBe(metrics.context);
+    expect(rotate.findAll(node => node.type === View && node.props.testID === 'off-outline')).toHaveLength(1);
+  });
+
   it('sets the cards centred and from the top, wrapping when full', () => {
     const grid = StyleSheet.flatten(mount().root.find(node => node.type === View && node.props.nativeID === OPTION_GRID_ID).props.style);
     expect(grid).toMatchObject({flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start'});

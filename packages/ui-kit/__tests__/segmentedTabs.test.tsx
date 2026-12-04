@@ -55,6 +55,20 @@ describe('SegmentedTabs (#719)', () => {
     expect(labels.every(label => label.textAlign === 'center')).toBe(true);
   });
 
+  it('turns every tab off in a pen mode: no tap, the open fill kept, the others outlined grey (#719)', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SegmentedTabs items={ITEMS} openKey="crop" onOpen={() => {}} disabled />);
+    });
+    const found = tabs(tree);
+    expect(found.map(tab => tab.props.disabled)).toEqual([true, true, true, true]);
+    expect(found.map(tab => tab.props.accessibilityState.disabled)).toEqual([true, true, true, true]);
+    expect(StyleSheet.flatten(found[1].props.style).backgroundColor).toBe(metrics.ink);
+    expect(found.map(tab => tab.findAll(node => node.type === View && node.props.testID === 'off-outline').length)).toEqual([1, 0, 1, 1]);
+    const colours = tree.root.findAll(node => node.type === Text).map(node => StyleSheet.flatten(node.props.style).color);
+    expect(colours).toEqual([metrics.context, metrics.paper, metrics.context, metrics.context]);
+  });
+
   it('lets a long label wrap once, never more', () => {
     const lines = mount('adjust').root.findAll(node => node.type === Text).map(node => node.props.numberOfLines);
     expect(lines).toEqual([2, 2, 2, 2]);
