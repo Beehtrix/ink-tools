@@ -14,6 +14,11 @@ except the ones [`audit-exceptions.json`](../audit-exceptions.json) names
 - A dependency gets fixed by an upgrade first: a patch release, then an `overrides` entry, only when
   React Native 0.79.2 and the build stay unchanged. PluginHost on the tablet fixes that React Native
   version.
+- When the fixed version is a new major whose API a build or test tool of React Native 0.79.2 cannot
+  call, the `overrides` entry installs it and [`scripts/npm_patches.cjs`](../scripts/npm_patches.cjs),
+  run by each `postinstall`, rewrites that one call site to the new API. It fails the install when
+  the line moves. Today: Metro's `image-size` 2 and Jest's `glob` 14
+  ([#721](https://github.com/martonpaulo/ink-tools/issues/721), [#723](https://github.com/martonpaulo/ink-tools/issues/723)).
 - An exception is allowed only when no fixed version fits React Native 0.79.2. It names one advisory
   and the package it reaches, with its reason.
 - Every exception today is in the React Native build tooling (the CLI and Metro). That code runs on

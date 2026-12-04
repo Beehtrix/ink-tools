@@ -9,7 +9,8 @@
     "test": "jest --passWithNoTests",
     "validate": "npm run lint && npm run typecheck && npm test",
     "start": "react-native start",
-    "build": "bash buildPlugin.sh && node scripts/native-build.cjs --package"
+    "build": "bash buildPlugin.sh && node scripts/native-build.cjs --package",
+    "postinstall": "node ../../scripts/npm_patches.cjs"
   },
   "dependencies": {
     "react": "19.0.0",
@@ -42,6 +43,12 @@
   "overrides": {
     "fast-xml-parser": "^5.12.0",
     "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    },
+    "glob": "^14.0.6",
+    "image-size": "^2.0.3",
+    "test-exclude": {
+      ".": "^7.0.1",
       "minimatch": "^11.0.8"
     }
   }

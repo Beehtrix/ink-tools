@@ -5,16 +5,6 @@
       "advisory": "GHSA-gcqx-w48m-w2h4",
       "package": "deepmerge",
       "reason": "No patched deepmerge exists (all of 4.2.0 to 4.3.1, the last release). The React Native CLI 18 merges only its own configuration with it."
-    },
-    {
-      "advisory": "GHSA-5p2g-fcmc-qvqq",
-      "package": "image-size",
-      "reason": "Fixed only in image-size 2.0.3; Metro 0.82, which React Native 0.79.2 needs, requires ^1. Metro measures only the plugin's own bundled pictures."
-    },
-    {
-      "advisory": "GHSA-w3rx-r6r6-pgpr",
-      "package": "image-size",
-      "reason": "Fixed only in image-size 2.0.3; Metro 0.82, which React Native 0.79.2 needs, requires ^1. Metro measures only the plugin's own bundled pictures."
     }
   ]
 }
