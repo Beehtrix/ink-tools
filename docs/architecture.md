@@ -102,7 +102,9 @@ The owner's rules for keeping each part replaceable (2026-11-14):
   `scripts/boundaries.py` fails on a code literal outside the readers and their generated copies,
   and `platform-language` on a call to `android.icu`, `Intl.` or `Locale(` outside the adapters,
   each ratcheted per file; `scripts/dry_cross.py` counts a registry value named as a constant in two
-  tools however short it is.
+  tools however short it is. The `shared-folder` rule fails on the shared folder's name or one of
+  its file names, such as the My languages file, written outside the generated registry readers
+  ([#726](https://github.com/martonpaulo/ink-tools/issues/726)).
 - **Target: one registry of internals, four adapters** ([#294](https://github.com/martonpaulo/ink-tools/issues/294)). Every internal lives in one
   registry, data and not code, with one JSON Schema: per item its level, impact, owning tool,
   reason when below level 1, evidence (the vendor class or method, app versionCode, date), the path

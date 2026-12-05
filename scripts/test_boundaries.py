@@ -133,6 +133,21 @@ class Boundaries(unittest.TestCase):
             "cli/c/src/c.py": 'STORE = "inktools-shared/packs"\n',
         }), [("apps/b/src/Packs.java", "pack"), ("cli/c/src/c.py", "pack"), ("plugins/a/src/packs.ts", "pack")])
 
+    def test_shared_folder_names_only_in_the_readers(self):
+        owner = {"registry/items/storage.json": '{"items": [{"id": "storage.shared-folder", "values": '
+                 '{"folder": "/sdcard/x/inktools-shared", "languagesFile": "my-languages.json"}}]}\n'}
+        self.assertEqual(self.tree({
+            **owner,
+            "packages/sn-adapter/src/registry.generated.ts": "folder: '/sdcard/x/inktools-shared',\nlanguagesFile: 'my-languages.json',\n",
+            "packages/ink-core/__tests__/m.test.ts": "expect(path).toBe('/sdcard/x/inktools-shared/my-languages.json');\n",
+            "packages/ink-core/src/m.ts": "// the My languages file, my-languages.json, through the reader\nconst path = REGISTRY.storageSharedFolder.languagesFile;\n",
+        }), [])
+        self.assertEqual(self.tree({
+            **owner,
+            "plugins/a/src/languages.ts": "const path = `${base}/my-languages.json`;\n",
+            "apps/b/src/Shared.java": 'String folder = base + "/inktools-shared";\n',
+        }), [("apps/b/src/Shared.java", "shared-folder"), ("plugins/a/src/languages.ts", "shared-folder")])
+
     def test_no_url_class_in_tablet_code(self):
         self.assertEqual(self.tree({
             "packages/sync-core/src/http.ts": "// never `new URL(url).protocol` (#209)\nconst p = parseUrl(url);\n",

@@ -20,6 +20,10 @@ The rules are `docs/architecture.md` › Layer rules:
   pack store's path (the shared folder's name, then the store's folder) as a literal: both are
   values of `packages/pack-store/src/values.json` and the registry's `storage.shared-folder`, read
   through `@ink-tools/pack-store` (#503). Read in every language this script reads; tests may name one.
+- `shared-folder`: no code outside the generated registry readers names the shared folder's name
+  or one of its file names (each `…File` value of the registry's `storage.shared-folder`, such as
+  the My languages file) as a literal: a tool reads them through its reader (#726). Read in every
+  language this script reads; tests may name one.
 - `layer`: `packages/sn-adapter` imports no other `@ink-tools/` package, so no cycle joins it to
   `ink-core`; `packages/ui-kit` imports no plugin outside `renders/`, its dev harness (#491).
 - `purpose`: a plugin imports a shared package only for the purpose it serves (#623): only the
@@ -335,6 +339,30 @@ def pack_literals(root):
     except (OSError, ValueError, KeyError, StopIteration):
         pass  # a tree without the registry's shared folder checks the catalog URL alone
     return literals
+
+
+def shared_literals(root):
+    """The shared folder's name and its file names (#726); none in a tree without the registry item."""
+    try:
+        items = json.loads((root / SHARED_FOLDER_ITEMS).read_text(encoding="utf-8"))["items"]
+        values = next(item for item in items if item["id"] == SHARED_FOLDER_ID)["values"]
+    except (OSError, ValueError, KeyError, StopIteration):
+        return []
+    names = [values["folder"].rstrip("/").rsplit("/", 1)[-1]] if "folder" in values else []
+    return names + [value for key, value in values.items() if key.endswith("File") and isinstance(value, str)]
+
+
+def shared_findings(rel, lines, literals, covered=()):
+    """[(path, line number, rule, text)] for each shared-folder literal a file names outside a comment.
+
+    A line the `pack` rule reports, through one of `covered`, is not reported twice.
+    """
+    return [(rel, number, "shared-folder",
+             "names the shared folder's %s; read it through the tool's registry reader (#726)" % literal)
+            for number, line in enumerate(lines, 1)
+            if not LINE_COMMENT.match(line) and not PYTHON_COMMENT.match(line)
+            and not any(pack in line for pack in covered)
+            for literal in literals if literal in line]
 
 
 def pack_findings(rel, lines, literals):
@@ -655,8 +683,11 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
     drawn = set()
     host = []
     literals = pack_literals(root)
+    shared = shared_literals(root)
     words = kit_words(root)
     for rel, suffix in code_files(root):
+        if shared and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and rel not in READER_FILES:
+            found += shared_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), shared, literals)
         if literals and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and not rel.startswith(PACK_OWNER):
             found += pack_findings(rel, (root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), literals)
         if rel.startswith(LANGUAGE_SCOPE) and not is_test(rel) and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]):
