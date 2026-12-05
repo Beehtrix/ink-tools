@@ -10,10 +10,19 @@ type Overrides = Partial<PackNative> & {ready?: boolean; made?: Result<boolean>}
 function device(overrides: Overrides = {}): PackDevice & {calls: string[]} {
   const calls: string[] = [];
   const native: PackNative = {
-    downloadPack: async (url, path, maxBytes) => (calls.push(`download ${path} ${maxBytes}`), 3),
-    sha256File: async path => (calls.push(`sha ${path}`), 'b'.repeat(64)),
+    downloadPack: async (_url, path, maxBytes) => {
+      calls.push(`download ${path} ${maxBytes}`);
+      return 3;
+    },
+    sha256File: async path => {
+      calls.push(`sha ${path}`);
+      return 'b'.repeat(64);
+    },
     fileSize: async () => 3,
-    moveFile: async (from, to) => (calls.push(`move ${from} ${to}`), null),
+    moveFile: async (from, to) => {
+      calls.push(`move ${from} ${to}`);
+      return null;
+    },
     freeBytes: async () => 5_000_000_000,
     networkState: async () => ({online: true, metered: false}),
     ...overrides,
