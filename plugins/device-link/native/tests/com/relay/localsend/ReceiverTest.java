@@ -51,6 +51,9 @@ public final class ReceiverTest {
               @Override
               public Receiver.Decision decide(String body, String sessionId, String token) {
                 offers.add(body);
+                if (body.contains("broken/offer")) {
+                  throw new IllegalStateException("the decider fails");
+                }
                 if (body.contains("text/plain")) {
                   return new Receiver.Decision(204, "", null, null);
                 }
@@ -135,6 +138,28 @@ public final class ReceiverTest {
           PinnedClient.post(base + "upload?sessionId=" + session[0] + "&fileId=g&token=" + session[1],
               NO_HEADERS, bytes("x"), null, pin, null, 3000, 3000);
       check(otherFile.status == 403, "a file id the offer did not name is refused");
+
+      PinnedClient.Response strangerCancel =
+          PinnedClient.post(base + "cancel?sessionId=nope", NO_HEADERS, bytes(""), null, pin, null, 3000, 3000);
+      check(strangerCancel.status == 403, "a cancel for another session is refused");
+      check(received.poll(300, TimeUnit.MILLISECONDS) == null, "a refused cancel tells no one");
+      PinnedClient.Response cancelled =
+          PinnedClient.post(base + "cancel?sessionId=" + session[0], NO_HEADERS, bytes(""), null, pin,
+              null, 3000, 3000);
+      check(cancelled.status == 200, "the sender cancels its own session, got " + cancelled.status);
+      check("cancelled".equals(received.poll(3, TimeUnit.SECONDS)), "a cancel is handed on");
+
+      PinnedClient.Response failed =
+          PinnedClient.post(base + "prepare-upload", NO_HEADERS,
+              bytes("{\"files\":{\"f\":{\"fileType\":\"broken/offer\"}}}"), null, pin, null, 3000, 3000);
+      check(failed.status == 500, "a decider that fails answers 500, got " + failed.status);
+      PinnedClient.Response afterFailure =
+          PinnedClient.post(base + "prepare-upload", NO_HEADERS,
+              bytes("{\"files\":{\"f\":{\"fileType\":\"image/png\"}}}"), null, pin, null, 3000, 3000);
+      check(afterFailure.status == 200, "a cancel and a failed offer leave the receiver free");
+      for (File left : folder.listFiles()) {
+        check(!left.getName().endsWith(".part"), "no partial file is left: " + left.getName());
+      }
 
       PinnedClient.Response missing =
           PinnedClient.post(base + "nothing", NO_HEADERS, bytes("{}"), null, pin, null, 3000, 3000);
