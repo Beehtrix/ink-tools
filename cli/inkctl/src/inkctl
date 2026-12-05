@@ -472,6 +472,13 @@ def poll_seconds(value: str | None) -> float | None:
 
 
 WAIT_INTERVAL = poll_seconds(os.environ.get(POLL_VARIABLE)) or POLL_SECONDS_DEFAULT
+# A plugin's answer is read this often: Probe's insert answered in 0.6 s and Device Link's save in
+# 0.2 s, and one `logcat -d` read takes 0.05 to 0.1 s, so a 0.5 s sleep was a third of a 3 s
+# `ink write` (measured, Manta, 2026-12-05, #286).
+ANSWER_INTERVAL = min(WAIT_INTERVAL, 0.1)
+# A plugin that has not answered by then is checked once against the plugin list, which takes 1 s,
+# so a turned-off plugin is still refused in seconds, not at its whole limit (#579, #286).
+OFF_CHECK_AFTER = 2.0
 DEFAULT_LOG_LINES = 100
 DEFAULT_HISTORY_RUNS = 50
 PLUGIN_LOG_WINDOW = 5000  # a plugin's lines are picked out of this many recent ones
@@ -2764,7 +2771,7 @@ def read_helper_answer(device: Device, command_id: str, since: str, limit: float
             return answer
         if time.monotonic() - started >= limit:
             return None
-        time.sleep(WAIT_INTERVAL)
+        time.sleep(ANSWER_INTERVAL)
 
 
 def helper_listening() -> bool:
@@ -3993,7 +4000,6 @@ def locked_action(device: Device, name: str, action: str, request_args: dict, ti
     """The screen is woken first: the plugin reads its file on a native timer that counts uptime, so
     it stops while the tablet sleeps, also with the cable in (device round 11, #4)."""
     plugin = ACTION_PLUGINS[name]
-    refuse_when_turned_off(device, plugin)
     device.wake()
     now = device.shell("date +%s").strip()
     if not now.isdigit():
@@ -4012,14 +4018,25 @@ def locked_action(device: Device, name: str, action: str, request_args: dict, ti
         device.shell(f"mkdir -p {shlex.quote(plugin['folder'])}")
         push_file(device, local, f"{plugin['folder']}/{ACTION_FILE}", overwrite=True)
     started = time.monotonic()
+    checked_off = False
     while True:
         done = device.adb("logcat", "-d", "-v", "time", "-T", since, "-s", PLUGIN_LOG_TAG)
         answer = action_answer(done.stdout.decode(errors="replace").splitlines(), name, request_id)
         if answer is not None:
             break
-        if time.monotonic() - started >= timeout:
+        waited = time.monotonic() - started
+        if not checked_off and waited >= min(OFF_CHECK_AFTER, timeout):
+            # Only a request still unanswered pays the plugin list's 1 s (#286). A plugin turned off
+            # never reads its request, so it is taken back before the refusal.
+            checked_off = True
+            try:
+                refuse_when_turned_off(device, plugin)
+            except Failure:
+                device.shell(f"rm -f {shlex.quote(plugin['folder'] + '/' + ACTION_FILE)}")
+                raise
+        if waited >= timeout:
             raise Failure(EXIT_TIMEOUT, "timeout", f"{name} gave no answer in {timeout:g} s; is it installed and on?", logs_step(name))
-        time.sleep(WAIT_INTERVAL)
+        time.sleep(ANSWER_INTERVAL)
     if not answer.get("ok"):
         raise action_failure(name, action, answer)
     return answer

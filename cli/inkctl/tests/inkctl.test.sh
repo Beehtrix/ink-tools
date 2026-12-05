@@ -2079,11 +2079,15 @@ check "note edit writes the request in Device Link's folder and prints the answe
 check "note edit sends the note's path and the operations as the action edit" "$(action_field "d['action'], d['args']['path'], [op['op'] for op in d['args']['ops']]")" "('edit', '$root/Note/Tests/Edit.note', ['deleteElements', 'insertElements'])"
 check "note edit copies each picture to the helper's folder and names it there" "$(cat "$files/picture-paths")|$(action_field "d['args']['ops'][1]['elements'][0]['file']")" "$helper_folder/picture-1.png|$helper_folder/picture-1.png"
 check "note edit presses nothing and reads no screen" "$(called 'input tap')$(called 'uiautomator')" "00"
-# Device Link turned off reads no request: the edit is refused at once, never left to its 60 s (#579).
+check "an action answered at once reads no plugin list, which takes 1 s on the tablet (#286)" "$(called 'content query --uri content://com.ratta.supernote.pluginhost/plugins')" "0"
+# Device Link turned off reads no request: the edit is refused after one check of the plugin list,
+# 2 s into its wait, never left to its 60 s (#579), and its request is taken back (#286).
 cp "$files/rows" "$work/rows-saved"
+mv "$files/action-answer" "$work/answer-saved"
 printf 'Row: 0 name={"en":"Device Link"}, pluginID=g3nlwrvsvh61tqxz, pluginKey=Relay, enable=0\n' > "$files/rows"
-check "an action to Device Link turned off is refused before its request is sent" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --timeout 30 >/dev/null 2>&1; printf '%s%s' "$?" "$(called 'action.json')")" "10"
+check "an unanswered action to Device Link turned off is refused, and its request removed" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --timeout 30 >/dev/null 2>&1; printf '%s%s' "$?" "$(called "rm -f $helper_folder/action.json")")" "11"
 check "the refusal names Device Link as turned off" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" --json 2>/dev/null | field "['error'],d['message']")" "('plugin_off', 'Device Link is turned off on the tablet')"
+mv "$work/answer-saved" "$files/action-answer"
 printf 'Row: 0 name={"en":"Device Link"}, pluginID=g3nlwrvsvh61tqxz, pluginKey=Relay, enable=1\n' > "$files/rows"
 check "an action to Device Link turned on is sent" "$(run note edit Note/Tests/Edit.note "$work/local/ops.json" >/dev/null 2>&1; echo "$?")" "0"
 cp "$work/rows-saved" "$files/rows"
