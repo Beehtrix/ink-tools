@@ -11,7 +11,7 @@ import {
   drawCalcudokuPage,
   drawCellAnswers,
   drawCellCheck,
-  generateCalcudoku,
+  newCalcudoku,
   puzzleCode,
   type Calcudoku,
   type Difficulty,
@@ -63,6 +63,6 @@ export const CALCUDOKU: PuzzleGame = {
       initial: 'easy',
     },
   ],
-  create: (choices, seed, shape) => drawn(generateCalcudoku(seed, Number(choices.size), choices.band as Difficulty), made => board(made, shape)),
+  create: (choices, seed, shape) => drawn(newCalcudoku(seed, Number(choices.size), choices.band as Difficulty), made => board(made, shape)),
   open: (code, shape) => board(calcudokuFromCode(code), shape),
 };

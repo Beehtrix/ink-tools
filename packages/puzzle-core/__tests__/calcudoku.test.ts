@@ -2,19 +2,26 @@ import {
   CALCUDOKU_SIZES,
   cageHolds,
   cageLabel,
+  calcudokuBankText,
+  calcudokuFromCode,
+  calcudokuOfEntry,
   countCalcudokuSolutions,
   deduceCalcudoku,
-  calcudokuFromCode,
+  deduceCalcudokuAt,
   generateCalcudoku,
+  gradeCalcudoku,
+  newCalcudoku,
   solveCalcudoku,
   type Calcudoku,
   type CalcudokuCage,
 } from '../src/calcudoku';
+import { CALCUDOKU_BANK } from '../src/calcudoku-bank';
+import { findInBank } from '../src/seed-bank';
 import { checkCalcudoku, drawCalcudokuPage } from '../src/calcudoku-page';
 import { cageLabelCells, drawCellAnswers, drawCellCheck } from '../src/page/view';
 import { digest } from '../src/random';
 import { assertNativeGreys } from '../src/page/raster';
-import { parsePuzzleCode, puzzleCode } from '../src/code';
+import { puzzleCode, type Difficulty } from '../src/code';
 import { fakeRecognizer, write } from '../testing/ink';
 
 /** True when every row and column holds 1 to size once and every cage holds. */
@@ -81,43 +88,93 @@ describe('the solver', () => {
 });
 
 describe('generation', () => {
-  test.each(OFFERED)('a %d x %d %s puzzle has exactly one solution and meets its band', (size, band) => {
+  // A banked pair comes from the bank, ready at once: making it live here would take seconds.
+  test.each(OFFERED)('a %d x %d %s puzzle has exactly one solution and its band is its grade', (size, band) => {
     for (const seed of SEEDS) {
-      const puzzle = generateCalcudoku(seed, size, band);
+      const puzzle = newCalcudoku(seed, size, band);
       expect(solves(puzzle, puzzle.solution)).toBe(true);
       expect(countCalcudokuSolutions(size, puzzle.cages)).toBe(1);
       const covered = puzzle.cages.flatMap(cage => cage.cells).sort((a, b) => a - b);
       expect(covered).toEqual(puzzle.solution.map((_, i) => i));
-      const deduced = deduceCalcudoku(size, puzzle.cages);
-      if (band === 'expert') expect(deduced).toBeNull();
-      else expect(deduced).toEqual(puzzle.solution);
+      // The band's techniques finish it, and those of the band below do not (#732).
+      expect(gradeCalcudoku(size, puzzle.cages)).toBe(band);
+      expect(deduceCalcudokuAt(size, puzzle.cages, band)).toEqual(puzzle.solution);
       if (band === 'easy') expect(puzzle.cages.every(cage => ['+', '-', '='].includes(cage.operation))).toBe(true);
       if (band === 'hard' || band === 'expert') expect(puzzle.cages.every(cage => cage.cells.length > 1)).toBe(true);
     }
   });
 
-  test('the same seed gives the same puzzle, and its code names it', () => {
+  test('the same seed gives the same puzzle, and its code names it with the V2 mark', () => {
     const first = generateCalcudoku('P1', 6, 'medium');
     expect(generateCalcudoku('P1', 6, 'medium')).toEqual(first);
     expect(generateCalcudoku('P2', 6, 'medium')).not.toEqual(first);
-    expect(puzzleCode(first.id)).toBe('CD-6-M-P1');
-    expect(parsePuzzleCode('CD-6-M-P1')).toEqual(first.id);
+    expect(puzzleCode(first.id)).toBe('CD-6V2-M-P1');
+    expect(calcudokuFromCode('CD-6V2-M-P1')).toEqual(first);
   });
 
   // Pinned outputs per fixed seed: they change only when generation changes on purpose.
   test.each([
-    ['P1', 4, 'easy', 'ba9e482e'],
-    ['P1', 6, 'medium', 'c7ecd04a'],
-    ['P1', 7, 'hard', '3c777dee'],
-    ['P1', 6, 'expert', 'a0bb0e3b'],
+    ['P1', 4, 'easy', 'f0f1ac9e'],
+    ['P1', 6, 'medium', 'b816208a'],
+    ['P1', 5, 'hard', '92c5cd06'],
   ] as const)('seed %s, side %d, %s, gives digest %s', (seed, size, band, expected) => {
     expect(digest(generateCalcudoku(seed, size, band))).toBe(expected);
   });
 
-  test('a side or band not offered is refused', () => {
+  test('a side not offered is refused', () => {
     expect(() => generateCalcudoku('P1', 3, 'easy')).toThrow(/4 to 9/);
     expect(() => generateCalcudoku('P1', 10, 'easy')).toThrow(/4 to 9/);
-    expect(() => generateCalcudoku('P1', 9, 'expert')).toThrow(/offers/);
+  });
+});
+
+describe('codes made before #732 (#561)', () => {
+  test('an unmarked code names the puzzle and code it named before', () => {
+    expect(puzzleCode(calcudokuFromCode('CD-6-M-P1').id)).toBe('CD-6-M-P1');
+  });
+
+  test('an older expert is what plain deduction does not finish, and the older sides stay', () => {
+    const { size, cages } = calcudokuFromCode('CD-6-X-P1');
+    expect(deduceCalcudoku(size, cages)).toBeNull();
+    expect(() => calcudokuFromCode('CD-9-X-P1')).toThrow(/offers/);
+  });
+});
+
+describe('the bank (#552, #732)', () => {
+  const banked = Object.entries(CALCUDOKU_BANK).flatMap(([pair, lines]) => lines.map(line => [pair, line] as const));
+
+  test('it keys only offered sides and bands, the slow ones', () => {
+    expect(Object.keys(CALCUDOKU_BANK)).toContain('9:expert');
+    for (const pair of Object.keys(CALCUDOKU_BANK)) expect(OFFERED.map(([size, band]) => `${size}:${band}`)).toContain(pair);
+  });
+
+  test.each(banked)('the %s entry %s opens as the puzzle it names, in its band', (pair, line) => {
+    const [size, band] = pair.split(':') as [string, Difficulty];
+    const seed = line.slice(0, line.indexOf('/'));
+    const puzzle = calcudokuFromCode(puzzleCode({ game: 'calcudoku', size: `${size}V2`, difficulty: band, seed }));
+    expect(puzzle.id.seed).toBe(seed);
+    expect(gradeCalcudoku(puzzle.size, puzzle.cages)).toBe(band);
+  });
+
+  test('an entry is the puzzle the live generator makes from its seed', () => {
+    for (const line of CALCUDOKU_BANK['4:expert'].slice(0, 3)) {
+      const seed = line.slice(0, line.indexOf('/'));
+      expect(calcudokuBankText(seed, 4, 'expert')).toBe(line.slice(line.indexOf('/') + 1));
+    }
+  });
+
+  test('a new page of a banked pair is an entry its own code names', () => {
+    const made = newCalcudoku('S1', 8, 'expert');
+    expect(findInBank(CALCUDOKU_BANK, '8:expert', made.id.seed)).not.toBeNull();
+    expect(calcudokuFromCode(puzzleCode(made.id))).toEqual(made);
+  });
+
+  test('an entry whose digest does not match its puzzle is refused', () => {
+    const [pair, line] = banked[0];
+    const [size, band] = pair.split(':') as [string, Difficulty];
+    const entry = { seed: line.slice(0, line.indexOf('/')), text: line.slice(line.indexOf('/') + 1) };
+    expect(calcudokuOfEntry(entry, Number(size), band).id.seed).toBe(entry.seed);
+    const wrong = { ...entry, text: entry.text.replace(/:.*/, ':00000000') };
+    expect(() => calcudokuOfEntry(wrong, Number(size), band)).toThrow(/not the puzzle it names/);
   });
 });
 

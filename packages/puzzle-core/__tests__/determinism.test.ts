@@ -30,7 +30,7 @@ const PINNED: readonly [string, () => unknown, string][] = [
   ['futoshiki 5 x 5 medium', () => generateFutoshiki('P1', 5, 'medium'), 'c23829d8'],
   ['futoshiki 7 x 7 hard', () => generateFutoshiki('P1', 7, 'hard'), '4cc1d288'],
   ['codeword 13 EN medium', () => generateCodeword('P1', 13, 'medium', WORD_LISTS.en), '60b2f276'],
-  ['calcudoku 6 x 6 medium', () => generateCalcudoku('P1', 6, 'medium'), 'c7ecd04a'],
+  ['calcudoku 6 x 6 medium', () => generateCalcudoku('P1', 6, 'medium'), 'b816208a'],
   ['fill-in pt medium', () => generateFillIn('P1', 'medium', WORD_LISTS.pt), '5f277c78'],
   ['light up 10 x 10 hard', () => generateLightUp('P1', { width: 10, height: 10 }, 'hard'), 'fe009ec1'],
   ['hitori 8 x 8 medium', () => generateHitori('P1', 8, 'medium'), 'ce19aabd'],

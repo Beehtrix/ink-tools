@@ -1,4 +1,4 @@
-import { binairoFromCode, bridgesFromCode, digest, jigsawFromCode, kakuroFromCode, killerFromCode, mazeFromCode, slitherlinkFromCode, starBattleFromCode, sudokuFromCode } from '../src';
+import { binairoFromCode, bridgesFromCode, calcudokuFromCode, digest, jigsawFromCode, kakuroFromCode, killerFromCode, mazeFromCode, slitherlinkFromCode, starBattleFromCode, sudokuFromCode } from '../src';
 
 /**
  * Page codes made before a game's generation changed keep their puzzle (#561). The seed banks of
@@ -45,6 +45,12 @@ const OLDER: readonly [string, (code: string) => unknown, string][] = [
   ['JS-9-E-7K2Q9X', jigsawFromCode, '5025001e'],
   ['JS-9-H-7K2Q9X', jigsawFromCode, 'f4f96ee5'],
   ['JS-9-M-B0', jigsawFromCode, 'e864e0d7'],
+  // The Calcudoku bands by Keen's techniques of #732 changed every band; these decoded so at
+  // 657908e0, before them, as `calcudoku.test.ts` pinned them.
+  ['CD-4-E-P1', calcudokuFromCode, 'ba9e482e'],
+  ['CD-6-M-P1', calcudokuFromCode, 'c7ecd04a'],
+  ['CD-7-H-P1', calcudokuFromCode, '3c777dee'],
+  ['CD-6-X-P1', calcudokuFromCode, 'a0bb0e3b'],
 ];
 
 describe('a page code made before a generation change keeps its puzzle (#561)', () => {

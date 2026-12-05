@@ -26,12 +26,11 @@ describe('the calcudoku game (#388)', () => {
     expect(ids.indexOf('calcudoku')).toBe(ids.indexOf('killer-sudoku') + 1);
   });
 
-  test('a size change drops a band it does not offer, and «Add Page» puts that puzzle on a new page', async () => {
+  test('every size offers every band (#732), and «Add Page» puts that puzzle on a new page', async () => {
     const fake = fakePages();
     const tree = await mount(CALCUDOKU, fake.pages);
-    await press(tree, `${playCopy.difficulty}: ${playCopy.bands.hard}`);
     await press(tree, `${playCopy.size}: ${playCopy.sizeLabel(9)}`);
-    expect(shownTexts(tree.root)).not.toContain(playCopy.bands.hard);
+    expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(Object.values(playCopy.bands)));
     await press(tree, `${playCopy.size}: ${playCopy.sizeLabel(4)}`);
     await expectAdded(tree, fake, CALCUDOKU, CODE, {size: '4', band: 'easy'});
   });

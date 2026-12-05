@@ -21,6 +21,13 @@ const GAMES = {
     pairs: ['6:medium', '6:hard', '8:medium', '8:hard', '10:easy', '10:medium', '10:hard', '12:easy', '12:medium', '12:hard'],
     make: (core, seed, size, band) => core.encodeKakuro(core.generateKakuro(seed, Number(size), band)),
   },
+  // Measured for #732 on 2026-12-05 the same way in a cloud session: each pair whose slowest of 12
+  // seeds took over 0.1 s of CPU under `node --jitless`. An entry is an attempt index, not the grid.
+  calcudoku: {
+    constant: 'CALCUDOKU_BANK',
+    pairs: ['4:expert', '5:expert', '6:hard', '6:expert', '7:medium', '7:hard', '7:expert', '8:medium', '8:hard', '8:expert', '9:medium', '9:hard', '9:expert'],
+    make: (core, seed, size, band) => core.calcudokuBankText(seed, Number(size), band),
+  },
   slitherlink: {
     constant: 'SLITHERLINK_BANK',
     pairs: ['7x7:hard', '10x10:easy', '10x10:medium', '10x10:hard'],
