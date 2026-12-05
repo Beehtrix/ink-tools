@@ -4,7 +4,7 @@
  * page stays from 1 to the last and no keyboard opens; «−10» and «+10» reach a far page in few taps.
  */
 import React, {useEffect, useState} from 'react';
-import {Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import {Button, Pager, shared, TitleBar} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {onPageAskState, PageAskState, pageAskState} from './insert/pickPage';
@@ -41,7 +41,7 @@ export function PageNumberView({name, count, onInsert, onCancel}: PageNumberView
       <Text style={shared.hint}>{copy.insertPageHint}</Text>
       <Pager page={page} total={count} onPage={setPage} />
       {count > PAGE_STEP && (
-        <View style={shared.row}>
+        <View style={[shared.row, styles.centred]}>
           <Button
             label={`−${PAGE_STEP}`}
             accessibilityLabel={copy.pagesBack(PAGE_STEP)}
@@ -59,3 +59,6 @@ export function PageNumberView({name, count, onInsert, onCancel}: PageNumberView
     </View>
   );
 }
+
+/** The steps sit under the pager's centre, as the pager does. */
+const styles = StyleSheet.create({centred: {justifyContent: 'center'}});
