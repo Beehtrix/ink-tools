@@ -88,6 +88,9 @@ devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/i
   the background; the Note Editor helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
 - Built: «Insert Picture…» puts a PNG or JPEG stored on the tablet onto the open page, picked in
   the tablet's own file picker; a WEBP or BMP is refused by name ([#710](https://github.com/martonpaulo/ink-tools/issues/710)).
+- Built: «Insert Document Page…» puts one page of a PDF stored on the tablet onto the open page,
+  the PDF picked in the tablet's own file picker and the page number chosen with a pager; a
+  one-page PDF asks no number ([#710](https://github.com/martonpaulo/ink-tools/issues/710)).
 - Built: «Add Page to Note» on the Document toolbar draws the page on screen of a PDF or EPUB to a
   picture that waits, as a picture received with no note open does, and the next pen-up in an open
   note places it once; no Android class renders an EPUB, and the host draws only the document on

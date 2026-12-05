@@ -7,6 +7,8 @@ import {relay, Relay} from './src/native';
 import {pickDeps, textDeps} from './src/run';
 import {PickView, SelectionView} from './src/PickDevice';
 import {ReceiveView} from './src/ReceiveView';
+import {PageNumberView, usePageAsk} from './src/PageNumberView';
+import {answerPage, pageAskState} from './src/insert/pickPage';
 import {SettingsView} from './src/SettingsView';
 import {TextView} from './src/TextView';
 import {cancelPick, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
@@ -64,6 +66,7 @@ export default function App({
   const [texting, setTexting] = useState<TextState>(textState());
   const [picking, setPicking] = useState<PickState>(pickState());
   const [settingsAsked, setSettingsAsked] = useState(settingsRequested());
+  const asking = usePageAsk();
   useEffect(() => onReceiveState(setReceiving), []);
   useEffect(() => onSettingsRequested(setSettingsAsked), []);
   useEffect(() => onTextState(setTexting), []);
@@ -81,6 +84,8 @@ export default function App({
       // A send or a read in flight ends by itself, with its toast.
     } else if (text !== 'idle') {
       cancelTextSend(textDeps(close, toast, native));
+    } else if (pageAskState().phase !== 'idle') {
+      answerPage(null);
     } else if (pickState().phase !== 'idle') {
       cancelPick({closeView: close});
     } else {
@@ -90,6 +95,9 @@ export default function App({
   });
   if (useWorking(working)) {
     return <WorkingStrip working={working} />;
+  }
+  if (asking.phase === 'asking') {
+    return <PageNumberView name={asking.name} count={asking.count} onInsert={answerPage} onCancel={() => answerPage(null)} />;
   }
   if (texting.phase !== 'idle') {
     const deps = textDeps(close, toast, native);

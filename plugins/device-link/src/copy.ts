@@ -98,6 +98,14 @@ export const copy = {
   insertPictureTitle: 'Insert Picture',
   pickFailed: 'Unable to Open the File Picker',
   pictureKindRefused: (kind: string) => `A ${kind} picture cannot be added to a note. Pick a PNG or a JPEG.`,
+  /** «Insert Document Page…» (#710): the picker's and the page view's title, and why a press did not land. */
+  insertPageButton: 'Insert Document Page…',
+  insertPageTitle: 'Insert Document Page',
+  insertPageAction: 'Insert',
+  insertPageHint: 'Choose the page to insert.',
+  fileUnreadable: 'Unable to Read the File',
+  pageOutOfRange: 'The PDF Has No Such Page',
+  insertPageFailed: 'Unable to Insert the Page',
   /** «Add Page to Note» (#710): the Document toolbar's button, and where the page goes. */
   addPageButton: 'Add Page to Note',
   pageKeptForNote: (page: number) => `Page ${page} goes into the next note you write in.`,

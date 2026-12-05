@@ -84,6 +84,7 @@ import type {Device as TransferDevice} from '../../../plugins/device-link/src/lo
 import {refusedProblem as deviceLinkRefused} from '../../../plugins/device-link/src/permissions';
 import {sendFailedProblem as deviceLinkSendFailed} from '../../../plugins/device-link/src/run';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
+import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-link/src/PageNumberView';
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
@@ -923,6 +924,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-selection-text', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="text" text="Buy milk and bread" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-selection-image', render: () => mount(<DeviceLinkSelection device={TRANSFER_DEVICES[0]} kind="image" text="" onKind={noop} onText={noop} onSend={noop} onCancel={noop} />)},
   {name: 'device-link-text', render: () => mount(<DeviceLinkText state={{phase: 'ready', text: 'Buy milk and bread', devices: SAVED_DEVICES, saved: true}} onSend={noop} onOthers={noop} onCancel={noop} />)},
+  // «Insert Document Page…»'s page question (#710): a synthetic file name.
+  {name: 'device-link-page-number', render: () => mount(<DeviceLinkPageNumber name="Reading list.pdf" count={24} onInsert={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
   {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).

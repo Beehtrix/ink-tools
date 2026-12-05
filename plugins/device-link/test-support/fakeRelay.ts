@@ -67,6 +67,8 @@ export function fakeRelay(
       `${outDir}/page-1.png`,
       `${outDir}/page-2.png`,
     ]),
+    pdfPageCount: jest.fn(async () => 2),
+    renderPdfPage: jest.fn(async (_pdf: string, png: string) => png),
     ...overrides,
   };
   return {native, calls, api: relay({RelayLocalSend: native})};

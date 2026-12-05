@@ -78,6 +78,10 @@ export type RelayNative = {
   imageSize(path: string): Promise<{width: number; height: number}>;
   /** Moves a received file to `target`; false when `target` exists or the move failed (#504). */
   move(source: string, target: string): Promise<boolean>;
+  /** The PDF's page count; rejects `BROKEN` (#710). */
+  pdfPageCount(pdfPath: string): Promise<number>;
+  /** Page `page` (from 1) as a PNG at `pngPath`; rejects `PAGE` past the last or `BROKEN` (#710). */
+  renderPdfPage(pdfPath: string, pngPath: string, page: number, width: number, height: number): Promise<string>;
   /** One PNG path per page; rejects `BROKEN` or `PAGES` (#143). */
   renderPdf(
     pdfPath: string,
@@ -134,5 +138,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     imageSize: call('imageSize'),
     move: call('move'),
     renderPdf: call('renderPdf'),
+    pdfPageCount: call('pdfPageCount'),
+    renderPdfPage: call('renderPdfPage'),
   } as Relay;
 }

@@ -37,6 +37,7 @@ import {
   SEND_NOTE_ID,
   INSERT_PICTURE_ID,
   ADD_PAGE_ID,
+  INSERT_PAGE_ID,
   log,
   textDeps,
 } from './src/run';
@@ -46,9 +47,10 @@ import {relay} from './src/native';
 import {checkFirmware} from './src/firmware';
 import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
-import {placePicked} from './src/receive/receive';
+import {placePicked, placeRendered} from './src/receive/receive';
 import {insertPicture} from './src/insert/pickPicture';
 import {addDocPage} from './src/insert/addDocPage';
+import {askPage, insertDocumentPage} from './src/insert/pickPage';
 import {addPending} from './src/receive/pending';
 import {PAGE} from './src/editor/operations';
 import {placePendingOnPenUp, startBackgroundIfOn} from './src/receive/background';
@@ -120,14 +122,20 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   showType: SHOW_FULL_VIEW,
 }).then(result => report('receive button', result));
 
-// A picture stored on the tablet goes onto the open page (#710).
-// shortcut: Receive's icon stands in until an insert icon is drawn; draw one before a release.
-registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
-  id: INSERT_PICTURE_ID,
-  name: copy.insertPictureButton,
-  icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
-  showType: SHOW_NO_VIEW,
-}, {opensView: true}).then(result => report('insert picture button', result));
+/** An insert from a file stored on the tablet: a NOTE sidebar button that opens the picker (#710). */
+function registerInsertButton(id, name, label) {
+  // shortcut: Receive's icon stands in until an insert icon is drawn; draw one before a release.
+  registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
+    id,
+    name,
+    icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
+    showType: SHOW_NO_VIEW,
+  }, {opensView: true}).then(result => report(label, result));
+}
+
+// A picture, or one page of a PDF, stored on the tablet goes onto the open page (#710).
+registerInsertButton(INSERT_PICTURE_ID, copy.insertPictureButton, 'insert picture button');
+registerInsertButton(INSERT_PAGE_ID, copy.insertPageButton, 'insert page button');
 
 // «Add Page to Note» (#710): on the Document toolbar; the page waits for the next open note.
 registerButton(BUTTON_TYPE_SIDEBAR, ['DOC'], {
@@ -221,6 +229,30 @@ report(
           }
         })
         .catch(error => console.error(`Relay: insert picture failed: ${error.message}`));
+      return true;
+    }
+    if (id === INSERT_PAGE_ID) {
+      const native = relay();
+      insertDocumentPage({
+        pick: pickFile,
+        pluginDir: getPluginDirPath,
+        count: pdf => native.pdfPageCount(pdf),
+        render: (pdf, png, page) => native.renderPdfPage(pdf, png, page, PAGE.width, PAGE.height),
+        ask: (name, count) => {
+          showPluginView();
+          return askPage(name, count);
+        },
+        place: png => placeRendered(native, noteHost, png),
+        stamp: () => String(Date.now()),
+        close: () => closePluginView(),
+        log,
+      })
+        .then(line => {
+          if (line !== null) {
+            showLine(line);
+          }
+        })
+        .catch(error => console.error(`Relay: insert page failed: ${error.message}`));
       return true;
     }
     if (id === ADD_PAGE_ID) {

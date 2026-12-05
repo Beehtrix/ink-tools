@@ -277,23 +277,72 @@ public final class RelayModule extends ReactContextBaseJavaModule {
       final double height,
       final double maxPages,
       final Promise promise) {
+    runPdf(
+        promise,
+        new PdfWork() {
+          @Override
+          public Object run() throws Exception {
+            List<String> pages =
+                PdfPages.render(
+                    new File(pdfPath), new File(outDir), (int) width, (int) height, (int) maxPages);
+            WritableArray out = Arguments.createArray();
+            for (String page : pages) {
+              out.pushString(page);
+            }
+            return out;
+          }
+        });
+  }
+
+  /** Resolves with the PDF's page count (#710); rejects `BROKEN` when it cannot be read. */
+  @ReactMethod
+  public void pdfPageCount(final String pdfPath, final Promise promise) {
+    runPdf(
+        promise,
+        new PdfWork() {
+          @Override
+          public Object run() throws Exception {
+            return PdfPages.count(new File(pdfPath));
+          }
+        });
+  }
+
+  /**
+   * Renders page `page` (from 1) of the PDF to the PNG `pngPath`, `width` x `height` (#710);
+   * resolves with its path. Rejects `PAGE` past the last page or `BROKEN`, leaving no PNG.
+   */
+  @ReactMethod
+  public void renderPdfPage(
+      final String pdfPath,
+      final String pngPath,
+      final double page,
+      final double width,
+      final double height,
+      final Promise promise) {
+    runPdf(
+        promise,
+        new PdfWork() {
+          @Override
+          public Object run() throws Exception {
+            return PdfPages.renderOne(
+                new File(pdfPath), new File(pngPath), (int) page, (int) width, (int) height);
+          }
+        });
+  }
+
+  /** One PDF call on the worker. */
+  private interface PdfWork {
+    Object run() throws Exception;
+  }
+
+  /** Runs `work` on the worker: its value resolves, a {@link PdfPages.Refused} rejects with its code. */
+  private void runPdf(final Promise promise, final PdfWork work) {
     worker.execute(
         new Runnable() {
           @Override
           public void run() {
             try {
-              List<String> pages =
-                  PdfPages.render(
-                      new File(pdfPath),
-                      new File(outDir),
-                      (int) width,
-                      (int) height,
-                      (int) maxPages);
-              WritableArray out = Arguments.createArray();
-              for (String page : pages) {
-                out.pushString(page);
-              }
-              promise.resolve(out);
+              promise.resolve(work.run());
             } catch (PdfPages.Refused refused) {
               promise.reject(refused.code, refused.code);
             } catch (Throwable error) {

@@ -584,6 +584,15 @@ export function placePicked(native: Relay, host: NoteHost, path: string): Promis
   return placeImage(native, host, path, false);
 }
 
+/**
+ * Places a page this plugin rendered (#710): the pictures the last receive or insert kept go first,
+ * and this one is kept until the next, as the host may still read it (#196).
+ */
+export async function placeRendered(native: Relay, host: NoteHost, path: string): Promise<string> {
+  await removeKeptImages(native);
+  return placeImage(native, host, path);
+}
+
 /** The received pictures kept for removal at the next receive, for the tests (#710). */
 export function keptImagesForTests(): readonly string[] {
   return keptImages;

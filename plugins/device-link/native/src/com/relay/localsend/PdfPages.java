@@ -53,22 +53,98 @@ final class PdfPages {
     }
   }
 
-  private static List<String> renderAll(
-      File pdf, File outDir, int width, int height, int maxPages, List<File> written)
-      throws Refused, IOException {
-    ParcelFileDescriptor descriptor;
-    PdfRenderer renderer;
+  /** The PDF's page count (#710); `BROKEN` when it cannot be opened or has no page. */
+  static int count(File pdf) throws Refused, IOException {
+    ParcelFileDescriptor descriptor = open(pdf);
     try {
-      descriptor = ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY);
+      PdfRenderer renderer = renderer(descriptor);
+      try {
+        int count = renderer.getPageCount();
+        if (count < 1) {
+          throw new Refused("BROKEN");
+        }
+        return count;
+      } finally {
+        renderer.close();
+      }
+    } finally {
+      descriptor.close();
+    }
+  }
+
+  /**
+   * Renders page `page` (from 1) to the PNG `png`, `width` x `height`, scaled to fit on white
+   * (#710). `PAGE` when the page is past the last, `BROKEN` when the PDF cannot be read; a failure
+   * leaves no PNG behind.
+   */
+  static String renderOne(File pdf, File png, int page, int width, int height)
+      throws Refused, IOException {
+    File dir = png.getParentFile();
+    if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+      throw new IOException("cannot make " + dir.getName());
+    }
+    ParcelFileDescriptor descriptor = open(pdf);
+    Bitmap bitmap = null;
+    boolean done = false;
+    try {
+      PdfRenderer renderer = renderer(descriptor);
+      try {
+        if (page < 1 || page > renderer.getPageCount()) {
+          throw new Refused("PAGE");
+        }
+        bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+        drawPage(renderer, page - 1, bitmap, width, height);
+        OutputStream out = new FileOutputStream(png);
+        try {
+          if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+            throw new IOException("cannot write page " + page);
+          }
+        } finally {
+          out.close();
+        }
+        done = true;
+        return png.getAbsolutePath();
+      } finally {
+        renderer.close();
+      }
+    } finally {
+      if (bitmap != null) {
+        bitmap.recycle();
+      }
+      descriptor.close();
+      if (!done) {
+        png.delete();
+      }
+    }
+  }
+
+  private static ParcelFileDescriptor open(File pdf) throws Refused {
+    try {
+      return ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY);
     } catch (IOException missing) {
       throw new Refused("BROKEN");
     }
+  }
+
+  private static PdfRenderer renderer(ParcelFileDescriptor descriptor) throws Refused, IOException {
     try {
-      renderer = new PdfRenderer(descriptor);
+      return new PdfRenderer(descriptor);
     } catch (IOException | SecurityException broken) {
       // A broken file, or one with a password.
-      descriptor.close();
       throw new Refused("BROKEN");
+    }
+  }
+
+  private static List<String> renderAll(
+      File pdf, File outDir, int width, int height, int maxPages, List<File> written)
+      throws Refused, IOException {
+    ParcelFileDescriptor descriptor = open(pdf);
+    PdfRenderer renderer;
+    try {
+      renderer = renderer(descriptor);
+    } catch (Refused broken) {
+      descriptor.close();
+      throw broken;
     }
     Bitmap bitmap = null;
     try {
