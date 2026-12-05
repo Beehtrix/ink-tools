@@ -6,7 +6,7 @@ import {packFail, packOk, type PackNeedsHost, type RemotePack} from '@ink-tools/
 import {fakeHost} from '../../../packages/pack-store/testing/host';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {packCopy} from '../src/copy';
-import {PacksGroup, type PackDeps} from '../src/ui/PacksGroup';
+import {PacksGroup, packLanguageName, type PackDeps} from '../src/ui/PacksGroup';
 import {fetchPackCatalog} from '../src/packHost';
 
 const BYTES = new Uint8Array(3 * 1024 * 1024).fill(7);
@@ -99,4 +99,10 @@ test('a failed catalog request is BAD_CATALOG, never an empty list', async () =>
   const read = await fetchPackCatalog(failing);
   expect(read.ok).toBe(false);
   expect(!read.ok && read.code).toBe('BAD_CATALOG');
+});
+
+test('a pack language outside the translation languages shows its own name, not its code', () => {
+  expect(packLanguageName('en')).toBe('English');
+  expect(packLanguageName('pt-BR')).toBe('Português');
+  expect(packLanguageName('xx')).toBe('XX');
 });

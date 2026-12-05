@@ -38,10 +38,19 @@ export type PackDeps = {
   ask: ConfirmAsk;
 };
 
+/**
+ * Pack languages that are no translation language, by their own name. ink-core's LANGUAGE_NAMES
+ * holds only the translation languages, and adding one there would add translation directions.
+ */
+const PACK_ONLY_NAMES: Readonly<Record<string, string>> = {en: 'English'};
+
 /** A pack's language by its own name, as Lookup's directions name it (#529); else its code. */
 export function packLanguageName(language: string): string {
   const base = language.split('-')[0];
-  return isLanguage(base) ? LANGUAGE_NAMES[base] : base.toUpperCase();
+  if (isLanguage(base)) {
+    return LANGUAGE_NAMES[base];
+  }
+  return PACK_ONLY_NAMES[base] ?? base.toUpperCase();
 }
 
 /** A row's state line: the size, with the installed version when there is one. */
