@@ -39,7 +39,7 @@ public final class Registry {
       new Item("notefile.format-versions", 2, "user", "note-editor", null, "#293 adds a parse of a fixture note per firmware", "note-editor NoteFile.swift", null),
       new Item("notefile.picture-png", 2, "user", "image-editing", null, "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why", "plugin-files NotePictures.java", null),
       new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),
-      new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", null, "#293 adds a read of the folder", "account-sync src/secretStore.ts", null),
+      new Item("storage.sign-in-drop-folder", 2, "user", "account-sync", "inkctl firmware check", null, "account-sync src/secretStore.ts", null),
       new Item("storage.shared-folder", 2, "user", "sn-adapter", "sn-adapter probeSharedFolder", null, "sn-adapter src/official/storage.ts", null)));
 
   /** The .note format and the versions the reader accepts (notefile.format-versions). */

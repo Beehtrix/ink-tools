@@ -157,7 +157,7 @@ REGISTRY_ITEMS = (
     {"id": "calendar.sync-broadcast", "level": 3, "impact": "user", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl sync calendar", "off": None},
     {"id": "diagnostics.provider-probes", "level": 2, "impact": "tests", "owner": "ink-tools-probe", "probe": "ink-tools-probe Run Probe", "unprobed": None, "active": "ink-tools-probe native ProbeTargets.java", "off": None},
     {"id": "digest.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(digest)", "unprobed": None, "active": "sn-adapter internals/digest.ts", "off": None},
-    {"id": "handwriting.language-file", "level": 2, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "#293 adds a read of the folder's one file", "active": "handwriting-language AndroidFiles.java", "off": None},
+    {"id": "handwriting.language-file", "level": 2, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language AndroidFiles.java", "off": None},
     {"id": "handwriting.changed-broadcast", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "sending it is the change itself", "active": "handwriting-language Switcher.java", "off": None},
     {"id": "handwriting.writing-screens", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "#293 adds a resolve of each activity name", "active": "handwriting-language ButtonRule.java", "off": None},
     {"id": "image-editing.styles", "level": 1, "impact": "user", "owner": "image-editing", "probe": None, "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "active": "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", "off": None},
@@ -191,10 +191,10 @@ REGISTRY_ITEMS = (
     {"id": "pluginhost.parcel-classes", "level": 3, "impact": "tests", "owner": "ink-tools-helper", "probe": "ink-tools-helper ping", "unprobed": None, "active": "ink-tools-helper HostClasses.java", "off": None},
     {"id": "pluginhost.permission-status", "level": 5, "impact": "tests", "owner": "ink-tools-helper", "probe": None, "unprobed": "a probe would change a plugin's permission", "active": "ink-tools-helper Command.java", "off": None},
     {"id": "pluginhost.host-dialogs", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a dialog waits for a press on the tablet; the effect test is the #296 device round", "active": "sn-adapter official/dialog.ts", "off": None},
-    {"id": "settings.language-page", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "#293 adds a resolve of the activity without starting it", "active": "handwriting-language SettingsActivity.java", "off": None},
+    {"id": "settings.language-page", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language SettingsActivity.java", "off": None},
     {"id": "settings.plugin-install-screens", "level": 4, "impact": "tests", "owner": "inkctl", "probe": None, "unprobed": "walking the screens is the test itself", "active": "inkctl plugin install", "off": None},
     {"id": "settings.plugin-detail-labels", "level": 4, "impact": "tests", "owner": "inkctl", "probe": None, "unprobed": "walking the screens is the test itself", "active": "inkctl plugin allow and uninstall", "off": None},
-    {"id": "storage.sign-in-drop-folder", "level": 2, "impact": "user", "owner": "account-sync", "probe": None, "unprobed": "#293 adds a read of the folder", "active": "account-sync src/secretStore.ts", "off": None},
+    {"id": "storage.sign-in-drop-folder", "level": 2, "impact": "user", "owner": "account-sync", "probe": "inkctl firmware check", "unprobed": None, "active": "account-sync src/secretStore.ts", "off": None},
     {"id": "storage.helper-channel", "level": 2, "impact": "tests", "owner": "ink-tools-probe", "probe": "inkctl helper", "unprobed": None, "active": "ink-tools-probe src/helper.ts", "off": None},
     {"id": "storage.shared-folder", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeSharedFolder", "unprobed": None, "active": "sn-adapter src/official/storage.ts", "off": None},
     {"id": "system.android", "level": 1, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30", "active": "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs", "off": None},
@@ -1743,6 +1743,19 @@ def route_probe(kind: str, name: str, dynamic: bool = False):
     return probe
 
 
+def language_file_changed(device: Device, seen: dict):
+    """The active language is one file named with a code in default/, or an empty folder (#293)."""
+    state = read_languages(device)
+    return None if state["language"] else f"several language files in {DICTIONARY_CURRENT}/: {', '.join(state['files'])}"
+
+
+def sign_in_folder_changed(device: Device, seen: dict):
+    """Account Sync's folder exists once the plugin ran; until then nothing can be told (#293)."""
+    if device.test(f"-d {shlex.quote(SIGN_IN_DROP_FOLDER)}"):
+        return None
+    raise WatchUnknown(f"no folder {SIGN_IN_DROP_FOLDER}: Account Sync makes it on its first run; open it and check again")
+
+
 class WatchUnknown(Exception):
     """A probe that cannot tell now: its item reads unprobed with this reason, never ok."""
 
@@ -1755,6 +1768,9 @@ WATCH_PROBES = {
     "todo.sync-trigger": route_probe("provider", TASKS_URI),
     "pluginhost.plugin-list": route_probe("provider", PLUGIN_URI),
     "system.device-identity": lambda device, seen: board_changed(device),
+    "settings.language-page": route_probe("activity", SETTINGS_ACTIVITY),
+    "handwriting.language-file": language_file_changed,
+    "storage.sign-in-drop-folder": sign_in_folder_changed,
 }
 WATCH_STATUSES = ("ok", "broken", "unprobed")
 WATCH_FOLDER = Path.home() / ".cache/inkctl/watch"  # one result file per environment fingerprint

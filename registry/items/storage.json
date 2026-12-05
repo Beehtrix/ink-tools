@@ -21,7 +21,7 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a read of the folder"
+        "name": "inkctl firmware check"
       },
       "active": "account-sync src/secretStore.ts",
       "issues": [
