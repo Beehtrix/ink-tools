@@ -243,6 +243,7 @@ report(
           return askPage(name, count);
         },
         place: png => placeRendered(native, noteHost, png),
+        run: task => working.run(task),
         stamp: () => String(Date.now()),
         close: () => closePluginView(),
         log,

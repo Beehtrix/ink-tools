@@ -1,11 +1,11 @@
 /**
- * «Insert Document Page…»'s question (#710): which page of the picked PDF goes onto the note. The
+ * «Insert PDF Page…»'s question (#710): which page of the picked PDF goes onto the note. The
  * title bar's × cancels and its «Insert» places the page; ui-kit's `Pager` picks the number, so the
- * page stays from 1 to the last and no keyboard opens.
+ * page stays from 1 to the last and no keyboard opens; «−10» and «+10» reach a far page in few taps.
  */
 import React, {useEffect, useState} from 'react';
 import {Text, View} from 'react-native';
-import {Pager, shared, TitleBar} from '@ink-tools/ui-kit';
+import {Button, Pager, shared, TitleBar} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {onPageAskState, PageAskState, pageAskState} from './insert/pickPage';
 
@@ -15,6 +15,9 @@ export function usePageAsk(): PageAskState {
   useEffect(() => onPageAskState(setAsking), []);
   return asking;
 }
+
+/** The pages «−10» and «+10» move. */
+export const PAGE_STEP = 10;
 
 export type PageNumberViewProps = {
   /** The PDF's file name. */
@@ -37,6 +40,22 @@ export function PageNumberView({name, count, onInsert, onCancel}: PageNumberView
       <Text style={shared.text}>{name}</Text>
       <Text style={shared.hint}>{copy.insertPageHint}</Text>
       <Pager page={page} total={count} onPage={setPage} />
+      {count > PAGE_STEP && (
+        <View style={shared.row}>
+          <Button
+            label={`−${PAGE_STEP}`}
+            accessibilityLabel={copy.pagesBack(PAGE_STEP)}
+            disabled={page === 1}
+            onPress={() => setPage(Math.max(1, page - PAGE_STEP))}
+          />
+          <Button
+            label={`+${PAGE_STEP}`}
+            accessibilityLabel={copy.pagesForward(PAGE_STEP)}
+            disabled={page === count}
+            onPress={() => setPage(Math.min(count, page + PAGE_STEP))}
+          />
+        </View>
+      )}
     </View>
   );
 }

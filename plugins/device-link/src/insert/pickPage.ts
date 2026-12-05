@@ -1,5 +1,5 @@
 /**
- * «Insert Document Page…» (#710): the tablet's own file picker opens from the open note, the person
+ * «Insert PDF Page…» (#710): the tablet's own file picker opens from the open note, the person
  * picks a PDF and then a page number in `PageNumberView`, and that one page goes onto the current
  * page as a picture, as a received one does. A one-page PDF asks no number. The PDF is the
  * person's own and is never moved or removed; the PNG of its page lives in Device Link's temporary
@@ -62,6 +62,11 @@ export type PickPageDeps = {
   place(png: string): Promise<string>;
   /** A name part that differs between presses, so two pages never share one file. */
   stamp(): string;
+  /**
+   * Runs the draw and the place with the «Loading…» strip on, so the view shows no other screen
+   * between the page question and the toast (#710's interface audit).
+   */
+  run<T>(task: () => Promise<T>): Promise<T>;
   /** Closes the view after a press that places nothing. */
   close(): void;
   log(line: string): void;
@@ -77,12 +82,15 @@ function fileName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1);
 }
 
+/** Closes the view and answers `line`, for a press that places nothing. */
+function endWith<T>(deps: PickPageDeps, line: T): T {
+  deps.close();
+  return line;
+}
+
 /** The toast line of one press, or null when the person cancelled. */
 export async function insertDocumentPage(deps: PickPageDeps): Promise<string | null> {
-  const ended = (line: string | null): string | null => {
-    deps.close();
-    return line;
-  };
+  const ended = (line: string | null) => endWith(deps, line);
   const picked = await deps.pick({suffixes: ['pdf'], title: copy.insertPageTitle});
   if (!picked.ok) {
     deps.log(`insert page: the picker failed: ${picked.code} ${picked.message}`);
@@ -109,6 +117,12 @@ export async function insertDocumentPage(deps: PickPageDeps): Promise<string | n
     deps.log(`insert page: page ${page} of ${count.value} is refused`);
     return ended(copy.pageOutOfRange);
   }
+  return deps.run(() => drawAndPlace(deps, pdf, page));
+}
+
+/** Draws page `page` of the PDF to the temporary folder and places it; the toast line. */
+async function drawAndPlace(deps: PickPageDeps, pdf: string, page: number): Promise<string | null> {
+  const ended = (line: string) => endWith(deps, line);
   const dir = await deps.pluginDir();
   if (!dir.ok) {
     deps.log(`insert page: the plugin folder is unread: ${dir.code} ${dir.message}`);

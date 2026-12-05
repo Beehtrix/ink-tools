@@ -22,6 +22,7 @@ function deps(picked: Picked, count: Counted, page: number | null = 2): PickPage
   place: jest.Mock;
   ask: jest.Mock;
   close: jest.Mock;
+  run: jest.Mock;
 } {
   return {
     pick: jest.fn(async () => picked),
@@ -31,6 +32,7 @@ function deps(picked: Picked, count: Counted, page: number | null = 2): PickPage
     ask: jest.fn(async () => page),
     place: jest.fn(async () => copy.receivedImage),
     stamp: () => '7',
+    run: jest.fn((task: () => Promise<unknown>) => task()) as jest.Mock & PickPageDeps['run'],
     close: jest.fn(),
     log: jest.fn(),
   };
@@ -97,6 +99,31 @@ describe('the press', () => {
   });
 });
 
+test('the draw and the place run under the «Loading…» strip, so no other screen shows after Insert', async () => {
+  const d = deps(ok(PDF), ok(5), 3);
+  let inRun = false;
+  d.run.mockImplementation(async <T,>(task: () => Promise<T>) => {
+    inRun = true;
+    try {
+      return await task();
+    } finally {
+      inRun = false;
+    }
+  });
+  const seen: boolean[] = [];
+  d.render.mockImplementation(async (_pdf: string, png: string) => {
+    seen.push(inRun);
+    return ok(png);
+  });
+  d.place.mockImplementation(async () => {
+    seen.push(inRun);
+    return copy.receivedImage;
+  });
+  await expect(insertDocumentPage(d)).resolves.toBe(copy.receivedImage);
+  expect(seen).toEqual([true, true]);
+  expect(d.ask.mock.invocationCallOrder[0]).toBeLessThan(d.run.mock.invocationCallOrder[0]);
+});
+
 describe('the page PNG', () => {
   test('is kept after it is placed, and the next insert removes it', async () => {
     const first = `${DIR}/tmp/insert-page-1-2.png`;
@@ -139,5 +166,33 @@ describe('the page question', () => {
     const insert = tree.root.findAll(node => node.props.accessibilityLabel === copy.insertPageAction && typeof node.props.onPress === 'function')[0];
     act(() => insert.props.onPress());
     expect(onInsert).toHaveBeenCalledWith(2);
+  });
+
+  test('ten-page steps reach a far page and stop at the ends', () => {
+    const onInsert = jest.fn();
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(<PageNumberView name="Atlas.pdf" count={25} onInsert={onInsert} onCancel={jest.fn()} />);
+    });
+    const press = (label: string) => {
+      const node = tree.root.findAll(n => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0];
+      act(() => node.props.onPress());
+    };
+    press(copy.pagesForward(10));
+    press(copy.pagesForward(10));
+    press(copy.pagesForward(10));
+    press(copy.insertPageAction);
+    expect(onInsert).toHaveBeenLastCalledWith(25);
+    press(copy.pagesBack(10));
+    press(copy.insertPageAction);
+    expect(onInsert).toHaveBeenLastCalledWith(15);
+  });
+
+  test('a PDF of ten pages or fewer shows no ten-page steps', () => {
+    let tree!: ReturnType<typeof create>;
+    act(() => {
+      tree = create(<PageNumberView name="Short.pdf" count={10} onInsert={jest.fn()} onCancel={jest.fn()} />);
+    });
+    expect(tree.root.findAll(n => n.props.accessibilityLabel === copy.pagesForward(10))).toHaveLength(0);
   });
 });
