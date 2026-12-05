@@ -73,6 +73,12 @@ export function OptionGrid({children}: OptionGridProps): React.JSX.Element {
 
 const PADDING = metrics.controlPadding / 2;
 const LABEL_HEIGHT = Math.ceil(metrics.fontSubtitle * 1.25) * LABEL_LINES;
+const PICTURE_HEIGHT = (metrics.optionCard - 2 * PADDING) * PICTURE_RATIO;
+/**
+ * The card's height with a label of one or two lines, written out so the size rules read the card
+ * as a touch target as they read a button (screenBreaks, #672); a longer label still grows it.
+ */
+const CARD_HEIGHT = Math.ceil(2 * PADDING + PICTURE_HEIGHT + PADDING + LABEL_HEIGHT);
 
 const styles = StyleSheet.create({
   grid: {
@@ -84,6 +90,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: metrics.optionCard,
+    minHeight: CARD_HEIGHT,
     padding: PADDING,
     gap: PADDING,
     alignItems: 'center',
@@ -92,7 +99,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: metrics.paper,
   },
-  picture: {width: metrics.optionCard - 2 * PADDING, height: (metrics.optionCard - 2 * PADDING) * PICTURE_RATIO},
+  picture: {width: metrics.optionCard - 2 * PADDING, height: PICTURE_HEIGHT},
   label: {textAlign: 'center', minHeight: LABEL_HEIGHT},
   active: {backgroundColor: metrics.ink},
   activeLabel: {color: metrics.paper, fontWeight: 'bold'},

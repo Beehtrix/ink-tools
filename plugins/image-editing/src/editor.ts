@@ -20,6 +20,7 @@
  */
 import type {Rect} from '@ink-tools/ink-core';
 import {
+  confirm,
   getLassoElements,
   lassoElements,
   lassoImage,
@@ -29,6 +30,7 @@ import {
   recycleElement,
   Result,
 } from '@ink-tools/sn-adapter/official';
+import type {ConfirmAsk} from '@ink-tools/ui-kit';
 import {dropHostCopies, noting} from './hostCopies';
 import {copy} from './copy';
 import {cropBox, GUIDE_OUTSIDE} from './crop';
@@ -36,6 +38,7 @@ import {
   DEVICE as EDIT_DEVICE,
   Done,
   FRAME_TOLERANCE,
+  historyPath,
   Marks,
   onePicture,
   pictureAt,
@@ -53,41 +56,37 @@ import {
   enabledStyles,
 } from './edits';
 import {splitGuides} from './guide';
-import {NO_OPTIONS} from './native';
+import {findEntry, parseHistory, Steps, stepsOf, topPath} from './history';
+import {NO_OPTIONS, StyleId} from './native';
 import {PRESS_DEVICE, PressDeps, pressEdit, runPress} from './press';
 import {askFilePermissions} from './permissions';
-import {openStyles} from './styles';
+import {chooseStyle, loadMemory, openStyles} from './styles';
 import {showToast} from './working';
 
 /** The edits drawn with the pen in the view. */
 export type DrawEdit = 'erase' | 'crop';
 export const DRAW_EDITS: readonly EditId[] = ['erase', 'crop'];
 
-/** The editor's button groups, each under its heading, in the order the view shows them. */
-export const EDITOR_GROUPS: readonly {
-  heading: 'editor.edits' | 'editor.pen' | 'editor.back';
-  edits: readonly EditId[];
-}[] = [
-  {
-    heading: 'editor.edits',
-    edits: [
-      'enhance',
-      'lighter',
-      'darker',
-      'document',
-      'background',
-      'sticker',
-      'styles',
-      'rotate',
-      'mirror',
-      'flip',
-      'invert',
-      'trim',
-    ],
-  },
-  {heading: 'editor.pen', edits: DRAW_EDITS},
-  {heading: 'editor.back', edits: ['undo', 'restore']},
+/** The editor's tabs (#672, design 6.5), in the order the view shows them. */
+export type EditorTab = 'adjust' | 'crop' | 'cut' | 'style';
+
+/**
+ * Each tab's edits, in order; the Style tab shows the styles switched on, then Compare Styles
+ * («All Styles…»). Undo, Redo and Revert to Original are the history pill's, Cancel and Done the
+ * title bar's (#672).
+ */
+export const EDITOR_TABS: readonly {key: EditorTab; edits: readonly EditId[]}[] = [
+  {key: 'adjust', edits: ['enhance', 'lighter', 'darker', 'invert']},
+  {key: 'crop', edits: ['crop', 'trim', 'rotate', 'mirror', 'flip', 'document']},
+  {key: 'cut', edits: ['background', 'erase', 'sticker']},
+  {key: 'style', edits: ['styles']},
 ];
+
+/** The history pill's edits (#672). */
+export const HISTORY_EDITS: readonly EditId[] = ['restore', 'undo', 'redo'];
+
+/** No step to take: the history could not be read, or the picture was never changed. */
+const NO_STEPS: Steps = {undo: false, redo: false, revert: false};
 
 /** The note and page the editor opened on (#522). */
 export type Where = {note: string; page: number};
@@ -124,8 +123,22 @@ export type EditorState =
        * first; the view shows the last one, else `preview`. Nothing is on the page until Done.
        */
       strokes: string[];
-      /** The last edit's outcome, when it changed nothing or failed. */
+      /** The status line: what the last edit did and how to take it back, or why it did nothing. */
       message: string | null;
+      /** The open tab (#672). */
+      tab: EditorTab;
+      /** What the history pill can do for the picture now (#672). */
+      steps: Steps;
+      /** The state on the page when the editor opened, for Cancel; null for an unchanged picture. */
+      opening: string | null;
+      /** Edits since the open, less those undone, for Cancel's question (#672). */
+      changes: number;
+      /** The names of the edits since the open, newest last, for «Rotate 90° undone.» (#672). */
+      names: string[];
+      /** The names Undo stepped back from, for Redo's line. */
+      ahead: string[];
+      /** A pen mode's marks its Undo took back, newest last, for its Redo (#672). */
+      undoneMarks: PenPoint[][];
     };
 
 type Ready = Extract<EditorState, {phase: 'ready'}>;
@@ -161,6 +174,14 @@ export type EditorDeps = {
   drawn: (edit: DrawEdit, picture: Rect, marks: PenPoint[][]) => Promise<Done>;
   /** One edit's run on the editor's picture, found at `target` (#522). */
   run: (edit: EditId, target: Rect) => Promise<Done>;
+  /** One style, with the options last chosen in the grid, on the picture at `target` (#672). */
+  style: (style: StyleId, target: Rect) => Promise<Done>;
+  /** Cancel's one write: the state `path` (null: the original) back on the page (#672). */
+  back: (path: string | null, target: Rect) => Promise<Done>;
+  /** What the history pill can do for the picture at `rect`, and the state on the page. */
+  history: (where: Where | null, rect: Rect) => Promise<{steps: Steps; top: string | null}>;
+  /** Asks in the host's confirm dialog, for Cancel after edits (#672). */
+  confirm: ConfirmAsk;
   /** Erases `marks` from the image at `src` into `dest`, for the view only (#278). */
   eraseView: (
     src: string,
@@ -239,6 +260,23 @@ export const EDITOR_DEVICE: EditorDeps = {
   },
   drawn: runDrawn,
   run: (edit, target) => runPress(edit, target),
+  style: async (style, target) => {
+    const {transparent, thick} = await loadMemory(EDIT_DEVICE);
+    return chooseStyle(style, {transparent, thick, target}, EDIT_DEVICE);
+  },
+  back: (path, target) => runEdit('undo', EDIT_DEVICE, {...NO_OPTIONS, target, seek: path}),
+  history: async (where, rect) => {
+    const at = where ?? (await EDITOR_DEVICE.where());
+    const work = await EDIT_DEVICE.workDir();
+    if (at === null || !work.ok) {
+      return {steps: NO_STEPS, top: null};
+    }
+    const read = await EDIT_DEVICE.native.readText(historyPath(work.value));
+    const history = read.ok ? parseHistory(read.value) : null;
+    const entry = history ? findEntry(history, {...at, rect}) : null;
+    return {steps: stepsOf(entry), top: topPath(entry)};
+  },
+  confirm,
   // The page edit's own Java erase, on the shown image, with no original to keep.
   eraseView: (src, dest, picture, marks) => {
     const {width, height} = sizeOf(picture);
@@ -405,6 +443,7 @@ export async function openEditor(
   if (opened === null) {
     deps.log('editor: the open note or page did not answer');
   }
+  const history = await deps.history(opened, read.rect);
   setState({
     phase: 'ready',
     ...read,
@@ -416,7 +455,62 @@ export async function openEditor(
     marks: [],
     strokes: [],
     message: null,
+    tab: 'adjust',
+    steps: history.steps,
+    opening: history.top,
+    changes: 0,
+    names: [],
+    ahead: [],
+    undoneMarks: [],
   });
+}
+
+/** A tab of the editor opened (#672); nothing while an edit runs or a pen mode draws. */
+export function openTab(tab: EditorTab): void {
+  const at = ready();
+  if (at && at.busy === null && at.draw === null) {
+    setState({...at, tab});
+  }
+}
+
+/**
+ * The status line and the history's bookkeeping after `edit` changed the picture (#672): what it
+ * did and how to take it back, the edit's name for a later Undo's line, and Cancel's count.
+ */
+function afterEdit(
+  at: Ready,
+  edit: EditDefinition,
+  styleName: string | null,
+): Pick<Ready, 'message' | 'names' | 'ahead' | 'changes'> {
+  if (edit.id === 'undo') {
+    const name = at.names[at.names.length - 1] ?? copy['editor.someEdit'];
+    return {
+      message: copy['editor.undone'](name),
+      names: at.names.slice(0, -1),
+      ahead: [...at.ahead, name],
+      changes: at.changes - 1,
+    };
+  }
+  if (edit.id === 'redo') {
+    const name = at.ahead[at.ahead.length - 1] ?? copy['editor.someEdit'];
+    return {
+      message: copy['editor.redone'](name),
+      names: [...at.names, name],
+      ahead: at.ahead.slice(0, -1),
+      changes: at.changes + 1,
+    };
+  }
+  const name = styleName ?? edit.name;
+  const what =
+    styleName !== null
+      ? copy['done.style'](styleName)
+      : copy[`done.${edit.id}` as `done.${Exclude<EditId, 'undo' | 'redo' | 'styles'>}`];
+  return {
+    message: copy['editor.takeBack'](what),
+    names: [...at.names, name],
+    ahead: [],
+    changes: at.changes + 1,
+  };
 }
 
 const ready = (): Ready | null => (state.phase === 'ready' ? state : null);
@@ -500,11 +594,34 @@ export async function runEditorEdit(
       draw: edit.id as DrawEdit,
       marks: [],
       strokes: [],
-      message: null,
+      undoneMarks: [],
+      message: edit.id === 'erase' ? copy['editor.drawErase'] : copy['editor.drawCrop'],
     });
     return;
   }
   await runOnPicture(at, edit, deps.run, closeView, deps);
+}
+
+/** A style's card on the Style tab (#672): that style, with the grid's two options, at once. */
+export async function runEditorStyle(
+  style: StyleId,
+  closeView: () => void,
+  deps: EditorDeps = EDITOR_DEVICE,
+): Promise<void> {
+  const at = ready();
+  if (!at || at.busy !== null || at.draw !== null) {
+    return;
+  }
+  deps.log(`editor: style ${style}`);
+  const name = copy[`style.${style}`];
+  await runOnPicture(
+    at,
+    {id: 'styles', name},
+    (_, target) => deps.style(style, target),
+    closeView,
+    deps,
+    name,
+  );
 }
 
 /** «Apply» while drawing: the pen edit runs with the marks drawn in the view. */
@@ -534,24 +651,26 @@ async function runOnPicture(
   run: (edit: EditId, target: Rect) => Promise<Done>,
   closeView: () => void,
   deps: EditorDeps,
-): Promise<void> {
+  /** The style's name when a style card ran, so the grid is not opened. */
+  styleName: string | null = null,
+): Promise<Done | null> {
   setState({...before, busy: edit.id, message: null});
   const found = await relasso(before, deps);
   if (typeof found === 'string') {
     setState({...before, busy: null, strokes: [], message: found});
-    return;
+    return null;
   }
   const at: Ready = {...before, rect: found.rect};
-  if (edit.id === 'styles') {
+  if (edit.id === 'styles' && styleName === null) {
     // The grid renders every style from the lasso preview, which would draw the ink in (#522).
     if (!found.alone) {
       setState({...at, busy: null, message: copy['editor.inkOnPicture']});
-      return;
+      return null;
     }
     // The grid shows over the editor; a picked style comes back through `stylesDone`.
     setState({...at, busy: null});
     await deps.styles();
-    return;
+    return null;
   }
   let message: string | null = null;
   const done = await deps.press(
@@ -561,7 +680,10 @@ async function runOnPicture(
       message = text;
     },
   );
-  await showAfter({...at, busy: edit.id}, done, message, deps);
+  const after =
+    done !== null && done.kind === 'edited' ? afterEdit(at, edit, styleName) : {message};
+  await showAfter({...at, ...after, busy: edit.id}, done, after.message, deps);
+  return done;
 }
 
 /**
@@ -591,7 +713,8 @@ async function showAfter(
   }
   // An edit deletes the marks lassoed with the picture, so the next pen edit draws in the view.
   const guided = at.guided && !edited;
-  setState({...at, rect, preview, previewKept, guided, busy: null, strokes: [], message});
+  const {steps} = await deps.history(at.opened, rect);
+  setState({...at, rect, preview, previewKept, guided, busy: null, strokes: [], steps, message});
   // The read that found the edited picture is the tap's last: its copy goes now, not at the next tap.
   await deps.dropCopies();
 }
@@ -602,9 +725,13 @@ export async function stylesDone(
   deps: EditorDeps = EDITOR_DEVICE,
 ): Promise<void> {
   const at = ready();
-  if (at) {
-    await showAfter(at, done, null, deps);
+  if (!at) {
+    return;
   }
+  const edited = done !== null && done.kind === 'edited';
+  const name = edited && done.edit !== 'styles' ? copy[`style.${done.edit as StyleId}`] : null;
+  const after = edited ? afterEdit(at, editOf('styles'), name ?? copy['edit.styles']) : null;
+  await showAfter({...at, ...after}, done, after?.message ?? null, deps);
 }
 
 /** The Erase strokes' renders, one after another, so a stroke lifted meanwhile waits its turn. */
@@ -617,12 +744,14 @@ let renders: Promise<void> = Promise.resolve();
 export function addMark(
   points: readonly PenPoint[],
   deps: EditorDeps = EDITOR_DEVICE,
+  /** Redo's: the marks Undo took back stay for the next Redo; a new stroke drops them. */
+  undone?: PenPoint[][],
 ): Promise<void> {
   const at = ready();
   if (!at || at.draw === null || points.length === 0) {
     return renders;
   }
-  setState({...at, marks: [...at.marks, [...points]]});
+  setState({...at, marks: [...at.marks, [...points]], undoneMarks: undone ?? []});
   if (at.draw === 'erase') {
     renders = renders.then(() => renderStroke(deps));
   }
@@ -685,19 +814,41 @@ function dropStrokes(at: Ready, deps: EditorDeps): Promise<unknown> {
   return Promise.all(at.strokes.map(path => deps.remove(path)));
 }
 
-/** «Undo» in Erase (#278): the last stroke goes, once every stroke is shown. */
-export async function undoStroke(
+/**
+ * The history pill's Undo in a pen mode (#278, #672): the last stroke goes, once every stroke is
+ * shown, and waits for Redo.
+ */
+export async function undoMark(
   deps: EditorDeps = EDITOR_DEVICE,
 ): Promise<void> {
   await renders;
   const at = ready();
-  if (!at || at.draw !== 'erase' || at.busy !== null || at.marks.length === 0) {
+  if (!at || at.draw === null || at.busy !== null || at.marks.length === 0) {
     return;
   }
+  const last = at.marks[at.marks.length - 1];
   const strokes = at.strokes.slice(0, at.marks.length - 1);
   const gone = at.strokes.slice(strokes.length);
-  setState({...at, marks: at.marks.slice(0, -1), strokes, message: null});
+  setState({
+    ...at,
+    marks: at.marks.slice(0, -1),
+    strokes,
+    undoneMarks: [...at.undoneMarks, last],
+  });
   await Promise.all(gone.map(path => deps.remove(path)));
+}
+
+/** The history pill's Redo in a pen mode (#672): the stroke Undo took back, drawn again. */
+export async function redoMark(
+  deps: EditorDeps = EDITOR_DEVICE,
+): Promise<void> {
+  await renders;
+  const at = ready();
+  if (!at || at.draw === null || at.busy !== null || at.undoneMarks.length === 0) {
+    return;
+  }
+  const mark = at.undoneMarks[at.undoneMarks.length - 1];
+  await addMark(mark, deps, at.undoneMarks.slice(0, -1));
 }
 
 /** «Done» in Erase (#278): one page erase with every stroke shown, then back to the edits. */
@@ -711,29 +862,65 @@ export async function finishErase(
     return;
   }
   if (at.marks.length === 0) {
-    setState({...at, draw: null, strokes: []});
+    setState({...at, draw: null, strokes: [], undoneMarks: [], message: null});
     return;
   }
   await applyDrawing(editOf('erase'), closeView, deps);
   await dropStrokes(at, deps);
 }
 
-/** «Clear Marks» in Crop. */
-export function clearMarks(): void {
-  const at = ready();
-  if (at && at.draw !== null) {
-    setState({...at, marks: []});
-  }
-}
-
 /** «Cancel» while drawing: back to the edits, the marks and the erased strokes gone. */
 export function cancelDrawing(deps: EditorDeps = EDITOR_DEVICE): void {
   const at = ready();
   if (at && at.draw !== null && at.busy === null) {
-    setState({...at, draw: null, marks: [], strokes: []});
+    setState({...at, draw: null, marks: [], strokes: [], undoneMarks: [], message: null});
     // Removal needs no wait: the view already shows the preview.
     dropStrokes(at, deps);
   }
+}
+
+/**
+ * The title bar's Cancel outside a pen mode (#672): after edits it asks in the host's dialog, then
+ * puts back the image as it was when the editor opened, in one write, and closes. With no edit it
+ * closes at once. A dialog that cannot show discards nothing and says so.
+ */
+export async function cancelEditor(
+  closeView: () => void,
+  deps: EditorDeps = EDITOR_DEVICE,
+): Promise<void> {
+  const at = ready();
+  if (!at || at.busy !== null || at.draw !== null) {
+    return;
+  }
+  if (at.changes !== 0) {
+    const answer = await deps.confirm(
+      copy['editor.discard'](Math.abs(at.changes)),
+      copy['editor.discardAction'],
+      copy['editor.keepEditing'],
+    );
+    if (!answer.ok) {
+      deps.log(describe('editor: cancel: confirm', answer));
+      setState({...at, message: copy['editor.discardUnasked']});
+      return;
+    }
+    if (!answer.value) {
+      return;
+    }
+    const opening = at.opening;
+    const done = await runOnPicture(
+      at,
+      {id: 'undo', name: copy['editor.cancel']},
+      (_, target) => deps.back(opening, target),
+      closeView,
+      deps,
+    );
+    // A put-back that failed, or found no picture, keeps the editor open with its line; one that
+    // found the opening state already on the page closes as one that wrote it.
+    if (done === null || done.kind === 'failed') {
+      return;
+    }
+  }
+  await closeEditor(closeView, deps);
 }
 
 /**

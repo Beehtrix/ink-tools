@@ -237,6 +237,8 @@ class Boundaries(unittest.TestCase):
         self.assertEqual(self.tree({
             "plugins/a/App.tsx": "useBackKey(close);\nreturn <TitleBar title={t} onClose={close} />;\n",
             "plugins/a/src/Sub.tsx": "<TitleBar\n  title={t}\n  onClose={busy ? undefined : leave}\n/>\n",
+            # An editor's bar: Cancel at the leading edge in place of the × (#672).
+            "plugins/a/src/Editor.tsx": "<TitleBar\n  title={t}\n  cancel={{label: c, onPress: leave}}\n  action={done}\n/>\n",
             "plugins/a/src/Failed.tsx": "useBackKey(close);\nreturn <ErrorView problem={p} onClose={close} />;\n",
             "plugins/a/__tests__/v.test.tsx": "<TitleBar title='x' />\n",
             "packages/ui-kit/src/ProblemView.tsx": "useBackKey(onClose);\n",

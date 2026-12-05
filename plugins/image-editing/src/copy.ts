@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, REDO_TEXT, REVERT_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -41,23 +41,43 @@ export const copy = {
     'Lasso one image with the lasso tool.',
     'Press Image Editing again.',
   ],
-  'editor.edits': 'Edit',
-  'editor.pen': 'Draw with the Pen',
-  'editor.back': 'Go Back',
-  /** Erase erases each stroke when the pen lifts, and Done keeps them (#278). */
-  'editor.drawErase':
-    'Draw over the part to erase. It is erased when you lift the pen. Press Done to keep the changes.',
-  'editor.drawCrop':
-    'Draw a rectangle with the pen around the part to keep, then press Crop.',
-  'editor.clear': 'Clear Marks',
+  /** The editor's tabs (#672, design 6.5). */
+  'tab.adjust': 'Adjust',
+  'tab.crop': 'Crop & Rotate',
+  'tab.cut': 'Cut Out',
+  'tab.style': 'Style',
+  /** A pen mode's one hint (#672): the bar's Done applies it, Cancel drops every mark. */
+  'editor.drawErase': 'Write over what to erase.',
+  'editor.drawCrop': 'Draw the area to keep with the pen.',
   'editor.cancel': CANCEL_TEXT,
-  /** Why the edit and Clear Marks wait, next to them (interface rule 16, #233). */
-  'editor.noMarks': (edit: string) =>
-    `${edit} and Clear Marks wait for a mark on the image.`,
   'editor.done': DONE_TEXT,
-  'editor.undoStroke': 'Undo Stroke',
-  /** Why Undo Stroke waits in Erase, next to it (interface rule 16, #233). */
-  'editor.noStrokes': 'Undo Stroke waits for an erased stroke.',
+  /** Cancel after edits asks first in the host's dialog (#672, design 6.5 › Confirm dialogs). */
+  'editor.discard': (edits: number) =>
+    edits === 1 ? 'Discard your edit?' : `Discard your ${edits} edits?`,
+  'editor.discardAction': 'Discard',
+  'editor.keepEditing': 'Keep Editing',
+  'editor.discardUnasked':
+    'Image Editing could not ask before discarding, so nothing was discarded.',
+  /** The status line after every edit (owner, 2026-12-03, #672). */
+  'editor.takeBack': (what: string) => `${what} Undo takes it back.`,
+  'editor.undone': (edit: string) => `${edit} undone. Redo puts it back.`,
+  'editor.redone': (edit: string) => `${edit} done again.`,
+  'editor.someEdit': 'Edit',
+  'done.enhance': 'Enhanced.',
+  'done.lighter': 'One step lighter.',
+  'done.darker': 'One step darker.',
+  'done.invert': 'Colors inverted.',
+  'done.crop': 'Cropped.',
+  'done.trim': 'Margins trimmed.',
+  'done.rotate': 'Turned a quarter.',
+  'done.mirror': 'Flipped left to right.',
+  'done.flip': 'Flipped top to bottom.',
+  'done.document': 'Page straightened.',
+  'done.background': 'Background removed.',
+  'done.erase': 'Erased.',
+  'done.sticker': 'Sticker made.',
+  'done.restore': 'Back to the original.',
+  'done.style': (style: string) => `${style} style applied.`,
   'editor.strokeOutside':
     'That stroke was not on the image, so nothing was erased.',
   'editor.strokeFailed':
@@ -66,16 +86,28 @@ export const copy = {
   'edit.lighter': 'Lighter',
   'edit.darker': 'Darker',
   'edit.undo': UNDO_TEXT,
-  'edit.restore': 'Restore Original',
+  'edit.redo': REDO_TEXT,
+  /** «Revert» on the history pill; the full name here is Settings' and the spoken one (#672). */
+  'edit.restore': REVERT_LABEL,
   'edit.rotate': 'Rotate 90°',
-  'edit.mirror': 'Mirror',
-  'edit.flip': 'Flip',
-  'edit.invert': 'Invert',
-  'edit.trim': 'Trim',
+  'edit.mirror': 'Flip Horizontal',
+  'edit.flip': 'Flip Vertical',
+  'edit.invert': 'Invert Colors',
+  'edit.trim': 'Trim Margins',
   'edit.background': 'Remove Background',
   'edit.sticker': 'Make Sticker',
-  'edit.document': 'Document',
-  'edit.styles': 'Styles',
+  'edit.document': 'Straighten Document',
+  'edit.styles': 'Compare Styles',
+  /**
+   * The short card labels where the full name does not fit a Nomad card (#672, copy review); the
+   * full name stays the spoken one and Settings' row.
+   */
+  'card.mirror': 'Flip ↔',
+  'card.flip': 'Flip ↕',
+  'card.document': 'Scan Page',
+  'card.background': 'Lift Subject',
+  'card.styles': 'All Styles…',
+  'card.black_white': 'Black & White',
   'edit.crop': 'Crop',
   'edit.erase': 'Erase',
   'settings.styles': 'Styles',
@@ -91,7 +123,7 @@ export const copy = {
   'styles.failed.lasso': 'Could not read one image from the lasso. Lasso one image, then try again.',
   'styles.failed.render': 'No style could be made from this image.',
   'permission.files':
-    'Image Editing keeps each image as it was, for Undo and Restore Original, in its own folder, which Supernote Cloud does not sync.',
+    'Image Editing keeps each image as it was, for Undo, Redo and Revert to Original, in its own folder, which Supernote Cloud does not sync.',
   /** Toasts of a press that changed nothing (#170). */
   'press.permission': `${PERMISSION_TITLE} ${PERMISSION_STEP}`,
   'press.permissionBoth': `${PERMISSION_TITLE} ${PERMISSION_STEP_BOTH}`,

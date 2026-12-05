@@ -12,9 +12,14 @@ any data type, since a row for pictures alone stays grey when ink lies over the 
 toolbar button the owner can pin, which with nothing lassoed shows ui-kit's Needs state
 ([#248](https://github.com/martonpaulo/ink-tools/issues/248)); its full view,
 the editor (`src/editor.ts`, `src/EditorView.tsx`), shows the picture and every edit switched on in
-Settings as a button: **Enhance**, **Lighter**, **Darker**, **Undo**, **Restore Original**,
-**Rotate 90°**, **Mirror**, **Flip**, **Invert** ([#131](https://github.com/martonpaulo/supernote-tools/issues/131)), **Trim** ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)),
-**Remove Background**, **Make Sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)) and **Document** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)). A tap
+Settings as a card of its tab, laid out as design 6.5 of [#672](https://github.com/martonpaulo/ink-tools/issues/672): Cancel and Done in the title bar, the
+status line, the tabs **Adjust**, **Crop & Rotate**, **Cut Out** and **Style** beside ui-kit's
+history pill (**Revert to Original**, **Undo**, **Redo**), and each option a fixed picture from
+`assets/options/` (`src/options.ts`) over its short label: **Enhance**, **Lighter**, **Darker**,
+**Invert Colors** ([#131](https://github.com/martonpaulo/supernote-tools/issues/131)), **Trim Margins** ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)), **Rotate 90°**, **Flip Horizontal**, **Flip Vertical**,
+**Remove Background**, **Make Sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)), **Straighten Document** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)) and the styles. Cancel
+asks after edits, then puts back the state of the open in one write (`seekStep`); Done keeps the
+last state. A tap
 lassoes the picture again by its rect, runs the same `pressEdit` a lasso row ran, with the view's
 status line in place of the toast, and shows the picture again from a fresh lasso preview. The edit
 takes the picture whose rect matches, within the registry's `frameTolerance`, out of whatever that
@@ -28,15 +33,15 @@ after such an edit the view shows the state it wrote, not a lasso preview with t
 drawn over the preview, mapped to page pixels, go through `cropBox` and `eraseMarks`. A pen move
 draws nothing; when the pen lifts, Crop shows the stroke's dots, and Erase shows the picture with
 that stroke erased by the same Java erase, run on the shown image into a `<ms>-stroke.png`, one
-refresh per stroke; **Done** runs one page erase with every stroke, **Undo Stroke** drops the last one
-and **Cancel** drops them all ([#278](https://github.com/martonpaulo/ink-tools/issues/278)). The edit list takes its own height
+refresh per stroke; the bar's **Done** runs one page erase with every stroke, the pill's **Undo**
+drops the last one and **Redo** draws it again, and the bar's **Cancel** drops them all ([#278](https://github.com/martonpaulo/ink-tools/issues/278)). The tabs and cards take their own height
 first, and the picture keeps at least 30% of the screen ([#279](https://github.com/martonpaulo/ink-tools/issues/279)). When the
 lasso held pen marks with the picture, they run at once through the shared `src/guide.ts`, which
 reads the marks, deletes them and lassoes the picture alone. **Styles** ([#133](https://github.com/martonpaulo/supernote-tools/issues/133)) opens its
 grid over the editor: `src/styles.ts` renders the picture in every style switched on into
 `style-*.png` in its working folder, `src/StylesGrid.tsx` shows them, a tap runs that style through
 `runEdit`, and `styles.json` keeps the last style and the two options. Every edit works on the one
-lassoed picture: the page-wide edits are gone ([#672](https://github.com/martonpaulo/ink-tools/issues/672)). Back or the title bar's ×
+lassoed picture: the page-wide edits are gone ([#672](https://github.com/martonpaulo/ink-tools/issues/672)). Back or the title bar's Done
 closes the editor and keeps the edited picture ([#204](https://github.com/martonpaulo/ink-tools/issues/204)). Settings
 live in memory until [#40](https://github.com/martonpaulo/supernote-tools/issues/40)'s storage, as Lingo's do. While an edit runs the editor shows «Loading…» and waits
 ([#103](https://github.com/martonpaulo/ink-tools/issues/103)); an edit that changes nothing says why in the editor, and a missing
@@ -63,7 +68,7 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
   [#134](https://github.com/martonpaulo/ink-tools/issues/134)). Each PNG is encoded by `native/src/com/retouch/image/Png.java`, zlib's fastest
   level and gray for an opaque gray picture, not `Bitmap.compress` ([#145](https://github.com/martonpaulo/ink-tools/issues/145)); every edit logs its
   decode, edit and write times under the `Retouch` log tag.
-- Undo and Restore Original: `src/history.ts` keeps each picture's states as PNG files in the
+- Undo, Redo and Revert to Original: `src/history.ts` keeps each picture's states as PNG files in the
   working folder, listed in `history.json`, found again by note, page and rect. Back at the
   original, the picture keeps only its original state, so the next edit reads it with no lasso
   preview ([#134](https://github.com/martonpaulo/ink-tools/issues/134)).
@@ -96,7 +101,7 @@ Edit a picture already on the page, readable on the 16-grey screen with one tap.
 - No slider and no live preview: every step on e-ink costs a refresh. An edit is one tap.
 - A new edit is one entry appended to the `edits` of the registry item `image-editing.styles`
   (`registry/items/image-editing.json`, which Note Editor reads too,
-  [#356](https://github.com/martonpaulo/ink-tools/issues/356)), one place in `EDITOR_GROUPS` of
+  [#356](https://github.com/martonpaulo/ink-tools/issues/356)), one place in `EDITOR_TABS` (or `HISTORY_EDITS`) of
   `src/editor.ts` and, for pixel work, one `Retouch.Edit`. Never a lasso button of its own: the
   lasso menu holds one Image Editing row ([#226](https://github.com/martonpaulo/ink-tools/issues/226)).
 - A failure never writes on the page: it is logged, and the picture stays as it was.

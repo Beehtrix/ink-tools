@@ -26,17 +26,21 @@ import {
   addMark,
   applyDrawing,
   cancelDrawing,
-  clearMarks,
+  cancelEditor,
   closeEditor,
   EditorState,
   editorState,
   finishErase,
   onEditorState,
   openEditor,
+  openTab,
+  redoMark,
   runEditorEdit,
+  runEditorStyle,
   stylesDone,
-  undoStroke,
+  undoMark,
 } from './src/editor';
+import {editOf} from './src/edits';
 import {Editor} from './src/EditorView';
 import {BACK_MODULE} from './src/native';
 import {askFilePermissions} from './src/permissions';
@@ -109,17 +113,26 @@ export default function App({
     );
   }
   if (editor.phase !== 'idle') {
+    const drawing = editor.phase === 'ready' && editor.draw !== null;
     return (
       <Editor
         state={editor}
         settings={settings}
         onEdit={edit => runEditorEdit(edit, close)}
-        onApply={edit => applyDrawing(edit, close)}
+        onStyle={style => runEditorStyle(style, close)}
+        onTab={openTab}
         onMark={points => addMark(points)}
-        onClear={clearMarks}
-        onUndoStroke={() => undoStroke()}
-        onDone={() => finishErase(close)}
-        onCancel={() => cancelDrawing()}
+        onRevert={() => runEditorEdit(editOf('restore'), close)}
+        onUndo={() => (drawing ? undoMark() : runEditorEdit(editOf('undo'), close))}
+        onRedo={() => (drawing ? redoMark() : runEditorEdit(editOf('redo'), close))}
+        onCancel={() => (drawing ? cancelDrawing() : cancelEditor(close))}
+        onDone={() =>
+          editor.phase === 'ready' && editor.draw === 'erase'
+            ? finishErase(close)
+            : editor.phase === 'ready' && editor.draw === 'crop'
+            ? applyDrawing(editOf('crop'), close)
+            : closeEditor(close)
+        }
         onRetry={() => openEditor()}
         onClose={() => closeEditor(close)}
       />

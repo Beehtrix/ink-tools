@@ -13,21 +13,25 @@ import {
   addMark,
   applyDrawing,
   cancelDrawing,
-  clearMarks,
+  cancelEditor,
   closeEditor,
   DRAW_EDITS,
   EDITOR_DEVICE,
-  EDITOR_GROUPS,
+  EDITOR_TABS,
+  HISTORY_EDITS,
   EditorDeps,
   editorState,
   finishErase,
   onEditorState,
   openEditor,
+  openTab,
+  redoMark,
   resetEditorForTests,
   runDrawn,
   runEditorEdit,
+  runEditorStyle,
   stylesDone,
-  undoStroke,
+  undoMark,
 } from '../src/editor';
 import {EDITS, editOf, EditId} from '../src/edits';
 import * as edit from '../src/edit';
@@ -92,6 +96,10 @@ function fakeDeps(
       return ok(null);
     }),
     styles: jest.fn(async () => undefined),
+    style: jest.fn(async () => done),
+    back: jest.fn(async () => done),
+    history: jest.fn(async () => ({steps: {undo: false, redo: false, revert: false}, top: null})),
+    confirm: jest.fn(async () => ok(true)),
     toast: text => toasts.push(text),
     dropCopies: jest.fn(async () => undefined),
     now: () => previews,
@@ -113,10 +121,10 @@ function stubPress(done: Done) {
   return jest.spyOn(edit, 'runEdit').mockResolvedValue(done);
 }
 
-test('every edit is a button of exactly one group of the editor', () => {
-  const grouped = EDITOR_GROUPS.flatMap(group => group.edits);
-  expect([...grouped].sort()).toEqual(EDITS.map(e => e.id).sort());
-  expect(new Set(grouped).size).toBe(grouped.length);
+test('every edit has exactly one place: a tab or the history pill (#672)', () => {
+  const placed = [...EDITOR_TABS.flatMap(tab => tab.edits), ...HISTORY_EDITS];
+  expect([...placed].sort()).toEqual(EDITS.map(e => e.id).sort());
+  expect(new Set(placed).size).toBe(placed.length);
 });
 
 test('the editor opens on the lassoed picture with its preview', async () => {
@@ -269,7 +277,11 @@ test('each edit lassoes the picture again, runs, and shows the picture at its ne
       rect: MOVED,
       preview: '/w/editor-1.png',
       busy: null,
-      message: null,
+      // The status line after every edit says how to take it back (#672).
+      message:
+        id === 'undo'
+          ? copy['editor.undone'](copy['editor.someEdit'])
+          : expect.stringContaining('Undo takes it back.'),
     });
     expect(close).not.toHaveBeenCalled();
   }
@@ -351,7 +363,11 @@ describe('the editor finds its picture again by its rect, within the measured to
       expect.objectContaining({left: BOX.left - edit.FRAME_TOLERANCE}),
     );
     expect(runs).toEqual([FRAME]);
-    expect(editorState()).toMatchObject({rect: FRAME, message: null, busy: null});
+    expect(editorState()).toMatchObject({
+      rect: FRAME,
+      message: copy['editor.takeBack'](copy['done.invert']),
+      busy: null,
+    });
   });
 
   test('a deleted picture says so, and no edit runs', async () => {
@@ -417,7 +433,7 @@ describe('the editor finds its picture again by its rect, within the measured to
       rect: MOVED,
       preview: '/w/9-mirror.png',
       previewKept: true,
-      message: null,
+      message: copy['editor.takeBack'](copy['done.mirror']),
     });
     expect(f.removed).toEqual(['/w/editor-0.png']);
     await closeEditor(close, f.deps);
@@ -582,7 +598,7 @@ test('Undo shows the picture before the last stroke; Cancel the one before Erase
   const preview = shownOf();
   await addMark([{x: 120, y: 220}], f.deps);
   await addMark([{x: 150, y: 300}], f.deps);
-  await undoStroke(f.deps);
+  await undoMark(f.deps);
   expect(shownOf()).toBe('/w/102-stroke.png');
   expect(editorState()).toMatchObject({marks: [[{x: 120, y: 220}]]});
   expect(f.removed).toEqual(['/w/103-stroke.png']);
@@ -626,7 +642,7 @@ test('Done runs one page erase with every stroke shown, then removes the stroke 
 test('Done with no stroke left, or after Undo took them all, runs no page edit (#278)', async () => {
   const f = await erasing();
   await addMark([{x: 120, y: 220}], f.deps);
-  await undoStroke(f.deps);
+  await undoMark(f.deps);
   await finishErase(close, f.deps);
   expect(editorState()).toMatchObject({draw: null, marks: [], strokes: []});
   expect(f.presses).toEqual([]);
@@ -689,17 +705,135 @@ test('the device erases the view with the page edit\'s own Java erase', async ()
   expect(native).toHaveBeenCalledWith('/w/a.png', '', '/w/b.png', 200, 200, [1, 2], [1]);
 });
 
-test('Clear Marks empties the drawing, and Cancel goes back to the edits', async () => {
+test('in a pen mode Undo takes the last mark back, Redo draws it again, a new mark drops Redo (#672)', async () => {
   const f = fakeDeps();
   await openEditor(f.deps);
   await runEditorEdit(editOf('crop'), close, f.deps);
+  expect(editorState()).toMatchObject({draw: 'crop', message: copy['editor.drawCrop']});
   await addMark([{x: 120, y: 220}], f.deps);
-  clearMarks();
-  expect(editorState()).toMatchObject({draw: 'crop', marks: []});
-  await addMark([{x: 120, y: 220}], f.deps);
+  await addMark([{x: 130, y: 230}], f.deps);
+  await undoMark(f.deps);
+  expect(editorState()).toMatchObject({marks: [[{x: 120, y: 220}]], undoneMarks: [[{x: 130, y: 230}]]});
+  await redoMark(f.deps);
+  expect(editorState()).toMatchObject({
+    marks: [[{x: 120, y: 220}], [{x: 130, y: 230}]],
+    undoneMarks: [],
+  });
+  await undoMark(f.deps);
+  await addMark([{x: 140, y: 240}], f.deps);
+  expect(editorState()).toMatchObject({undoneMarks: []});
   cancelDrawing(f.deps);
-  expect(editorState()).toMatchObject({draw: null, marks: []});
+  expect(editorState()).toMatchObject({draw: null, marks: [], message: null});
   expect(f.deps.drawn).not.toHaveBeenCalled();
+});
+
+test('Undo names the edit it took back, and Redo puts it back (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('rotate'), close, f.deps);
+  await runEditorEdit(editOf('undo'), close, f.deps);
+  expect(editorState()).toMatchObject({
+    message: copy['editor.undone'](copy['edit.rotate']),
+    changes: 0,
+    ahead: [copy['edit.rotate']],
+  });
+  await runEditorEdit(editOf('redo'), close, f.deps);
+  expect(editorState()).toMatchObject({
+    message: copy['editor.redone'](copy['edit.rotate']),
+    changes: 1,
+    ahead: [],
+  });
+});
+
+test('the history pill follows the history read after each edit (#672)', async () => {
+  const f = fakeDeps();
+  f.deps.history = jest
+    .fn()
+    .mockResolvedValueOnce({steps: {undo: false, redo: false, revert: false}, top: null})
+    .mockResolvedValue({steps: {undo: true, redo: false, revert: true}, top: '/w/1.png'});
+  await openEditor(f.deps);
+  expect(editorState()).toMatchObject({opening: null, steps: {undo: false}});
+  await runEditorEdit(editOf('lighter'), close, f.deps);
+  expect(editorState()).toMatchObject({steps: {undo: true, revert: true}, opening: null});
+});
+
+test('Cancel with no edit closes at once and writes nothing (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await cancelEditor(close, f.deps);
+  expect(f.deps.confirm).not.toHaveBeenCalled();
+  expect(f.deps.back).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(editorState()).toEqual({phase: 'idle'});
+});
+
+test('Cancel after edits asks, puts back the state of the open in one write, and closes (#672)', async () => {
+  const f = fakeDeps();
+  f.deps.history = jest.fn(async () => ({steps: {undo: true, redo: false, revert: true}, top: '/w/open.png'}));
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('lighter'), close, f.deps);
+  await runEditorEdit(editOf('rotate'), close, f.deps);
+  // The put-back runs through the same press as every edit.
+  f.deps.press = jest.fn(async (_edit, run) => run('undo'));
+  await cancelEditor(close, f.deps);
+  expect(f.deps.confirm).toHaveBeenCalledWith(
+    copy['editor.discard'](2),
+    copy['editor.discardAction'],
+    copy['editor.keepEditing'],
+  );
+  expect(f.deps.back).toHaveBeenCalledTimes(1);
+  expect(f.deps.back).toHaveBeenCalledWith('/w/open.png', RECT);
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(editorState()).toEqual({phase: 'idle'});
+});
+
+test('Keep Editing, or a dialog that cannot show, discards nothing (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('darker'), close, f.deps);
+  f.deps.confirm = jest.fn(async () => ok(false));
+  await cancelEditor(close, f.deps);
+  expect(f.deps.back).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  f.deps.confirm = jest.fn(async () => fail(5, 'no dialog'));
+  await cancelEditor(close, f.deps);
+  expect(f.deps.back).not.toHaveBeenCalled();
+  expect(close).not.toHaveBeenCalled();
+  expect(editorState()).toMatchObject({message: copy['editor.discardUnasked']});
+});
+
+test('a put-back that fails keeps the editor open with why (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('darker'), close, f.deps);
+  f.deps.press = jest.fn(async (_edit, run) => run('undo'));
+  f.deps.back = jest.fn(async () => ({kind: 'failed', why: 'disk full'}) as Done);
+  await cancelEditor(close, f.deps);
+  expect(close).not.toHaveBeenCalled();
+  expect(editorState()).toMatchObject({phase: 'ready', busy: null});
+});
+
+test('Done keeps the last state: the editor closes with no write (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  await runEditorEdit(editOf('darker'), close, f.deps);
+  await closeEditor(close, f.deps);
+  expect(f.deps.back).not.toHaveBeenCalled();
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
+test('a style card runs that style on the picture, with no grid (#672)', async () => {
+  const f = fakeDeps();
+  await openEditor(f.deps);
+  openTab('style');
+  expect(editorState()).toMatchObject({tab: 'style'});
+  f.deps.press = jest.fn(async (_edit, run) => run('styles'));
+  await runEditorStyle('line_art', close, f.deps);
+  expect(f.deps.style).toHaveBeenCalledWith('line_art', RECT);
+  expect(f.deps.styles).not.toHaveBeenCalled();
+  expect(editorState()).toMatchObject({
+    message: copy['editor.takeBack'](copy['done.style'](copy['style.line_art'])),
+  });
 });
 
 test('with pen marks lassoed with the picture, Erase runs at once through the lasso', async () => {

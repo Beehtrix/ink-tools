@@ -7,7 +7,7 @@ import {namesBreakingRule, namesByKey} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
 const NAMES =
-  /^(title|button|settings\.[a-zA-Z]+|storage\.[a-z]+|editor\.(failed|edits|pen|back|page|clear|cancel|done|undoStroke)|edit\.(?!cropNoBox|eraseNoMarks)[a-z_]+|style\.[a-z_]+|styles\.(transparent|thick|failed)|page\.failedTitle)$/;
+  /^(title|button|settings\.[a-zA-Z]+|storage\.[a-z]+|editor\.(failed|page|cancel|done|discardAction|keepEditing)|tab\.[a-z]+|card\.[a-z_]+|edit\.(?!cropNoBox|eraseNoMarks)[a-z_]+|style\.[a-z_]+|styles\.(transparent|thick|failed)|page\.failedTitle)$/;
 
 test('names take title case and no closing mark', () => {
   const names = namesByKey(copy, NAMES);

@@ -30,7 +30,9 @@ import {
   Place,
   placeAt,
   recordEdit,
+  redoStep,
   restoreStep,
+  seekStep,
   State,
   stateRect,
   Step,
@@ -123,7 +125,16 @@ export type Marks = {points: number[]; ends: number[]};
  * that picture out of whatever the lasso holds, so ink or another picture in its rect never stops
  * it; without it the lasso must hold one picture alone.
  */
-export type EditOptions = StyleOptions & {box?: Box; marks?: Marks; target?: Rect};
+export type EditOptions = StyleOptions & {
+  box?: Box;
+  marks?: Marks;
+  target?: Rect;
+  /**
+   * The editor's Cancel (#672): with Undo, the state to go straight back to, by its file, or null
+   * for the original; see `seekStep`.
+   */
+  seek?: string | null;
+};
 
 /**
  * What a press did, for the log and the tests. An edit gives the picture's new place on the page,
@@ -373,7 +384,13 @@ async function editOnce(
     return pixelEdit(pixel, edit, element, alone, place, history, work.value, deps, options, steps);
   }
   const step =
-    edit === 'undo' ? undoStep(history, place) : restoreStep(history, place);
+    options.seek !== undefined
+      ? seekStep(history, place, options.seek)
+      : edit === 'undo'
+      ? undoStep(history, place)
+      : edit === 'redo'
+      ? redoStep(history, place)
+      : restoreStep(history, place);
   if (!step) {
     return {kind: 'nothing', why: NOT_EDITED};
   }

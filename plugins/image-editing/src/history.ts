@@ -269,3 +269,61 @@ export function restoreStep(history: History, place: Place): Step | null {
     },
   };
 }
+
+/** What the editor's history pill can do for a picture now (#672). */
+export type Steps = {undo: boolean; redo: boolean; revert: boolean};
+
+/** The steps `entry` allows; a picture Image Editing never changed allows none. */
+export function stepsOf(entry: Entry | null): Steps {
+  if (!entry) {
+    return {undo: false, redo: false, revert: false};
+  }
+  const top = entry.states[entry.states.length - 1];
+  return {
+    undo: entry.states.length >= 2,
+    redo: (entry.ahead ?? []).length > 0,
+    revert: entry.states.length >= 2 && top.path !== entry.states[0].path,
+  };
+}
+
+/** The path of the state on the page, or null for a picture Image Editing never changed. */
+export function topPath(entry: Entry | null): string | null {
+  return entry ? entry.states[entry.states.length - 1].path : null;
+}
+
+/**
+ * The editor's Cancel (#672): straight back to the state that was on the page when the editor
+ * opened, `path`, or to the original when it was null, in one write. The states after it wait for
+ * Redo, as after that many Undos. Null when that state is already on the page, or when it is gone.
+ * shortcut: a state is found by its file; one dropped since the open (an Undo past it, then a new
+ * edit, drops it with its file) cannot come back, so Cancel then leaves the picture as it is.
+ */
+export function seekStep(history: History, place: Place, path: string | null): Step | null {
+  const entry = findEntry(history, place);
+  if (!entry) {
+    return null;
+  }
+  const line = [...entry.states, ...[...(entry.ahead ?? [])].reverse()];
+  const top = entry.states.length - 1;
+  // Revert puts the original back under its own file, so the newest copy at or below the top
+  // wins; past the top, the first one Redo would reach.
+  const paths = line.map(s => s.path);
+  let index = path === null ? 0 : paths.slice(0, top + 1).lastIndexOf(path);
+  if (index < 0) {
+    index = paths.findIndex((p, i) => i > top && p === path);
+  }
+  if (index < 0 || index === top) {
+    return null;
+  }
+  const show = line[index];
+  return {
+    show,
+    after: (rect, now) =>
+      replaceEntry(
+        history,
+        entry,
+        {...entry, rect, states: line.slice(0, index + 1), ahead: line.slice(index + 1).reverse()},
+        now,
+      ),
+  };
+}
