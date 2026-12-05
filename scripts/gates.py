@@ -21,7 +21,8 @@ The gates and rules are data, in `gates.json` at the repository root (`--root DI
                {"name": "linux", "command": "make vm-test", "covers": "a Linux proof", "onRequest": true}],
      "rules": [{"path": "src/", "gates": ["unit"]}, {"path": "*.md", "gates": ["docs"]}]}
 
-`gates` is in run order, cheapest first. A rule path ending in `/` is a folder prefix, one with `*`,
+`gates` is in run order, cheapest first. A rule path ending in `/` is a folder prefix, whose wildcards match
+one folder name each (`plugins/*/src/` matches `plugins/a/src/b.ts`, martonpaulo/workbench#2557); one with `*`,
 `?` or `[` is a glob matched against the whole path (`*` crosses folders, so `*.md` matches
 `docs/a/b.md`) and, when it has no `/`, against the file name too (`test_*.py` matches
 `src/test_a.py`); anything else is an exact path. Every rule that names a path applies, so a shared file selects every gate that
@@ -131,6 +132,12 @@ def exact(pattern: str) -> bool:
 
 
 def matches(pattern: str, path: str) -> bool:
+    if pattern.endswith("/") and any(char in pattern for char in "*?["):
+        # A folder rule with a wildcard matches each folder level by level, so `*` stays inside one name
+        # (martonpaulo/workbench#2557).
+        folders, names = pattern.rstrip("/").split("/"), path.split("/")
+        return len(names) > len(folders) and all(fnmatch.fnmatchcase(name, folder)
+                                                  for name, folder in zip(names, folders))
     if pattern.endswith("/"):
         return path.startswith(pattern)
     if any(char in pattern for char in "*?["):

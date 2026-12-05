@@ -2,6 +2,7 @@
 import pathlib
 import unittest
 
+import gates
 import quick_check
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -44,3 +45,12 @@ class QuickCheckSelection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FolderRuleWithWildcard(unittest.TestCase):
+    def test_a_folder_rule_with_a_wildcard_matches_the_paths_under_each_folder(self):  # (martonpaulo/workbench#2557)
+        self.assertTrue(gates.matches("plugins/*/src/", "plugins/a/src/b.ts"))
+        self.assertTrue(gates.matches("plugins/*/src/", "plugins/a/src/b/c.ts"))
+        self.assertFalse(gates.matches("plugins/*/src/", "plugins/a/b/src/c.ts"))
+        self.assertFalse(gates.matches("plugins/*/src/", "plugins/a/lib/c.ts"))
+        self.assertFalse(gates.matches("plugins/*/src/", "plugins/a/src"))
