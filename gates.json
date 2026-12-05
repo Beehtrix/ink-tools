@@ -128,6 +128,7 @@
     {"path": "scripts/release_notes.py", "gates": ["docs"]},
     {"path": "scripts/test_release_notes.py", "gates": ["docs"]},
     {"path": "*.md", "gates": ["dry"]},
+    {"path": "scripts/sleep_guard.json", "gates": ["sleep"]},
     {"path": "*.py", "gates": ["dry", "sleep"]},
     {"path": "*.sh", "gates": ["dry", "sleep"]},
     {"path": "*.cjs", "gates": ["dry", "sleep"]},

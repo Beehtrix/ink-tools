@@ -75,6 +75,7 @@ public final class WorkersTest {
     single.execute(() -> {
       started.countDown();
       try {
+        // timing-independent: a job that blocks until shutdown interrupts it; the test never waits on it.
         Thread.sleep(60000);
       } catch (InterruptedException stop) {
         interrupted.set(true);

@@ -35,8 +35,7 @@ public final class ThumbGateTest {
       done.countDown();
     });
     thumb.start();
-    Thread.sleep(50);
-    check(done.getCount() == 1, "still waiting before the insert ends");
+    check(!done.await(50, TimeUnit.MILLISECONDS), "still waiting before the insert ends");
     gate.end();
     check(done.await(2, TimeUnit.SECONDS), "released when the insert ends");
     check(freed.get(), "released as free");
