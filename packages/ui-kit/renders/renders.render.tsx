@@ -18,6 +18,7 @@ import {metrics} from '@ink-tools/ui-kit';
 import {textStyles} from '../src/metrics';
 import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
+import {chooseChromium} from './chromium';
 import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
 import {breaksOf, emptyPageBreaks, pageCapBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
@@ -47,7 +48,7 @@ type Browser = {
   close: () => Promise<void>;
 };
 const {chromium} = require('playwright') as {
-  chromium: {launch: () => Promise<Browser>};
+  chromium: {launch: (options?: {executablePath?: string}) => Promise<Browser>; executablePath: () => string};
 };
 
 /** The Manta's renders in the folder itself, another window's in its own subfolder (#279). */
@@ -115,7 +116,9 @@ beforeAll(async () => {
   if (EVIDENCE) {
     fs.mkdirSync(EVIDENCE, {recursive: true});
   }
-  browser = await chromium.launch();
+  const choice = chooseChromium(chromium.executablePath(), process.env.PLAYWRIGHT_BROWSERS_PATH);
+  if (choice.note) console.log(choice.note);
+  browser = await chromium.launch(choice.executablePath ? {executablePath: choice.executablePath} : {});
   page = await browser.newPage({
     viewport: {
       width: Math.round(WINDOW.width * scale),
