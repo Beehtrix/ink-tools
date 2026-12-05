@@ -1,4 +1,4 @@
-/** «Report a bug» opens the prefilled bug form (#659), and says where to go when the page does not open. */
+/** «Report a Bug» opens the prefilled bug form (#659), and says where to go when the page does not open. */
 import React from 'react';
 import renderer, {act} from 'react-test-renderer';
 import {readFileSync} from 'fs';

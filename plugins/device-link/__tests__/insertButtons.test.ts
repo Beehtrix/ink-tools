@@ -2,7 +2,7 @@
  * The insert buttons follow their Settings switches (#710): on by default, a switch turned off
  * removes its button, on again registers it once, and only a button this runtime holds is removed.
  */
-import {INSERT_BUTTONS, resetInsertButtonsForTests, syncInsertButtons} from '../src/insert/buttons';
+import {INSERT_BUTTONS, resetInsertButtonsForTests, syncInsertButtons, turnInsertSwitch} from '../src/insert/buttons';
 import {INSERT_DEFAULT, loadSettings} from '../src/settings/device';
 import type {Relay} from '../src/native';
 
@@ -64,4 +64,38 @@ test('a failed register is tried again on the next sync', async () => {
   await syncInsertButtons({insertPicture: true, insertPage: false, addPageToNote: false}, d);
   await syncInsertButtons({insertPicture: true, insertPage: false, addPageToNote: false}, d);
   expect(d.register).toHaveBeenCalledTimes(2);
+});
+
+describe('turnInsertSwitch', () => {
+  const stored = {fingerprint: 'f', pins: {}, last: null, saved: [], background: false, deleteRefused: false, ...all(true)};
+
+  test('a host refusal puts the switch back, saved as the button is, and says why', async () => {
+    const save = jest.fn().mockResolvedValue(true);
+    const shown = await turnInsertSwitch('insertPage', false, {
+      load: async () => stored,
+      save,
+      sync: async () => [INSERT_BUTTONS[1]],
+    });
+    expect(shown).toEqual({on: true, problem: 'The tablet did not remove «Insert PDF Page…». Try again.'});
+    expect(save.mock.calls[1][0].insertPage).toBe(true);
+  });
+
+  test('a switch not saved goes back without touching the buttons', async () => {
+    const sync = jest.fn();
+    const shown = await turnInsertSwitch('insertPicture', false, {load: async () => stored, save: async () => false, sync});
+    expect(shown.on).toBe(true);
+    expect(shown.problem).not.toBeNull();
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  test('a followed switch shows what was asked, with no line', async () => {
+    const shown = await turnInsertSwitch('addPageToNote', false, {load: async () => stored, save: async () => true, sync: async () => []});
+    expect(shown).toEqual({on: false, problem: null});
+  });
+});
+
+test('syncInsertButtons answers the buttons whose host call failed', async () => {
+  const d = deps();
+  d.register.mockResolvedValueOnce({ok: false, code: 'E', message: 'host'});
+  expect((await syncInsertButtons(all(true), d)).map(button => button.key)).toEqual(['insertPicture']);
 });

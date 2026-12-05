@@ -29,7 +29,7 @@ export const DOWNLOAD_LABEL = 'Download';
 export const stoppedText = (tool: string) => `${tool} stopped with an error.`;
 /** The section of a plugin's two-pane Settings that holds its module switches (#705). */
 export const GENERAL_TEXT = 'General';
-/** The last section of a plugin's two-pane Settings, which holds «Report a bug» (#705). */
+/** The last section of a plugin's two-pane Settings, which holds «Report a Bug» (#705). */
 export const ABOUT_TEXT = 'About';
 /** The spoken name of the field's ×, which clears its text (#287). */
 export const CLEAR_LABEL = 'Clear';

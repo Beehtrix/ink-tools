@@ -40,7 +40,7 @@ export {ListRow} from './ListRow';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).
 export {sizeText, StorageGroup, useStorageGroup} from './StorageGroup';
 export type {StorageFree, StorageGroupProps, StorageMeasure, StoragePlaceLabel, StorageShownItem} from './StorageGroup';
-// «Report a bug» on every plugin's Settings, opening the prefilled bug form (#659).
+// «Report a Bug» on every plugin's Settings, opening the prefilled bug form (#659).
 export {REPORT_REPOSITORY, REPORT_SHORT_URL, REPORT_TEXT, ReportBugGroup, ReportBugRow, reportBugUrl} from './ReportBugRow';
 export type {ReportBugRowProps} from './ReportBugRow';
 export type {ListRowProps} from './ListRow';

@@ -10,7 +10,7 @@ import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
-import {INSERT_BUTTONS, syncInsertButtons} from './insert/buttons';
+import {INSERT_BUTTONS, syncInsertButtons, turnInsertSwitch} from './insert/buttons';
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import {
@@ -151,15 +151,18 @@ export function SettingsView({
     });
   };
 
-  // An insert button's switch (#710): read again first, so a switch turned meanwhile is kept; once
-  // saved, the button follows it at once. Not saved: the switch shows what is saved.
+  // An insert button's switch (#710): the button follows it at once; a failure puts the switch
+  // back to what the tablet holds and says why.
   const switchInsert = async (key: InsertSwitch, on: boolean) => {
     setSettings(shown => (shown === null ? shown : {...shown, [key]: on}));
-    const next = {...(await loadSettings(native)), [key]: on};
-    if (await saveSettings(native, next)) {
-      await syncInsertButtons(next);
-    } else {
-      setSettings(shown => (shown === null ? shown : {...shown, [key]: !on}));
+    const shown = await turnInsertSwitch(key, on, {
+      load: () => loadSettings(native),
+      save: next => saveSettings(native, next),
+      sync: syncInsertButtons,
+    });
+    if (shown.problem !== null) {
+      setSettings(current => (current === null ? current : {...current, [key]: shown.on}));
+      ToastAndroid.show(shown.problem, ToastAndroid.SHORT);
     }
   };
 
@@ -255,7 +258,7 @@ export function SettingsForm({
           />
         </RowGroup>
         {/* Each insert button exists only while its switch is on (#710); at its default, on, until the file is read. */}
-        <RowGroup caption={copy.insertHeading}>
+        <RowGroup caption={copy.insertHeading} note={copy.insertNote}>
           {INSERT_BUTTONS.map(button => (
             <SwitchRow
               key={button.key}

@@ -1,5 +1,5 @@
 /**
- * «Report a bug» on every plugin's Settings (#659): one row whose «Open» opens this repository's bug
+ * «Report a Bug» on every plugin's Settings (#659): one row whose «Open» opens this repository's bug
  * form, prefilled with the plugin's name and version through the shared form's field ids
  * (`.github/ISSUE_TEMPLATE/bug_report.yml`, martonpaulo/workbench#2406). It fills only what the
  * plugin knows and no personal data; the person reviews the form before sending. When the tablet
@@ -15,7 +15,7 @@ export const REPORT_REPOSITORY = 'martonpaulo/ink-tools';
 export const REPORT_SHORT_URL = `github.com/${REPORT_REPOSITORY}/issues/new`;
 
 export const REPORT_TEXT = {
-  title: 'Report a bug',
+  title: 'Report a Bug',
   subtitle: 'Opens the bug form on GitHub, with this plugin and its version filled in.',
   open: 'Open',
   failed: (address: string) => `The page did not open. Type ${address} on a phone or a computer.`,

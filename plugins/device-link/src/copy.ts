@@ -111,7 +111,12 @@ export const copy = {
   /** «Add Page to Note» (#710): the Document toolbar's button, and where the page goes. */
   addPageButton: 'Add Page to Note',
   /** Settings' group of the insert buttons' switches (#710). */
-  insertHeading: 'Insert Buttons',
+  insertHeading: 'Toolbar Buttons',
+  insertNote:
+    'Each switch shows or hides its button. Insert Picture… and Insert PDF Page… are in the note toolbar\'s Plugins menu; Add Page to Note is in the Document app\'s toolbar.',
+  insertSwitchNotSaved: 'Unable to save the switch. Try again.',
+  insertSwitchFailed: (name: string, on: boolean) =>
+    `The tablet did not ${on ? 'add' : 'remove'} «${name}». Try again.`,
   pageKeptForNote: (page: number) => `Page ${page} goes into the next note you write in.`,
   addPageFailed: 'Unable to Add the Page',
   nothingArrived: 'Nothing arrived.',

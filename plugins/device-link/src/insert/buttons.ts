@@ -53,11 +53,13 @@ const describe = resultLine;
 /**
  * Each insert button follows its switch in `settings`; a failed call is logged and leaves the state
  * as it was, so the next change tries again. Off and on again leaves one button, never two.
+ * Answers the buttons whose host call failed, so a caller never shows a switch the host did not follow.
  */
 export async function syncInsertButtons(
   settings: Pick<Settings, InsertSwitch>,
   deps: InsertButtonDeps = DEVICE,
-): Promise<void> {
+): Promise<InsertButton[]> {
+  const failed: InsertButton[] = [];
   for (const button of INSERT_BUTTONS) {
     const on = settings[button.key];
     if (on === registered.has(button.id)) {
@@ -84,8 +86,40 @@ export async function syncInsertButtons(
       } else {
         registered.delete(button.id);
       }
+    } else {
+      failed.push(button);
     }
   }
+  return failed;
+}
+
+export type SwitchDeps = {
+  load: () => Promise<Settings>;
+  save: (settings: Settings) => Promise<boolean>;
+  sync: (settings: Settings) => Promise<InsertButton[]>;
+};
+
+/**
+ * Turns one insert switch (#710) and answers the value it shows: the settings are read again first,
+ * so a switch turned meanwhile is kept. Not saved, or the host did not add or remove the button: the
+ * switch goes back and is saved as the button is, with the line that says why; never a switch on
+ * over a missing button.
+ */
+export async function turnInsertSwitch(
+  key: InsertSwitch,
+  on: boolean,
+  deps: SwitchDeps,
+): Promise<{on: boolean; problem: string | null}> {
+  const next = {...(await deps.load()), [key]: on};
+  if (!(await deps.save(next))) {
+    return {on: !on, problem: copy.insertSwitchNotSaved};
+  }
+  const failed = (await deps.sync(next)).find(button => button.key === key);
+  if (failed === undefined) {
+    return {on, problem: null};
+  }
+  await deps.save({...next, [key]: !on});
+  return {on: !on, problem: copy.insertSwitchFailed(failed.name, on)};
 }
 
 export function resetInsertButtonsForTests(): void {
