@@ -1,13 +1,13 @@
 name: Validate Ink Tools Helper
 
-# Runs only when apps/ink-tools-helper/ (or this file, the Lingo app's toolchain it reuses, or the shared version rule) changes; the gate is the
+# Runs only when apps/ink-tools-helper/ (or this file, the Lingo app's toolchain it reuses and ui-kit's Android tokens that toolchain loads, the shared version rule, or the registry items its build reads: system, pluginhost and the three providers) changes; the gate is the
 # subproject's own JVM tests and APK build (#215).
 on:
   push:
     branches: [main]
-    paths: ['apps/ink-tools-helper/**', 'apps/handwriting-language/scripts/**', 'scripts/plugin-version.cjs', 'registry/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', '.github/workflows/validate-ink-tools-helper.yml']
+    paths: ['apps/ink-tools-helper/**', 'apps/handwriting-language/scripts/**', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/items/pluginhost.json', 'registry/items/calendar.json', 'registry/items/todo.json', 'registry/items/digest.json', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', '.github/workflows/validate-ink-tools-helper.yml']
   pull_request:
-    paths: ['apps/ink-tools-helper/**', 'apps/handwriting-language/scripts/**', 'scripts/plugin-version.cjs', 'registry/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', '.github/workflows/validate-ink-tools-helper.yml']
+    paths: ['apps/ink-tools-helper/**', 'apps/handwriting-language/scripts/**', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/items/pluginhost.json', 'registry/items/calendar.json', 'registry/items/todo.json', 'registry/items/digest.json', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', '.github/workflows/validate-ink-tools-helper.yml']
   workflow_dispatch:
 
 permissions:

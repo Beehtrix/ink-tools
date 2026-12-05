@@ -1,14 +1,15 @@
 name: Validate Note Editor
 
-# Runs only when the app's code, build files, the registry it reads, the bug form it fills or this file
+# Runs only when the app's code, build files, the language registry its tests read (its generated
+# registry copies live in NoteFormat/, and scan.yml checks them against registry/, #294), the bug form it fills or this file
 # changes, never for its Markdown alone (gates.json, #301): the NoteFormat reader's own
 # `swift test` (#261), then the app's `make check`: build, lint, tests and invariants (#262).
 on:
   push:
     branches: [main]
-    paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
+    paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/languages/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
   pull_request:
-    paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
+    paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/languages/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
   workflow_dispatch:
 
 permissions:

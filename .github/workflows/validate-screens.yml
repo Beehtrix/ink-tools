@@ -1,0 +1,57 @@
+name: Validate Screens
+
+# Runs only when a plugin's views, the plugin files their type check reads (PluginConfig.json,
+# package.json, native-modules.json) or this file changes (gates.json): the `screens` gate, every
+# plugin's views type-checked through packages/ui-kit/renders/screens.tsx in Account Sync's tsconfig
+# (#249). A change to one plugin runs this check, not Account Sync's own gate and Android build;
+# a change to Account Sync or a shared package runs the same check inside validate-account-sync.yml.
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', '.github/workflows/validate-screens.yml']
+  pull_request:
+    paths: ['plugins/*/App.tsx', 'plugins/*/src/**', 'plugins/*/PluginConfig.json', 'plugins/*/package.json', 'plugins/*/native-modules.json', '.github/workflows/validate-screens.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A push to main runs alone, by its SHA, so every commit gets its own run; a branch or pull request
+  # cancels its own older run.
+  group: ci-${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: validate screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: plugins/account-sync
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: plugins/account-sync/package-lock.json
+
+      - name: Restore node_modules, keyed on the lockfile (#301)
+        id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            plugins/account-sync/node_modules
+          key: node-modules-${{ runner.os }}-node24-plugins/account-sync-${{ hashFiles('plugins/account-sync/package-lock.json') }}
+
+      - name: Install dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
+
+      - name: Run the gate
+        run: npm run typecheck

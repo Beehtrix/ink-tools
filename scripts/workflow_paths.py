@@ -19,6 +19,10 @@ under, or, for a file, by any workflow glob that matches it. A gate with no `val
 shared package a plugin's `tsconfig.json` names must select that plugin's gate (`unmapped`, #500).
 A workflow with a concurrency group groups a push to `main` by its SHA, so a newer push never cancels
 it, in progress or queued, and every commit gets a run of its own (`cancels-main`, #577).
+A workflow runs only for what its gate reads (#724): no `validate-<gate>.yml` lists another
+plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, has its
+own workflow), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
+registry files it reads, and `scan.yml` checks the generated copies).
 
 Prints one `kind<TAB>workflow<TAB>path` line per problem. Exit 0 with none, 1 with problems, 2 on a
 bad root. Python's standard library only.
@@ -155,8 +159,20 @@ def check(root: pathlib.Path) -> tuple[list[tuple[str, str, str]], list[str]]:
         rules = [rule["path"] for rule in data["rules"] if gate in rule["gates"]]
         problems += [("missing", name, rule) for rule in rules if not covered(rule, globs)]
         problems += [("extra", name, glob) for glob in globs if not reaches(glob, rules)]
+        problems += [("foreign", name, glob) for glob in globs if foreign_plugin(glob, gate)]
+        problems += [("whole-registry", name, glob) for glob in globs if glob == WHOLE_REGISTRY]
     problems += unmapped_packages(root, data)
     return problems, [gate for gate in gates if gate not in seen]
+
+
+WHOLE_REGISTRY = "registry/**"
+
+
+def foreign_plugin(glob: str, gate: str) -> bool:
+    """Whether the glob names one plugin's folder that is not the gate's own (#724)."""
+    parts = glob.split("/")
+    return (len(parts) > 2 and parts[0] == "plugins" and not any(char in parts[1] for char in WILDCARDS)
+            and parts[1] != gate)
 
 
 def unmapped_packages(root: pathlib.Path, data: dict) -> list[tuple[str, str, str]]:

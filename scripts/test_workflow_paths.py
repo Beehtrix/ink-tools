@@ -65,7 +65,7 @@ class WorkflowPathsTest(unittest.TestCase):
 
     def test_a_star_rule_is_not_covered_by_one_folder_of_it(self):
         rules = [("plugins/*/config.json", ["a"])]
-        self.assertEqual(self.problems(rules, {"a": ["plugins/x/**"]}),
+        self.assertEqual(self.problems(rules, {"a": ["plugins/a/**"]}),
                          [("missing", "validate-a.yml", "plugins/*/config.json")])
 
     def test_the_same_glob_text_covers_a_glob_rule(self):
@@ -129,6 +129,16 @@ class WorkflowPathsTest(unittest.TestCase):
             ]:
                 file.write_text(text + f"concurrency:\n  group: {group}\n  cancel-in-progress: {cancel}\n")
                 self.assertEqual(workflow_paths.check(root)[0], expected, group)
+
+    def test_a_workflow_that_lists_another_plugins_folder_fails(self):
+        rules = [("plugins/a/", ["a"]), ("plugins/b/", ["a", "b"]), ("plugins/*/src/**", ["a"])]
+        self.assertEqual(self.problems(rules, {"a": ["plugins/a/**", "plugins/b/**", "plugins/*/src/**"]}),
+                         [("foreign", "validate-a.yml", "plugins/b/**")])
+
+    def test_a_workflow_that_lists_the_whole_registry_fails(self):
+        rules = [("cli/a/", ["a"]), ("registry/", ["a"]), ("registry/items/x.json", ["b"])]
+        workflows = {"a": ["cli/a/**", "registry/**"], "b": ["registry/items/x.json"]}
+        self.assertEqual(self.problems(rules, workflows), [("whole-registry", "validate-a.yml", "registry/**")])
 
     def test_a_bad_root_exits_two(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stderr(io.StringIO()):

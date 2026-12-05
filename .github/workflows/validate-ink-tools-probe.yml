@@ -4,9 +4,9 @@ name: Validate Ink Tools Probe
 on:
   push:
     branches: [main]
-    paths: ['plugins/ink-tools-probe/**', 'packages/native-build/**', 'packages/sn-adapter/**', 'packages/sn-adapter/native/**', 'packages/sn-adapter/src/internals/descriptor.json', 'scripts/plugin-version.cjs', 'registry/**', 'packages/sn-adapter/plugin-config.js', 'packages/ui-kit/**', '.github/workflows/validate-ink-tools-probe.yml']
+    paths: ['plugins/ink-tools-probe/**', 'packages/native-build/**', 'packages/sn-adapter/**', 'packages/sn-adapter/native/**', 'packages/sn-adapter/src/internals/descriptor.json', 'scripts/plugin-version.cjs', 'packages/sn-adapter/plugin-config.js', 'packages/ui-kit/**', '.github/workflows/validate-ink-tools-probe.yml']
   pull_request:
-    paths: ['plugins/ink-tools-probe/**', 'packages/native-build/**', 'packages/sn-adapter/**', 'packages/sn-adapter/native/**', 'packages/sn-adapter/src/internals/descriptor.json', 'scripts/plugin-version.cjs', 'registry/**', 'packages/sn-adapter/plugin-config.js', 'packages/ui-kit/**', '.github/workflows/validate-ink-tools-probe.yml']
+    paths: ['plugins/ink-tools-probe/**', 'packages/native-build/**', 'packages/sn-adapter/**', 'packages/sn-adapter/native/**', 'packages/sn-adapter/src/internals/descriptor.json', 'scripts/plugin-version.cjs', 'packages/sn-adapter/plugin-config.js', 'packages/ui-kit/**', '.github/workflows/validate-ink-tools-probe.yml']
   workflow_dispatch:
 
 permissions:
