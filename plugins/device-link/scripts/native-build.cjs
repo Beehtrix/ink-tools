@@ -8,7 +8,7 @@ const {defineBuild} = require('../../../packages/native-build/native-build.cjs')
 const hostTools = require('./host-tools.cjs');
 
 const root = path.resolve(__dirname, '..');
-const TESTED = ['Discovery', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'TextFiles'];
+const TESTED = ['Discovery', 'Handover', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'TextFiles'];
 
 module.exports = defineBuild(
   {

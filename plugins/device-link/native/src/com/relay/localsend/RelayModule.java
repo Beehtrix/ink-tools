@@ -12,6 +12,7 @@ import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.bridge.WritableArray;
 import com.facebook.react.bridge.WritableMap;
+import com.facebook.react.modules.core.DeviceEventManagerModule;
 import java.io.File;
 import java.net.InetAddress;
 import java.net.MulticastSocket;
@@ -42,6 +43,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   private final LinkedBlockingQueue<WritableMap> arrivals = new LinkedBlockingQueue<>();
   private final LinkedBlockingQueue<Receiver.Decision> decisions = new LinkedBlockingQueue<>();
   private Receiver receiver;
+  private Handover handover;
   private MulticastSocket multicast;
   private WifiManager.MulticastLock multicastLock;
 
@@ -57,6 +59,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   @Override
   public void invalidate() {
     closeReceiver();
+    closeHandover();
     worker.shutdownNow();
     super.invalidate();
   }
@@ -525,6 +528,89 @@ public final class RelayModule extends ReactContextBaseJavaModule {
             promise.resolve(true);
           }
         });
+  }
+
+  /**
+   * Opens the one-time token page of {@link Handover} on the Wi-Fi address for
+   * {@link Handover#WINDOW_MS} (#714) and resolves with `{url}`; `page` and `done` are its HTML. The one
+   * accepted token comes as the event `handoverToken` (`{token}`), the window's end as `handoverEnded`.
+   * Rejects with `NO_WIFI` when the tablet has no site-local address. Never logs the URL or a token.
+   */
+  @ReactMethod
+  public void startHandover(final String page, final String done, final Promise promise) {
+    worker.execute(
+        new Runnable() {
+          @Override
+          public void run() {
+            try {
+              closeHandover();
+              InetAddress address = Handover.lanAddress();
+              if (address == null) {
+                promise.reject("NO_WIFI", "the tablet has no Wi-Fi address");
+                return;
+              }
+              handover =
+                  new Handover(
+                      Handover.plainSocket(address, 0),
+                      page,
+                      done,
+                      new Handover.Sink() {
+                        @Override
+                        public void token(String token) {
+                          WritableMap event = Arguments.createMap();
+                          event.putString("token", token);
+                          emit("handoverToken", event);
+                        }
+
+                        @Override
+                        public void expired() {
+                          emit("handoverEnded", Arguments.createMap());
+                        }
+                      },
+                      Handover.WINDOW_MS);
+              WritableMap result = Arguments.createMap();
+              result.putString("url", handover.url(address.getHostAddress()));
+              promise.resolve(result);
+            } catch (Throwable error) {
+              closeHandover();
+              reject(promise, error);
+            }
+          }
+        });
+  }
+
+  /** Closes the token page; its URL answers nothing after. */
+  @ReactMethod
+  public void stopHandover(final Promise promise) {
+    worker.execute(
+        new Runnable() {
+          @Override
+          public void run() {
+            closeHandover();
+            promise.resolve(true);
+          }
+        });
+  }
+
+  /** NativeEventEmitter's bookkeeping: `handoverToken` and `handoverEnded` go out with or without it. */
+  @ReactMethod
+  public void removeListeners(double count) {}
+
+  /** As {@link #removeListeners}: nothing to count. */
+  @ReactMethod
+  public void addListener(String eventName) {}
+
+  private void emit(String name, WritableMap body) {
+    getReactApplicationContext()
+        .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter.class)
+        .emit(name, body);
+  }
+
+  private void closeHandover() {
+    if (handover != null) {
+      handover.close();
+      handover = null;
+    }
   }
 
   /** Our TLS server for a discovery's `/register`, or null when it cannot start. */
