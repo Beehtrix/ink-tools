@@ -47,8 +47,8 @@ export const copy = {
   'tab.cut': 'Cut Out',
   'tab.style': 'Style',
   /** A pen mode's one hint (#672): the bar's Done applies it, Cancel drops every mark. */
-  'editor.drawErase': 'Write over what to erase.',
-  'editor.drawCrop': 'Draw the area to keep with the pen.',
+  'editor.drawErase': 'Draw over what to erase, then press Done.',
+  'editor.drawCrop': 'Draw the area to keep, then press Done.',
   'editor.cancel': CANCEL_TEXT,
   'editor.done': DONE_TEXT,
   /** Cancel after edits asks first in the host's dialog (#672, design 6.5 › Confirm dialogs). */
@@ -99,15 +99,11 @@ export const copy = {
   'edit.document': 'Straighten Document',
   'edit.styles': 'Compare Styles',
   /**
-   * The short card labels where the full name does not fit a Nomad card (#672, copy review); the
-   * full name stays the spoken one and Settings' row.
+   * A card's label where it differs from the option's name: it opens a view, so it ends in «…»
+   * (#666). Every other card shows the name Settings uses and the screen reader speaks, so what is
+   * seen is what is heard (WCAG 2.5.3, #672's audit).
    */
-  'card.mirror': 'Flip ↔',
-  'card.flip': 'Flip ↕',
-  'card.document': 'Scan Page',
-  'card.background': 'Lift Subject',
-  'card.styles': 'All Styles…',
-  'card.black_white': 'Black & White',
+  'card.styles': 'Compare Styles…',
   'edit.crop': 'Crop',
   'edit.erase': 'Erase',
   'settings.styles': 'Styles',

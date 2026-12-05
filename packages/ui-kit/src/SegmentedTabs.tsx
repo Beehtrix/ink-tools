@@ -46,11 +46,24 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen, disable
             onPress={() => onOpen(item.key)}>
             {({pressed}) => (
               <>
+                {/* The label in the open tab's bold, unseen, sets every segment's lines, so the row
+                    keeps its height whichever tab is open (#672's audit): a label that wraps only
+                    in bold no longer moves what is under the tabs. */}
                 <Text
                   numberOfLines={LABEL_LINES}
-                  style={[shared.text, segmentGroup.label, open && styles.openLabel, disabled && !open && shared.disabledText]}>
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  testID="label-room"
+                  style={[shared.text, segmentGroup.label, styles.openLabel, styles.room]}>
                   {item.label}
                 </Text>
+                <View style={styles.shown} pointerEvents="none">
+                  <Text
+                    numberOfLines={LABEL_LINES}
+                    style={[shared.text, segmentGroup.label, open && styles.openLabel, disabled && !open && shared.disabledText]}>
+                    {item.label}
+                  </Text>
+                </View>
                 {disabled && !open && <View testID="off-outline" style={segmentGroup.offOutline} />}
                 {pressed && <View testID="press-bar" style={[segmentGroup.pressBar, open && segmentGroup.pressBarOnInk]} />}
               </>
@@ -69,4 +82,13 @@ const styles = StyleSheet.create({
   segment: {flex: 1, flexBasis: 0, paddingHorizontal: metrics.controlPadding / 2},
   open: {backgroundColor: metrics.ink},
   openLabel: {color: metrics.paper, fontWeight: 'bold'},
+  // The bold label that only reserves room: never seen nor heard.
+  room: {opacity: 0},
+  // The label people see, centred over that room, within the segment's padding.
+  shown: {
+    ...StyleSheet.absoluteFillObject,
+    paddingHorizontal: metrics.controlPadding / 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
 });

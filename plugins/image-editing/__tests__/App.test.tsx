@@ -419,7 +419,10 @@ describe('the editor view (#226, #672)', () => {
     });
     const {tree, h} = await show({...READY, tab: 'crop'});
     const labels = tree.root.findAllByType(OptionCard).map(card => card.props.label);
-    expect(labels).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip ↔', 'Flip ↕', 'Scan Page']);
+    const spoken = tree.root.findAllByType(OptionCard).map(card => card.props.spokenLabel);
+    // What is seen is what is heard (WCAG 2.5.3): the card shows the name it is spoken by.
+    expect(labels).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document']);
+    expect(spoken).toEqual(labels);
     await act(async () => {
       pressable(tree, 'Flip Horizontal').props.onPress();
     });
@@ -483,9 +486,9 @@ describe('the editor view (#226, #672)', () => {
       ['Crop', true, false],
       ['Trim Margins', false, true],
       ['Rotate 90°', false, true],
-      ['Flip ↔', false, true],
-      ['Flip ↕', false, true],
-      ['Scan Page', false, true],
+      ['Flip Horizontal', false, true],
+      ['Flip Vertical', false, true],
+      ['Straighten Document', false, true],
     ]);
     expect(tree.root.findAllByType(SegmentedTabs)[0].props.disabled).toBe(true);
     // Revert acts on the image, so it is off; Undo takes the stroke, Redo has none.
@@ -513,9 +516,9 @@ describe('the editor view (#226, #672)', () => {
     expect(h.onMark).toHaveBeenCalledTimes(1);
     const shown = await show({...READY, tab: 'crop', draw: 'crop', marks: [[{x: 110, y: 210}]]});
     layOut(shown.tree);
-    const dots = shown.tree.root.findAll(
-      node => typeof node.type === 'string' && node.props.pointerEvents === 'none',
-    );
+    const dots = shown.tree.root
+      .findByProps({testID: 'editor-canvas'})
+      .findAll(node => typeof node.type === 'string' && node.props.pointerEvents === 'none');
     expect(dots.length).toBeGreaterThan(0);
   });
 
@@ -530,9 +533,9 @@ describe('the editor view (#226, #672)', () => {
     layOut(tree);
     const [picture] = tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'});
     expect(picture.props.source).toEqual({uri: 'file:///w/1-stroke.png'});
-    const dots = tree.root.findAll(
-      node => typeof node.type === 'string' && node.props.pointerEvents === 'none',
-    );
+    const dots = tree.root
+      .findByProps({testID: 'editor-canvas'})
+      .findAll(node => typeof node.type === 'string' && node.props.pointerEvents === 'none');
     expect(dots).toHaveLength(0);
   });
 
