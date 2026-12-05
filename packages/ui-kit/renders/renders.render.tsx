@@ -117,7 +117,9 @@ beforeAll(async () => {
     fs.mkdirSync(EVIDENCE, {recursive: true});
   }
   const choice = chooseChromium(chromium.executablePath(), process.env.PLAYWRIGHT_BROWSERS_PATH);
-  if (choice.note) console.log(choice.note);
+  if (choice.note) {
+    console.log(choice.note);
+  }
   browser = await chromium.launch(choice.executablePath ? {executablePath: choice.executablePath} : {});
   page = await browser.newPage({
     viewport: {

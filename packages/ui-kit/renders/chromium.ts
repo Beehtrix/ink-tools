@@ -28,14 +28,18 @@ export function chooseChromium(
   exists: (file: string) => boolean = file => fs.existsSync(file),
   list: (dir: string) => string[] = dir => fs.readdirSync(dir),
 ): ChromiumChoice {
-  if (exists(wanted) || !browsers || !exists(browsers)) return {note: null};
+  if (exists(wanted) || !browsers || !exists(browsers)) {
+    return {note: null};
+  }
   const revisions = list(browsers)
     .map(name => /^chromium-(\d+)$/.exec(name))
     .flatMap(match => (match ? [{name: match[0], revision: Number(match[1])}] : []))
     .sort((a, b) => b.revision - a.revision);
   for (const {name} of revisions) {
     const executable = EXECUTABLES.map(file => path.join(browsers, name, file)).find(file => exists(file));
-    if (executable) return {executablePath: executable, note: `renders: Playwright's Chromium is missing (${wanted}); using ${executable}`};
+    if (executable) {
+      return {executablePath: executable, note: `renders: Playwright's Chromium is missing (${wanted}); using ${executable}`};
+    }
   }
   return {note: null};
 }
