@@ -1,6 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, REMOVE_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 /** `text` as a sentence: with its own closing mark, or a full stop (#529). */
@@ -15,6 +15,9 @@ export const copy = {
   storageSettings: 'Settings',
   storageReceived: 'Received Files',
   storageEditor: 'Note Editor Requests',
+  /** The shared folder, item by item, which every Ink Tools plugin reads (#645). */
+  storagePacks: SHARED_PACKS_LABEL,
+  storageShared: SHARED_FILES_LABEL,
   sendPage: 'Send Page',
   sendSelection: 'Send Selection',
   sendText: 'Send Text',

@@ -11,6 +11,8 @@
       "@ink-tools/sn-adapter/registry": ["../../packages/sn-adapter/registry"],
       // plugin-files' Storage report, its measure and free over RelayLocalSend's listing (#645).
       "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
+      // The shared folder's places for the Storage group (#645).
+      "@ink-tools/pack-store": ["../../packages/pack-store/src"],
       "@ink-tools/ink-core": ["../../packages/ink-core/src"],
       // sync-core's sign-in file rules, for the token the handover page drops for Account Sync (#714).
       "@ink-tools/sync-core/*": ["../../packages/sync-core/src/*"],
