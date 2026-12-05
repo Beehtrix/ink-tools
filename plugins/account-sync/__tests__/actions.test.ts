@@ -127,11 +127,26 @@ describe('settings', () => {
     expect(files.files[`${DIR}/${ROUND_FILE}`]).toBeUndefined();
   });
 
+  test('a round turns the To-Do on for one Todoist project and restore puts the switches back exactly (#423)', async () => {
+    const own = {...defaultSettings(), sendTabletOnly: {todo: true, calendar: false}};
+    const files = start(own);
+    const action = settingsAction(folder, files);
+    // The provider is named first: it is still applied after its module, which it needs on.
+    const set = await action({set: {'providers.todoist': true, 'modules.todo': true, todoistProject: 'Round'}});
+    expect(set.keys).toEqual(['todoistProject', 'modules.todo', 'providers.todoist']);
+    expect(set.now).toMatchObject({todoistProject: 'Round', 'modules.todo': true, 'providers.todoist': true, defaultCalendarId: false});
+    expect(stored(files.files).todoistProject).toBe('Round');
+    const back = await action({restore: true});
+    expect(back.now).toMatchObject({todoistProject: null, 'modules.todo': false, 'providers.todoist': false, 'sendTabletOnly.todo': true});
+    expect(stored(files.files)).toEqual(own);
+    expect(files.files[`${DIR}/${ROUND_FILE}`]).toBeUndefined();
+  });
+
   test('refuses an unknown setting, a wrong type and a restore with nothing kept, changing nothing', async () => {
     const files = start(defaultSettings());
     const before = {...files.files};
     const action = settingsAction(folder, files);
-    for (const args of [{set: {modules: true}}, {set: {'sendTabletOnly.calendar': 'yes'}}, {set: {defaultCalendarId: ' '}}, {set: {}}, {}, {restore: true}]) {
+    for (const args of [{set: {modules: true}}, {set: {'providers.todoist': true}}, {set: {todoistProject: ' '}}, {set: {'sendTabletOnly.calendar': 'yes'}}, {set: {defaultCalendarId: ' '}}, {set: {}}, {}, {restore: true}]) {
       await expect(action(args)).rejects.toBeInstanceOf(ActionRefused);
     }
     expect(files.files).toEqual(before);

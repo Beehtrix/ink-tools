@@ -43,6 +43,8 @@ import {
   removeCalendarRows,
   removeImportedTasks,
   runBridgeSync,
+  scopedProvider,
+  scopedStore,
   SecretStore,
   setAccount,
   setIcsNames,
@@ -261,6 +263,8 @@ export async function buildModules(
   todoist?: TodoistCache,
   /** The title marks Settings chose and the earlier sets titles may still carry (#681). */
   titles?: TitleSettings,
+  /** A device round's one Todoist project (`BridgeSettings.todoistProject`, #423); absent is the whole account. */
+  todoistProject?: string,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
   // Without the content providers the probe cannot have passed, so no module is in the plan.
@@ -318,7 +322,10 @@ export async function buildModules(
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }
     if (provider) {
-      modules.todo = {provider: watch(provider), store: watch(stores.tasks), progress: tracker?.sink};
+      const [todoProvider, todoStore] = todoistProject
+        ? [scopedProvider(provider, todoistProject), scopedStore(stores.tasks, todoistProject)]
+        : [provider, stores.tasks];
+      modules.todo = {provider: watch(todoProvider), store: watch(todoStore), progress: tracker?.sink};
     }
   }
   return modules;
@@ -535,7 +542,11 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         tracker,
         todoist,
         titles,
+        settings.value.todoistProject,
       );
+      if (settings.value.todoistProject && plan.modules.includes('todo')) {
+        log(`[Bridge] sync todo: only the project «${settings.value.todoistProject}» and its lists, a device round's setting`);
+      }
       const done = await runBridgeSync(plan, modules, state, device.now);
       state = done.state;
       lastError = lastErrorOf(tracker.failures(), Object.values(done.runs) as ModuleRun[]);
@@ -577,7 +588,17 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       state = {...state, calendar: {lastSync: device.now(), baseline: []}};
       return result;
     }
-    const {links, ...result} = await removeImportedTasks(stores.tasks, state.links, progress);
+    // A device round's project limits the removal as it limits the sync (#423).
+    const loaded = await device.loadSettings();
+    if (!loaded.ok) {
+      return {removed: 0, errors: [`the settings did not load: ${loaded.message}`]};
+    }
+    const project = loaded.value.todoistProject;
+    if (project) {
+      log(`[Bridge] remove todo: only the project «${project}» and its lists, a device round's setting`);
+    }
+    const tasks = project ? scopedStore(stores.tasks, project) : stores.tasks;
+    const {links, ...result} = await removeImportedTasks(tasks, state.links, progress);
     state = {...state, links};
     return result;
   };

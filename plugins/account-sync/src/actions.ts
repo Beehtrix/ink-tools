@@ -9,6 +9,8 @@ import {ACTION_FILE, ActionRefused, type Action, type ActionResult, type Result}
 import type {ModuleId} from '@ink-tools/sync-core';
 import {
   setDefaultCalendar,
+  setModule,
+  setProvider,
   setSendTabletOnly,
   type BridgeSettings,
   type TwoWayModule,
@@ -62,12 +64,21 @@ export function syncAction(runner: SyncRunner, now: () => number = Date.now): Ac
 
 /**
  * The settings a device round sets by command (#29), as the Settings view would: the calendar that
- * receives an event made on the tablet, and each module's «Send Tablet-Only Items». `set` keeps the
+ * receives an event made on the tablet, each module's «Send Tablet-Only Items», the To-Do switches
+ * and the one Todoist project a round syncs (`todoistProject`, no Settings row, #423). `set` keeps the
  * values it replaces in `ROUND_FILE`, beside `settings.json` in the private folder, and `restore`
  * puts them back and removes the file. No value is logged or answered: a calendar id names a
  * person's calendar.
  */
-export const ROUND_SETTINGS = ['defaultCalendarId', 'sendTabletOnly.calendar', 'sendTabletOnly.todo'] as const;
+// In the order they are applied: the module before its provider, which needs it on.
+export const ROUND_SETTINGS = [
+  'defaultCalendarId',
+  'sendTabletOnly.calendar',
+  'sendTabletOnly.todo',
+  'todoistProject',
+  'modules.todo',
+  'providers.todoist',
+] as const;
 export type RoundSetting = (typeof ROUND_SETTINGS)[number];
 type RoundValue = string | boolean | null;
 type RoundValues = Partial<Record<RoundSetting, RoundValue>>;
@@ -79,8 +90,34 @@ const isRoundSetting = (key: string): key is RoundSetting => (ROUND_SETTINGS as 
 
 const moduleOf = (key: RoundSetting): TwoWayModule => (key === 'sendTabletOnly.calendar' ? 'calendar' : 'todo');
 
+/** The keys in `ROUND_SETTINGS` order, so a module goes on before its provider and off after it. */
+const inOrder = (keys: RoundSetting[]): RoundSetting[] => ROUND_SETTINGS.filter(key => keys.includes(key));
+
 function valueOf(settings: BridgeSettings, key: RoundSetting): RoundValue {
-  return key === 'defaultCalendarId' ? (settings.defaultCalendarId ?? null) : settings.sendTabletOnly[moduleOf(key)];
+  switch (key) {
+    case 'defaultCalendarId':
+      return settings.defaultCalendarId ?? null;
+    case 'todoistProject':
+      return settings.todoistProject ?? null;
+    case 'modules.todo':
+      return settings.modules.todo;
+    case 'providers.todoist':
+      return settings.providers.todoist;
+    default:
+      return settings.sendTabletOnly[moduleOf(key)];
+  }
+}
+
+/**
+ * Every round setting as it is now, for the read-back in the answer: a calendar id names a person's
+ * calendar, so it is answered only as set or not.
+ */
+function readBack(settings: BridgeSettings): Record<RoundSetting, RoundValue> {
+  const now = {} as Record<RoundSetting, RoundValue>;
+  for (const key of ROUND_SETTINGS) {
+    now[key] = key === 'defaultCalendarId' ? settings.defaultCalendarId !== undefined : valueOf(settings, key);
+  }
+  return now;
 }
 
 /** The settings with `key` set; a value of the wrong type is refused, never stored. */
@@ -91,8 +128,28 @@ function withValue(settings: BridgeSettings, key: RoundSetting, value: unknown):
     }
     return setDefaultCalendar(settings, value === null ? undefined : value.trim());
   }
+  if (key === 'todoistProject') {
+    if (value !== null && (typeof value !== 'string' || !value.trim())) {
+      throw new ActionRefused('todoistProject must be a project name or null');
+    }
+    const next = {...settings, todoistProject: value === null ? undefined : value.trim()};
+    if (value === null) {
+      delete next.todoistProject;
+    }
+    return next;
+  }
   if (typeof value !== 'boolean') {
     throw new ActionRefused(`${key} must be true or false`);
+  }
+  if (key === 'modules.todo') {
+    return setModule(settings, 'todo', value);
+  }
+  if (key === 'providers.todoist') {
+    try {
+      return setProvider(settings, 'todoist', value);
+    } catch (e) {
+      throw new ActionRefused((e as Error).message);
+    }
   }
   return setSendTabletOnly(settings, moduleOf(key), value);
 }
@@ -120,7 +177,8 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
         throw new ActionRefused('no round settings to restore');
       }
       let settings = await load();
-      const keys = Object.keys(before).filter(isRoundSetting);
+      // In order: a module back on before its provider; turning a provider off never needs its module.
+      const keys = inOrder(Object.keys(before).filter(isRoundSetting));
       for (const key of keys) {
         settings = withValue(settings, key, before[key]);
       }
@@ -131,7 +189,7 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
         }
         return f.deleteFile(path);
       }, files), `${ROUND_FILE} was not removed`);
-      return {line: `settings: restored ${keys.join(', ')}`, keys};
+      return {line: `settings: restored ${keys.join(', ')}`, keys, now: readBack(settings)};
     }
     const set = args.set;
     if (args.restore !== undefined || typeof set !== 'object' || set === null || Array.isArray(set) || !Object.keys(set).length) {
@@ -142,7 +200,7 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
     if (unknown.length) {
       throw new ActionRefused(`settings sets only ${ROUND_SETTINGS.join(', ')}, not ${unknown.join(', ')}`);
     }
-    const keys = Object.keys(asked) as RoundSetting[];
+    const keys = inOrder(Object.keys(asked) as RoundSetting[]);
     const current = await load();
     let next = current;
     for (const key of keys) {
@@ -157,6 +215,10 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
     }
     unwrap(await callFiles(f => f.writeText(path, JSON.stringify(before)), files), `${ROUND_FILE} was not written`);
     await save(next);
-    return {line: `settings: set ${keys.join(', ')}; restore with inkctl plugin action account-sync settings --restore`, keys};
+    return {
+      line: `settings: set ${keys.join(', ')}; restore with inkctl plugin action account-sync settings --restore`,
+      keys,
+      now: readBack(next),
+    };
   };
 }

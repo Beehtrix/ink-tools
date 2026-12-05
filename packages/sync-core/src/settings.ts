@@ -43,6 +43,12 @@ export interface BridgeSettings {
    */
   defaultCalendarId?: string;
   /**
+   * A device round's limit on the To-Do module (owner D176 A, #423): only this Todoist project, its
+   * subprojects and the tablet lists of their names sync or are removed, so a round never touches
+   * the person's own tasks. Set and restored only by the round's `settings` action; no Settings row.
+   */
+  todoistProject?: string;
+  /**
    * The account each connected service is signed in to, as its row shows it (#433): read from the
    * service at a sync pass, kept only here, never logged. iCloud's comes from its sign-in instead.
    */
@@ -153,6 +159,12 @@ export function parseSettings(raw: string): BridgeSettings {
   if (v.defaultCalendarId !== undefined) {
     if (typeof v.defaultCalendarId !== 'string' || v.defaultCalendarId === '') throw new Error('settings: defaultCalendarId is not a calendar id');
     out.defaultCalendarId = v.defaultCalendarId;
+  }
+  // A device round's (#423): absent is the whole account; a wrong type throws.
+  const scope = (value as {todoistProject?: unknown}).todoistProject;
+  if (scope !== undefined) {
+    if (typeof scope !== 'string' || !scope.trim()) throw new Error('settings: todoistProject is not a project name');
+    out.todoistProject = scope;
   }
   if (v.accounts !== undefined) out.accounts = parseAccounts(v.accounts, out.icsFeeds);
   // Came after schema 1 shipped (#681): absent is #680's set; a wrong or ambiguous set throws.

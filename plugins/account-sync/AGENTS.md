@@ -74,6 +74,10 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
   the next pass never sends a cancelled row to the service as a delete.
+  A device round limits the To-Do to one Todoist project (owner D176 A, [#423](https://github.com/martonpaulo/ink-tools/issues/423)):
+  `inkctl plugin action account-sync settings --set todoistProject=… --set modules.todo=true --set providers.todoist=true`
+  makes the sync and the removal see only that project, its subprojects and their tablet lists
+  (sync-core's `scope.ts`, no repair), and `--restore` puts every switch back; the answer's `now` is the read-back.
 - **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
   (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
   each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's
