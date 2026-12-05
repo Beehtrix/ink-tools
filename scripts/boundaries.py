@@ -93,10 +93,9 @@ The rules are `docs/architecture.md` › Layer rules:
 - `kit-parts`: no plugin view draws again a part of the Image Editing design that ui-kit owns (#719):
   a segmented or tab row (a view with role `tab` or `tablist`, or ui-kit's `segmentGroup` styles,
   which also draw the history pill), an option card (`metrics.optionCard`) or a status line
-  (`shared.statusLine`); it takes `SegmentedTabs`, `HistoryPill`, `OptionCard` or `StatusLine`. The
-  files that still do are `PENDING_KIT_PARTS` (the older status lines, which keep two lines for their
-  failure sentences until the owner's card on #719 is answered): a listed file that no longer draws
-  one is a finding too, so the list only shrinks. shortcut: a part is told by the role or kit style it
+  (`shared.statusLine`); it takes `SegmentedTabs`, `HistoryPill`, `OptionCard` or `StatusLine`. A
+  file still listed in `PENDING_KIT_PARTS` (empty since `StatusLine` keeps two lines, owner D174 B)
+  that no longer draws one is a finding too, so the list only shrinks. shortcut: a part is told by the role or kit style it
   draws with; upgrade to a typed part when a plugin draws one with styles of its own.
 
 - `language-code`: no tool code (under `plugins/`, `packages/`, `apps/`, `cli/`) writes a language
@@ -223,10 +222,7 @@ OWN_KIT_PARTS = (
     (re.compile(r"\bshared\.statusLine\b"), "its own status line; take StatusLine"),
 )
 # The plugin views that drew a kit part when the rule landed (#719): their two-line status lines.
-PENDING_KIT_PARTS = frozenset({
-    "plugins/lasso-actions/src/ui/ChooseScreen.tsx",
-    "plugins/lasso-actions/src/ui/CollectionScreen.tsx",
-})
+PENDING_KIT_PARTS = frozenset()
 PENDING_SETTINGS = frozenset({"plugins/image-editing/App.tsx"})
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
 # The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).

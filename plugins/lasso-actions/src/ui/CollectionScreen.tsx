@@ -6,10 +6,11 @@
  * closes the view, since Back never reaches it on the Manta (#204, #266).
  */
 import React, {useEffect, useState} from 'react';
-import {Text, View} from 'react-native';
+import {View} from 'react-native';
 import {
   Button,
   shared,
+  StatusLine,
   SwitchGroup,
   TitleBar,
   useBackKey,
@@ -72,11 +73,7 @@ export function CollectionScreen({
         title={copy['collection.title']}
         onClose={busy ? undefined : leave}
       />
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[shared.text, shared.statusLine]}>
-        {count === undefined ? '' : copy['collection.count'](count)}
-      </Text>
+      <StatusLine text={count === undefined ? '' : copy['collection.count'](count)} />
       <View style={shared.buttons}>
         <Button
           label={copy['button.collectionPaste']}

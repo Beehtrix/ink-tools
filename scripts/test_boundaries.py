@@ -385,7 +385,7 @@ class Boundaries(unittest.TestCase):
         # Composing the kit's parts passes, in a view and at a root App.tsx; a comment naming one too (#719).
         self.assertEqual(self.tree({
             "plugins/a/src/Editor.tsx": "<SegmentedTabs items={tabs} />\n<HistoryPill onUndo={u} />\n<OptionCard label={l} />\n<StatusLine text={t} />\n",
-            "plugins/a/App.tsx": "// Not shared.statusLine: StatusLine keeps one line.\n<StatusLine text={t} />\n",
+            "plugins/a/App.tsx": "// Not shared.statusLine: StatusLine keeps its two lines.\n<StatusLine text={t} />\n",
             "plugins/a/__tests__/Editor.test.tsx": "<View accessibilityRole=\"tab\" />\n",
         }), [])
         # A tab role, the segmented group's styles, the option card's size and the status line style fail.

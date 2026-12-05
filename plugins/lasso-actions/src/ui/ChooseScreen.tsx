@@ -8,13 +8,14 @@
  * Sizes and colours come from ui-kit (#93).
  */
 import React, {useEffect, useState} from 'react';
-import {Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {Image, Pressable, StyleSheet, View} from 'react-native';
 import {PAGE_SIZE} from '@ink-tools/picture-search';
 import {
   metrics,
   Pager,
   SearchField,
   shared,
+  StatusLine,
   Tabs,
   TitleBar,
   useBackKey,
@@ -135,11 +136,7 @@ export function ChooseScreen({
           disabled={busy}
         />
       </View>
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[shared.text, shared.statusLine]}>
-        {line ?? ''}
-      </Text>
+      <StatusLine text={line ?? undefined} />
       {/*
         The grid takes the height the title, tabs and buttons leave, and its rows share it, so
         the pager always sits below the last tile, never over it (#169), as Ink2Pic's grid
