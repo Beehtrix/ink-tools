@@ -48,7 +48,7 @@ describe('the arrowword game (#401)', () => {
 
   test('a page with another game offers only a new one', async () => {
     const tree = await mount(ARROWWORD, fakePages({code: 'FI-EN-E-7K2Q9X'}).pages);
-    expect(shownTexts(tree.root)).toContain(playCopy['here.none'](arrowwordCopy.title));
+    expect(shownTexts(tree.root)).toContain('This page has no Arrowword. Open an Arrowword page to check it or see its solution.');
     expect(pressables(tree.root, playCopy['here.check'])).toHaveLength(0);
   });
 
