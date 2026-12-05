@@ -190,19 +190,19 @@ final class Bridge {
 
     @Override
     protected boolean onTransact(int code, Parcel data, Parcel reply, int flags) {
-      if (code == INTERFACE_TRANSACTION) {
+      // The decision is Callbacks.answer's, under a JVM test (#731); this only carries it out.
+      Callbacks.Answer answer = Callbacks.answer(transactions, code);
+      if (answer.kind == Callbacks.Answer.Kind.INTERFACE) {
         reply.writeString(descriptor);
         return true;
       }
-      if (code < FIRST_CALL_TRANSACTION || code > LAST_CALL_TRANSACTION) {
+      if (answer.kind == Callbacks.Answer.Kind.REFUSED) {
         return false;
       }
       data.enforceInterface(descriptor);
-      String method = Callbacks.method(transactions, code);
-      String arguments = method == null ? "" : classes.readArguments(descriptor, method, data);
-      boolean ok = Callbacks.succeeded(method, code);
-      Log.i(TAG, "callback " + (method == null ? "code " + code : method) + "(" + arguments + ")");
-      outcome = Outcome.of(ok ? Outcome.OK : Outcome.FAILED, (method == null ? "code " + code : method) + " " + arguments);
+      String arguments = answer.method == null ? "" : classes.readArguments(descriptor, answer.method, data);
+      Log.i(TAG, "callback " + answer.label + "(" + arguments + ")");
+      outcome = Outcome.of(answer.result, answer.label + " " + arguments);
       if (reply != null) {
         reply.writeNoException();
       }

@@ -39,7 +39,7 @@ const MIN_API = TABLET_API;
 const TARGET_API = TABLET_API;
 /** The classes with no Android import, which the JVM tests compile. */
 const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch'];
-const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest'];
+const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest', 'CallbacksTest'];
 /**
  * shortcut: without the stable key, a local debug key in .toolchain/, outside Git and unique to each
  * checkout, as the Lingo app does; an APK from another checkout has another key, so the tablet needs
