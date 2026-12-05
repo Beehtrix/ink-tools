@@ -23,7 +23,7 @@ const SPACE = async () => ({ok: true as const, value: 1024});
 /** The owner's grouping (#665, Clarify): every game of the list by its tab, in the list's order. */
 const EXPECTED: Record<Category, readonly string[]> = {
   logic: ['Jigsaw Sudoku', 'Sudoku', 'Killer Sudoku', 'Calcudoku', 'Futoshiki', 'Kakuro', 'Slitherlink', 'Bridges', 'Nonogram', 'Star Battle', 'Binairo', 'Hitori', 'Light Up'],
-  words: ['Word Search', 'Fill-in', 'Codeword', 'Crossword'],
+  words: ['Word Search', 'Fill-in', 'Codeword', 'Crossword', 'Arrowword'],
   mazes: ['Maze'],
   'two-players': ['Dots and Boxes', 'Gomoku', 'Ultimate Tic-Tac-Toe'],
 };

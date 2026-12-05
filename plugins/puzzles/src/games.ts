@@ -7,6 +7,7 @@
 import type React from 'react';
 import type {Requirement} from './requirements';
 import type {Here} from './play/pages';
+import {ARROWWORD} from './games/arrowword';
 import {BINAIRO} from './games/binairo';
 import {BOARDS} from './games/boards';
 import {BRIDGES} from './games/bridges';
@@ -59,6 +60,6 @@ export type Game = {
 };
 
 /** Every game of the list, in its order: the puzzles, then the pass-and-play boards; each tab lists its own in this order (#665). */
-export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, FILL_IN, CODEWORD, CROSSWORD, ...BOARDS];
+export const PUZZLE_GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, LIGHT_UP, WORD_SEARCH, FILL_IN, CODEWORD, CROSSWORD, ARROWWORD, ...BOARDS];
 
 export const GAMES: readonly Game[] = PUZZLE_GAMES.map(game => puzzleEntry(game));

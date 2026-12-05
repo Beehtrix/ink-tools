@@ -4,8 +4,8 @@
  * caller that draws an arrowword imports this file.
  *
  * Each bank's words come from its language's word list, 2 to 6 letters, and each clue is our own
- * short text. A bank ships only after the owner has reviewed its clues: until then its file says
- * `reviewed: false` and `reviewedClueBank` gives null, so the tests run over it but no player sees it.
+ * short text. The banks ship with no manual review, as the decision of 2026-11-27 sets for every
+ * Puzzles clue (`docs/decisions.md`), until the language packs carry the clues (#484, #506).
  */
 import de from '../clues/arrowword-de.json';
 import en from '../clues/arrowword-en.json';
@@ -14,7 +14,7 @@ import fr from '../clues/arrowword-fr.json';
 import pt from '../clues/arrowword-pt.json';
 import { type ClueBank, type ClueEntry } from './arrowword';
 import { foldAccents } from './page/font';
-import { type WordLanguage, type WordList } from './words';
+import { WORD_LANGUAGES, type WordLanguage, type WordList } from './words';
 import { WORD_LISTS } from './words-data';
 
 /** One bank file: the alphabet is the word list's, never stored twice. */
@@ -22,8 +22,6 @@ export interface ArrowwordBankFile {
   language: WordLanguage;
   /** The ids in `words/sources.json` of the clue text. */
   sources: string[];
-  /** True only once the owner has reviewed every clue. */
-  reviewed: boolean;
   entries: ClueEntry[];
 }
 
@@ -35,15 +33,14 @@ export const ARROWWORD_BANK_FILES: Readonly<Record<WordLanguage, ArrowwordBankFi
   fr: fr as ArrowwordBankFile,
 };
 
-/** The bank in the generator's shape, reviewed or not: for the tests and the review. */
+/** The bank in the generator's shape. */
 export function arrowwordBank(file: ArrowwordBankFile, list: Pick<WordList, 'alphabet'> = WORD_LISTS[file.language]): ClueBank {
   return { language: file.language, alphabet: list.alphabet, entries: file.entries };
 }
 
-/** The language's bank for a player, or null while the owner has not reviewed its clues. */
-export function reviewedClueBank(language: WordLanguage): ClueBank | null {
-  const file = ARROWWORD_BANK_FILES[language];
-  return file.reviewed ? arrowwordBank(file) : null;
+/** Every language's bank for a player, as `arrowwordFromCode` takes them (#401). */
+export function arrowwordClueBanks(): Record<WordLanguage, ClueBank> {
+  return Object.fromEntries(WORD_LANGUAGES.map(language => [language, arrowwordBank(ARROWWORD_BANK_FILES[language])])) as Record<WordLanguage, ClueBank>;
 }
 
 /** The clue's words in grid letters: folded, upper case, split at every other character. */

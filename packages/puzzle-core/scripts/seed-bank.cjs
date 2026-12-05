@@ -10,6 +10,7 @@
  *   npx tsc -p packages/puzzle-core --outDir OUT --module commonjs --noEmit false
  *   node packages/puzzle-core/scripts/seed-bank.cjs OUT/src kakuro > packages/puzzle-core/src/kakuro-bank.ts
  */
+const path = require('path');
 const { bankEntry, builtCore } = require('./built-core.cjs');
 
 const ENTRIES = 24;
@@ -27,6 +28,16 @@ const GAMES = {
     constant: 'CALCUDOKU_BANK',
     pairs: ['4:expert', '5:expert', '6:hard', '6:expert', '7:medium', '7:hard', '7:expert', '8:medium', '8:hard', '8:expert', '9:medium', '9:hard', '9:expert'],
     make: (core, seed, size, band) => core.calcudokuBankText(seed, Number(size), band),
+  },
+  // Measured for #401 on 2026-12-05 the same way in a cloud session; the size holds the language. An
+  // entry is an attempt index over the language's bundled clue bank, not the grid.
+  arrowword: {
+    constant: 'ARROWWORD_BANK',
+    pairs: ['EN8X8:medium', 'EN8X8:hard', 'DE8X8:medium', 'DE8X8:hard'],
+    make: (core, seed, size, band) => {
+      const banks = require(path.resolve(process.argv[2], 'arrowword-banks.js'));
+      return core.arrowwordBankText(seed, band, banks.arrowwordBank(banks.ARROWWORD_BANK_FILES[size.slice(0, 2).toLowerCase()]));
+    },
   },
   slitherlink: {
     constant: 'SLITHERLINK_BANK',

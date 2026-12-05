@@ -1,18 +1,24 @@
 import {
   ARROWWORD_BANDS,
   arrowwordAnswers,
+  arrowwordBankText,
   arrowwordFromCode,
   arrowwordSlots,
   countArrowwordSolutions,
   digest,
   emptyClueCells,
   generateArrowword,
+  newArrowword,
   parsePuzzleCode,
   puzzleCode,
   type ArrowwordSlot,
   type ClueBank,
+  type Difficulty,
 } from '../src';
-import { WORD_LANGUAGES } from '../src/words';
+import { ARROWWORD_BANK } from '../src/arrowword-bank';
+import { ARROWWORD_BANK_FILES, arrowwordBank } from '../src/arrowword-banks';
+import { findInBank } from '../src/seed-bank';
+import { WORD_LANGUAGES, type WordLanguage } from '../src/words';
 import { maskedClueBank } from '../testing/clue-bank';
 
 /** A 3 x 3 grid: the frame and a 2 x 2 block of letters, crossed by two across and two down answers. */
@@ -131,5 +137,45 @@ describe('generateArrowword', () => {
     ['a bank too small to fill a grid', () => generateArrowword('S', 'easy', bank([['AT', 'Where'], ['TO', 'Towards']])), /no easy arrowword from seed «S»/],
   ])('%s is refused', (_why, make, message) => {
     expect(make).toThrow(message);
+  });
+});
+
+describe('the arrowword bank (#552, #401)', () => {
+  const BUNDLED = Object.fromEntries(WORD_LANGUAGES.map(language => [language, arrowwordBank(ARROWWORD_BANK_FILES[language])])) as Record<WordLanguage, ClueBank>;
+  const languageOf = (pair: string): WordLanguage => pair.slice(0, 2).toLowerCase() as WordLanguage;
+  const bandOf = (pair: string): Difficulty => pair.split(':')[1] as Difficulty;
+
+  test('it keys only the slow languages and bands, each a square of its band', () => {
+    expect(Object.keys(ARROWWORD_BANK)).toEqual(['EN8X8:medium', 'EN8X8:hard', 'DE8X8:medium', 'DE8X8:hard']);
+    for (const [pair, lines] of Object.entries(ARROWWORD_BANK)) {
+      const side = ARROWWORD_BANDS[bandOf(pair)].side;
+      expect(pair.split(':')[0]).toBe(`${languageOf(pair).toUpperCase()}${side}X${side}`);
+      expect(new Set(lines.map(line => line.slice(0, line.indexOf('/')))).size).toBe(24);
+    }
+  });
+
+  test.each(Object.keys(ARROWWORD_BANK))('the first %s entries are what the live generator makes from their seeds', pair => {
+    const bank = BUNDLED[languageOf(pair)];
+    for (const line of ARROWWORD_BANK[pair].slice(0, 2)) {
+      const seed = line.slice(0, line.indexOf('/'));
+      expect(arrowwordBankText(seed, bandOf(pair), bank)).toBe(line.slice(line.indexOf('/') + 1));
+      // Its code opens it from the bank as the very puzzle the generator made.
+      expect(arrowwordFromCode(puzzleCode(generateArrowword(seed, bandOf(pair), bank).id), BUNDLED)).toEqual(generateArrowword(seed, bandOf(pair), bank));
+    }
+  });
+
+  test('a new page of a banked pair is an entry its own code names', () => {
+    const made = newArrowword('S1', 'medium', BUNDLED.de);
+    expect(findInBank(ARROWWORD_BANK, 'DE8X8:medium', made.id.seed)).not.toBeNull();
+    expect(arrowwordFromCode(puzzleCode(made.id), BUNDLED)).toEqual(made);
+  });
+
+  test('outside the bank, and with a bank whose clues changed, a page is made live', () => {
+    expect(newArrowword('P1', 'easy', BUNDLED.en)).toEqual(generateArrowword('P1', 'easy', BUNDLED.en));
+    // The same words with other clues: the entry's digest no longer holds, so the puzzle is made live.
+    const changed: ClueBank = { ...BUNDLED.en, entries: BUNDLED.en.entries.map(entry => ({ ...entry, clue: `${entry.clue}!` })) };
+    const seed = ARROWWORD_BANK['EN8X8:medium'][0].split('/')[0];
+    const made = arrowwordFromCode(puzzleCode({ game: 'arrowword', size: 'EN8X8', difficulty: 'medium', seed }), { en: changed });
+    expect(made).toEqual(generateArrowword(seed, 'medium', changed));
   });
 });

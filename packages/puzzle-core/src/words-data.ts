@@ -1,6 +1,6 @@
 /**
  * All five word lists, bundled (#381), each language's avoid list for a word search's filler
- * (#385), and the crossword's clue banks (#400). Not exported from `index.ts`: only a caller that needs the
+ * (#385), the crossword's clue banks (#400) and the arrowword's (#401). Not exported from `index.ts`: only a caller that needs the
  * words imports this file, so the generators alone stay small.
  */
 import avoid from '../words/avoid.json';
@@ -24,3 +24,6 @@ export const WORD_AVOID: Readonly<Record<WordLanguage, readonly string[]>> = avo
 
 /** The crossword's clue banks, bundled until the language packs carry the clues (#400, #484). */
 export { CLUE_BANKS } from './clues-data';
+
+/** The arrowword's clue banks, bundled until the language packs carry the clues (#401, #506). */
+export { arrowwordClueBanks } from './arrowword-banks';

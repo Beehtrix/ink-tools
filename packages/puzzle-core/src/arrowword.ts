@@ -12,7 +12,9 @@
  */
 
 import { parsePuzzleCode, puzzleCode, type Difficulty, type PuzzleId } from './code';
-import { childSeed, createRandom, type Random } from './random';
+import { ARROWWORD_BANK } from './arrowword-bank';
+import { childSeed, createRandom, digest, type Random } from './random';
+import { bankPair, findInBank, pickFromBank, type SeedBankEntry } from './seed-bank';
 import { WORD_LANGUAGES, type WordLanguage } from './words';
 
 export interface ClueEntry {
@@ -254,12 +256,13 @@ export function countArrowwordSolutions(puzzle: Pick<Arrowword, 'slots'>, bank: 
   return result.solutions.length;
 }
 
-/**
- * An arrowword of the band from the seed and the clue bank, with exactly one solution. Throws on a
- * bank word outside the alphabet or too short, or when no grid with one solution is found in the
- * attempts.
- */
-export function generateArrowword(seed: string, difficulty: Difficulty, bank: ClueBank): Arrowword {
+/** The bank's words by length and each word's clues, in bank order. */
+interface Indexed {
+  byLength: Map<number, string[]>;
+  cluesOf: Map<string, string[]>;
+}
+
+function prepare(difficulty: Difficulty, bank: ClueBank): Indexed {
   const band = ARROWWORD_BANDS[difficulty];
   if (!band || !ARROWWORD_DIFFICULTIES.includes(difficulty)) throw new RangeError(`an arrowword offers ${ARROWWORD_DIFFICULTIES.join(', ')}, not ${difficulty}`);
   checkBank(bank);
@@ -274,53 +277,99 @@ export function generateArrowword(seed: string, difficulty: Difficulty, bank: Cl
     cluesOf.set(word, [clue]);
     byLength.set(word.length, [...(byLength.get(word.length) ?? []), word]);
   }
+  return { byLength, cluesOf };
+}
 
+/** One attempt from the seed: the puzzle when it has exactly one solution, else why it was dropped. */
+function attempt(seed: string, difficulty: Difficulty, bank: ClueBank, indexed: Indexed, index: number): Arrowword | string {
+  const band = ARROWWORD_BANDS[difficulty];
+  const { byLength, cluesOf } = indexed;
+  const random = createRandom(childSeed(seed, index));
+  const shape = drawShape(band.side, band.clueChance, band.maxWord, random);
+  if (!shape) return 'no clue pattern fitted the band';
+  const domains = shape.slots.map(slot => byLength.get(slot.cells.length) ?? []);
+  if (domains.some(domain => domain.length === 0)) return 'the bank has no word of a length the grid needs';
+  const fill = searchSlots(domains, crossingsOf(shape.slots), { limit: 1, budget: FILL_BUDGET, random });
+  if (fill.solutions.length === 0) return 'no fill of the grid from the bank was found';
+  const words = fill.solutions[0];
+  const slots = shape.slots.map((slot, s) => ({ ...slot, word: words[s], clue: random.pick(cluesOf.get(words[s]) ?? []) }));
+  let solutions: number;
+  try {
+    solutions = countArrowwordSolutions({ slots }, bank);
+  } catch {
+    return 'the solver could not prove one solution';
+  }
+  if (solutions !== 1) return 'every fill had more than one solution';
+  const solution = new Array<string>(shape.columns * shape.rows).fill('');
+  for (const slot of slots) slot.cells.forEach((cell, i) => (solution[cell] = slot.word[i]));
+  return {
+    id: { game: 'arrowword', size: arrowwordSize(bank.language, shape.columns), difficulty, seed },
+    language: bank.language,
+    columns: shape.columns,
+    rows: shape.rows,
+    solution,
+    slots,
+  };
+}
+
+/** The size token of a square grid: the language, then the columns and rows, `PT7X7`. */
+const arrowwordSize = (language: WordLanguage, side: number): string => `${language.toUpperCase()}${side}X${side}`;
+
+/** The seed's first attempt that makes a puzzle, and its index; throws when none does. */
+function firstAttempt(seed: string, difficulty: Difficulty, bank: ClueBank): { index: number; puzzle: Arrowword } {
+  const indexed = prepare(difficulty, bank);
   let reason = 'no clue pattern fitted the band';
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const random = createRandom(childSeed(seed, attempt));
-    const shape = drawShape(band.side, band.clueChance, band.maxWord, random);
-    if (!shape) continue;
-    const domains = shape.slots.map(slot => byLength.get(slot.cells.length) ?? []);
-    if (domains.some(domain => domain.length === 0)) {
-      reason = 'the bank has no word of a length the grid needs';
-      continue;
-    }
-    const fill = searchSlots(domains, crossingsOf(shape.slots), { limit: 1, budget: FILL_BUDGET, random });
-    if (fill.solutions.length === 0) {
-      reason = 'no fill of the grid from the bank was found';
-      continue;
-    }
-    const words = fill.solutions[0];
-    const slots = shape.slots.map((slot, s) => ({ ...slot, word: words[s], clue: random.pick(cluesOf.get(words[s]) ?? []) }));
-    let solutions: number;
-    try {
-      solutions = countArrowwordSolutions({ slots }, bank);
-    } catch {
-      reason = 'the solver could not prove one solution';
-      continue;
-    }
-    if (solutions !== 1) {
-      reason = 'every fill had more than one solution';
-      continue;
-    }
-    const solution = new Array<string>(shape.columns * shape.rows).fill('');
-    for (const slot of slots) slot.cells.forEach((cell, i) => (solution[cell] = slot.word[i]));
-    return {
-      id: { game: 'arrowword', size: `${bank.language.toUpperCase()}${shape.columns}X${shape.rows}`, difficulty, seed },
-      language: bank.language,
-      columns: shape.columns,
-      rows: shape.rows,
-      solution,
-      slots,
-    };
+  for (let index = 0; index < ATTEMPTS; index++) {
+    const made = attempt(seed, difficulty, bank, indexed, index);
+    if (typeof made !== 'string') return { index, puzzle: made };
+    reason = made;
   }
   throw new Error(`no ${difficulty} arrowword from seed «${seed}» in ${ATTEMPTS} attempts: ${reason}`);
 }
 
 /**
+ * An arrowword of the band from the seed and the clue bank, with exactly one solution, made live.
+ * Throws on a bank word outside the alphabet or too short, or when no grid with one solution is
+ * found in the attempts.
+ */
+export const generateArrowword = (seed: string, difficulty: Difficulty, bank: ClueBank): Arrowword => firstAttempt(seed, difficulty, bank).puzzle;
+
+/**
+ * A bank entry's text (#552, #401): the index of the seed's first attempt that makes a puzzle, and the
+ * digest of that puzzle, so an entry is one attempt to make again and is checked when it is. Only
+ * `scripts/seed-bank.cjs` calls it.
+ */
+export function arrowwordBankText(seed: string, difficulty: Difficulty, bank: ClueBank): string {
+  const { index, puzzle } = firstAttempt(seed, difficulty, bank);
+  return `${index}:${digest(puzzle)}`;
+}
+
+/**
+ * The puzzle a bank entry names, or null when the bank's clues changed since the entry was made: the
+ * caller then makes it live, as a code made before the bank was.
+ */
+function ofEntry(entry: SeedBankEntry, difficulty: Difficulty, bank: ClueBank): Arrowword | null {
+  const [index, expected] = entry.text.split(':');
+  const made = attempt(entry.seed, difficulty, bank, prepare(difficulty, bank), Number(index));
+  return typeof made !== 'string' && digest(made) === expected ? made : null;
+}
+
+/** The bank pair of a language and band: every band's grid is square, of the band's side. */
+const pairOf = (language: WordLanguage, difficulty: Difficulty): string => bankPair(arrowwordSize(language, ARROWWORD_BANDS[difficulty]?.side ?? 0), difficulty);
+
+/**
+ * The arrowword a new page shows: at a language and band in the bank, the entry the seed picks, ready
+ * at once and named by its own seed; elsewhere `generateArrowword`'s, made live.
+ */
+export function newArrowword(seed: string, difficulty: Difficulty, bank: ClueBank): Arrowword {
+  const entry = pickFromBank(ARROWWORD_BANK, pairOf(bank.language, difficulty), seed);
+  return (entry && ofEntry(entry, difficulty, bank)) ?? generateArrowword(seed, difficulty, bank);
+}
+
+/**
  * The arrowword `code` names, the same as when it was made, from its language's bank in `banks`:
  * the size token holds the language, then the columns and rows, `PT7X7` (#401). Throws on a code
- * of another game, or of a language `banks` lacks.
+ * of another game, or of a language `banks` lacks. A banked code opens its bank entry (#401).
  */
 export function arrowwordFromCode(code: string, banks: Partial<Record<WordLanguage, ClueBank>>): Arrowword {
   const id = parsePuzzleCode(code);
@@ -328,7 +377,9 @@ export function arrowwordFromCode(code: string, banks: Partial<Record<WordLangua
   if (!language || !WORD_LANGUAGES.includes(language as WordLanguage)) throw new RangeError(`«${code}» is not an arrowword code`);
   const bank = banks[language as WordLanguage];
   if (!bank) throw new RangeError(`«${code}» needs the ${language} clue bank, which is not installed`);
-  const puzzle = generateArrowword(id.seed, id.difficulty, bank);
+  // A banked code makes its one attempt again; a code made live, or one whose entry no longer holds, is made live.
+  const entry = ARROWWORD_DIFFICULTIES.includes(id.difficulty) ? findInBank(ARROWWORD_BANK, pairOf(bank.language, id.difficulty), id.seed) : null;
+  const puzzle = (entry && ofEntry(entry, id.difficulty, bank)) ?? generateArrowword(id.seed, id.difficulty, bank);
   // The band sets the size, so a code whose size is not the band's names no puzzle (#401).
   if (puzzleCode(puzzle.id) !== puzzleCode(id)) throw new RangeError(`«${code}» is not an arrowword code: its band makes ${puzzle.id.size}`);
   return puzzle;

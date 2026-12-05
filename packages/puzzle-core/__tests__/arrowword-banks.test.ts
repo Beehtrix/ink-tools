@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 import { ARROWWORD_DIFFICULTIES, countArrowwordSolutions, generateArrowword } from '../src/arrowword';
-import { ARROWWORD_BANK_FILES, arrowwordBank, clueBankProblems, reviewedClueBank, type ArrowwordBankFile } from '../src/arrowword-banks';
+import { ARROWWORD_BANK_FILES, arrowwordBank, arrowwordClueBanks, clueBankProblems, type ArrowwordBankFile } from '../src/arrowword-banks';
 import { drawArrowword, drawArrowwordPage, fitClue } from '../src/arrowword-page';
 import { createPage, layoutPage } from '../src/page/layout';
 import { assertNativeGreys } from '../src/page/raster';
@@ -27,8 +27,8 @@ describe.each(WORD_LANGUAGES)('the %s arrowword bank', language => {
     expect(file.entries.filter(({ word }) => word.length < 2 || word.length > 6)).toEqual([]);
   });
 
-  test('ships to players only once reviewed', () => {
-    expect(reviewedClueBank(language)).toEqual(file.reviewed ? bank : null);
+  test('ships to players as it is, with no review (2026-11-27)', () => {
+    expect(arrowwordClueBanks()[language]).toEqual(bank);
   });
 
   test(`draws every clue at 15 mm in half a clue cell`, () => {
@@ -84,7 +84,7 @@ describe('the licence of the banks', () => {
 
 describe('clueBankProblems', () => {
   const list = { language: 'en' as const, alphabet: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', words: ['CAT', 'DOG', 'SUN'] };
-  const fixture = (entries: ArrowwordBankFile['entries']): ArrowwordBankFile => ({ language: 'en', sources: ['ink-tools-clues'], reviewed: false, entries });
+  const fixture = (entries: ArrowwordBankFile['entries']): ArrowwordBankFile => ({ language: 'en', sources: ['ink-tools-clues'], entries });
 
   test.each([
     [[{ word: 'COW', clue: 'Farm animal' }], ['«COW» is not in the en word list']],
