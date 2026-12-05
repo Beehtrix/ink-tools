@@ -30,6 +30,8 @@ import {builtModules, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
 import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from './src/storage';
 import {lookupLog} from './src/textBox';
+import {PacksGroup, type PackDeps} from './src/ui/PacksGroup';
+import {devicePackHost, devicePackNeeds, fetchPackCatalog} from './src/packHost';
 import {
   defaultLassoSettings,
   LassoSettings,
@@ -69,7 +71,17 @@ type StorageProps = {
   measureStorage?: StorageMeasure;
   freeStorage?: StorageFree;
   ask?: ConfirmAsk;
+  /** The Language Packs section's catalog, store and checks (#728); tests and renders pass fakes. */
+  packs?: PackDeps;
 };
+
+/** The tablet's catalog, store and checks, made once the section first shows. */
+const devicePacks = (ask: ConfirmAsk): PackDeps => ({
+  catalog: () => fetchPackCatalog(),
+  host: devicePackHost(),
+  needs: devicePackNeeds(),
+  ask,
+});
 
 export default function App({
   close = () => closePluginView(),
@@ -102,7 +114,9 @@ function SettingsScreen({
   measureStorage = measureLassoStorage,
   freeStorage = freeLassoStorage,
   ask = confirm,
+  packs,
 }: {close: () => void} & StorageProps) {
+  const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
   useEffect(() => {
@@ -234,6 +248,7 @@ function SettingsScreen({
           },
         ]
       : []),
+    {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
     {key: 'storage', label: copy['settings.storage'], content: storage},
     {
       key: 'about',

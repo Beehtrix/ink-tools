@@ -52,6 +52,9 @@ const PEN_STORAGE = async () => ({
   ],
 });
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
+import type {PackDeps} from '../../../plugins/lasso-actions/src/ui/PacksGroup';
+import {packFileName, serializeCatalog, type RemotePack} from '@ink-tools/pack-store';
+import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
 import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
 import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
 import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
@@ -732,9 +735,23 @@ const TITLES = accountSyncCopy['titles.title'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 const smartPen = (section?: string) =>
   settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />, section);
+/** Lasso Actions' Language Packs (#728): Português installed, Español and English offered, synthetic sizes. */
+const LASSO_PACK = (language: string, version: string, megabytes: number, hash: string): RemotePack => ({
+  language, version, size: Math.round(megabytes * 1024 * 1024), sha256: hash.repeat(64), licence: 'CC BY-SA 4.0', url: `https://example.test/${language}.pack`,
+});
+const LASSO_PACKS: RemotePack[] = [LASSO_PACK('pt', '2', 14, 'a'), LASSO_PACK('es', '1', 12, 'b'), LASSO_PACK('en', '1', 3.4, 'c')];
+const LASSO_PACK_DEPS: PackDeps = {
+  catalog: async () => ({ok: true, value: LASSO_PACKS}),
+  host: {
+    ...fakePackHost({}),
+    readText: async () => ({ok: true, value: serializeCatalog({packs: [{...LASSO_PACKS[0], file: packFileName(LASSO_PACKS[0])}]})}),
+  },
+  needs: {online: async () => true, metered: async () => false, sharedFolder: async () => true, freeBytes: async () => 2 ** 30},
+  ask: async () => ({ok: true, value: false}),
+};
 /** Lasso Actions' Settings with `section` open (#705). */
 const lassoActions = (section?: string) =>
-  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, section);
+  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} />, section);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -856,6 +873,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
+  {name: 'lasso-actions-packs', render: () => lassoActions(lassoActionsCopy['settings.packs'])},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},

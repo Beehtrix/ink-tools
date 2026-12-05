@@ -11,6 +11,8 @@ export const copy = {
   'settings.general': GENERAL_TEXT,
   'settings.storage': STORAGE_CAPTION,
   'settings.about': ABOUT_TEXT,
+  /** The section that lists the language packs one can download (#728). */
+  'settings.packs': 'Language Packs',
   'module.lookup': 'Lookup',
   'module.lookupNote':
     'Lasso a handwritten word and insert an image, a definition, a summary or a translation for it.',
@@ -270,6 +272,14 @@ export const packCopy = {
     `A new version of the ${language} language pack: ${size}, replacing version ${version}. Download?`,
   metered: 'You are on a metered network, such as a phone hotspot, so this download may cost you data.',
   'button.download': DOWNLOAD_LABEL,
+  'button.cancel': CANCEL_TEXT,
+  /** The Language Packs section's rows and states (#728). */
+  caption: 'Words and dictionaries for Lookup, kept in the shared folder, so every Ink Tools tool reads them.',
+  loading: 'Reading the list of language packs…',
+  empty: 'No language pack can be downloaded yet.',
+  downloading: 'Downloading…',
+  installed: (version: string, size: string) => `Installed, version ${version}. ${size}`,
+  update: (version: string, size: string) => `Version ${version} installed. New version: ${size}`,
   'needs.what': 'The language pack cannot be downloaded now.',
   'needs.network': 'The tablet has no network.',
   'needs.networkFix': 'Turn on Wi-Fi in the tablet Settings, then try again.',

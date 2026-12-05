@@ -5,7 +5,18 @@
  * check never reads as ready: no network is offline, an unknown network is metered and unknown free
  * space is `null`, which the store counts as not enough.
  */
-import {HostResult, PACK_CONFIG, PackHost, PackNeedsHost} from '@ink-tools/pack-store';
+import {
+  HostResult,
+  PACK_CONFIG,
+  PackHost,
+  PackNeedsHost,
+  PackResult,
+  RemotePack,
+  packFail,
+  parseRemoteCatalog,
+} from '@ink-tools/pack-store';
+import {fetchTextWith} from '@ink-tools/ink-core';
+import {USER_AGENT} from './userAgent';
 import {makeFolder, probeSharedFolder, SHARED_FOLDER, type Result} from '@ink-tools/sn-adapter/official';
 import {callModule, deleteFile, LOOKUP_PROFILE, readText, writeText} from './profile';
 
@@ -84,4 +95,16 @@ export function devicePackNeeds(device: PackDevice = DEVICE): PackNeedsHost {
       return free.ok ? free.value : null;
     },
   };
+}
+
+/**
+ * The packs one can download, read from the catalog URL (#728); a failed request is `BAD_CATALOG`,
+ * never an empty list.
+ */
+export async function fetchPackCatalog(fetcher: typeof fetch = fetch): Promise<PackResult<RemotePack[]>> {
+  try {
+    return parseRemoteCatalog(await fetchTextWith(fetcher, USER_AGENT)(PACK_CONFIG.catalogUrl));
+  } catch (error) {
+    return packFail('BAD_CATALOG', `the catalog could not be read: ${String(error)}`);
+  }
 }
