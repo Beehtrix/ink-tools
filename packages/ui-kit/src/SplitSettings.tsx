@@ -48,6 +48,11 @@ export type SplitSettingsProps = {
    * (#675). A footer that grows shortens the panes, and their pages split again.
    */
   footer?: React.ReactNode;
+  /**
+   * The section open first, over the one last open, such as Device Link's devices after a send found
+   * no receiver (#710); on the Nomad it opens as its own page.
+   */
+  initial?: string;
 };
 
 /**
@@ -96,14 +101,16 @@ export function forgetOpenSections(): void {
   lastOpen.clear();
 }
 
-export function SplitSettings({title, sections, onClose, action, footer}: SplitSettingsProps): React.JSX.Element {
+export function SplitSettings({title, sections, onClose, action, footer, initial}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
   const remembered = lastOpen.get(title);
   const first = sections[0]?.key ?? '';
   const known = (key: string | undefined) => key !== undefined && sections.some(section => section.key === key);
   // Two panes always show a section; the list shows one only after a tap.
-  const [openKey, setOpenKey] = useState<string | undefined>(known(remembered) ? remembered : undefined);
+  const [openKey, setOpenKey] = useState<string | undefined>(
+    known(initial) ? initial : known(remembered) ? remembered : undefined,
+  );
   const open = (key: string) => {
     lastOpen.set(title, key);
     setOpenKey(key);

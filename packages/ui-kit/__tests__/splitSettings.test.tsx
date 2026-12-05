@@ -245,3 +245,31 @@ describe('SplitSettings sections that grow (#715)', () => {
     expect(marks(grown('second'))).toBe(false);
   });
 });
+
+describe('SplitSettings with a section open first (#710)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  const mountOpen = (initial: string) => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={SECTIONS} onClose={jest.fn()} initial={initial} />);
+    });
+    return tree;
+  };
+
+  it('opens the named section on the Nomad, as its own page, over the list', () => {
+    windowOf(NOMAD);
+    const tree = mountOpen('third');
+    expect(texts(tree)).toContain('Third body');
+    expect(texts(tree)).not.toContain('First sample');
+  });
+
+  it('opens the named section on the Manta over the one last open', () => {
+    windowOf(MANTA);
+    const first = mount();
+    press(first, 'Second sample');
+    const tree = mountOpen('third');
+    expect(texts(tree)).toContain('Third body');
+    expect(texts(tree)).not.toContain('Second body');
+  });
+});

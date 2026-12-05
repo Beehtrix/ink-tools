@@ -20,6 +20,9 @@ import {
 import {pickState, showNoReceiver} from '../src/send/pickSession';
 import {copy} from '../src/copy';
 
+// Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
+jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
+
 const lan = (...parts: number[]) => parts.join('.');
 const answer = (alias: string, fingerprint: string) =>
   JSON.stringify({alias, fingerprint, port: 53317, protocol: 'https'});

@@ -227,7 +227,7 @@ PENDING_KIT_PARTS = frozenset({
     "plugins/lasso-actions/src/ui/ChooseScreen.tsx",
     "plugins/lasso-actions/src/ui/CollectionScreen.tsx",
 })
-PENDING_SETTINGS = frozenset({"plugins/device-link/src/SettingsView.tsx", "plugins/image-editing/App.tsx"})
+PENDING_SETTINGS = frozenset({"plugins/image-editing/App.tsx"})
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
 # The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).
 STOPPED_SUFFIX = " stopped with an error."

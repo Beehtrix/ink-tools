@@ -5,21 +5,28 @@
  */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {SwitchRow} from '@ink-tools/ui-kit';
+import {RowGroup, SwitchRow} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {SettingsForm} from '../App';
 import {copy} from '../src/copy';
 import {BACKGROUND_DEFAULT, INSERT_DEFAULT} from '../src/settings/device';
 
+// Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
+jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
+
 const noop = () => {};
 
-test('the switch shows its default, disabled, while the settings are not read (#528)', () => {
+type Form = React.ComponentProps<typeof SettingsForm>;
+
+/** The Settings form with these settings and devices, every handler a no-op. */
+function mountForm(settings: Form['settings'], devices: Form['devices'], nothingSent = false): ReactTestRenderer {
   let tree!: ReactTestRenderer;
   act(() => {
     tree = renderer.create(
       <SettingsForm
-        settings={null}
-        devices={null}
+        settings={settings}
+        devices={devices}
+        nothingSent={nothingSent}
         onChoose={noop}
         onRemove={noop}
         onSearch={noop}
@@ -29,6 +36,11 @@ test('the switch shows its default, disabled, while the settings are not read (#
       />,
     );
   });
+  return tree;
+}
+
+test('the switch shows its default, disabled, while the settings are not read (#528)', () => {
+  const tree = mountForm(null, null);
   const [row, ...inserts] = tree.root.findAllByType(SwitchRow);
   expect(row.props.title).toBe(copy.receiveInBackground);
   expect(row.props.value).toBe(BACKGROUND_DEFAULT);
@@ -43,23 +55,17 @@ test('the switch shows its default, disabled, while the settings are not read (#
 });
 
 test('«Search Again» waits for the settings after a send found no receiver (#528)', () => {
-  let tree!: ReactTestRenderer;
-  act(() => {
-    tree = renderer.create(
-      <SettingsForm
-        settings={null}
-        devices={[]}
-        nothingSent
-        onChoose={noop}
-        onRemove={noop}
-        onSearch={noop}
-        onBackground={noop}
-        onInsert={noop}
-        onClose={noop}
-      />,
-    );
-  });
+  const tree = mountForm(null, [], true);
   const searchAgain = pressables(tree.root, copy.searchAgain);
   expect(searchAgain.length).toBeGreaterThan(0);
   expect(searchAgain.every(button => button.props.disabled === true)).toBe(true);
+});
+
+test('«Saved Devices» holds its place while the settings are read, so nothing below it moves (#710, D152 A)', () => {
+  const captions = (settings: Form['settings']) =>
+    mountForm(settings, []).root.findAllByType(RowGroup).map(group => group.props.caption);
+  const loaded = {fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true};
+  const before = captions(null);
+  expect(before[0]).toBe(copy.savedHeading);
+  expect(before).toEqual(captions(loaded));
 });

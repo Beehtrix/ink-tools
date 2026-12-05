@@ -1,6 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 /** `text` as a sentence: with its own closing mark, or a full stop (#529). */
@@ -11,6 +11,11 @@ function sentence(text: string): string {
 export const copy = {
   /** The display name (#718); the folder, pluginID and pluginKey keep Device Link's. */
   title: 'Import & Export',
+  /** The Settings' sections, each one screen (#715, #710); «Toolbar Buttons» is `insertHeading`. */
+  devicesSection: 'Devices',
+  receiveSection: 'Receiving',
+  storageSection: STORAGE_CAPTION,
+  aboutSection: ABOUT_TEXT,
   /** The places of the Storage group (#645). */
   storageSettings: 'Settings',
   storageReceived: 'Received Files',

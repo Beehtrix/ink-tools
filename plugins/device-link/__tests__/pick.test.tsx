@@ -37,6 +37,9 @@ import {
 } from '../src/settings/device';
 import {fakeRelay} from '../test-support/fakeRelay';
 
+// Every Settings section at once: the panes are ui-kit's, tested there (#710, #715).
+jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
+
 const lan = (...parts: number[]) => parts.join('.');
 const pluginDir = async () => ok('/plugin');
 
