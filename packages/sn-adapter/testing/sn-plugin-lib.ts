@@ -24,6 +24,7 @@ export const PluginManager = {
 };
 
 export const PluginCommAPI = mocks(
+  'generateLassoPreview',
   'getLassoElements',
   'getLassoRect',
   'lassoElements',
@@ -71,6 +72,7 @@ export const PluginFileAPI = mocks(
   'insertKeyWord',
   'deleteKeyWord',
   'getKeyWords',
+  'generateNotePng',
 );
 
 export const NativeUIUtils = mocks('showRattaDialog', 'showErrorTipDialog');

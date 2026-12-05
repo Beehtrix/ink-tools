@@ -13,8 +13,8 @@ import {
   svgPolylines,
   traceMask,
   vectorUrl,
-} from '@ink-tools/picture-search/insert';
-import type {SearchResult} from '@ink-tools/picture-search/types';
+} from '../src/insert';
+import type {SearchResult} from '../src/types';
 
 describe('the vector path: SVG to strokes', () => {
   it('reads absolute and relative lines, H, V and Z as one closed stroke', () => {
