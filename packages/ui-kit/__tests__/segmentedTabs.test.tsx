@@ -97,3 +97,19 @@ test('every tab reserves its label in the open bold, unseen and unheard, so the 
     }
   }
 });
+
+test('an off tab keeps its label clear of its dashed outline, and the room wraps as the label does (#672)', () => {
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<SegmentedTabs items={ITEMS} openKey="cut" onOpen={() => {}} disabled />);
+  });
+  const crop = tabs(tree)[1];
+  const segmentPad = StyleSheet.flatten(crop.props.style).paddingHorizontal as number;
+  const outline = StyleSheet.flatten(crop.findByProps({testID: 'off-outline'}).props.style);
+  const shown = StyleSheet.flatten(crop.find(node => node.type === View && node.props.pointerEvents === 'none').props.style);
+  const room = StyleSheet.flatten(crop.findByProps({testID: 'label-room'}).props.style);
+  // The label starts past the outline's margin and its border, with a gap left over.
+  expect(shown.paddingHorizontal).toBeGreaterThan((outline.margin as number) + metrics.border);
+  // The unseen room has the same width as the label people see, so the row reserves the right lines.
+  expect(segmentPad + (room.paddingHorizontal as number)).toBe(shown.paddingHorizontal);
+});

@@ -16,8 +16,9 @@ Settings as a card of its tab, laid out as design 6.5 of [#672](https://github.c
 status line, the tabs **Adjust**, **Crop & Rotate**, **Cut Out** and **Style** beside ui-kit's
 history pill (**Revert to Original**, **Undo**, **Redo**), and each option a fixed picture from
 `assets/options/` (`src/options.ts`) over its short label: **Enhance**, **Lighter**, **Darker**,
-**Invert Colors** ([#131](https://github.com/martonpaulo/supernote-tools/issues/131)), **Trim Margins** ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)), **Rotate 90°**, **Flip Horizontal**, **Flip Vertical**,
-**Remove Background**, **Make Sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)), **Straighten Document** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)) and the styles. Cancel
+**Invert Colors** ([#131](https://github.com/martonpaulo/supernote-tools/issues/131)), **Trim Margins** ([#132](https://github.com/martonpaulo/supernote-tools/issues/132)), **Rotate 90°**, **Flip ↔**, **Flip ↕**,
+**Lift Subject**, **Make Sticker** ([#134](https://github.com/martonpaulo/ink-tools/issues/134)), **Scan Page** ([#137](https://github.com/martonpaulo/supernote-tools/issues/137)), the styles and **All Styles…**; a shortened
+card is heard by its full name, the one Settings shows (owner, design 6.1). Cancel
 asks after edits, then puts back the state of the open in one write (`seekStep`); Done keeps the
 last state. A tap
 lassoes the picture again by its rect, runs the same `pressEdit` a lasso row ran, with the view's

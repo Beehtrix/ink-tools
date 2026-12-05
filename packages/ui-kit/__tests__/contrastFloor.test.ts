@@ -27,6 +27,10 @@ describe('the contrast floor (#575)', () => {
     expect(contrastRatio(colour, metrics.paper)).toBeGreaterThanOrEqual(metrics.textContrast);
   });
 
+  it('keeps the off grey over the floor on the black bar (#672)', () => {
+    expect(contrastRatio(metrics.offOnInk, metrics.ink)).toBeGreaterThanOrEqual(metrics.textContrast);
+  });
+
   it('measures a grey under the floor as under it', () => {
     expect(contrastRatio('#777777', '#ffffff')).toBeLessThan(7);
     expect(contrastRatio('#000000', '#ffffff')).toBe(21);

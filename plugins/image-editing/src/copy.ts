@@ -51,9 +51,11 @@ export const copy = {
   'editor.drawCrop': 'Draw the area to keep, then press Done.',
   'editor.cancel': CANCEL_TEXT,
   'editor.done': DONE_TEXT,
-  /** Cancel after edits asks first in the host's dialog (#672, design 6.5 › Confirm dialogs). */
-  'editor.discard': (edits: number) =>
-    edits === 1 ? 'Discard your edit?' : `Discard your ${edits} edits?`,
+  /**
+   * Cancel after edits asks first in the host's dialog (#672, design 6.5 › Confirm dialogs). It
+   * counts nothing: after Undo alone the picture changed with no new edit, so «3 edits» was wrong.
+   */
+  'editor.discard': 'Discard your changes?',
   'editor.discardAction': 'Discard',
   'editor.keepEditing': 'Keep Editing',
   'editor.discardUnasked':
@@ -69,7 +71,7 @@ export const copy = {
   'done.invert': 'Colors inverted.',
   'done.crop': 'Cropped.',
   'done.trim': 'Margins trimmed.',
-  'done.rotate': 'Turned a quarter.',
+  'done.rotate': 'Rotated 90°.',
   'done.mirror': 'Flipped left to right.',
   'done.flip': 'Flipped top to bottom.',
   'done.document': 'Page straightened.',
@@ -99,11 +101,16 @@ export const copy = {
   'edit.document': 'Straighten Document',
   'edit.styles': 'Compare Styles',
   /**
-   * A card's label where it differs from the option's name: it opens a view, so it ends in «…»
-   * (#666). Every other card shows the name Settings uses and the screen reader speaks, so what is
-   * seen is what is heard (WCAG 2.5.3, #672's audit).
+   * The short card labels the owner approved in design 6.1 (#672, 2026-12-03), so every tab's
+   * cards fit one row on the Nomad and the Manta; the full name stays the spoken one and Settings'
+   * row. All Styles… opens a view, so it ends in «…» (#666).
    */
-  'card.styles': 'Compare Styles…',
+  'card.mirror': 'Flip ↔',
+  'card.flip': 'Flip ↕',
+  'card.document': 'Scan Page',
+  'card.background': 'Lift Subject',
+  'card.styles': 'All Styles…',
+  'card.black_white': 'Black & White',
   'edit.crop': 'Crop',
   'edit.erase': 'Erase',
   'settings.styles': 'Styles',

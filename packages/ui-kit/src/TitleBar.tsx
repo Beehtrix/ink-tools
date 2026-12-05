@@ -31,13 +31,18 @@ export type TitleBarProps = {
   /**
    * A text action at the band's leading edge, in place of the ×, such as «Cancel» that leaves an
    * editor with no change while `action` is «Done» (#719, #672). It takes the trailing action's
-   * slot width, so the title stays centred. It always acts, so it takes `onPress`; with it the
-   * trailing action is the one primary, in bold.
+   * slot width, so the title stays centred. It takes `onPress`; with it the trailing action is the
+   * one primary, in bold.
    */
-  cancel?: Required<BarAction>;
+  cancel?: LeadAction;
 };
 
-export type BarAction = {label: string; onPress?: () => void};
+/**
+ * A text action on the band. With `disabled`, as while an editor's edit runs, it takes no tap, its
+ * word is the off grey, and the screen reader hears it as a disabled button (interface rule 16, #672).
+ */
+export type BarAction = {label: string; onPress?: () => void; disabled?: boolean};
+type LeadAction = BarAction & {onPress: () => void};
 
 /** The `nativeID` of the bar's action, a screen-level action the render rules read (#411). */
 export const BAR_ACTION_ID = 'bar-action';
@@ -79,8 +84,17 @@ export const BAR_CANCEL_ID = 'bar-cancel';
 function Action({action, leading = false, primary = false}: {action: BarAction; leading?: boolean; primary?: boolean}): React.JSX.Element {
   const edge = leading ? styles.lead : styles.action;
   const label = (
-    <Text style={[shared.barAction, leading ? styles.leadText : styles.actionText, primary && styles.primaryText]}>{action.label}</Text>
+    <Text style={[shared.barAction, leading ? styles.leadText : styles.actionText, primary && styles.primaryText, action.disabled && styles.offText]}>
+      {action.label}
+    </Text>
   );
+  if (action.onPress && action.disabled) {
+    return (
+      <View accessible accessibilityRole="button" accessibilityLabel={action.label} accessibilityState={{disabled: true}} style={edge}>
+        {label}
+      </View>
+    );
+  }
   if (!action.onPress) {
     return (
       <View accessibilityLiveRegion="polite" style={edge}>
@@ -112,7 +126,7 @@ function Centred({
   lead: React.ReactNode;
   slot: number;
   action?: BarAction;
-  cancel?: Required<BarAction>;
+  cancel?: LeadAction;
 }): React.JSX.Element {
   const width = action || cancel ? Math.max(slot, ACTION_SLOT) : slot;
   return (
@@ -216,4 +230,6 @@ const styles = StyleSheet.create({
   leadText: {textAlign: 'left'},
   // Done beside Cancel: the one primary action, in bold, as the black fill marks it on a button (#719).
   primaryText: {fontWeight: 'bold'},
+  // An action that cannot act: the off grey, never the band's white (#672).
+  offText: {color: metrics.offOnInk},
 });

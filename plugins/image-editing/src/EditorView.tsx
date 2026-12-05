@@ -169,14 +169,14 @@ export function Editor({
   const cards = tab.edits.flatMap(id => edits.filter(edit => edit.id === id));
   const styleCards = state.tab === 'style' ? enabledStyles(settings) : [];
   const status = busy ? copy['editor.working'] : state.message ?? undefined;
-  const bar = (label: string, press: () => void) => ({label, onPress: busy ? undefined : press});
+
   return (
     <View style={shared.screen}>
       <TitleBar
         title={copy.title}
-        // Cancel always takes a press; while an edit runs it waits for it and does nothing (#672).
-        cancel={{label: copy['editor.cancel'], onPress: onCancel}}
-        action={bar(copy['editor.done'], onDone)}
+        // While an edit runs both are off, and look it (#672's audit).
+        cancel={{label: copy['editor.cancel'], onPress: onCancel, disabled: busy}}
+        action={{label: copy['editor.done'], onPress: onDone, disabled: busy}}
       />
       <View
         style={styles.stage}

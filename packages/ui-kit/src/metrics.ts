@@ -134,6 +134,8 @@ export const metrics = {
   placeholder: COLOUR.placeholder.value,
   /** Selected text in the field: a light grey, so the ink text stays readable over it. */
   selection: COLOUR.selection.value,
+  /** A title bar action that cannot act, on the black band: 9.0:1 on ink (interface rule 16, #672). */
+  offOnInk: COLOUR.offOnInk.value,
 } as const;
 
 type TextRole = keyof typeof tokens.text;

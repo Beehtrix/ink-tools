@@ -31,6 +31,9 @@ export const SEGMENTED_TABS_ID = 'segmented-tabs';
 /** A segment's label wraps once at most: two lines fit the control's height. */
 const LABEL_LINES = 2;
 
+/** From the off tab's dashed outline to its label: the outline's border and a small gap. */
+const LABEL_GAP = metrics.controlPadding / 2;
+
 export function SegmentedTabs<K extends string>({items, openKey, onOpen, disabled = false}: SegmentedTabsProps<K>): React.JSX.Element {
   return (
     <View accessibilityRole="tablist" nativeID={SEGMENTED_TABS_ID} style={[segmentGroup.group, styles.group]}>
@@ -82,12 +85,14 @@ const styles = StyleSheet.create({
   segment: {flex: 1, flexBasis: 0, paddingHorizontal: metrics.controlPadding / 2},
   open: {backgroundColor: metrics.ink},
   openLabel: {color: metrics.paper, fontWeight: 'bold'},
-  // The bold label that only reserves room: never seen nor heard.
-  room: {opacity: 0},
-  // The label people see, centred over that room, within the segment's padding.
+  // The bold label that only reserves room: never seen nor heard. It takes the same inset as the
+  // label people see, so both wrap alike.
+  room: {opacity: 0, paddingHorizontal: LABEL_GAP},
+  // The label people see, centred over that room, past the off tab's dashed outline (which sits at
+  // half the control padding) and its border, so a disabled label never touches it (#672's audit).
   shown: {
     ...StyleSheet.absoluteFillObject,
-    paddingHorizontal: metrics.controlPadding / 2,
+    paddingHorizontal: metrics.controlPadding / 2 + LABEL_GAP,
     justifyContent: 'center',
     alignItems: 'center',
   },

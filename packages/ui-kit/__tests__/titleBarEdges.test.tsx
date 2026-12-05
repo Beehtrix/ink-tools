@@ -130,4 +130,27 @@ describe('TitleBar with Cancel and Done (#719)', () => {
     expect(tree.root.findAll(node => node.props.accessibilityLabel === CLOSE_TEXT)).toHaveLength(0);
     expect(tree.root.findAll(node => node.props.nativeID === BAR_CANCEL_ID && node.props.accessibilityRole === 'button')).not.toHaveLength(0);
   });
+
+  it('draws an off Cancel and Done in the off grey, takes no tap and says they are disabled (#672)', () => {
+    let tree!: ReactTestRenderer;
+    const pressed: string[] = [];
+    act(() => {
+      tree = renderer.create(
+        <TitleBar
+          title="Sample Editor"
+          cancel={{label: 'Cancel', onPress: () => pressed.push('cancel'), disabled: true}}
+          action={{label: 'Done', onPress: () => pressed.push('done'), disabled: true}}
+        />,
+      );
+    });
+    for (const word of ['Cancel', 'Done']) {
+      const button = tree.root.find(node => node.type === View && node.props.accessibilityLabel === word);
+      expect(button.props.accessibilityRole).toBe('button');
+      expect(button.props.accessibilityState).toEqual({disabled: true});
+      expect(button.props.onPress).toBeUndefined();
+      const text = tree.root.find(node => node.type === Text && node.props.children === word);
+      expect(StyleSheet.flatten(text.props.style).color).toBe(metrics.offOnInk);
+    }
+    expect(pressed).toEqual([]);
+  });
 });

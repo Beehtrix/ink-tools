@@ -777,7 +777,8 @@ test('Cancel after edits asks, puts back the state of the open in one write, and
   f.deps.press = jest.fn(async (_edit, run) => run('undo'));
   await cancelEditor(close, f.deps);
   expect(f.deps.confirm).toHaveBeenCalledWith(
-    copy['editor.discard'](2),
+    // It counts nothing, so Undo alone never reads as «edits» (#672's audit).
+    'Discard your changes?',
     copy['editor.discardAction'],
     copy['editor.keepEditing'],
   );

@@ -894,7 +894,7 @@ export async function cancelEditor(
   }
   if (at.changes !== 0) {
     const answer = await deps.confirm(
-      copy['editor.discard'](Math.abs(at.changes)),
+      copy['editor.discard'],
       copy['editor.discardAction'],
       copy['editor.keepEditing'],
     );

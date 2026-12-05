@@ -420,9 +420,9 @@ describe('the editor view (#226, #672)', () => {
     const {tree, h} = await show({...READY, tab: 'crop'});
     const labels = tree.root.findAllByType(OptionCard).map(card => card.props.label);
     const spoken = tree.root.findAllByType(OptionCard).map(card => card.props.spokenLabel);
-    // What is seen is what is heard (WCAG 2.5.3): the card shows the name it is spoken by.
-    expect(labels).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document']);
-    expect(spoken).toEqual(labels);
+    // The owner's short labels (design 6.1, #672); the screen reader hears the full name.
+    expect(labels).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip ↔', 'Flip ↕', 'Scan Page']);
+    expect(spoken).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document']);
     await act(async () => {
       pressable(tree, 'Flip Horizontal').props.onPress();
     });
@@ -468,7 +468,10 @@ describe('the editor view (#226, #672)', () => {
     expect(tree.root.findAllByType(SegmentedTabs)[0].props.disabled).toBe(true);
     expect(tree.root.findAllByType(HistoryPill)[0].props.disabled).toBe(true);
     expect(tree.root.findAllByType(OptionCard).every(card => card.props.disabled)).toBe(true);
-    expect(tree.root.findAllByType(TitleBar)[0].props.action.onPress).toBeUndefined();
+    // Cancel and Done are off and look it (#672's audit), not white words that do nothing.
+    const bar = tree.root.findAllByType(TitleBar)[0].props;
+    expect(bar.action.disabled).toBe(true);
+    expect(bar.cancel.disabled).toBe(true);
   });
 
   test('a pen mode reuses the editor: its card black, the rest off, Undo on its strokes (#672)', async () => {
@@ -486,9 +489,9 @@ describe('the editor view (#226, #672)', () => {
       ['Crop', true, false],
       ['Trim Margins', false, true],
       ['Rotate 90°', false, true],
-      ['Flip Horizontal', false, true],
-      ['Flip Vertical', false, true],
-      ['Straighten Document', false, true],
+      ['Flip ↔', false, true],
+      ['Flip ↕', false, true],
+      ['Scan Page', false, true],
     ]);
     expect(tree.root.findAllByType(SegmentedTabs)[0].props.disabled).toBe(true);
     // Revert acts on the image, so it is off; Undo takes the stroke, Redo has none.
