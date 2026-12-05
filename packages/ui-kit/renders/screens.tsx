@@ -54,6 +54,7 @@ const PEN_STORAGE = async () => ({
 import LassoActionsSettings from '../../../plugins/lasso-actions/App';
 import type {PackDeps} from '../../../plugins/lasso-actions/src/ui/PacksGroup';
 import {packFileName, serializeCatalog, type RemotePack} from '@ink-tools/pack-store';
+import {LANGUAGES} from '@ink-tools/ink-core';
 import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
 import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
 import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
@@ -735,11 +736,11 @@ const TITLES = accountSyncCopy['titles.title'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 const smartPen = (section?: string) =>
   settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />, section);
-/** Lasso Actions' Language Packs (#728): Português installed, Español and English offered, synthetic sizes. */
+/** Lasso Actions' Language Packs (#728): the first registry language installed, the others offered, synthetic sizes. */
 const LASSO_PACK = (language: string, version: string, megabytes: number, hash: string): RemotePack => ({
   language, version, size: Math.round(megabytes * 1024 * 1024), sha256: hash.repeat(64), licence: 'CC BY-SA 4.0', url: `https://example.test/${language}.pack`,
 });
-const LASSO_PACKS: RemotePack[] = [LASSO_PACK('pt', '2', 14, 'a'), LASSO_PACK('es', '1', 12, 'b'), LASSO_PACK('en', '1', 3.4, 'c')];
+const LASSO_PACKS: RemotePack[] = [LASSO_PACK(LANGUAGES[0], '2', 14, 'a'), LASSO_PACK(LANGUAGES[1], '1', 12, 'b'), LASSO_PACK(LANGUAGES[2], '1', 3.4, 'c')];
 const LASSO_PACK_DEPS: PackDeps = {
   catalog: async () => ({ok: true, value: LASSO_PACKS}),
   host: {

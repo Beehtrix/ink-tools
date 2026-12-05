@@ -41,6 +41,8 @@ export type PackDeps = {
 /**
  * Pack languages that are no translation language, by their own name. ink-core's LANGUAGE_NAMES
  * holds only the translation languages, and adding one there would add translation directions.
+ * shortcut: one map here, while English is the only pack language outside them; upgrade to native names
+ * in the language registry once a second one comes.
  */
 const PACK_ONLY_NAMES: Readonly<Record<string, string>> = {en: 'English'};
 

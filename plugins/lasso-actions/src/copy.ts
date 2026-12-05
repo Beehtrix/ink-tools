@@ -12,7 +12,7 @@ export const copy = {
   'settings.storage': STORAGE_CAPTION,
   'settings.about': ABOUT_TEXT,
   /** The section that lists the language packs one can download (#728). */
-  'settings.packs': 'Language Packs',
+  'settings.packs': SHARED_PACKS_LABEL,
   'module.lookup': 'Lookup',
   'module.lookupNote':
     'Lasso a handwritten word and insert an image, a definition, a summary or a translation for it.',
