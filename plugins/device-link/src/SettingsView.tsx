@@ -1,7 +1,7 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {Text, ToastAndroid, View} from 'react-native';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, shared, RowGroup, SETTINGS_ID, StorageGroup, SwitchRow, TitleBar} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, PagedColumn, ReportBugGroup, shared, RowGroup, SETTINGS_ID, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
 import type {ConfirmAsk, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
@@ -165,6 +165,10 @@ export function SettingsView({
   );
 }
 
+/** The Storage group's stand-ins where a test leaves it out: never shown, so never measured or freed for real. */
+const NOT_SHOWN_MEASURE: StorageMeasure = async () => ({items: []});
+const NOT_SHOWN_FREE: StorageFree = async () => ({ok: true, value: {freedBytes: 0}});
+
 /**
  * Settings (#307, #289): «Receive in the Background» first, in its own group with its note, so it
  * stays in place while the search below fills in; then the saved devices a send lists, each with
@@ -206,6 +210,16 @@ export function SettingsForm({
   // moves on e-ink when the file is read and a press never writes over it (D101 A, D152 A).
   const chosen = settings?.last ?? null;
   const pool = labelPool(settings === null ? [] : savedDevices(settings), devices);
+  // A RowGroup element, so the column splits its rows over pages, never leaving a page half empty
+  // on the Nomad (#594, #645). A hook runs on every render: without a measure it is not shown.
+  const storage = useStorageGroup({
+    tool: copy.title,
+    measure: measureStorage ?? NOT_SHOWN_MEASURE,
+    free: freeStorage ?? NOT_SHOWN_FREE,
+    ask,
+    places: LINK_PLACE_LABELS,
+    log: line => console.log(`Relay: settings: ${line}`),
+  });
   return (
     // Marked as Settings, so the renders hold it to one screen until it moves onto SplitSettings (#715).
     <View nativeID={SETTINGS_ID} style={shared.screen}>
@@ -253,16 +267,7 @@ export function SettingsForm({
             }}
           />
         )}
-        {measureStorage && freeStorage && (
-          <StorageGroup
-            tool={copy.title}
-            measure={measureStorage}
-            free={freeStorage}
-            ask={ask}
-            places={LINK_PLACE_LABELS}
-            log={line => console.log(`Relay: settings: ${line}`)}
-          />
-        )}
+        {measureStorage && freeStorage && storage}
         <ReportBugGroup config={plugin} />
       </PagedColumn>
       <Button
