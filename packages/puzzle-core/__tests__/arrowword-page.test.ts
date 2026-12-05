@@ -1,5 +1,6 @@
 import {
   arrowwordAnswers,
+  arrowwordFromCode,
   assertNativeGreys,
   checkArrowword,
   createPage,
@@ -13,6 +14,7 @@ import {
   type InkStroke,
   type ReadText,
 } from '../src';
+import { ARROWWORD_BANK_FILES, arrowwordBank } from '../src/arrowword-banks';
 import { cellCenter } from '../src/page/grid';
 import { maskedClueBank } from '../testing/clue-bank';
 
@@ -106,5 +108,37 @@ describe('checkArrowword', () => {
     expect(result.empty).toEqual([skipped]);
     expect(result.wrong).toEqual([]);
     expect(result.unread.map(u => u.index)).toEqual([missed]);
+  });
+});
+
+describe('a down clue and its arrow (#401)', () => {
+  // A German hard grid whose two-clue cells drew the lower clue's last line under its arrow.
+  const de = arrowwordFromCode('AW-DE8X8-H-B0', { de: arrowwordBank(ARROWWORD_BANK_FILES.de) });
+  const deLayout = layoutPage({ orientation: 'portrait', hand: 'right', cellMm: 15, lattice: 'square', columns: de.columns, rows: de.rows });
+  const page = createPage(deLayout);
+  drawArrowword(page, deLayout.grid, de);
+  const { cell, x: left0, y: top0, columns } = deLayout.grid;
+
+  test('no clue text reaches the strip of its arrow', () => {
+    const a = Math.round(cell * 0.07);
+    const GAP = 4;
+    const shared = new Set(de.slots.filter(slot => slot.direction === 'across').map(slot => slot.clueCell));
+    const downs = de.slots.filter(slot => slot.direction === 'down' && shared.has(slot.clueCell));
+    expect(downs.length).toBeGreaterThan(0);
+    for (const slot of downs) {
+      const left = left0 + (slot.clueCell % columns) * cell;
+      const tip = top0 + (Math.floor(slot.clueCell / columns) + 1) * cell;
+      const middle = left + cell / 2;
+      const marked: number[] = [];
+      // The arrow's strip and a small gap above it, where a last line once sat against the arrow.
+      for (let y = Math.round(tip - a - GAP); y < tip - 2; y++) {
+        for (let x = Math.round(left + 3); x < left + cell - 3; x++) {
+          // The arrow narrows from 2a wide at its top to its tip.
+          if (Math.abs(x - middle) <= Math.min(a, tip - y) + 1) continue;
+          if (page.pixels[y * page.width + x] !== TONES.soft) marked.push(x);
+        }
+      }
+      expect([slot.clue, marked.length]).toEqual([slot.clue, 0]);
+    }
   });
 });

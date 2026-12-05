@@ -43,7 +43,8 @@ export function fitClue(clue: string, cell: number, height: number): string[] {
   const inset = Math.round(cell * INSET_SHARE);
   const size = mmToPx(TEXT_SIZE.arrowClueMm);
   const lines = wrapClue(pageText(clue), cell - 2 * inset, size);
-  if (clueBlock(lines.length) > height - inset) throw new Error(`the clue «${clue}» takes ${lines.length} lines, more than its clue cell holds`);
+  // The arrow keeps its own strip at the foot of the share, so no line of the clue runs into it.
+  if (clueBlock(lines.length) > height - inset - Math.round(cell * ARROW_SHARE)) throw new Error(`the clue «${clue}» takes ${lines.length} lines, more than its clue cell holds`);
   return lines;
 }
 
@@ -61,10 +62,12 @@ function drawClue(raster: Raster, grid: Grid, slot: ArrowwordSlot, top: number, 
   const step = Math.round(size * TEXT_SIZE.lineStep);
   const lines = fitClue(slot.clue, cell, height);
   const block = clueBlock(lines.length);
-  const first = top + (height - block) / 2 + capHeight(size);
+  const a = Math.round(cell * ARROW_SHARE);
+  // A down clue's arrow points out of the share's foot: the text is centred above it (#401).
+  const room = slot.direction === 'down' ? height - a : height;
+  const first = top + (room - block) / 2 + capHeight(size);
   lines.forEach((line, i) => drawText(raster, line, left + cell / 2, first + i * step, { size, weight: FONT_WEIGHTS.regular, tone: 'ink', align: 'center' }));
 
-  const a = Math.round(cell * ARROW_SHARE);
   if (slot.direction === 'across') {
     const tip = left + cell;
     const middle = top + height / 2;
