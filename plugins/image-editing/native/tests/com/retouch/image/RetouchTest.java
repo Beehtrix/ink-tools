@@ -17,6 +17,7 @@ public final class RetouchTest {
     rotateTurnsClockwiseAndSwapsTheSize();
     mirrorAndFlipReverseTheirAxis();
     invertMakesDarkModePaper();
+    invertTurnsALassoPreviewGradientToItsNegative();
     trimCutsWhiteAndClearMargins();
     cropNeedsItsBox();
     everyStyleEndsOnTheScreensGreys();
@@ -189,8 +190,28 @@ public final class RetouchTest {
     Retouch.apply(Retouch.Edit.INVERT, picture);
     check((picture.argb[0] & 0xFF) == 235, "the dark background becomes paper");
     check((picture.argb[1] & 0xFF) == 25, "the light text becomes ink");
-    check(picture.argb[2] == 0x8000FFFF, "a colour inverts and keeps its alpha");
+    // Red at alpha 0x80 shows (255, 127, 127) on paper; its negative is (0, 128, 128), opaque.
+    check(picture.argb[2] == 0xFF008080, "a half-clear colour inverts as the page shows it");
     check((picture.argb[0] >>> 24) == 0xFF, "an opaque pixel stays opaque");
+  }
+
+  /**
+   * #735: the lasso preview draws a grey picture as black whose alpha is the darkness (Manta,
+   * 2026-12-05). Inverting only the colour turned the whole gradient white on the page.
+   */
+  private static void invertTurnsALassoPreviewGradientToItsNegative() {
+    int[] shown = {0, 21, 128, 234, 255};
+    int[] argb = new int[shown.length];
+    for (int i = 0; i < shown.length; i++) {
+      argb[i] = (255 - shown[i]) << 24;
+    }
+    Retouch.Picture picture = new Retouch.Picture(argb, shown.length, 1);
+    Retouch.apply(Retouch.Edit.INVERT, picture);
+    for (int i = 0; i < shown.length; i++) {
+      check(picture.argb[i] == gray(255 - shown[i]),
+          "preview grey " + shown[i] + " inverts to opaque " + (255 - shown[i]) + ", got "
+              + Integer.toHexString(picture.argb[i]));
+    }
   }
 
   private static void trimCutsWhiteAndClearMargins() {

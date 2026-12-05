@@ -87,12 +87,20 @@ public enum ImageStyles {
         switch id {
         case "enhance": enhance(&picture)
         case "lighter", "darker": step(&picture, lighter: id == "lighter")
-        case "invert": picture.argb = picture.argb.map { $0 ^ 0x00FF_FFFF }
+        case "invert": picture.argb = picture.argb.map(invertShown)
         default: throw ImageStyleError.unknownEdit(id)
         }
     }
 
     // MARK: Retouch
+
+    /// The negative of what the page shows, opaque (`Retouch.invert`, #735): the pixel over white
+    /// paper, then inverted, so a clear pixel becomes black.
+    static func invertShown(_ pixel: UInt32) -> UInt32 {
+        let a = pixel >> 24
+        let channel = { (shift: UInt32) in a - (pixel >> shift & 0xFF) * a / 0xFF }
+        return 0xFF00_0000 | channel(16) << 16 | channel(8) << 8 | channel(0)
+    }
 
     static let enhanceGamma = 1.2
     static let gammaStep = 1.25

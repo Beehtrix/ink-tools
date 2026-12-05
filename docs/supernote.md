@@ -1070,6 +1070,12 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   apple, Retouch's cutout log read `alpha clear 9 partial 144154 opaque 637`, grey 157/158/254,
   so a mask built on opaque pixels clears the object [measured, Image Editing 0.1.0 beta 15, Manta,
   2026-11-25, [#134](https://github.com/martonpaulo/ink-tools/issues/134)].
+- The lasso preview of a grey picture draws each grey as black with its darkness as alpha: the 400 x
+  300 test picture's input held RGB 0 at alphas 0 to 255 and almost no opaque pixel. So an edit that
+  changes the colour and keeps the alpha changes nothing on the page; Invert Colors composites over
+  white first [measured, Manta, 2026-11-27 debug input of
+  [#132](https://github.com/martonpaulo/ink-tools/issues/132); cause of
+  [#735](https://github.com/martonpaulo/ink-tools/issues/735)].
 
 ### Handwriting recognition language
 

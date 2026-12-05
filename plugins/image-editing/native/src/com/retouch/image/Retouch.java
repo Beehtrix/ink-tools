@@ -371,12 +371,22 @@ public final class Retouch {
   }
 
   /**
-   * Inverts each colour in place and keeps its alpha (#131): a dark-mode screenshot becomes dark
-   * text on paper. Colour stays colour, as the other geometric edits keep it.
+   * Inverts what the page shows, in place (#131, #735): each pixel composited over white paper,
+   * then its negative, opaque. A dark-mode screenshot becomes dark text on paper; colour stays
+   * colour. The lasso preview draws a grey as black with its darkness as alpha (measured on the
+   * Manta, `docs/supernote.md` › Plugins), so inverting the colour alone kept black and the
+   * picture came out almost white. A clear pixel shows paper, so it becomes black.
    */
   public static void invert(Picture picture) {
-    for (int i = 0; i < picture.argb.length; i++) {
-      picture.argb[i] ^= 0x00FFFFFF;
+    int[] argb = picture.argb;
+    for (int i = 0; i < argb.length; i++) {
+      int c = argb[i];
+      int a = alphaOf(c);
+      // MAX minus (colour over white): a - colour * a / MAX for each channel.
+      int r = a - ((c >> 16) & MAX) * a / MAX;
+      int g = a - ((c >> 8) & MAX) * a / MAX;
+      int b = a - (c & MAX) * a / MAX;
+      argb[i] = OPAQUE | (r << 16) | (g << 8) | b;
     }
   }
 
