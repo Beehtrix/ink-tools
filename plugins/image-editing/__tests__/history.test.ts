@@ -10,7 +10,10 @@ import {
   recordEdit,
   redoStep,
   restoreStep,
+  seekStep,
   stateRect,
+  stepsOf,
+  topPath,
   undoStep,
 } from '../src/history';
 
@@ -171,4 +174,28 @@ test('a state goes back at its own top left, or at the current one when it has n
   const saved = {path: 'o', width: 400, height: 300};
   expect(stateRect(RECT, saved)).toBe(RECT);
   expect(stateRect(RECT, {...saved, left: 60, top: 70})).toEqual({...RECT, left: 60, top: 70});
+});
+
+test('Cancel goes straight back to the state of the open, and the later ones wait for Redo (#672)', () => {
+  let history = recordEdit(EMPTY, PLACE, RECT, state('e1'), state('o'), 1).history;
+  const opened = topPath(findEntry(history, PLACE));
+  expect(opened).toBe('e1');
+  for (const path of ['e2', 'e3']) {
+    history = recordEdit(history, PLACE, RECT, state(path), null, 2).history;
+  }
+  expect(stepsOf(findEntry(history, PLACE))).toEqual({undo: true, redo: false, revert: true});
+  const back = seekStep(history, PLACE, opened)!;
+  expect(back.show.path).toBe('e1');
+  const {history: after, drop} = back.after(RECT, 3);
+  expect(drop).toEqual([]);
+  expect(findEntry(after, PLACE)!.states.map(s => s.path)).toEqual(['o', 'e1']);
+  expect(redoStep(after, PLACE)!.show.path).toBe('e2');
+  // Already there: nothing to put back.
+  expect(seekStep(after, PLACE, opened)).toBeNull();
+  // A picture never edited before the open goes back to its original.
+  expect(seekStep(history, PLACE, null)!.show.path).toBe('o');
+  // An Undo past the open: Cancel steps forward to it.
+  const undone = undoStep(after, PLACE)!.after(RECT, 4).history;
+  expect(seekStep(undone, PLACE, opened)!.show.path).toBe('e1');
+  expect(stepsOf(null)).toEqual({undo: false, redo: false, revert: false});
 });

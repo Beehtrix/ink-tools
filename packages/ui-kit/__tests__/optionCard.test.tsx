@@ -78,3 +78,11 @@ describe('OptionCard and OptionGrid (#719)', () => {
     expect(grid).toMatchObject({flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'flex-start'});
   });
 });
+
+test('a card is a touch target the size rules can read: its height is written out (#672)', () => {
+  const {screenBreaks} = require('../src/screenBreaks');
+  expect(screenBreaks(mount().root)).toEqual([]);
+  for (const card of cards(mount())) {
+    expect(StyleSheet.flatten(card.props.style).minHeight).toBeGreaterThanOrEqual(metrics.touchTarget);
+  }
+});

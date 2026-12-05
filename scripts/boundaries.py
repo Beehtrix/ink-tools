@@ -182,6 +182,8 @@ OWN_PAGE_TEXT = re.compile(
 PLUGIN_CODE = re.compile(r"^plugins/[^/]+/")
 TITLE_BAR = re.compile(r"<TitleBar\b")
 ON_CLOSE = re.compile(r"\bonClose=")
+# A bar's leading Cancel takes the ×'s place and leaves the view, as an editor's does (#719, #672).
+BAR_CANCEL = re.compile(r"\bcancel=")
 BACK_KEY = re.compile(r"\buseBackKey\(")
 BUTTON = re.compile(r"<Button\b")
 # A reason line that says «Close, then», as if a Close button stood beside the ×; ui-kit's
@@ -222,7 +224,6 @@ OWN_KIT_PARTS = (
 )
 # The plugin views that drew a kit part when the rule landed (#719): their two-line status lines.
 PENDING_KIT_PARTS = frozenset({
-    "plugins/image-editing/src/EditorView.tsx",
     "plugins/lasso-actions/src/ui/ChooseScreen.tsx",
     "plugins/lasso-actions/src/ui/CollectionScreen.tsx",
 })
@@ -474,8 +475,8 @@ def no_close(rel, lines):
                 element += rest[rest.find("<TitleBar"):] if not element else rest
                 if "/>" in rest or rest.rstrip().endswith(">") and element.count("<") == 1:
                     break
-            if not ON_CLOSE.search(element):
-                found.append((rel, number, "close", "a TitleBar with no onClose; every full view shows ui-kit's Close"))
+            if not ON_CLOSE.search(element) and not BAR_CANCEL.search(element):
+                found.append((rel, number, "close", "a TitleBar with no onClose or Cancel; every full view shows ui-kit's Close"))
     back = next((number for number, line in code if BACK_KEY.search(line)), None)
     if back is not None and not any(ON_CLOSE.search(line) for _n, line in code):
         found.append((rel, back, "close", "a full view (it binds Back) that passes onClose to no TitleBar, ErrorView, Needs or LoadingView"))

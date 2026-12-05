@@ -35,7 +35,7 @@ public enum Registry {
     public enum ImageEditingStyles {
         public static let styles: [String] = ["photo", "line_art", "black_white", "dither", "atkinson"]
         public static let options: [String] = ["transparent", "thick"]
-        public static let edits: [String] = ["enhance", "lighter", "darker", "undo", "restore", "rotate", "mirror", "flip", "invert", "trim", "background", "sticker", "document", "styles", "crop", "erase"]
+        public static let edits: [String] = ["enhance", "lighter", "darker", "undo", "restore", "rotate", "mirror", "flip", "invert", "trim", "background", "sticker", "document", "styles", "crop", "erase", "redo"]
     }
 
     /// The .note format and the versions the reader accepts (notefile.format-versions).

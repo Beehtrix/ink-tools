@@ -21,6 +21,9 @@ function mount(openKey: Key, onOpen: (key: Key) => void = () => {}): ReactTestRe
   return tree;
 }
 
+/** The labels people see, not the unseen room each tab reserves (#672). */
+const seen = (node: {type: unknown; props: {testID?: string}}) => node.type === Text && node.props.testID !== 'label-room';
+
 const tabs = (tree: ReactTestRenderer) => tree.root.findAll(node => node.type === Pressable && node.props.accessibilityRole === 'tab');
 
 describe('SegmentedTabs (#719)', () => {
@@ -49,7 +52,7 @@ describe('SegmentedTabs (#719)', () => {
     const found = tabs(tree);
     expect(found.map(tab => tab.props.accessibilityState.selected)).toEqual([false, true, false, false]);
     expect(found.map(tab => StyleSheet.flatten(tab.props.style).backgroundColor)).toEqual([undefined, metrics.ink, undefined, undefined]);
-    const labels = tree.root.findAll(node => node.type === Text).map(node => StyleSheet.flatten(node.props.style));
+    const labels = tree.root.findAll(seen).map(node => StyleSheet.flatten(node.props.style));
     expect(labels[1]).toMatchObject({color: metrics.paper, fontWeight: 'bold'});
     expect(labels[0].fontWeight).toBeUndefined();
     expect(labels.every(label => label.textAlign === 'center')).toBe(true);
@@ -65,12 +68,12 @@ describe('SegmentedTabs (#719)', () => {
     expect(found.map(tab => tab.props.accessibilityState.disabled)).toEqual([true, true, true, true]);
     expect(StyleSheet.flatten(found[1].props.style).backgroundColor).toBe(metrics.ink);
     expect(found.map(tab => tab.findAll(node => node.type === View && node.props.testID === 'off-outline').length)).toEqual([1, 0, 1, 1]);
-    const colours = tree.root.findAll(node => node.type === Text).map(node => StyleSheet.flatten(node.props.style).color);
+    const colours = tree.root.findAll(seen).map(node => StyleSheet.flatten(node.props.style).color);
     expect(colours).toEqual([metrics.context, metrics.paper, metrics.context, metrics.context]);
   });
 
   it('lets a long label wrap once, never more', () => {
-    const lines = mount('adjust').root.findAll(node => node.type === Text).map(node => node.props.numberOfLines);
+    const lines = mount('adjust').root.findAll(seen).map(node => node.props.numberOfLines);
     expect(lines).toEqual([2, 2, 2, 2]);
   });
 
@@ -78,8 +81,19 @@ describe('SegmentedTabs (#719)', () => {
     const opened: Key[] = [];
     const found = tabs(mount('adjust', key => opened.push(key)));
     // The label is the tab's own text, which the screen reader speaks.
-    expect(found.map(tab => tab.findByType(Text).props.children)).toEqual(ITEMS.map(item => item.label));
+    expect(found.map(tab => tab.find(seen).props.children)).toEqual(ITEMS.map(item => item.label));
     act(() => found[3].props.onPress());
     expect(opened).toEqual(['style']);
   });
+});
+
+test('every tab reserves its label in the open bold, unseen and unheard, so the row never moves (#672)', () => {
+  for (const open of ['adjust', 'crop'] as const) {
+    const rooms = mount(open).root.findAll(node => node.type === Text && node.props.testID === 'label-room');
+    expect(rooms.map(room => room.props.children)).toEqual(ITEMS.map(item => item.label));
+    for (const room of rooms) {
+      expect(StyleSheet.flatten(room.props.style)).toMatchObject({fontWeight: 'bold', opacity: 0});
+      expect(room.props.importantForAccessibility).toBe('no-hide-descendants');
+    }
+  }
 });

@@ -221,6 +221,18 @@ const IMAGE_EDITOR: ImageEditorState = {
   marks: [],
   strokes: [],
   message: null,
+  tab: 'adjust',
+  steps: {undo: false, redo: false, revert: false},
+  opening: null,
+  changes: 0,
+  names: [],
+  ahead: [],
+  undoneMarks: [],
+};
+/** The editor after one edit (#672): Revert and Undo act, Redo is off, the line says how. */
+const IMAGE_EDITED: Partial<ImageEditorState> = {
+  steps: {undo: true, redo: false, revert: true},
+  message: imageEditingCopy['editor.takeBack'](imageEditingCopy['done.lighter']),
 };
 const noop = () => {};
 /** Account Sync with Calendar and ICS on and one synthetic feed, scrolled to its ICS feeds (#30). */
@@ -244,10 +256,12 @@ async function imageEditor(state: Partial<ImageEditorState> = {}) {
       state={{...IMAGE_EDITOR, ...state} as ImageEditorState}
       settings={imageEditingSettings}
       onEdit={noop}
-      onApply={noop}
+      onStyle={noop}
+      onTab={noop}
       onMark={noop}
-      onClear={noop}
-      onUndoStroke={noop}
+      onRevert={noop}
+      onUndo={noop}
+      onRedo={noop}
       onDone={noop}
       onCancel={noop}
       onRetry={noop}
@@ -915,9 +929,15 @@ export const SCREENS: ScreenRender[] = [
   {name: 'ui-kit-controls', render: () => mount(<ControlsSheet />)},
   {name: 'ui-kit-control-rows', render: () => mount(<ControlRowsSheet />)},
   {name: 'image-editing-editor', render: () => imageEditor()},
+  {name: 'image-editing-adjust', render: () => imageEditor(IMAGE_EDITED)},
+  {name: 'image-editing-crop-rotate', render: () => imageEditor({...IMAGE_EDITED, tab: 'crop'})},
+  {name: 'image-editing-cut-out', render: () => imageEditor({...IMAGE_EDITED, tab: 'cut'})},
+  {name: 'image-editing-style', render: () => imageEditor({...IMAGE_EDITED, tab: 'style'})},
+  {name: 'image-editing-undone', render: () => imageEditor({steps: {undo: false, redo: true, revert: false}, message: imageEditingCopy['editor.undone'](imageEditingCopy['edit.lighter'])})},
+  {name: 'image-editing-working', render: () => imageEditor({...IMAGE_EDITED, busy: 'enhance'})},
   {name: 'image-editing-editor-failed', render: () => imageEditor({phase: 'failed', message: imageEditingCopy['editor.noPreview']} as Partial<ImageEditorState>)},
-  {name: 'image-editing-erase', render: () => imageEditor({draw: 'erase'})},
-  {name: 'image-editing-erase-stroked', render: () => imageEditor({draw: 'erase', marks: [STROKE], strokes: ['/w/101-stroke.png']})},
+  {name: 'image-editing-erase', render: () => imageEditor({tab: 'cut', draw: 'erase', message: imageEditingCopy['editor.drawErase']})},
+  {name: 'image-editing-erase-stroked', render: () => imageEditor({tab: 'cut', draw: 'erase', marks: [STROKE], strokes: ['/w/101-stroke.png'], message: imageEditingCopy['editor.drawErase']})},
   {name: 'device-link-pick', render: () => mount(<DeviceLinkPick title="Send Page" devices={TRANSFER_DEVICES} onPick={noop} onClose={noop} />)},
   // The saved devices at once, then «Other Devices…», which searches (#670).
   {name: 'device-link-pick-saved', render: () => mount(<DeviceLinkPick title="Send Page" devices={SAVED_DEVICES} onPick={noop} onOthers={noop} onClose={noop} />)},
@@ -940,7 +960,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},
   {name: 'image-editing-error', render: () => mount(<ErrorView problem={{what: imageEditingCopy['press.failedTitle']('Enhance'), reason: imageEditingCopy['press.failedReason']}} onClose={noop} />)},
-  {name: 'image-editing-crop', render: () => imageEditor({draw: 'crop', marks: [STROKE]})},
+  {name: 'image-editing-crop', render: () => imageEditor({tab: 'crop', draw: 'crop', marks: [STROKE], message: imageEditingCopy['editor.drawCrop']})},
   {name: 'image-editing-opening', render: () => imageEditor({phase: 'opening'})},
   {name: 'image-editing-styles-failed', render: () => mount(<ImageStylesGrid state={{phase: 'failed', reason: 'render', enabled: ['photo']}} onPick={noop} onToggle={noop} onRetry={noop} onClose={noop} />)},
 ];

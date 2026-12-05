@@ -54,7 +54,8 @@
           "document",
           "styles",
           "crop",
-          "erase"
+          "erase",
+          "redo"
         ]
       }
     }

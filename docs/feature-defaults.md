@@ -98,7 +98,7 @@ plugin keeps a settings file ([#40](https://github.com/martonpaulo/ink-tools/iss
 | Remove Background | on | Image Editing › Editor Buttons › Remove Background | - |
 | Make Sticker | on | Image Editing › Editor Buttons › Make Sticker | - |
 | Document | on | Image Editing › Editor Buttons › Document | - |
-| Other editor buttons | Undo, Restore Original, Rotate 90°, Mirror, Flip, Invert, Trim and Styles all on | Image Editing › Editor Buttons › *edit* | - |
+| Other editor buttons | Undo, Redo, Revert to Original, Rotate 90°, Flip Horizontal, Flip Vertical, Invert Colors, Trim Margins and Compare Styles all on | Image Editing › Editor Buttons › *edit* | - |
 | Styles | Photo, Line Art, Black and White, Dither and Clean Dither all on | Image Editing › Styles › *style*; with every style off, the Styles button goes | - |
 | Styles › White to Transparent | off | Styles › White to Transparent, kept in `styles.json` | `transparent` |
 | Styles › Thicker Lines | off | Styles › Thicker Lines, kept in `styles.json` | `thick` |

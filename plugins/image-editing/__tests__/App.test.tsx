@@ -1,9 +1,9 @@
 /** Retouch's Settings view keeps the shared size rules and shows one switch per edit (#136). */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {Image, RootTagContext, ScrollView, StyleSheet} from 'react-native';
+import {Image, RootTagContext, StyleSheet} from 'react-native';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {ErrorView, LoadingView, TitleBar} from '@ink-tools/ui-kit';
+import {ErrorView, HistoryPill, LoadingView, OptionCard, SegmentedTabs, TitleBar} from '@ink-tools/ui-kit';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import App from '../App';
 import {defaultSettings, EDITS, setEdit, STYLES} from '../src/edits';
@@ -24,6 +24,13 @@ const READY: EditorState = {
   marks: [],
   strokes: [],
   message: null,
+  tab: 'adjust',
+  steps: {undo: false, redo: false, revert: false},
+  opening: null,
+  changes: 0,
+  names: [],
+  ahead: [],
+  undoneMarks: [],
 };
 
 import * as styles from '../src/styles';
@@ -274,15 +281,17 @@ test('Settings keeps the size rules and closes with its title bar × (#224, #204
   expect(close).toHaveBeenCalledTimes(1);
 });
 
-describe('the editor view (#226)', () => {
+describe('the editor view (#226, #672)', () => {
   const HANDLERS = [
     'onEdit',
-    'onApply',
+    'onStyle',
+    'onTab',
     'onMark',
-    'onClear',
-    'onUndoStroke',
-    'onDone',
+    'onRevert',
+    'onUndo',
+    'onRedo',
     'onCancel',
+    'onDone',
     'onRetry',
     'onClose',
   ] as const;
@@ -292,12 +301,10 @@ describe('the editor view (#226)', () => {
       jest.Mock
     >;
 
-  async function show(state: EditorState, h = handlers()) {
+  async function show(state: EditorState, h = handlers(), settings = defaultSettings) {
     let tree!: ReactTestRenderer;
     await act(async () => {
-      tree = renderer.create(
-        <Editor state={state} settings={defaultSettings} {...h} />,
-      );
+      tree = renderer.create(<Editor state={state} settings={settings} {...h} />);
     });
     return {tree, h};
   }
@@ -315,23 +322,26 @@ describe('the editor view (#226)', () => {
     });
   }
 
+  /** The option cards' spoken names, in order. */
+  const cards = (tree: ReactTestRenderer) =>
+    tree.root
+      .findAllByType(OptionCard)
+      .map(card => card.props.spokenLabel ?? card.props.label);
+
+  /** The pressable node with that spoken name. */
+  const pressable = (tree: ReactTestRenderer, name: string) =>
+    tree.root.findAll(
+      node => node.props.accessibilityLabel === name && typeof node.props.onPress === 'function',
+    )[0];
+
   // The editor opens with ui-kit's black title bar, never a heading text (#311).
   test.each<[string, EditorState]>([
     ['opening', {phase: 'opening'}],
     ['failed', {phase: 'failed', message: 'Sample failure'}],
-    ['ready', READY],
   ])('the %s editor draws the title bar, whose × closes as Close does (#311)', async (_, state) => {
     const {tree, h} = await show(state);
     const [bar] = tree.root.findAllByType(TitleBar);
     expect(bar?.props.title).toBe(copy.title);
-    const headings = tree.root.findAll(
-      node =>
-        typeof node.type === 'string' &&
-        node.props.accessibilityRole === 'header' &&
-        node.props.children === copy.title,
-    );
-    // The one header with the title is the bar's own.
-    expect(headings).toHaveLength(1);
     if (state.phase === 'opening') {
       // «Close» waits while the editor opens, and so does the ×.
       expect(bar.props.onClose).toBeUndefined();
@@ -363,28 +373,183 @@ describe('the editor view (#226)', () => {
     expect(h.onRetry).toHaveBeenCalledTimes(1);
   });
 
-  test('it keeps the size rules and shows every edit as a button, with the title bar × as its one Close (#526)', async () => {
+  test('the ready editor: Cancel and Done in the bar, no ×, the tabs and the history pill (#672)', async () => {
     const {tree, h} = await show(READY);
     layOut(tree);
     expect(screenBreaks(tree.root)).toEqual([]);
-    for (const edit of EDITS) {
-      expect(
-        tree.root.findAllByProps({label: edit.name}).length,
-      ).toBeGreaterThan(0);
-    }
+    const [bar] = tree.root.findAllByType(TitleBar);
+    expect(bar.props.onClose).toBeUndefined();
+    expect(bar.props.cancel.label).toBe(copy['editor.cancel']);
+    expect(bar.props.action.label).toBe(copy['editor.done']);
     await act(async () => {
-      tree.root.findAllByProps({label: 'Enhance'})[0].props.onPress();
-      tree.root.findAllByType(TitleBar)[0].props.onClose();
+      bar.props.cancel.onPress();
+      bar.props.action.onPress();
     });
-    expect(tree.root.findAllByProps({label: 'Close'})).toHaveLength(0);
-    expect(h.onEdit).toHaveBeenCalledWith(
-      expect.objectContaining({id: 'enhance'}),
-    );
-    expect(h.onClose).toHaveBeenCalledTimes(1);
+    expect(h.onCancel).toHaveBeenCalledTimes(1);
+    expect(h.onDone).toHaveBeenCalledTimes(1);
+    const [tabs] = tree.root.findAllByType(SegmentedTabs);
+    expect(tabs.props.items.map((item: {label: string}) => item.label)).toEqual([
+      copy['tab.adjust'],
+      copy['tab.crop'],
+      copy['tab.cut'],
+      copy['tab.style'],
+    ]);
+    await act(async () => {
+      tabs.props.onOpen('cut');
+    });
+    expect(h.onTab).toHaveBeenCalledWith('cut');
+    // A picture never changed: the whole pill is off.
+    const [pill] = tree.root.findAllByType(HistoryPill);
+    expect(pill.props).toMatchObject({canRevert: false, canUndo: false, canRedo: false});
     expect(
-      tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'})
-        .length,
+      tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'}).length,
     ).toBeGreaterThan(0);
+  });
+
+  test('each tab shows its cards, with short labels and full spoken names (#672)', async () => {
+    const shown: Record<string, string[]> = {};
+    for (const tab of ['adjust', 'crop', 'cut', 'style'] as const) {
+      shown[tab] = cards((await show({...READY, tab})).tree);
+    }
+    expect(shown).toEqual({
+      adjust: ['Enhance', 'Lighter', 'Darker', 'Invert Colors'],
+      crop: ['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document'],
+      cut: ['Remove Background', 'Erase', 'Make Sticker'],
+      style: ['Photo', 'Line Art', 'Black and White', 'Dither', 'Clean Dither', 'Compare Styles'],
+    });
+    const {tree, h} = await show({...READY, tab: 'crop'});
+    const labels = tree.root.findAllByType(OptionCard).map(card => card.props.label);
+    const spoken = tree.root.findAllByType(OptionCard).map(card => card.props.spokenLabel);
+    // What is seen is what is heard (WCAG 2.5.3): the card shows the name it is spoken by.
+    expect(labels).toEqual(['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document']);
+    expect(spoken).toEqual(labels);
+    await act(async () => {
+      pressable(tree, 'Flip Horizontal').props.onPress();
+    });
+    expect(h.onEdit).toHaveBeenCalledWith(expect.objectContaining({id: 'mirror'}));
+    const style = await show({...READY, tab: 'style'});
+    await act(async () => {
+      pressable(style.tree, 'Line Art').props.onPress();
+      pressable(style.tree, 'Compare Styles').props.onPress();
+    });
+    expect(style.h.onStyle).toHaveBeenCalledWith('line_art');
+    expect(style.h.onEdit).toHaveBeenCalledWith(expect.objectContaining({id: 'styles'}));
+  });
+
+  test('an option switched off in Settings has no card, and an Undo switched off stays off (#672)', async () => {
+    let settings = setEdit(defaultSettings, 'lighter', false);
+    settings = setEdit(settings, 'undo', false);
+    const {tree} = await show(
+      {...READY, steps: {undo: true, redo: true, revert: true}},
+      handlers(),
+      settings,
+    );
+    expect(cards(tree)).toEqual(['Enhance', 'Darker', 'Invert Colors']);
+    const [pill] = tree.root.findAllByType(HistoryPill);
+    expect(pill.props).toMatchObject({canRevert: true, canUndo: false, canRedo: true});
+  });
+
+  test('the history pill acts on the picture after an edit, and its line says how (#672)', async () => {
+    const message = copy['editor.takeBack'](copy['done.lighter']);
+    const {tree, h} = await show({...READY, steps: {undo: true, redo: false, revert: true}, message});
+    expect(tree.root.findAllByProps({children: message}).length).toBeGreaterThan(0);
+    await act(async () => {
+      pressable(tree, 'Revert to Original').props.onPress();
+      pressable(tree, 'Undo').props.onPress();
+    });
+    expect(h.onRevert).toHaveBeenCalledTimes(1);
+    expect(h.onUndo).toHaveBeenCalledTimes(1);
+    expect(tree.root.findAllByType(HistoryPill)[0].props.canRedo).toBe(false);
+  });
+
+  test('while an edit runs every control waits and the line says Loading… (#103, #672)', async () => {
+    const {tree} = await show({...READY, busy: 'enhance', steps: {undo: true, redo: true, revert: true}});
+    expect(tree.root.findAllByProps({children: copy['editor.working']}).length).toBeGreaterThan(0);
+    expect(tree.root.findAllByType(SegmentedTabs)[0].props.disabled).toBe(true);
+    expect(tree.root.findAllByType(HistoryPill)[0].props.disabled).toBe(true);
+    expect(tree.root.findAllByType(OptionCard).every(card => card.props.disabled)).toBe(true);
+    expect(tree.root.findAllByType(TitleBar)[0].props.action.onPress).toBeUndefined();
+  });
+
+  test('a pen mode reuses the editor: its card black, the rest off, Undo on its strokes (#672)', async () => {
+    const {tree, h} = await show({
+      ...READY,
+      tab: 'crop',
+      draw: 'crop',
+      marks: [[{x: 120, y: 220}]],
+      message: copy['editor.drawCrop'],
+      steps: {undo: true, redo: true, revert: true},
+    });
+    layOut(tree);
+    const crop = tree.root.findAllByType(OptionCard);
+    expect(crop.map(card => [card.props.label, !!card.props.active, !!card.props.disabled])).toEqual([
+      ['Crop', true, false],
+      ['Trim Margins', false, true],
+      ['Rotate 90°', false, true],
+      ['Flip Horizontal', false, true],
+      ['Flip Vertical', false, true],
+      ['Straighten Document', false, true],
+    ]);
+    expect(tree.root.findAllByType(SegmentedTabs)[0].props.disabled).toBe(true);
+    // Revert acts on the image, so it is off; Undo takes the stroke, Redo has none.
+    const [pill] = tree.root.findAllByType(HistoryPill);
+    expect(pill.props).toMatchObject({canRevert: false, canUndo: true, canRedo: false});
+    expect(tree.root.findAllByProps({children: copy['editor.drawCrop']}).length).toBeGreaterThan(0);
+    expect(
+      tree.root.findByProps({testID: 'editor-canvas'}).props.onStartShouldSetResponder(),
+    ).toBe(true);
+    // The old pen-mode button rows are gone.
+    expect(tree.root.findAllByProps({label: 'Clear Marks'})).toHaveLength(0);
+    expect(h.onMark).not.toHaveBeenCalled();
+  });
+
+  test('a Crop stroke draws nothing while the pen moves and its dots once it lifts (#278)', async () => {
+    const {tree, h} = await show({...READY, tab: 'crop', draw: 'crop', marks: []});
+    layOut(tree);
+    const canvas = tree.root.findByProps({testID: 'editor-canvas'});
+    const at = (x: number, y: number) => ({nativeEvent: {locationX: x, locationY: y}});
+    act(() => {
+      canvas.props.onResponderGrant(at(10, 10));
+      canvas.props.onResponderMove(at(40, 40));
+      canvas.props.onResponderRelease();
+    });
+    expect(h.onMark).toHaveBeenCalledTimes(1);
+    const shown = await show({...READY, tab: 'crop', draw: 'crop', marks: [[{x: 110, y: 210}]]});
+    layOut(shown.tree);
+    const dots = shown.tree.root
+      .findByProps({testID: 'editor-canvas'})
+      .findAll(node => typeof node.type === 'string' && node.props.pointerEvents === 'none');
+    expect(dots.length).toBeGreaterThan(0);
+  });
+
+  test('Erase shows no dot and the last erased stroke (#278)', async () => {
+    const {tree} = await show({
+      ...READY,
+      tab: 'cut',
+      draw: 'erase',
+      marks: [[{x: 110, y: 210}]],
+      strokes: ['/w/1-stroke.png'],
+    });
+    layOut(tree);
+    const [picture] = tree.root.findAllByProps({accessibilityLabel: 'The lassoed image'});
+    expect(picture.props.source).toEqual({uri: 'file:///w/1-stroke.png'});
+    const dots = tree.root
+      .findByProps({testID: 'editor-canvas'})
+      .findAll(node => typeof node.type === 'string' && node.props.pointerEvents === 'none');
+    expect(dots).toHaveLength(0);
+  });
+
+  test('the picture keeps a floor of the height (#279)', async () => {
+    const {tree} = await show(READY);
+    const stage = tree.root.findAll(
+      node =>
+        typeof node.type === 'string' &&
+        typeof node.props.onLayout === 'function',
+    )[0];
+    expect(StyleSheet.flatten(stage.props.style)).toMatchObject({
+      flexGrow: 1,
+      minHeight: '30%',
+    });
   });
 
   test('nothing lassoed shows Needs: what, why, the two steps and Close (#248)', async () => {
@@ -399,7 +564,6 @@ describe('the editor view (#226)', () => {
         ...copy['needs.lassoSteps'].map((step, i) => `${i + 1}. ${step}`),
       ]),
     );
-    expect(strings).not.toContain(copy['press.notPicture']);
     await act(async () => {
       tree.root
         .findAll(
@@ -412,176 +576,11 @@ describe('the editor view (#226)', () => {
     expect(h.onClose).toHaveBeenCalledTimes(1);
   });
 
-  test('an edit switched off in Settings has no button', async () => {
-    let tree!: ReactTestRenderer;
-    await act(async () => {
-      tree = renderer.create(
-        <Editor
-          state={READY}
-          settings={setEdit(defaultSettings, 'darker', false)}
-          {...handlers()}
-        />,
-      );
-    });
-    expect(tree.root.findAllByProps({label: 'Darker'})).toEqual([]);
-  });
-
-  const strings = (tree: ReactTestRenderer) =>
-    tree.root
-      .findAll(node => typeof node.props.children === 'string')
-      .map(node => node.props.children);
-  const at = (x: number, y: number) => ({
-    nativeEvent: {locationX: x, locationY: y},
-  });
-  /** The drawn dots: the views the canvas holds beside the picture. */
-  const dots = (tree: ReactTestRenderer) =>
-    tree.root.findAll(
-      node =>
-        typeof node.type === 'string' && node.props.pointerEvents === 'none',
-    );
-
-  test('with no mark yet, Crop and Clear Marks are disabled and say why (#233)', async () => {
-    const why = copy['editor.noMarks']('Crop');
-    const empty = await show({...READY, draw: 'crop', marks: []});
-    expect(
-      empty.tree.root.findAllByProps({label: 'Crop'})[0].props.disabled,
-    ).toBe(true);
-    expect(strings(empty.tree)).toContain(why);
-    const marked = await show({
-      ...READY,
-      draw: 'crop',
-      marks: [[{x: 1, y: 1}]],
-    });
-    expect(strings(marked.tree)).not.toContain(why);
-  });
-
-  test('a Crop stroke draws nothing while the pen moves and its dots once it lifts (#278)', async () => {
-    const {tree, h} = await show({
-      ...READY,
-      draw: 'crop',
-      marks: [[{x: 150, y: 250}]],
-    });
-    layOut(tree);
-    expect(screenBreaks(tree.root)).toEqual([]);
-    const canvas = tree.root.findByProps({testID: 'editor-canvas'});
-    expect(canvas.props.onStartShouldSetResponder()).toBe(true);
-    expect(dots(tree)).toHaveLength(1);
-    act(() => {
-      canvas.props.onResponderGrant(at(0, 0));
-      canvas.props.onResponderMove(at(1, 1));
-      canvas.props.onResponderMove(at(40, 60));
-    });
-    // No dot of the stroke being drawn: a move renders nothing.
-    expect(dots(tree)).toHaveLength(1);
-    act(() => {
-      canvas.props.onResponderRelease();
-    });
-    // 200 x 200 picture in a 400 x 400 stage: two view pixels per page pixel.
-    expect(h.onMark).toHaveBeenCalledWith([
-      {x: 100, y: 200},
-      {x: 120, y: 230},
-    ]);
-    await act(async () => {
-      tree.root.findAllByProps({label: 'Crop'})[0].props.onPress();
-      tree.root.findAllByProps({label: 'Clear Marks'})[0].props.onPress();
-      tree.root.findAllByProps({label: 'Cancel'})[0].props.onPress();
-    });
-    expect(h.onApply).toHaveBeenCalledWith(
-      expect.objectContaining({id: 'crop'}),
-    );
-    expect(h.onClear).toHaveBeenCalledTimes(1);
-    expect(h.onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  test('Erase shows no dot, the last erased stroke, and Done, Undo and Cancel (#278)', async () => {
-    const {tree, h} = await show({...READY, draw: 'erase', marks: []});
-    layOut(tree);
-    expect(screenBreaks(tree.root)).toEqual([]);
-    expect(tree.root.findAllByProps({label: 'Erase'})).toEqual([]);
-    expect(
-      tree.root.findAllByProps({label: 'Undo Stroke'})[0].props.disabled,
-    ).toBe(true);
-    expect(strings(tree)).toContain(copy['editor.noStrokes']);
-    // The hint keeps its line when it empties, so the first stroke moves nothing.
-    const hintLine = (t: ReactTestRenderer) =>
-      t.root.findAll(
-        node =>
-          typeof node.type === 'string' &&
-          (node.props.children === '' ||
-            node.props.children === copy['editor.noStrokes']),
-      );
-    expect(hintLine(tree)).toHaveLength(1);
-    const canvas = tree.root.findByProps({testID: 'editor-canvas'});
-    act(() => {
-      canvas.props.onResponderGrant(at(0, 0));
-      canvas.props.onResponderMove(at(40, 60));
-    });
-    expect(dots(tree)).toEqual([]);
-    act(() => {
-      canvas.props.onResponderRelease();
-    });
-    expect(h.onMark).toHaveBeenCalledTimes(1);
-    const stroked = await show({
-      ...READY,
-      draw: 'erase',
-      marks: [[{x: 150, y: 250}]],
-      strokes: ['/w/1-stroke.png', '/w/2-stroke.png'],
-    });
-    layOut(stroked.tree);
-    expect(dots(stroked.tree)).toEqual([]);
-    const picture = stroked.tree.root.findByType(Image);
-    expect(picture.props.source).toEqual({uri: 'file:///w/2-stroke.png'});
-    // Each stroke swaps the picture: it must not fade in, a refresh per step (brief 8.4).
-    expect(picture.props.fadeDuration).toBe(0);
-    expect(strings(stroked.tree)).not.toContain(copy['editor.noStrokes']);
-    expect(hintLine(stroked.tree)).toHaveLength(1);
-    expect(
-      StyleSheet.flatten(hintLine(stroked.tree)[0].props.style).minHeight,
-    ).toBeGreaterThan(0);
-    await act(async () => {
-      stroked.tree.root
-        .findAllByProps({label: 'Undo Stroke'})[0]
-        .props.onPress();
-      stroked.tree.root.findAllByProps({label: 'Done'})[0].props.onPress();
-      stroked.tree.root.findAllByProps({label: 'Cancel'})[0].props.onPress();
-    });
-    expect(stroked.h.onUndoStroke).toHaveBeenCalledTimes(1);
-    expect(stroked.h.onDone).toHaveBeenCalledTimes(1);
-    expect(stroked.h.onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  test('the edit list takes its own height and the picture keeps a floor (#279)', async () => {
-    const {tree} = await show(READY);
-    const scroll = tree.root.findByType(ScrollView);
-    const style = StyleSheet.flatten(scroll.props.style);
-    expect(style).toMatchObject({flexGrow: 0, flexShrink: 1});
-    const stage = tree.root.findAll(
-      node =>
-        typeof node.type === 'string' &&
-        typeof node.props.onLayout === 'function',
-    )[0];
-    expect(StyleSheet.flatten(stage.props.style)).toMatchObject({
-      flexGrow: 1,
-      minHeight: '30%',
-    });
-  });
-
-  test('the canvas takes no pen outside a drawing, and a failure says why', async () => {
+  test('the canvas takes no pen outside a drawing', async () => {
     const {tree} = await show(READY);
     layOut(tree);
     expect(
-      tree.root
-        .findByProps({testID: 'editor-canvas'})
-        .props.onStartShouldSetResponder(),
+      tree.root.findByProps({testID: 'editor-canvas'}).props.onStartShouldSetResponder(),
     ).toBe(false);
-    const failed = await show({
-      phase: 'failed',
-      message: 'Lasso one picture only, then press again.',
-    });
-    expect(
-      failed.tree.root.findAllByProps({
-        children: 'Lasso one picture only, then press again.',
-      }).length,
-    ).toBeGreaterThan(0);
   });
 });

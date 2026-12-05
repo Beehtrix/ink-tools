@@ -9,6 +9,7 @@ import {
   DEVICE,
   Done,
   EditDeps,
+  EditOptions,
   onePicture,
   removeFile,
   runEdit,
@@ -188,12 +189,13 @@ export async function loadMemory(
 /** A tap: the style runs on the page with its options, then becomes the first tile next time. */
 export async function chooseStyle(
   style: StyleId,
-  options: StyleOptions,
+  /** The two options, and, from the editor's Style tab, the picture's `target` (#672). */
+  options: EditOptions,
   deps: EditDeps = DEVICE,
 ): Promise<Done> {
   const done = await runEdit(style, deps, options);
   if (done.kind === 'edited') {
-    const memory: StylesMemory = {last: style, ...options};
+    const memory: StylesMemory = {last: style, transparent: options.transparent, thick: options.thick};
     const work = await deps.workDir();
     const saved = work.ok
       ? await deps.native.writeText(stylesPath(work.value), JSON.stringify(memory))
