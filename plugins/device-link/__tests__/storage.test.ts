@@ -1,8 +1,10 @@
 /**
  * Device Link's Storage group (#645): its private folder, its received items and Note Editor's
  * requests over a fake folder, item by item, and Free, which empties the requests and keeps the
- * settings, the pairing, the identity and the received items.
+ * settings, the pairing, the identity, the received items and the shared folder's pack store and files.
  */
+import {PACK_CONFIG, PACK_STORE_FOLDER} from '@ink-tools/pack-store';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {fail} from '@ink-tools/sn-adapter/official';
 import {EDITOR_FOLDER} from '../src/editor/operations';
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from '../src/storage';
@@ -13,10 +15,18 @@ type Folders = Record<string, Record<string, number>>;
 const PRIVATE = '/private/relay';
 const EDITOR = EDITOR_FOLDER.replace(/\/+$/, '');
 
+/** The shared folder: one chosen-languages file beside the pack store, whose folder is listed too. */
+const SHARED = REGISTRY.storageSharedFolder.folder;
+const sharedDisk = (): Folders => ({
+  [SHARED]: {'languages.json': 200, [PACK_CONFIG.storeFolder]: 4096},
+  [PACK_STORE_FOLDER]: {[PACK_CONFIG.catalogFile]: 500, 'de.pack': 9000},
+});
+
 const disk = (): Folders => ({
   [PRIVATE]: {'settings.json': 600, 'pairing.json': 200, 'relay-identity.p12': 2500},
   [`${PRIVATE}/tmp`]: {'pending.json': 100, 'received-1.png': 90000},
   [EDITOR]: {'action.json': 300, 'picture-1.png': 40000},
+  ...sharedDisk(),
 });
 
 function folder(files: Folders) {
@@ -36,8 +46,10 @@ test('measures the settings, the received items and the Note Editor requests, it
     ['Settings', 3300],
     ['Received Files', 90100],
     ['Note Editor Requests', 40300],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
-  expect(report.total).toBe(133700);
+  expect(report.total).toBe(143400);
 });
 
 test('a private folder the host does not name leaves each private place not measured, never 0 KB', async () => {
@@ -46,16 +58,19 @@ test('a private folder the host does not name leaves each private place not meas
     ['Settings', 'no plugin folder'],
     ['Received Files', 'no plugin folder'],
     ['Note Editor Requests', 40300],
+    ['Language Packs', 9500],
+    ['Shared Files', 200],
   ]);
   expect(report.unread).toBe(2);
   expect(LINK_PLACE_LABELS.map(place => place.label)).toEqual(report.items.map(item => item.label));
 });
 
-test('Free empties the Note Editor requests; the settings, the identity and the received items stay', async () => {
+test('Free empties the Note Editor requests; the settings, the identity, the received items and the shared folder stay', async () => {
   const files = disk();
   const freed = await freeLinkStorage(folder(files));
   expect(freed).toEqual({ok: true, value: {freedBytes: 40300, removed: 2}});
   expect(files[PRIVATE]).toEqual({'settings.json': 600, 'pairing.json': 200, 'relay-identity.p12': 2500});
   expect(files[`${PRIVATE}/tmp`]).toEqual({'pending.json': 100, 'received-1.png': 90000});
   expect(files[EDITOR]).toEqual({});
+  expect({[SHARED]: files[SHARED], [PACK_STORE_FOLDER]: files[PACK_STORE_FOLDER]}).toEqual(sharedDisk());
 });

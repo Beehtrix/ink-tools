@@ -327,6 +327,8 @@ const LINK_ITEMS: StorageShownItem[] = [
   {label: deviceLinkCopy.storageSettings, rebuildable: false, bytes: 5 * KB},
   {label: deviceLinkCopy.storageReceived, rebuildable: false, failure: 'IO: denied'},
   {label: deviceLinkCopy.storageEditor, rebuildable: true, bytes: 312 * KB},
+  {label: deviceLinkCopy.storagePacks, rebuildable: false, bytes: 42 * KB * KB},
+  {label: deviceLinkCopy.storageShared, rebuildable: false, bytes: 1 * KB},
 ];
 export const LINK_STORAGE = async () => ({items: LINK_ITEMS});
 
