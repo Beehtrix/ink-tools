@@ -32,8 +32,6 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
   Black and White, Dither and Clean Dither (Atkinson). Tap one to use it. **White to Transparent**
   lets the page template show through, and **Thicker Lines** widens Line Art's strokes. The style
   you chose last comes first next time.
-- **Enhance All Images** and **Undo All Images** run on every picture of the page, then the
-  editor closes.
 - Each edit is a button of the editor and a switch in the plugin's Settings.
 - Each style is a switch in Settings too; with every style off, the Styles button goes.
 

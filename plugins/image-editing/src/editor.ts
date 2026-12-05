@@ -482,8 +482,7 @@ async function relasso(at: Ready, deps: EditorDeps): Promise<Found | string> {
 
 /**
  * A tap on an edit. A pen edit with no marks lassoed with the picture starts drawing in the view;
- * a page-wide edit runs on the page and closes the view; every other edit runs on the picture,
- * which is then shown again.
+ * every other edit runs on the picture, which is then shown again.
  */
 export async function runEditorEdit(
   edit: EditDefinition,
