@@ -14,7 +14,7 @@ import {
   PERMISSION_INTERNET,
   registerButton,
   requestPermission,
-  Result,
+  resultLine,
   SHOW_FULL_VIEW,
   SHOW_NO_VIEW,
   unregisterButton,
@@ -166,10 +166,7 @@ const DEVICE: ButtonDeps = {
 /** The buttons the host holds now, as this runtime registered them. */
 const registered = new Set<number>();
 
-const describe = (what: string, result: Result<unknown>): string =>
-  result.ok
-    ? `${what}: ok`
-    : `${what} failed: ${result.code} ${result.message}`;
+const describe = resultLine;
 
 /**
  * Each button follows its switch; a failed call is logged and leaves the state as it was, so the

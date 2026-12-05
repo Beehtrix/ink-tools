@@ -20,6 +20,7 @@ import {
   startActionChannel,
   registerButton,
   registerSettingsEntry,
+  resultLine,
   SHOW_FULL_VIEW,
   SHOW_NO_VIEW,
   showPluginView,
@@ -49,6 +50,8 @@ import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
 import {placePicked, placeRendered} from './src/receive/receive';
 import {insertPicture} from './src/insert/pickPicture';
+import {syncInsertButtons} from './src/insert/buttons';
+import {loadSettings} from './src/settings/device';
 import {addDocPage} from './src/insert/addDocPage';
 import {askPage, insertDocumentPage} from './src/insert/pickPage';
 import {addPending} from './src/receive/pending';
@@ -67,7 +70,7 @@ AppRegistry.registerComponent(appName, () => App);
 
 function report(what, result) {
   if (!result.ok) {
-    console.error(`Relay: ${what} failed: ${result.code} ${result.message}`);
+    console.error(`Relay: ${resultLine(what, result)}`);
   }
 }
 
@@ -122,28 +125,12 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   showType: SHOW_FULL_VIEW,
 }).then(result => report('receive button', result));
 
-/** An insert from a file stored on the tablet: a NOTE sidebar button that opens the picker (#710). */
-function registerInsertButton(id, name, label) {
-  // shortcut: Receive's icon stands in until an insert icon is drawn; draw one before a release.
-  registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
-    id,
-    name,
-    icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
-    showType: SHOW_NO_VIEW,
-  }, {opensView: true}).then(result => report(label, result));
-}
-
-// A picture, or one page of a PDF, stored on the tablet goes onto the open page (#710).
-registerInsertButton(INSERT_PICTURE_ID, copy.insertPictureButton, 'insert picture button');
-registerInsertButton(INSERT_PAGE_ID, copy.insertPageButton, 'insert page button');
-
-// «Add Page to Note» (#710): on the Document toolbar; the page waits for the next open note.
-registerButton(BUTTON_TYPE_SIDEBAR, ['DOC'], {
-  id: ADD_PAGE_ID,
-  name: copy.addPageButton,
-  icon: Image.resolveAssetSource(require('./assets/receive.png')).uri,
-  showType: SHOW_NO_VIEW,
-}).then(result => report('add page button', result));
+// A picture, or one page of a PDF, stored on the tablet goes onto the open page, and «Add Page to
+// Note» keeps the Document app's page for the next note (#710): each button only while its
+// Settings switch is on.
+loadSettings(relay())
+  .then(settings => syncInsertButtons(settings))
+  .catch(error => console.error(`Relay: insert buttons failed: ${error.message}`));
 
 function showLine(line) {
   closePluginView();

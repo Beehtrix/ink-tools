@@ -434,7 +434,7 @@ test('Send Text keeps the title bar\'s Close while it waits, never while it read
 });
 
 test('the send half announces the certificate fingerprint, the saved one only without it', async () => {
-  const settings = {fingerprint: 'saved', pins: {}, last: null, saved: [], background: false, deleteRefused: false};
+  const settings = {fingerprint: 'saved', pins: {}, last: null, saved: [], background: false, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true};
   const {api} = fakeRelay();
   await expect(
     ownFingerprint(api, settings, async () => ok('/p')),

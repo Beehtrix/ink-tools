@@ -10,11 +10,14 @@ import {ALIAS, noteHost} from './run';
 import {onBackgroundSwitch, setBackground} from './receive/background';
 import {requestSettings} from './receive/session';
 import {discoverDevices} from './send/sendPng';
+import {INSERT_BUTTONS, syncInsertButtons} from './insert/buttons';
 import {freeLinkStorage, LINK_PLACE_LABELS, measureLinkStorage} from './storage';
 import plugin from '../PluginConfig.json';
 import {
   BACKGROUND_DEFAULT,
   forget,
+  INSERT_DEFAULT,
+  InsertSwitch,
   ownFingerprint,
   loadSettings,
   renamed,
@@ -148,6 +151,18 @@ export function SettingsView({
     });
   };
 
+  // An insert button's switch (#710): read again first, so a switch turned meanwhile is kept; once
+  // saved, the button follows it at once. Not saved: the switch shows what is saved.
+  const switchInsert = async (key: InsertSwitch, on: boolean) => {
+    setSettings(shown => (shown === null ? shown : {...shown, [key]: on}));
+    const next = {...(await loadSettings(native)), [key]: on};
+    if (await saveSettings(native, next)) {
+      await syncInsertButtons(next);
+    } else {
+      setSettings(shown => (shown === null ? shown : {...shown, [key]: !on}));
+    }
+  };
+
   return (
     <SettingsForm
       settings={settings}
@@ -160,6 +175,7 @@ export function SettingsView({
       freeStorage={freeStorage}
       onSearch={() => settings !== null && search(settings)}
       onBackground={switchBackground}
+      onInsert={switchInsert}
       onClose={close}
     />
   );
@@ -188,6 +204,7 @@ export function SettingsForm({
   freeStorage,
   onSearch,
   onBackground,
+  onInsert,
   onClose,
 }: {
   settings: Settings | null;
@@ -204,6 +221,8 @@ export function SettingsForm({
   freeStorage?: StorageFree;
   onSearch: () => void;
   onBackground: (on: boolean) => void;
+  /** An insert button's switch turned (#710). */
+  onInsert: (key: InsertSwitch, on: boolean) => void;
   onClose: () => void;
 }) {
   // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
@@ -234,6 +253,18 @@ export function SettingsForm({
             onChange={onBackground}
             disabled={settings === null}
           />
+        </RowGroup>
+        {/* Each insert button exists only while its switch is on (#710); at its default, on, until the file is read. */}
+        <RowGroup caption={copy.insertHeading}>
+          {INSERT_BUTTONS.map(button => (
+            <SwitchRow
+              key={button.key}
+              title={button.name}
+              value={settings?.[button.key] ?? INSERT_DEFAULT}
+              onChange={on => onInsert(button.key, on)}
+              disabled={settings === null}
+            />
+          ))}
         </RowGroup>
         {settings !== null && <SavedDevices saved={savedDevices(settings)} pool={labelPool(savedDevices(settings), devices)} onRemove={onRemove} ask={ask} />}
         {devices === null ? (

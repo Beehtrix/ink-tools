@@ -15,6 +15,7 @@ import {
   EDIT_DATA_ANY,
   registerButton,
   Result,
+  resultLine,
   SHOW_FULL_VIEW,
   unregisterButton,
 } from '@ink-tools/sn-adapter/official';
@@ -39,10 +40,7 @@ const DEVICE: ButtonDeps = {
   icon: Image.resolveAssetSource(require('../assets/editor.png'))?.uri,
 };
 
-const describe = (what: string, result: Result<unknown>): string =>
-  result.ok
-    ? `${what}: ok`
-    : `${what} failed: ${result.code} ${result.message}`;
+const describe = resultLine;
 
 /**
  * Registers the one «Image Editing» button first, then asks the host to remove the per-edit rows

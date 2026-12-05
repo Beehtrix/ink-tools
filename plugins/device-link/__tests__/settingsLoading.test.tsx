@@ -9,7 +9,7 @@ import {SwitchRow} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
 import {SettingsForm} from '../App';
 import {copy} from '../src/copy';
-import {BACKGROUND_DEFAULT} from '../src/settings/device';
+import {BACKGROUND_DEFAULT, INSERT_DEFAULT} from '../src/settings/device';
 
 const noop = () => {};
 
@@ -24,14 +24,18 @@ test('the switch shows its default, disabled, while the settings are not read (#
         onRemove={noop}
         onSearch={noop}
         onBackground={noop}
+        onInsert={noop}
         onClose={noop}
       />,
     );
   });
-  const row = tree.root.findByType(SwitchRow);
+  const [row, ...inserts] = tree.root.findAllByType(SwitchRow);
   expect(row.props.title).toBe(copy.receiveInBackground);
   expect(row.props.value).toBe(BACKGROUND_DEFAULT);
   expect(row.props.disabled).toBe(true);
+  // The insert buttons' switches (#710): at their default, on, and not acting until the file is read.
+  expect(inserts.map(each => each.props.title)).toEqual([copy.insertPictureButton, copy.insertPageButton, copy.addPageButton]);
+  expect(inserts.every(each => each.props.value === INSERT_DEFAULT && each.props.disabled === true)).toBe(true);
   expect(shownTexts(tree.root)).toContain(copy.searching);
   const searchAgain = pressables(tree.root, copy.searchAgain);
   expect(searchAgain.length).toBeGreaterThan(0);
@@ -50,6 +54,7 @@ test('«Search Again» waits for the settings after a send found no receiver (#5
         onRemove={noop}
         onSearch={noop}
         onBackground={noop}
+        onInsert={noop}
         onClose={noop}
       />,
     );

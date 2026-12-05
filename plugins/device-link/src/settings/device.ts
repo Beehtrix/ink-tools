@@ -31,7 +31,19 @@ export type Settings = {
   background: boolean;
   /** The person refused File delete, which only removes a long text's copy; not asked again (#593). */
   deleteRefused: boolean;
+  /** «Insert Picture…» on the note toolbar (#710); on by default. */
+  insertPicture: boolean;
+  /** «Insert PDF Page…» on the note toolbar (#710); on by default. */
+  insertPage: boolean;
+  /** «Add Page to Note» on the Document toolbar (#710); on by default. */
+  addPageToNote: boolean;
 };
+
+/** The switches of the three insert buttons (#710), each one button on while it is on. */
+export type InsertSwitch = 'insertPicture' | 'insertPage' | 'addPageToNote';
+
+/** Each insert switch before the person turns it, and for a key missing from the file. */
+export const INSERT_DEFAULT = true;
 
 /** «Receive in the Background» before the person turns it on, and while the file is not read yet. */
 export const BACKGROUND_DEFAULT = false;
@@ -266,7 +278,12 @@ export async function loadSettings(
   if (last !== null && !('pins' in parsed)) {
     pins[last.alias] = last.fingerprint;
   }
-  return {fingerprint, pins, last, saved: readSaved(parsed.saved, last), background: typeof parsed.background === 'boolean' ? parsed.background : BACKGROUND_DEFAULT, deleteRefused: parsed.deleteRefused === true};
+  return {fingerprint, pins, last, saved: readSaved(parsed.saved, last), background: typeof parsed.background === 'boolean' ? parsed.background : BACKGROUND_DEFAULT, deleteRefused: parsed.deleteRefused === true, insertPicture: readSwitch(parsed.insertPicture), insertPage: readSwitch(parsed.insertPage), addPageToNote: readSwitch(parsed.addPageToNote)};
+}
+
+/** A stored insert switch; a missing or broken value reads as the default. */
+function readSwitch(value: unknown): boolean {
+  return typeof value === 'boolean' ? value : INSERT_DEFAULT;
 }
 
 export async function saveSettings(

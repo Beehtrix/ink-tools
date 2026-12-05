@@ -13,6 +13,7 @@ import {
   registerButton,
   requestPermission,
   Result,
+  resultLine,
   SHOW_NO_VIEW,
   unregisterButton,
 } from '@ink-tools/sn-adapter/official';
@@ -62,10 +63,7 @@ export type ButtonHost = {
  */
 const NEEDS = [PERMISSION_FILE_READ, PERMISSION_FILE_WRITE] as const;
 
-const describe = (what: string, result: Result<unknown>): string =>
-  result.ok
-    ? `${what}: ok`
-    : `${what} failed: ${result.code} ${result.message}`;
+const describe = resultLine;
 
 /** The Error state of a conversion or undo that failed on the tablet (#257). */
 function failed(what: string): Problem {

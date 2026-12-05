@@ -84,16 +84,10 @@
    "plugins/image-editing/.eslintrc.js": {
     "repeated": 1
    },
-   "plugins/image-editing/src/buttons.ts": {
-    "repeated": 1
-   },
    "plugins/ink-tools-probe/.eslintrc.js": {
     "repeated": 1
    },
    "plugins/lasso-actions/.eslintrc.js": {
-    "repeated": 1
-   },
-   "plugins/lasso-actions/src/buttons.ts": {
     "repeated": 1
    },
    "plugins/puzzles/.eslintrc.js": {
@@ -110,9 +104,6 @@
    },
    "plugins/smart-pen/src/modules/shapes/recognize.ts": {
     "number": 42
-   },
-   "plugins/smart-pen/src/modules/text/buttons.ts": {
-    "repeated": 1
    },
    "plugins/smart-pen/test-support/host.ts": {
     "number": 4

@@ -55,7 +55,7 @@ const iphone: Device = {
   fingerprint: 'iphone-fp',
 };
 
-const fresh: Settings = {fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false};
+const fresh: Settings = {fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true};
 
 /** One receiver's answer to the announce. */
 const register = (device: Device) => ({
@@ -129,7 +129,7 @@ describe('pins by alias', () => {
       last: mac,
       saved: [mac],
       background: false,
-      deleteRefused: false,
+      deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true,
     });
   });
 

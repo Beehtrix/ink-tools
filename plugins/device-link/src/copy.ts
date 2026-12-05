@@ -110,6 +110,8 @@ export const copy = {
   insertPageFailed: 'Unable to Insert the Page',
   /** «Add Page to Note» (#710): the Document toolbar's button, and where the page goes. */
   addPageButton: 'Add Page to Note',
+  /** Settings' group of the insert buttons' switches (#710). */
+  insertHeading: 'Insert Buttons',
   pageKeptForNote: (page: number) => `Page ${page} goes into the next note you write in.`,
   addPageFailed: 'Unable to Add the Page',
   nothingArrived: 'Nothing arrived.',

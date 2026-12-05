@@ -303,6 +303,9 @@ const SAVED_SETTINGS = {
   saved: SAVED_DEVICES,
   background: true,
   deleteRefused: false,
+  insertPicture: true,
+  insertPage: true,
+  addPageToNote: true,
 };
 
 /**
@@ -927,12 +930,12 @@ export const SCREENS: ScreenRender[] = [
   // «Insert PDF Page…»'s page question (#710): a synthetic file name.
   {name: 'device-link-page-number', render: () => mount(<DeviceLinkPageNumber name="Reading list.pdf" count={24} onInsert={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
-  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
+  {name: 'device-link-settings', render: () => mount(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
-  {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
-  {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings-no-device', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} />)},
+  {name: 'device-link-settings-searching', render: () => mount(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} />)},
   // The settings file not read yet: the switch with its default, grey (owner D152 A, #528).
-  {name: 'device-link-settings-loading', render: () => mount(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onClose={noop} />)},
+  {name: 'device-link-settings-loading', render: () => mount(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} />)},
   {name: 'device-link-needs-permission', render: () => mount(<Needs problem={deviceLinkRefused('plugin.permission.FILE:READ')} onClose={noop} />)},
   {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},

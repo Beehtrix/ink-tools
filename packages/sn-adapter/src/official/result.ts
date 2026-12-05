@@ -14,6 +14,10 @@ export type CallFailure = {
 };
 export type Result<T> = Outcome<T, CallFailure>;
 
+/** A host call's log line, `<what>: ok` or `<what> failed: <code> <message>`, for every plugin's log. */
+export const resultLine = (what: string, result: Result<unknown>): string =>
+  result.ok ? `${what}: ok` : `${what} failed: ${result.code} ${result.message}`;
+
 /*
  * Every negative code, here and nowhere else (#49): the SDK's own codes are positive.
  */

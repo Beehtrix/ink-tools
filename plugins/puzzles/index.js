@@ -9,6 +9,7 @@ import {
   BUTTON_TYPE_SIDEBAR,
   initPlugin,
   registerButton,
+  resultLine,
   SHOW_FULL_VIEW,
   startButtonQueue,
 } from '@ink-tools/sn-adapter/official';
@@ -19,7 +20,7 @@ AppRegistry.registerComponent(appName, () => App);
 
 function report(what, result) {
   if (!result.ok) {
-    console.error(`Puzzles: ${what} failed: ${result.code} ${result.message}`);
+    console.error(`Puzzles: ${resultLine(what, result)}`);
   }
 }
 

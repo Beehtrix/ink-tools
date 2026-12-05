@@ -123,6 +123,9 @@ Settings live in the private folder's `settings.json`.
 | Receive › Font size of a received text | 32 | fixed: no setting yet; the owner decides whether one is needed | - |
 | Receive › Delete the text copy | tried while Delete Files is allowed; after one refusal, never tried again | fixed: set by the tablet's answer to «Unable to Delete Files» ([#593](https://github.com/martonpaulo/ink-tools/issues/593)) | `deleteRefused` |
 | Editor helper | applies edits only when the Mac's Note Editor sends them | fixed: the Mac decides each edit | - |
+| Insert Picture | on: the note toolbar's «Insert Picture…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Insert Buttons › Insert Picture… | `insertPicture` |
+| Insert PDF Page | on: the note toolbar's «Insert PDF Page…» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Insert Buttons › Insert PDF Page… | `insertPage` |
+| Add Page to Note | on: the Document toolbar's «Add Page to Note» ([#710](https://github.com/martonpaulo/ink-tools/issues/710)) | Import & Export › Insert Buttons › Add Page to Note | `addPageToNote` |
 
 ## Account Sync
 
