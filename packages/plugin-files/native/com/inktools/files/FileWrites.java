@@ -32,18 +32,23 @@ final class FileWrites {
    * a time per destination (#111).
    */
   static long writeAtomically(File target, InputStream input) throws Exception {
+    return writeAtomically(target, input, SafePaths.MAX_DOWNLOAD_BYTES);
+  }
+
+  /** {@link #writeAtomically(File, InputStream)} with its own byte limit, such as a language pack's (#728). */
+  static long writeAtomically(File target, InputStream input, long maxBytes) throws Exception {
     File parent = target.getParentFile();
     if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
       throw new IOException("cannot create folder " + parent);
     }
     synchronized (lockFor(target)) {
       if (SafePaths.isShared(target)) {
-        return writeInPlace(target, input);
+        return writeInPlace(target, input, TRUNCATE, maxBytes);
       }
       File part = SafePaths.partFile(target);
       long total;
       try (OutputStream output = new FileOutputStream(part)) {
-        total = copy(input, output);
+        total = copy(input, output, maxBytes);
       } catch (Exception error) {
         part.delete();
         throw error;
@@ -78,7 +83,7 @@ final class FileWrites {
 
   private static final Opener TRUNCATE = target -> new FileOutputStream(target, false);
 
-  private static long writeInPlace(File target, InputStream input) throws Exception {
+  static long writeInPlace(File target, InputStream input) throws Exception {
     return writeInPlace(target, input, TRUNCATE);
   }
 
@@ -93,12 +98,16 @@ final class FileWrites {
    * SHORT_WRITE instead of reporting success.
    */
   static long writeInPlace(File target, InputStream input, Opener opener) throws Exception {
+    return writeInPlace(target, input, opener, SafePaths.MAX_DOWNLOAD_BYTES);
+  }
+
+  private static long writeInPlace(File target, InputStream input, Opener opener, long maxBytes) throws Exception {
     if (!target.exists()) {
       opener.open(target).close();
     }
     long total;
     try (OutputStream output = opener.open(target)) {
-      total = copy(input, output);
+      total = copy(input, output, maxBytes);
     }
     long onDisk = target.length();
     if (onDisk != total) {
@@ -108,14 +117,14 @@ final class FileWrites {
     return total;
   }
 
-  private static long copy(InputStream input, OutputStream output) throws Exception {
+  private static long copy(InputStream input, OutputStream output, long maxBytes) throws Exception {
     long total = 0;
     byte[] buffer = new byte[BUFFER];
     int read;
     while ((read = input.read(buffer)) != -1) {
       total += read;
-      if (total > SafePaths.MAX_DOWNLOAD_BYTES) {
-        throw new SafePaths.Refused("TOO_LARGE", "over " + SafePaths.MAX_DOWNLOAD_BYTES + " bytes");
+      if (total > maxBytes) {
+        throw new SafePaths.Refused("TOO_LARGE", "over " + maxBytes + " bytes");
       }
       output.write(buffer, 0, read);
     }

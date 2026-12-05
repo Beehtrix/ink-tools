@@ -1,5 +1,8 @@
 package com.inktools.files;
 
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
@@ -68,7 +71,16 @@ public final class Ink2PicFilesModule extends ReactContextBaseJavaModule {
   /** The person's download: thumbnails wait to start until it ends. */
   @ReactMethod
   public void downloadToFile(String url, String destPath, ReadableMap headers, Promise promise) {
-    ModuleWork.submit(heldDownloads, promise, () -> download(url, destPath, headers));
+    ModuleWork.submit(heldDownloads, promise, () -> download(url, destPath, headers, SafePaths.MAX_DOWNLOAD_BYTES));
+  }
+
+  /**
+   * A language pack's download (#503, #728), up to `maxBytes`, the pack store's own limit, as the
+   * person's download; the store checks its size and SHA-256 after.
+   */
+  @ReactMethod
+  public void downloadPack(String url, String destPath, double maxBytes, Promise promise) {
+    ModuleWork.submit(heldDownloads, promise, () -> download(url, destPath, null, (long) maxBytes));
   }
 
   /** A grid thumbnail, in the background: it starts only when no insert download runs. */
@@ -77,11 +89,11 @@ public final class Ink2PicFilesModule extends ReactContextBaseJavaModule {
       String url, String destPath, ReadableMap headers, Promise promise) {
     ModuleWork.submit(thumbs, promise, () -> {
       gate.awaitFree(THUMB_WAIT_MS);
-      return download(url, destPath, headers);
+      return download(url, destPath, headers, SafePaths.MAX_DOWNLOAD_BYTES);
     });
   }
 
-  private Object download(String url, String destPath, ReadableMap headers)
+  private Object download(String url, String destPath, ReadableMap headers, long maxBytes)
       throws Exception {
     SafePaths.checkHttps(url);
     File target = roots.check(destPath);
@@ -101,11 +113,59 @@ public final class Ink2PicFilesModule extends ReactContextBaseJavaModule {
         throw new SafePaths.Refused("HTTP_" + status, "HTTP " + status + " for " + url);
       }
       try (InputStream input = connection.getInputStream()) {
-        return (double) FileWrites.writeAtomically(target, input);
+        return (double) FileWrites.writeAtomically(target, input, maxBytes);
       }
     } finally {
       connection.disconnect();
     }
+  }
+
+  /** The lowercase hex SHA-256 of a file, for the pack store's check (#728). */
+  @ReactMethod
+  public void sha256File(String path, Promise promise) {
+    submit(promise, () -> PackFiles.sha256(roots.check(path)));
+  }
+
+  /** A file's size in bytes; a missing file rejects with NOT_FOUND (#728). */
+  @ReactMethod
+  public void fileSize(String path, Promise promise) {
+    submit(promise, () -> (double) PackFiles.size(roots.check(path)));
+  }
+
+  /** Moves a file, replacing the target, in place in shared storage (#62, #728). */
+  @ReactMethod
+  public void moveFile(String from, String to, Promise promise) {
+    submit(promise, () -> {
+      PackFiles.move(roots.check(from), roots.check(to));
+      return null;
+    });
+  }
+
+  /** The free bytes of the volume that holds `path`, such as shared storage (#728). */
+  @ReactMethod
+  public void freeBytes(String path, Promise promise) {
+    submit(promise, () -> (double) PackFiles.freeBytes(roots.check(path)));
+  }
+
+  /**
+   * `{online, metered}` of the active network (#503, #728): online when it reaches the internet,
+   * metered by `ConnectivityManager.isActiveNetworkMetered`, a failed check counted as metered.
+   */
+  @ReactMethod
+  public void networkState(Promise promise) {
+    submit(promise, () -> {
+      ConnectivityManager manager =
+          (ConnectivityManager) getReactApplicationContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+      com.facebook.react.bridge.WritableMap state = com.facebook.react.bridge.Arguments.createMap();
+      boolean online = false;
+      if (manager != null) {
+        NetworkCapabilities capabilities = manager.getNetworkCapabilities(manager.getActiveNetwork());
+        online = capabilities != null && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+      }
+      state.putBoolean("online", online);
+      state.putBoolean("metered", PackFiles.metered(() -> manager == null || manager.isActiveNetworkMetered()));
+      return state;
+    });
   }
 
   /** Resolves true when the file is gone afterwards, also when it never existed. */
