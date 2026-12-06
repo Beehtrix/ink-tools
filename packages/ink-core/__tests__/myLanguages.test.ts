@@ -99,6 +99,9 @@ test('the store offers every named language by its own name and in its stored fo
   });
   expect(store.offered).toEqual(expect.arrayContaining([{value: 'pt-BR', label: 'Português'}, {value: 'en-US', label: 'English'}]));
   expect(store.nameOf('es-ES')).toBe('Español');
+  // The Add Language page lists them by name, in alphabetical order.
+  const labels = store.offered.map(choice => choice.label);
+  expect(labels).toEqual([...labels].sort((a, b) => a.localeCompare(b)));
   // A language outside the table shows its tag, never an empty row.
   expect(store.nameOf('ja-JP')).toBe('ja-JP');
   expect(await store.read()).toEqual({ok: true, value: null});

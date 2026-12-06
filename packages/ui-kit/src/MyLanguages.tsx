@@ -37,16 +37,21 @@ export type MyLanguagesDeps = {
   check: () => Promise<Result<Problem | null>>;
   /** The list a tool uses while the file does not exist, such as the tablet's language. */
   initial?: readonly string[];
+  /** Where a failure's own message goes; the console, which the plugin log keeps, by default. */
+  log?: (line: string) => void;
 };
 
 export const MY_LANGUAGES_TEXT = 'My Languages';
 export const ADD_LANGUAGE_TEXT = 'Add Language';
 export const MOVE_UP_TEXT = 'Move Up';
-export const MY_LANGUAGES_NOTE = 'Every Ink Tools tool uses this list, in this order.';
+export const MY_LANGUAGES_NOTE = 'Ink Tools follows this list, in this order, wherever a tool asks for a language.';
 export const NO_LANGUAGES_NOTE = 'No languages yet. Tools use the language of the tablet.';
 export const ALL_ADDED_NOTE = 'Every language Ink Tools offers is in the list.';
 export const NOT_READ_TEXT = 'My Languages could not be read.';
 export const NOT_SAVED_TEXT = 'The change was not saved.';
+/** The reasons a person reads; the host's own message, with the file's path, goes to the log. */
+export const NOT_READ_REASON = 'The tablet could not read the list. The details are in the log.';
+export const NOT_SAVED_REASON = 'The tablet could not write the list. The details are in the log.';
 
 type State =
   | {kind: 'loading'}
@@ -74,26 +79,43 @@ export function useMyLanguagesSection(deps: MyLanguagesDeps): SettingsSection {
   const [state, setState] = useState<State>({kind: 'loading'});
   const depsRef = useRef(deps);
   depsRef.current = deps;
+  const log = (line: string) => (depsRef.current.log ?? console.log)(`My Languages: ${line}`);
+  const notRead = (message: string) => {
+    log(`not read: ${message}`);
+    setState({kind: 'failed', problem: {what: NOT_READ_TEXT, reason: NOT_READ_REASON}});
+  };
   const load = useCallback(async () => {
     const {check, read, initial = []} = depsRef.current;
     setState({kind: 'loading'});
     const checked = await check();
-    if (!checked.ok) {return setState({kind: 'failed', problem: {what: NOT_READ_TEXT, reason: checked.message}});}
+    if (!checked.ok) {return notRead(checked.message);}
     if (checked.value !== null) {return setState({kind: 'needs', problem: checked.value});}
     const list = await read();
-    if (!list.ok) {return setState({kind: 'failed', problem: {what: NOT_READ_TEXT, reason: list.message}});}
+    if (!list.ok) {return notRead(list.message);}
     setState({kind: 'ready', languages: list.value ?? [...initial]});
+    // notRead only reads the ref and sets state, so the callback never changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     load();
   }, [load]);
+  /**
+   * One write at a time: a press while a write runs is ignored, so a late failure never puts back a
+   * list older than the one on screen. The buttons do not grey meanwhile: each redraw costs an e-ink
+   * refresh, and a write takes a moment.
+   */
+  const saving = useRef(false);
   const save = async (languages: string[], before: string[]) => {
+    if (saving.current) {return;}
+    saving.current = true;
     setState({kind: 'ready', languages});
     const written = await depsRef.current.write(languages);
+    if (!written.ok) {log(`not saved: ${written.message}`);}
+    saving.current = false;
     setState(
       written.ok
         ? {kind: 'ready', languages: written.value}
-        : {kind: 'ready', languages: before, problem: {what: NOT_SAVED_TEXT, reason: written.message}},
+        : {kind: 'ready', languages: before, problem: {what: NOT_SAVED_TEXT, reason: NOT_SAVED_REASON}},
     );
   };
   const base = {key: 'my-languages', label: MY_LANGUAGES_TEXT};
@@ -152,13 +174,18 @@ export function useMyLanguagesSection(deps: MyLanguagesDeps): SettingsSection {
       {
         key: 'add-language',
         label: ADD_LANGUAGE_TEXT,
-        content: (
+        // A pick adds the language and returns to the list, which shows it at its end.
+        content: close => (
           <RowGroup note={addable.length === 0 ? ALL_ADDED_NOTE : undefined}>
             {addable.map(choice => (
               <ListRow
                 key={choice.value}
                 title={choice.label}
-                onPress={() => save([...languages, choice.value], languages)}
+                onPress={() => {
+                  if (saving.current) {return;}
+                  close();
+                  save([...languages, choice.value], languages);
+                }}
               />
             ))}
           </RowGroup>

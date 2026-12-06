@@ -32,7 +32,8 @@ import {TitleBar, type BarAction} from './TitleBar';
 export type SettingsSubPage = {
   key: string;
   label: string;
-  content: React.ReactNode;
+  /** The page's rows; a function gets the page's close, for a pick that returns to its section (#726). */
+  content: React.ReactNode | ((close: () => void) => React.ReactNode);
   /** What stays above the sub-page's rows, as a section's `fixed`. */
   fixed?: React.ReactNode;
   /** The page's current value, under its row's label, so it shows without opening the page (#738). */
@@ -170,7 +171,9 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   const pageBody = sub ? (
     <>
       {sub.fixed}
-      <PagedColumn key={`${shownKey}/${sub.key}`}>{sub.content}</PagedColumn>
+      <PagedColumn key={`${shownKey}/${sub.key}`}>
+        {typeof sub.content === 'function' ? sub.content(closeSub) : sub.content}
+      </PagedColumn>
     </>
   ) : (
     <>

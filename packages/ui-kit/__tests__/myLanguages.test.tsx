@@ -76,6 +76,10 @@ test('Add Language lists only the languages not in the list and adds at the end'
   expect(shown).not.toContain('Português');
   await press(tree, 'Español');
   expect(given.written).toEqual([['pt-BR', 'es-ES']]);
+  // The pick returns to the list, which shows the language at its end.
+  const shown2 = texts(tree);
+  expect(shown2).toEqual(expect.arrayContaining(['Add Language', 'Português', 'Move Up']));
+  expect(shown2.indexOf('Português')).toBeLessThan(shown2.indexOf('Español'));
 });
 
 test('a list never written shows the tool default and writes nothing until a change', async () => {
@@ -102,19 +106,37 @@ test('a missing permission is the Needs problem; Allow asks, then the list is re
   expect(texts(tree)).toContain('Português');
 });
 
-test('a failed read is the Error problem with its reason and Retry, never an empty list', async () => {
-  const tree = await render(deps(null, {read: async () => ({ok: false, message: 'IO: denied'})}));
+test('a failed read is the Error problem with a plain reason and Retry; the path goes to the log', async () => {
+  const log = jest.fn();
+  const tree = await render(deps(null, {log, read: async () => ({ok: false, message: 'read /sample/my-languages.json: IO: denied'})}));
   const shown = texts(tree);
-  expect(shown).toEqual(expect.arrayContaining(['My Languages could not be read.', 'IO: denied', 'Retry']));
+  expect(shown).toEqual(expect.arrayContaining(['My Languages could not be read.', 'The tablet could not read the list. The details are in the log.', 'Retry']));
+  expect(shown.join(' ')).not.toContain('/sample/');
   expect(shown).not.toContain('No languages yet. Tools use the language of the tablet.');
+  expect(log).toHaveBeenCalledWith('My Languages: not read: read /sample/my-languages.json: IO: denied');
 });
 
 test('a failed write keeps the list as it was and says why', async () => {
-  const given = deps(['pt-BR', 'en-US'], {write: async () => ({ok: false, message: 'IO: full'})});
+  const log = jest.fn();
+  const given = deps(['pt-BR', 'en-US'], {log, write: async () => ({ok: false, message: 'IO: full'})});
   const tree = await render(given);
   await press(tree, 'Remove English');
   const shown = texts(tree);
-  expect(shown).toEqual(expect.arrayContaining(['English', 'The change was not saved.', 'IO: full']));
+  expect(shown).toEqual(expect.arrayContaining(['English', 'The change was not saved.', 'The tablet could not write the list. The details are in the log.']));
+  expect(shown).not.toContain('IO: full');
+  expect(log).toHaveBeenCalledWith('My Languages: not saved: IO: full');
+});
+
+test('a press while a write runs is ignored, so a late failure never restores a stale list', async () => {
+  let finish!: (result: {ok: false; message: string}) => void;
+  const write = jest.fn(() => new Promise<{ok: false; message: string}>(resolve => (finish = resolve)));
+  const tree = await render(deps(['pt-BR', 'en-US', 'es-ES'], {write, log: () => {}}));
+  await press(tree, 'Remove English');
+  await press(tree, 'Remove Español');
+  expect(write).toHaveBeenCalledTimes(1);
+  await act(async () => finish({ok: false, message: 'IO: full'}));
+  const shown = texts(tree);
+  expect(shown).toEqual(expect.arrayContaining(['Português', 'English', 'Español']));
 });
 
 test('movedUp swaps a language with the one above it and leaves the first in place', () => {

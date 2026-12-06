@@ -135,7 +135,9 @@ export function myLanguagesStore(host: MyLanguagesHost) {
   return {
     read: () => readMyLanguages(host),
     write: (languages: readonly string[]) => writeMyLanguages(host, languages),
-    offered: Object.entries(MY_LANGUAGE_NAMES).map(([code, label]) => ({value: languageTag(code), label})),
+    offered: Object.entries(MY_LANGUAGE_NAMES)
+      .map(([code, label]) => ({value: languageTag(code), label}))
+      .sort((a, b) => a.label.localeCompare(b.label)),
     nameOf: myLanguageName,
   };
 }
