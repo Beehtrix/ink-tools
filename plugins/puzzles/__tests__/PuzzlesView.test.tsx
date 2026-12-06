@@ -287,8 +287,8 @@ test("the game list's Settings opens My Languages, and Back returns to the list 
   };
   const tree = await mount({close, ports: fakePorts(new Set([READ, WRITE, DELETE])), games: [game()], myLanguages});
   await press(tree, copy.settings);
-  // The test window is the Nomad's width, so the sections show as a list; My Languages opens from it.
-  expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(['Settings', 'My Languages', 'About']));
+  // The test window is the Nomad's width, so the sections show as a list under the plugin's name; My Languages opens from it.
+  expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(['Puzzles', 'My Languages', 'About']));
   await press(tree, 'My Languages');
   expect(shownTexts(tree.root)).toContain('Português');
   await act(async () => {
