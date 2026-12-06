@@ -71,6 +71,11 @@ export type SplitSettingsProps = {
    * no receiver (#710); on the Nomad it opens as its own page.
    */
   initial?: string;
+  /**
+   * Settings opened from a screen of the plugin, such as Puzzles' game list (#726): the ‹ of the
+   * sections and Back return there; the × still closes the plugin.
+   */
+  onBack?: () => void;
 };
 
 /**
@@ -139,7 +144,7 @@ export function forgetOpenSections(): void {
   lastOpen.clear();
 }
 
-export function SplitSettings({title, sections, onClose, action, footer, initial}: SplitSettingsProps): React.JSX.Element {
+export function SplitSettings({title, sections, onClose, action, footer, initial, onBack}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
   const remembered = lastOpen.get(title);
@@ -161,7 +166,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   const sub = shown?.pages?.find(page => page.key === subKey);
   const onPage = !split && shown !== undefined;
   const closeSub = () => setSubKey(undefined);
-  useBackKey(sub ? closeSub : onPage ? () => setOpenKey(undefined) : onClose);
+  useBackKey(sub ? closeSub : onPage ? () => setOpenKey(undefined) : (onBack ?? onClose));
   const pageBody = sub ? (
     <>
       {sub.fixed}
@@ -181,7 +186,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
           paneTitle={title}
           title={sub?.label ?? shown?.label ?? ''}
           onClose={onClose}
-          onBack={sub ? closeSub : undefined}
+          onBack={sub ? closeSub : onBack}
           action={action}
         />
         <View style={styles.panes}>
@@ -216,7 +221,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   }
   return (
     <View nativeID={SETTINGS_ID} style={shared.screen}>
-      <TitleBar title={title} onClose={onClose} action={action} />
+      <TitleBar title={title} onClose={onClose} onBack={onBack} action={action} />
       <PagedColumn>
         <RowGroup>
           {sections.map(section => (

@@ -6,7 +6,8 @@
  * Each press of the button first reads the page on screen: a page a puzzle game made opens straight
  * on that game's view, whose «Check» and «Show Solution» come first; any other page, or one that
  * cannot be read, opens on the game list (#601). The list shows one tab of games at a time, Logic,
- * Words, Mazes or Two players, and opens on the tab last chosen, kept across a restart (#665).
+ * Words, Mazes or Two players, and opens on the tab last chosen, kept across a restart (#665). Its
+ * bar's «Settings» opens My Languages, the list every Ink Tools tool follows (#726).
  */
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {View} from 'react-native';
@@ -34,12 +35,14 @@ import {
   firmwareProblem,
   TitleBar,
   useBackKey,
+  type MyLanguagesDeps,
   type Problem,
 } from '@ink-tools/ui-kit';
 import {knownPageLayout, pageCodeParts, parsePuzzleCode} from '@ink-tools/puzzle-core';
 import {copy} from './copy';
 import {STILL_WORKS, WATCH} from './firmware';
 import {GAMES, type Game, type OpenedPage} from './games';
+import {PuzzlesSettings} from './PuzzlesSettings';
 import {Opening} from './play/GameView';
 import {deviceKept, LIST_KEY, type KeptChoices} from './play/kept';
 import {CATEGORIES, type Category} from './play/puzzle';
@@ -78,6 +81,8 @@ export type PuzzlesViewProps = {
   space?: SpaceReader;
   /** Where the list's last tab is kept (#665); tests pass a fake. */
   kept?: KeptChoices;
+  /** The Settings' My Languages file and check (#726); tests and renders pass fakes. */
+  myLanguages?: MyLanguagesDeps;
 };
 
 /**
@@ -139,6 +144,8 @@ type Screen =
   /** The page read as the view opens, and a game's requirements checked after it: no mark, as the wait is short (#601). */
   | {kind: 'opening'}
   | {kind: 'list'}
+  /** Settings, opened from the game list's bar (#726). */
+  | {kind: 'settings'}
   | {kind: 'checking'}
   /** `next`, for a notice that stops nothing: its × goes on to what the press opens, never out of the plugin (#492). */
   | {kind: 'needs'; problem: Problem; next?: () => void}
@@ -153,6 +160,7 @@ export function PuzzlesView({
   items = REGISTRY_ITEMS,
   space: givenSpace,
   kept: givenKept,
+  myLanguages,
 }: PuzzlesViewProps): React.JSX.Element {
   const space = useMemo(() => givenSpace ?? deviceSpace(), [givenSpace]);
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
@@ -276,8 +284,20 @@ export function PuzzlesView({
       const {View: GameView} = screen.game;
       return <GameView onBack={list} onClose={close} opened={screen.opened} />;
     }
+    case 'settings':
+      return <PuzzlesSettings onBack={list} onClose={close} myLanguages={myLanguages} />;
     case 'list':
-      return <GameList games={games} tab={tab} onTab={choose} close={close} open={open} space={space} />;
+      return (
+        <GameList
+          games={games}
+          tab={tab}
+          onTab={choose}
+          close={close}
+          open={open}
+          space={space}
+          settings={() => setScreen({kind: 'settings'})}
+        />
+      );
   }
 }
 
@@ -319,6 +339,7 @@ function GameList({
   close,
   open,
   space,
+  settings,
 }: {
   games: readonly Game[];
   tab: Category;
@@ -326,6 +347,8 @@ function GameList({
   close: () => void;
   open: (game: Game) => void;
   space: SpaceReader;
+  /** Opens Settings, the bar's action (#726). */
+  settings: () => void;
 }): React.JSX.Element {
   // Back closes the view and never reaches the note behind it (#204, #300).
   useBackKey(close);
@@ -334,7 +357,7 @@ function GameList({
   const note = (line: string) => (spaceLine === null ? line : [line, spaceLine]);
   return (
     <View style={shared.screen}>
-      <TitleBar title={copy.title} onClose={close} />
+      <TitleBar title={copy.title} onClose={close} action={{label: copy.settings, onPress: settings}} />
       {games.length === 0 ? (
         <RowGroup note={note(copy['games.none'])} />
       ) : (

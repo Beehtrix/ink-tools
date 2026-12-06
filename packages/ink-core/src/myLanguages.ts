@@ -11,6 +11,7 @@
  */
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {LANGUAGE_REGISTRY} from './languages.generated';
+import {LANGUAGE_NAMES} from './dictionary';
 import {languageTag} from './languages';
 import type {LanguageRegistry} from './languageTypes';
 
@@ -106,4 +107,35 @@ export async function ensureMyLanguages(
   const read = await readMyLanguages(host);
   if (!read.ok) return read;
   return read.value === null ? writeMyLanguages(host, initial) : {ok: true, value: read.value};
+}
+
+/**
+ * The languages the My Languages screen offers (#726), each by its own name, as a row shows it
+ * (owner D102 A on #529): the translation languages and the word games' languages.
+ * shortcut: the languages a tool offers today, named here; upgrade to CLDR's own names in the
+ * language registry once a tool offers a language outside this table.
+ */
+export const MY_LANGUAGE_NAMES: Readonly<Record<string, string>> = {
+  en: 'English',
+  ...LANGUAGE_NAMES,
+  de: 'Deutsch',
+  fr: 'Français',
+};
+
+/** A language of the list by its own name; a language outside the table shows its tag. */
+export function myLanguageName(language: string): string {
+  return MY_LANGUAGE_NAMES[language.split('-')[0]] ?? language;
+}
+
+/**
+ * What ui-kit's My Languages section reads and writes (`useMyLanguagesSection`), bound to a
+ * plugin's file host: the list, its write, the languages one can add and each one's name.
+ */
+export function myLanguagesStore(host: MyLanguagesHost) {
+  return {
+    read: () => readMyLanguages(host),
+    write: (languages: readonly string[]) => writeMyLanguages(host, languages),
+    offered: Object.entries(MY_LANGUAGE_NAMES).map(([code, label]) => ({value: languageTag(code), label})),
+    nameOf: myLanguageName,
+  };
 }

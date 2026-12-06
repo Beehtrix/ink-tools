@@ -3,6 +3,7 @@ import cases from '../../../registry/languages/cases.json';
 import {
   MY_LANGUAGES_PATH,
   MyLanguagesHost,
+  myLanguagesStore,
   ensureMyLanguages,
   parseMyLanguages,
   readMyLanguages,
@@ -85,4 +86,22 @@ test('an empty list is kept, not replaced by a default', async () => {
   const host = memoryHost({[MY_LANGUAGES_PATH]: '{"languages": []}'});
   expect(await ensureMyLanguages(host, ['pt'])).toEqual({ok: true, value: []});
   expect(host.writes).toEqual([]);
+});
+
+test('the store offers every named language by its own name and in its stored form (#726)', async () => {
+  let file: string | null = null;
+  const store = myLanguagesStore({
+    readText: async () => ({ok: true, value: file}),
+    writeText: async (_path, text) => {
+      file = text;
+      return {ok: true, value: null};
+    },
+  });
+  expect(store.offered).toEqual(expect.arrayContaining([{value: 'pt-BR', label: 'Português'}, {value: 'en-US', label: 'English'}]));
+  expect(store.nameOf('es-ES')).toBe('Español');
+  // A language outside the table shows its tag, never an empty row.
+  expect(store.nameOf('ja-JP')).toBe('ja-JP');
+  expect(await store.read()).toEqual({ok: true, value: null});
+  expect(await store.write(['pt', 'en'])).toEqual({ok: true, value: ['pt-BR', 'en-US']});
+  expect(await store.read()).toEqual({ok: true, value: ['pt-BR', 'en-US']});
 });

@@ -29,8 +29,9 @@ exports.metro = part => ({
 exports.jestModuleNameMapper = {
   [`^${NAME}$`]: SOURCE,
   [`^${NAME}/conversion$`]: path.join(SOURCE, 'conversion'),
-  // The language registry's reader (#500), which Metro finds as `languages.ts` at the package root.
-  [`^${NAME}/languages$`]: path.join(SOURCE, 'languages'),
+  // The language registry's readers and My Languages (#500, #726): the package root's `languages.ts`,
+  // the file Metro finds, so a test sees every export the bundle does.
+  [`^${NAME}/languages$`]: path.join(__dirname, 'languages'),
   // The send's text-or-image preselection (#42), which Metro finds as `sendKind.ts` at the package root.
   [`^${NAME}/sendKind$`]: path.join(SOURCE, 'sendKind'),
 };

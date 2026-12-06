@@ -90,3 +90,19 @@ export function deviceKept(modules: Record<string, unknown> = NativeModules): Ke
     },
   };
 }
+
+/**
+ * The text calls of the My Languages file (#726), through the same page file module: the text, or
+ * null for a file that does not exist; a write the module did not make is a failure.
+ */
+export function deviceTextFiles(modules: Record<string, unknown> = NativeModules) {
+  return {
+    readText: (path: string) => textFiles(modules, `${path} was not read`, files => files.readText(path)),
+    writeText: async (path: string, text: string): Promise<Result<null>> => {
+      const unwritten = `${path}: the write failed`;
+      const written = await textFiles(modules, unwritten, files => files.writeText(path, text));
+      if (!written.ok) {return written;}
+      return written.value ? ok(null) : fail(THROWN_CODE, unwritten);
+    },
+  };
+}

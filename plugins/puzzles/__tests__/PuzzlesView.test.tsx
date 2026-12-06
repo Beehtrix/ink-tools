@@ -18,6 +18,7 @@ import {HERE} from '../testing/gameView';
 import type {RequirementPorts} from '../src/requirements';
 import {STILL_WORKS, WATCH} from '../src/firmware';
 import {onToolbarPress, PUZZLES_ID} from '../src/toolbar';
+import {deviceMyLanguages} from '../src/PuzzlesSettings';
 
 const READ = 'plugin.permission.FILE:READ';
 const WRITE = 'plugin.permission.FILE:WRITE';
@@ -272,4 +273,36 @@ test('with every item on, the view opens on the game list and shows nothing extr
   const tree = await mount({ports: fakePorts(new Set()), games: [game()], items: itemsWith(null)});
   expect(state(tree, 'needs')).toHaveLength(0);
   expect(shownTexts(tree.root)).toContain('Test game');
+});
+
+test("the game list's Settings opens My Languages, and Back returns to the list (#726)", async () => {
+  const back = catchBackKey();
+  const close = jest.fn();
+  const myLanguages = {
+    read: async () => ({ok: true as const, value: ['pt-BR']}),
+    write: async (languages: readonly string[]) => ({ok: true as const, value: [...languages]}),
+    offered: [{value: 'pt-BR', label: 'Português'}],
+    nameOf: () => 'Português',
+    check: async () => ({ok: true as const, value: null}),
+  };
+  const tree = await mount({close, ports: fakePorts(new Set([READ, WRITE, DELETE])), games: [game()], myLanguages});
+  await press(tree, copy.settings);
+  // The test window is the Nomad's width, so the sections show as a list; My Languages opens from it.
+  expect(shownTexts(tree.root)).toEqual(expect.arrayContaining(['Settings', 'My Languages', 'About']));
+  await press(tree, 'My Languages');
+  expect(shownTexts(tree.root)).toContain('Português');
+  await act(async () => {
+    back.press();
+  });
+  await act(async () => {
+    back.press();
+  });
+  expect(shownTexts(tree.root)).toContain('Test game');
+  expect(close).not.toHaveBeenCalled();
+  back.restore();
+});
+
+test("Settings' device My Languages binds ink-core's store, as the bundle resolves it (#726)", () => {
+  // Jest once mapped `@ink-tools/ink-core/languages` to a file without the store, which Metro does not.
+  expect(deviceMyLanguages().offered).toEqual(expect.arrayContaining([{value: 'pt-BR', label: 'Português'}]));
 });

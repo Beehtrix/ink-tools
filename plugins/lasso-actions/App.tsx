@@ -2,7 +2,9 @@ import React, {useEffect, useState} from 'react';
 import {
   ReportBugGroup,
   ChoiceList,
+  myLanguagesCheck,
   useArmOnRoot,
+  useMyLanguagesSection,
   RowGroup,
   SwitchGroup,
   SwitchRow,
@@ -11,12 +13,20 @@ import {
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
+  type MyLanguagesDeps,
   type SettingsSection,
   type StorageFree,
   type StorageMeasure,
 } from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
-import {armBackKey, closePluginView, confirm} from '@ink-tools/sn-adapter/official';
+import {
+  armBackKey,
+  closePluginView,
+  confirm,
+  probeSharedFolder,
+  requestPermission,
+} from '@ink-tools/sn-adapter/official';
+import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {copy} from './src/copy';
 import {askStates, BUTTONS, isOn, LassoButton, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
@@ -24,7 +34,7 @@ import {ChooseScreen} from './src/ui/ChooseScreen';
 import {CollectionScreen} from './src/ui/CollectionScreen';
 import {collectionOpen, onCollection} from './src/collection/view';
 import {working} from './src/working';
-import {getSettings, saveSettings} from './src/profile';
+import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
 import {builtModules, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
@@ -73,7 +83,15 @@ type StorageProps = {
   ask?: ConfirmAsk;
   /** The Language Packs section's catalog, store and checks (#728); tests and renders pass fakes. */
   packs?: PackDeps;
+  /** The My Languages section's file and check (#726); tests and renders pass fakes. */
+  myLanguages?: MyLanguagesDeps;
 };
+
+/** The tablet's My Languages file, through Lookup's files module, and the shared folder's probe (#726). */
+const deviceMyLanguages = (): MyLanguagesDeps => ({
+  ...myLanguagesStore({readText, writeText}),
+  check: myLanguagesCheck(probeSharedFolder, permission => requestPermission(permission)),
+});
 
 /** The tablet's catalog, store and checks, made once the section first shows. */
 const devicePacks = (ask: ConfirmAsk): PackDeps => ({
@@ -115,8 +133,11 @@ function SettingsScreen({
   freeStorage = freeLassoStorage,
   ask = confirm,
   packs,
+  myLanguages,
 }: {close: () => void} & StorageProps) {
   const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
+  const [languageDeps] = useState<MyLanguagesDeps>(() => myLanguages ?? deviceMyLanguages());
+  const languages = useMyLanguagesSection(languageDeps);
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
   useEffect(() => {
@@ -252,6 +273,8 @@ function SettingsScreen({
           },
         ]
       : []),
+    // The person's languages, which every tool follows (#726), beside the packs that serve them.
+    languages,
     {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
     {key: 'storage', label: copy['settings.storage'], content: storage},
     {

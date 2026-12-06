@@ -22,7 +22,8 @@ import {
   WorkingStrip,
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
-import {forgetOpenSections} from '@ink-tools/ui-kit';
+import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, type MyLanguagesDeps} from '@ink-tools/ui-kit';
+import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
@@ -93,6 +94,7 @@ import {copy as smartPenShapesCopy} from '../../../plugins/smart-pen/src/modules
 import type {Gesture} from '../../../plugins/smart-pen/src/modules/gestures/settings';
 import {starBattleCopy} from '../../../plugins/puzzles/src/games/starBattle';
 import {playCopy} from '../../../plugins/puzzles/src/play/copy';
+import {copy as puzzlesCopy} from '../../../plugins/puzzles/src/copy';
 import {PuzzlesView} from '../../../plugins/puzzles/src/PuzzlesView';
 import type {Game as PuzzlesGame} from '../../../plugins/puzzles/src/games';
 import type {RequirementPorts as PuzzlesPorts} from '../../../plugins/puzzles/src/requirements';
@@ -409,7 +411,7 @@ const PUZZLES_SPACE = async () => ({ok: true as const, value: 9 * 1024});
 const PUZZLES_SPACE_FAILED = async () => ({ok: false as const, code: 0, message: 'not measured'});
 /** The Puzzles view on this host; `steps` presses the first game, then each label after it. */
 const puzzles = async (host: PuzzlesHost, games: PuzzlesGame[] = [], steps: string[] = [], space: typeof PUZZLES_SPACE | typeof PUZZLES_SPACE_FAILED = PUZZLES_SPACE) => {
-  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} space={space} />);
+  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} space={space} myLanguages={myLanguagesDeps()} />);
   for (const label of steps) {
     await pressIn(tree, label);
   }
@@ -784,9 +786,17 @@ const LASSO_PACK_DEPS: PackDeps = {
   needs: {online: async () => true, metered: async () => false, sharedFolder: async () => true, freeBytes: async () => 2 ** 30},
   ask: async () => ({ok: true, value: false}),
 };
+/** My Languages over a synthetic file of three languages, the shared folder ready, or a permission missing (#726). */
+const myLanguagesDeps = (missing = false): MyLanguagesDeps => ({
+  ...myLanguagesStore({
+    readText: async () => ({ok: true, value: JSON.stringify({languages: [...LANGUAGES]})}),
+    writeText: async () => ({ok: true, value: null}),
+  }),
+  check: myLanguagesCheck(async () => ({ok: true, value: missing ? {status: 'needs', missing: ['plugin.permission.FILE:WRITE']} : {status: 'ready'}}), async () => {}),
+});
 /** Lasso Actions' Settings with `section` open (#705). */
-const lassoActions = (section?: string) =>
-  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} />, section);
+const lassoActions = (section?: string | string[], languages = myLanguagesDeps()) =>
+  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} />, section);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -800,6 +810,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-needs', render: () => puzzles('refused', PUZZLES_GAMES, [OPEN_GAME])},
   {name: 'puzzles-needs-steps', render: () => puzzles('denied', PUZZLES_GAMES, [OPEN_GAME, 'Allow'])},
   {name: 'puzzles-error', render: () => puzzles('failing', PUZZLES_GAMES, [OPEN_GAME])},
+  {name: 'puzzles-settings', render: () => puzzles('granted', PUZZLES_GAMES, [puzzlesCopy.settings])},
   {name: 'puzzles-maze', render: () => puzzlesMaze(null)},
   {name: 'puzzles-maze-page', render: () => puzzlesMaze(MAZE_CODE)},
   {name: 'puzzles-maze-check', render: () => puzzlesMaze(MAZE_CODE, ['Check'])},
@@ -922,6 +933,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
   {name: 'lasso-actions-packs', render: () => lassoActions(lassoActionsCopy['settings.packs'])},
+  {name: 'lasso-actions-my-languages', render: () => lassoActions(MY_LANGUAGES_TEXT)},
+  {name: 'lasso-actions-add-language', render: () => lassoActions([MY_LANGUAGES_TEXT, ADD_LANGUAGE_TEXT])},
+  {name: 'lasso-actions-my-languages-needs', render: () => lassoActions(MY_LANGUAGES_TEXT, myLanguagesDeps(true))},
   {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},

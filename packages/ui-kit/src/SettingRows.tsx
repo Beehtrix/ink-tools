@@ -120,7 +120,7 @@ export type ActionRowProps = {
   /** The row's action, at its trailing edge, as native Settings puts one (#411). */
   action: {label: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean};
   /** A second action before it, such as Cancel while the row asks to confirm. */
-  secondAction?: {label: string; onPress: () => void};
+  secondAction?: {label: string; onPress: () => void; accessibilityLabel?: string};
   /** An action between the second and the main one, such as Puzzles' «Hint» beside «Check» (#661). */
   nearAction?: {label: string; onPress: () => void};
 };
@@ -137,7 +137,14 @@ export function ActionRow({title, subtitle, action, secondAction, nearAction}: A
       subtitle={subtitle}
       trailing={
         <View style={shared.row}>
-          {secondAction && <Button kind="row" label={secondAction.label} onPress={secondAction.onPress} />}
+          {secondAction && (
+            <Button
+              kind="row"
+              label={secondAction.label}
+              accessibilityLabel={secondAction.accessibilityLabel}
+              onPress={secondAction.onPress}
+            />
+          )}
           {nearAction && <Button kind="row" label={nearAction.label} onPress={nearAction.onPress} />}
           <Button
             kind="row"
