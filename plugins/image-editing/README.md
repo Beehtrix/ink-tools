@@ -37,7 +37,7 @@ shows it again. Back or **Close** closes the editor and keeps the edited picture
 - Crop and Erase also take marks drawn on the page: draw them over the picture, lasso the picture
   and the marks together, press Image Editing, then Crop or Erase; the marks are erased.
 - **Styles** opens a grid of the picture in every style at once: Photo (16 greys), Line Art,
-  Black and White, Dither and Clean Dither (Atkinson). Tap one to use it. **White to Transparent**
+  Black and White, Dither, Clean Dither (Atkinson) and Poster (four flat greys). Tap one to use it. **White to Transparent**
   lets the page template show through, and **Thicker Lines** widens Line Art's strokes. The style
   you chose last comes first next time.
 - Each edit is a button of the editor and a switch in the plugin's Settings.

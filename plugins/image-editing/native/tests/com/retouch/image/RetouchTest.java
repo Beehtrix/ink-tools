@@ -22,6 +22,7 @@ public final class RetouchTest {
     cropNeedsItsBox();
     everyStyleEndsOnTheScreensGreys();
     otsuSplitsTwoTonesAndKeepsOneGray();
+    posterDrawsFourFlatGreys();
     floydSteinbergKeepsAFlatGraysMean();
     thickerLinesInkMore();
     whiteToTransparentClearsOnlyWhite();
@@ -270,7 +271,7 @@ public final class RetouchTest {
   private static void everyStyleEndsOnTheScreensGreys() {
     Retouch.Edit[] styles = {
       Retouch.Edit.PHOTO, Retouch.Edit.LINE_ART, Retouch.Edit.BLACK_WHITE,
-      Retouch.Edit.DITHER, Retouch.Edit.ATKINSON
+      Retouch.Edit.DITHER, Retouch.Edit.ATKINSON, Retouch.Edit.POSTER
     };
     for (Retouch.Edit style : styles) {
       check(style.isStyle(), style + " is a style");
@@ -299,6 +300,25 @@ public final class RetouchTest {
     Retouch.Picture dark = new Retouch.Picture(new int[] {gray(60), gray(60)}, 2, 1);
     Retouch.style(Retouch.Edit.BLACK_WHITE, dark, false, false);
     check((dark.argb[0] & 0xFF) == 0, "a dark picture of one grey turns black");
+  }
+
+  private static void posterDrawsFourFlatGreys() {
+    int[] ramp = new int[256];
+    for (int g = 0; g < 256; g++) {
+      ramp[g] = gray(g);
+    }
+    Retouch.poster(ramp);
+    java.util.Set<Integer> levels = new java.util.TreeSet<>();
+    for (int pixel : ramp) {
+      levels.add(pixel & 0xFF);
+    }
+    check(levels.toString().equals("[0, 85, 170, 255]"), "a ramp turns into four greys: " + levels);
+    check((ramp[63] & 0xFF) == 0 && (ramp[64] & 0xFF) == 85, "the first band ends at 63");
+    check((ramp[191] & 0xFF) == 170 && (ramp[192] & 0xFF) == 255, "the last band starts at 192");
+    int[] flat = new int[32 * 32];
+    java.util.Arrays.fill(flat, gray(120));
+    Retouch.poster(flat);
+    check(java.util.Arrays.stream(flat).allMatch(p -> p == gray(85)), "a flat grey stays flat, with no dots");
   }
 
   private static void floydSteinbergKeepsAFlatGraysMean() {

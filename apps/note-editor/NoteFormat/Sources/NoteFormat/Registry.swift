@@ -33,7 +33,7 @@ public enum Registry {
 
     /// Image Editing's styles, style options and edits, in their order, which Note Editor reads too (image-editing.styles).
     public enum ImageEditingStyles {
-        public static let styles: [String] = ["photo", "line_art", "black_white", "dither", "atkinson"]
+        public static let styles: [String] = ["photo", "line_art", "black_white", "dither", "atkinson", "poster"]
         public static let options: [String] = ["transparent", "thick"]
         public static let edits: [String] = ["enhance", "lighter", "darker", "undo", "restore", "rotate", "mirror", "flip", "invert", "trim", "background", "sticker", "document", "styles", "crop", "erase", "redo"]
     }

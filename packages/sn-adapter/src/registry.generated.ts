@@ -65,7 +65,7 @@ export const REGISTRY = {
     knowledgeUri: 'content://com.ratta.supernote.knowledge.provider/knowledge',
   },
   imageEditingStyles: {
-    styles: ['photo', 'line_art', 'black_white', 'dither', 'atkinson'],
+    styles: ['photo', 'line_art', 'black_white', 'dither', 'atkinson', 'poster'],
     options: ['transparent', 'thick'],
     edits: ['enhance', 'lighter', 'darker', 'undo', 'restore', 'rotate', 'mirror', 'flip', 'invert', 'trim', 'background', 'sticker', 'document', 'styles', 'crop', 'erase', 'redo'],
   },

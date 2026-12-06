@@ -19,7 +19,7 @@ import java.util.List;
  */
 final class TwinStyles {
   static final String FILE = "native/tests/fixtures/twin-styles.txt";
-  private static final String[] STYLES = {"photo", "line_art", "black_white", "dither", "atkinson"};
+  private static final String[] STYLES = {"photo", "line_art", "black_white", "dither", "atkinson", "poster"};
   private static final String[] EDITS = {"enhance", "lighter", "darker", "invert"};
 
   private TwinStyles() {}

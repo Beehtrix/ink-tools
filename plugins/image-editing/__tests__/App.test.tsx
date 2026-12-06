@@ -415,7 +415,7 @@ describe('the editor view (#226, #672)', () => {
       adjust: ['Enhance', 'Lighter', 'Darker', 'Invert Colors'],
       crop: ['Crop', 'Trim Margins', 'Rotate 90°', 'Flip Horizontal', 'Flip Vertical', 'Straighten Document'],
       cut: ['Remove Background', 'Erase', 'Make Sticker'],
-      style: ['Photo', 'Line Art', 'Black and White', 'Dither', 'Clean Dither', 'Compare Styles'],
+      style: ['Photo', 'Line Art', 'Black and White', 'Dither', 'Clean Dither', 'Poster', 'Compare Styles'],
     });
     const {tree, h} = await show({...READY, tab: 'crop'});
     const labels = tree.root.findAllByType(OptionCard).map(card => card.props.label);

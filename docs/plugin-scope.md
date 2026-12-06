@@ -260,8 +260,8 @@ Essential:
   ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
 - **Undo** and **Restore Original** ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).
 - **Style grid**: Photo (16 greys), Line Art (contour, matching `lookup`'s illustration mode, with
-  thicker lines as an option), Black and White (threshold), Dither (Floyd–Steinberg and Atkinson);
-  every style can turn white transparent so the page template shows through; the last style shown
+  thicker lines as an option), Black and White (threshold), Dither (Floyd–Steinberg and Atkinson),
+  Poster (four flat greys, [#672](https://github.com/martonpaulo/ink-tools/issues/672)); every style can turn white transparent so the page template shows through; the last style shown
   first ([#133](https://github.com/martonpaulo/ink-tools/issues/133)).
 - Enhance scales a large picture down to the page width, never up, so the page stays fast
   ([#136](https://github.com/martonpaulo/ink-tools/issues/136)).

@@ -130,7 +130,9 @@ public final class Retouch {
     LINE_ART,
     BLACK_WHITE,
     DITHER,
-    ATKINSON;
+    ATKINSON,
+    // #672: four flat greys, with no dots and no outline.
+    POSTER;
 
     /** Whether this edit is one of the grid's styles (#133). */
     public boolean isStyle() {
@@ -443,6 +445,7 @@ public final class Retouch {
       case BLACK_WHITE:
       case DITHER:
       case ATKINSON:
+      case POSTER:
         style(edit, picture, false, false);
         return picture;
       default:
@@ -451,8 +454,8 @@ public final class Retouch {
   }
 
   /**
-   * Runs the style `edit` in place on `picture` (#133): Photo, Line Art, Black and White, Dither or
-   * Atkinson, each on the screen's greys. `thick` widens Line Art's lines by one more pixel on each
+   * Runs the style `edit` in place on `picture` (#133): Photo, Line Art, Black and White, Dither,
+   * Atkinson or Poster (#672), each on the screen's greys. `thick` widens Line Art's lines by one more pixel on each
    * side, so thin strokes stay on e-ink; `transparent` then clears near-white pixels, so the page
    * template shows through.
    */
@@ -483,6 +486,10 @@ public final class Retouch {
       case ATKINSON:
         Decolor.apply(argb, w, h);
         diffuse(argb, w, h, true);
+        break;
+      case POSTER:
+        Decolor.apply(argb, w, h);
+        poster(argb);
         break;
       default:
         throw new IllegalArgumentException("not a style: " + edit);
@@ -527,6 +534,21 @@ public final class Retouch {
       }
     }
     return threshold;
+  }
+
+  /** The flat greys of Poster (#672): white, light grey, mid grey and black. */
+  public static final int POSTER_LEVELS = 4;
+
+  /**
+   * Rewrites gray pixels in place to {@link #POSTER_LEVELS} flat greys (#672): the gray range in
+   * equal bands, each drawn at its own level, 0, 85, 170 or 255, which the screen's 16 greys show
+   * exactly. No error is spread, so flat areas stay flat, with no dots.
+   */
+  public static void poster(int[] gray) {
+    for (int i = 0; i < gray.length; i++) {
+      int band = (gray[i] & MAX) * POSTER_LEVELS / (MAX + 1);
+      gray[i] = grayPixel(band * MAX / (POSTER_LEVELS - 1));
+    }
   }
 
   /** Rewrites gray pixels in place to pure black or white at {@link #otsu}'s split. */
