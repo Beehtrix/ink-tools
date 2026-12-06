@@ -12,9 +12,11 @@ import {
   puzzleCode,
   rateSlitherlink,
   SLITHERLINK_BANDS,
+  SLITHERLINK_LEVELS,
   SLITHERLINK_SIDES,
   slitherlinkEdgeKeys,
   slitherlinkFromCode,
+  slitherlinkLevel,
   slitherlinkLoop,
   type Grid,
   type InkPoint,
@@ -67,11 +69,12 @@ describe('generateSlitherlink', () => {
       for (const seed of ['S1', 'S2']) {
         const puzzle = generateSlitherlink(seed, { width, height }, band);
         expect(countSlitherlinkSolutions(width, height, puzzle.clues)).toBe(1);
-        expect(rateSlitherlink(width, height, puzzle.clues)).toBe(puzzle.trials);
+        // The band is the lowest deduction level that finishes the grid, and none needs a trial (#733).
+        expect(slitherlinkLevel(width, height, puzzle.clues)).toBe(SLITHERLINK_LEVELS[band]);
         expect(isOneLoop(puzzle)).toBe(true);
         const counts = countsFromLoop(puzzle);
         puzzle.clues.forEach((clue, i) => clue !== null && expect(clue).toBe(counts[i]));
-        expect(puzzle.trials === 0).toBe(band === 'easy');
+        expect(puzzle.trials).toBe(0);
       }
     },
   );
@@ -89,8 +92,23 @@ describe('generateSlitherlink', () => {
 
   test('its code names the game and size, and parses back', () => {
     const puzzle = generateSlitherlink('7K2Q', { width: 10, height: 7 }, 'medium');
-    expect(puzzleCode(puzzle.id)).toBe('SL-10X7-M-7K2Q');
-    expect(parsePuzzleCode('sl-10x7-m-7k2q')).toEqual(puzzle.id);
+    expect(puzzleCode(puzzle.id)).toBe('SL-10X7V2-M-7K2Q');
+    expect(parsePuzzleCode('sl-10x7v2-m-7k2q')).toEqual(puzzle.id);
+  });
+
+  test('a code made before the deduction levels keeps its puzzle (#561, #733)', () => {
+    const clues = (puzzle: Slitherlink) => puzzle.clues.map(c => (c === null ? '.' : String(c))).join('');
+    // Made live by the trial-count generator, as before #733.
+    const live = slitherlinkFromCode('SL-7X7-M-P1');
+    expect(clues(live)).toBe('.2122...00...1.0.0.3.1001..31.2.1111...0.02...1..');
+    expect(live.trials).toBe(3);
+    expect(puzzleCode(live.id)).toBe('SL-7X7-M-P1');
+    // Read from the frozen bank of #552.
+    const banked = slitherlinkFromCode('SL-10X10-H-B0');
+    expect(clues(banked)).toBe('.2.1..1...11.2..3.....0.3..00.1.0......0.0..1.2.1....1......1..0..3...1.0.1210....0.......21..10....');
+    expect(banked.trials).toBe(31);
+    // The same seed with the mark is another puzzle, banded by level.
+    expect(slitherlinkFromCode('SL-7X7V2-M-P1').clues).not.toEqual(live.clues);
   });
 
   test('refuses a side out of range and a band not offered', () => {
@@ -107,6 +125,7 @@ describe('countSlitherlinkSolutions', () => {
     clues[5] = 3;
     expect(countSlitherlinkSolutions(4, 4, clues)).toBe(2);
     expect(rateSlitherlink(4, 4, clues)).toBeNull();
+    expect(slitherlinkLevel(4, 4, clues)).toBeNull();
     // Two 3s side by side in one corner and a 0 between their outer sides cannot both be met.
     const none: (number | null)[] = new Array(16).fill(0);
     none[0] = 3;

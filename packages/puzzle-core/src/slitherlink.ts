@@ -9,18 +9,24 @@
  * the bottom border), at r * width + c; then `v:c,r`, the left side (c runs to `width`), after
  * them at r * (width + 1) + c. The keys are the ones `inkedEdges` reads from the ink.
  *
- * The bands are the solver's techniques: `easy` needs only the rules of one cell, one dot and the
- * loop; `medium` and `hard` also need trials (set an edge, follow the rules, and take the other
- * value when that breaks one), `hard` many of them. A puzzle the solver finishes has one solution:
- * every step it takes is forced.
+ * The bands are Loopy's deduction levels (#733): `easy` needs only the rules of one cell, one dot
+ * and the loop; `medium` adds pair facts (of a horizontal and a vertical edge meeting at a dot, at
+ * least one or at most one is in the loop); `hard` adds edges linked as equal or opposite across
+ * the grid. No band needs a trial. A puzzle the solver finishes has one solution: every step it
+ * takes is forced. Such a code carries `V2` after its size (`SL-7X7V2-M-…`).
+ *
+ * A code with no mark names a puzzle of the bands before #733, counted in trials (set an edge,
+ * follow the rules, and take the other value when that breaks one): `medium` 1 to 3, `hard` more.
+ * It keeps its puzzle (#561), from `generateSlitherlinkBeforeLevels` and `slitherlink-bank-v1.ts`.
  *
  * A new page of a slow size and band comes from `slitherlink-bank.ts` (#552): a 10 x 10 hard took
  * up to 23 s on the tablet.
  */
 import { parsePuzzleCode, type Difficulty, type PuzzleId } from './code';
 import { childSeed, createRandom, type Random } from './random';
-import { bankPair, findInBank, pickFromBank, type SeedBankEntry } from './seed-bank';
+import { bankPair, findInBank, pickFromBank, type SeedBank, type SeedBankEntry } from './seed-bank';
 import { SLITHERLINK_BANK } from './slitherlink-bank';
+import { SLITHERLINK_BANK_V1 } from './slitherlink-bank-v1';
 
 export interface SlitherlinkSize {
   width: number;
@@ -383,6 +389,229 @@ export function rateSlitherlink(width: number, height: number, clues: readonly (
 }
 
 // ---------------------------------------------------------------------------------------------
+// Deduction levels (#733), after Loopy's Easy, Normal and Tricky
+
+/** Each band's deduction level: 0 the rules of one cell, one dot and the loop; 1 adds pair facts; 2 adds linked edges. */
+export const SLITHERLINK_LEVELS: Readonly<Record<string, number>> = { easy: 0, medium: 1, hard: 2 };
+const BAND_OF_LEVEL: readonly Difficulty[] = ['easy', 'medium', 'hard'];
+const HARDEST_LEVEL = 2;
+
+/** A pair fact: at least one of the two edges is in the loop. */
+const AT_LEAST_ONE = 1;
+/** A pair fact: at most one of the two edges is in the loop. */
+const AT_MOST_ONE = 2;
+
+/** A pair's seen sums, one bit each: none of the two in the loop, or both. */
+const SUM_NONE = 1 << 0;
+const SUM_BOTH = 1 << 2;
+/** A pair's seen kinds, one bit each: the two edges equal, or different. */
+const SEEN_EQUAL = 1;
+const SEEN_DIFFERENT = 2;
+
+/** One small rule over a few edges: a cell's count, or a dot's 0 or 2 (`need` null). */
+interface Constraint {
+  edges: number[];
+  need: number | null;
+  /** The pairs of its edges, as indexes into `edges`, and whether each is a corner (a horizontal and a vertical edge). */
+  pairs: { a: number; b: number; corner: boolean }[];
+}
+
+function constraintsOf(board: Board, clues: readonly (number | null)[]): Constraint[] {
+  const horizontal = (board.height + 1) * board.width;
+  const make = (edges: number[], need: number | null): Constraint => {
+    const pairs: Constraint['pairs'] = [];
+    for (let a = 0; a < edges.length; a++) {
+      for (let b = a + 1; b < edges.length; b++) pairs.push({ a, b, corner: edges[a] < horizontal !== edges[b] < horizontal });
+    }
+    return { edges, need, pairs };
+  };
+  const out: Constraint[] = [];
+  clues.forEach((need, cell) => {
+    if (need !== null) out.push(make(Array.from(board.cellEdges.subarray(cell * CELL_SIDES, cell * CELL_SIDES + CELL_SIDES)), need));
+  });
+  for (let d = 0; d < (board.width + 1) * (board.height + 1); d++) {
+    out.push(make(Array.from(board.dotEdges.subarray(d * CELL_SIDES, d * CELL_SIDES + CELL_SIDES)).filter(edge => edge !== NONE), null));
+  }
+  return out;
+}
+
+/** Edges linked as equal or opposite: a union-find whose `parity` is each edge's difference from its parent. */
+class Links {
+  readonly parent: Int32Array;
+  readonly parity: Uint8Array;
+  constructor(edges: number) {
+    this.parent = Int32Array.from({ length: edges }, (_, i) => i);
+    this.parity = new Uint8Array(edges);
+  }
+  /** The edge's root and its difference from it; each edge on the way then points at the root. */
+  find(edge: number): [number, number] {
+    const path: number[] = [];
+    let root = edge;
+    while (this.parent[root] !== root) {
+      path.push(root);
+      root = this.parent[root];
+    }
+    let difference = 0;
+    for (let i = path.length - 1; i >= 0; i--) {
+      difference ^= this.parity[path[i]];
+      this.parent[path[i]] = root;
+      this.parity[path[i]] = difference;
+    }
+    return [root, path.length > 0 ? this.parity[edge] : 0];
+  }
+  /** Links two edges with this difference: true when it is new. */
+  link(a: number, b: number, difference: number): boolean {
+    const [ra, pa] = this.find(a);
+    const [rb, pb] = this.find(b);
+    if (ra === rb) return false;
+    this.parent[ra] = rb;
+    this.parity[ra] = pa ^ pb ^ difference;
+    return true;
+  }
+}
+
+/**
+ * Applies the level's deductions to one constraint: its assignments are enumerated, filtered by its
+ * rule, the pair facts and the links. An edge they all agree on is set, a pair kept within a bound
+ * gets that fact, and at level 2 two edges kept equal or opposite are linked. Returns null on a
+ * contradiction, else whether anything was learnt.
+ */
+function examine(
+  board: Board,
+  state: Int8Array,
+  c: Constraint,
+  facts: Uint8Array,
+  links: Links | null,
+  queue: number[],
+): boolean | null {
+  const n = c.edges.length;
+  const unknown: number[] = [];
+  for (let i = 0; i < n; i++) if (state[c.edges[i]] === UNKNOWN) unknown.push(i);
+  if (unknown.length === 0) return false;
+  const values = new Int8Array(n);
+  const roots = new Int32Array(n);
+  const parities = new Uint8Array(n);
+  if (links) {
+    for (let i = 0; i < n; i++) [roots[i], parities[i]] = links.find(c.edges[i]);
+  }
+  const key = (a: number, b: number): number => Math.min(c.edges[a], c.edges[b]) * board.edges + Math.max(c.edges[a], c.edges[b]);
+  let agreeOn = (1 << n) - 1;
+  let agreeOff = (1 << n) - 1;
+  // Per pair: seen sums 0, 1, 2 and seen equal, different.
+  const sums = new Uint8Array(c.pairs.length);
+  const kinds = new Uint8Array(c.pairs.length);
+  let valid = 0;
+  for (let mask = 0; mask < 1 << unknown.length; mask++) {
+    let on = 0;
+    for (let i = 0; i < n; i++) values[i] = state[c.edges[i]];
+    unknown.forEach((i, bit) => {
+      values[i] = (mask >> bit) & 1;
+    });
+    for (let i = 0; i < n; i++) on += values[i];
+    if (c.need === null ? on !== 0 && on !== 2 : on !== c.need) continue;
+    let ok = true;
+    for (const pair of c.pairs) {
+      const sum = values[pair.a] + values[pair.b];
+      const fact = pair.corner ? facts[key(pair.a, pair.b)] : 0;
+      if ((fact & AT_LEAST_ONE && sum < 1) || (fact & AT_MOST_ONE && sum > 1)) ok = false;
+      if (links && roots[pair.a] === roots[pair.b] && (values[pair.a] ^ values[pair.b]) !== (parities[pair.a] ^ parities[pair.b])) ok = false;
+      if (!ok) break;
+    }
+    if (!ok) continue;
+    valid++;
+    let onBits = 0;
+    for (let i = 0; i < n; i++) if (values[i] === ON) onBits |= 1 << i;
+    agreeOn &= onBits;
+    agreeOff &= ~onBits;
+    c.pairs.forEach((pair, p) => {
+      sums[p] |= 1 << (values[pair.a] + values[pair.b]);
+      kinds[p] |= values[pair.a] === values[pair.b] ? SEEN_EQUAL : SEEN_DIFFERENT;
+    });
+  }
+  if (valid === 0) return null;
+  let learnt = false;
+  for (const i of unknown) {
+    const value = agreeOn & (1 << i) ? ON : agreeOff & (1 << i) ? OFF : UNKNOWN;
+    if (value === UNKNOWN) continue;
+    if (!setEdge(board, state, c.edges[i], value, queue)) return null;
+    learnt = true;
+  }
+  c.pairs.forEach((pair, p) => {
+    if (state[c.edges[pair.a]] !== UNKNOWN || state[c.edges[pair.b]] !== UNKNOWN) return;
+    if (pair.corner) {
+      const k = key(pair.a, pair.b);
+      const fact = (sums[p] & SUM_NONE ? 0 : AT_LEAST_ONE) | (sums[p] & SUM_BOTH ? 0 : AT_MOST_ONE);
+      if ((facts[k] | fact) !== facts[k]) {
+        facts[k] |= fact;
+        learnt = true;
+      }
+    }
+    if (links && kinds[p] !== (SEEN_EQUAL | SEEN_DIFFERENT) && links.link(c.edges[pair.a], c.edges[pair.b], kinds[p] === SEEN_EQUAL ? 0 : 1)) learnt = true;
+  });
+  return learnt;
+}
+
+/** Sets each unknown edge linked to a set one; null on two set edges whose link they break. */
+function followLinks(board: Board, state: Int8Array, links: Links, queue: number[]): boolean | null {
+  const known = new Int8Array(board.edges).fill(UNKNOWN);
+  for (let edge = 0; edge < board.edges; edge++) {
+    if (state[edge] === UNKNOWN) continue;
+    const [root, parity] = links.find(edge);
+    const value = state[edge] ^ parity;
+    if (known[root] !== UNKNOWN && known[root] !== value) return null;
+    known[root] = value;
+  }
+  let learnt = false;
+  for (let edge = 0; edge < board.edges; edge++) {
+    if (state[edge] !== UNKNOWN) continue;
+    const [root, parity] = links.find(edge);
+    if (known[root] === UNKNOWN) continue;
+    if (!setEdge(board, state, edge, known[root] ^ parity, queue)) return null;
+    learnt = true;
+  }
+  return learnt;
+}
+
+/** The solved edges when the deductions up to `level` finish the counts, else null. */
+function solveAtLevel(board: Board, clues: readonly (number | null)[], level: number): Int8Array | null {
+  const state = new Int8Array(board.edges).fill(UNKNOWN);
+  if (!propagate(board, clues, state, everything(board))) return null;
+  if (level > 0) {
+    const constraints = constraintsOf(board, clues);
+    const facts = new Uint8Array(board.edges * board.edges);
+    const links = level >= HARDEST_LEVEL ? new Links(board.edges) : null;
+    let learnt = true;
+    while (learnt && state.includes(UNKNOWN)) {
+      learnt = false;
+      const queue: number[] = [];
+      for (const c of constraints) {
+        const found = examine(board, state, c, facts, links, queue);
+        if (found === null) return null;
+        learnt ||= found;
+      }
+      if (links) {
+        const found = followLinks(board, state, links, queue);
+        if (found === null) return null;
+        learnt ||= found;
+      }
+      if (!propagate(board, clues, state, queue)) return null;
+    }
+  }
+  return isSolution(board, clues, state) ? state : null;
+}
+
+/**
+ * The deduction level these counts need (#733): 0, 1 or 2, the lowest that finishes them, or null
+ * when even level 2 stops short and the grid needs a trial.
+ */
+export function slitherlinkLevel(width: number, height: number, clues: readonly (number | null)[]): number | null {
+  checkClues(width, height, clues);
+  const board = boardOf(width, height);
+  for (let level = 0; level <= HARDEST_LEVEL; level++) if (solveAtLevel(board, clues, level)) return level;
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Generation
 
 /** Two cells across one dot inside and the other two outside: the loop would touch itself there. */
@@ -475,19 +704,65 @@ function countsOf(inside: Uint8Array, width: number, height: number): number[] {
   return counts;
 }
 
-/** The trials a band's removal may reach. */
+/** The trials a band's removal may reach, before #733. */
 const BAND_TRIALS: Record<string, number> = { easy: 0, medium: MEDIUM_MAX_TRIALS, hard: Number.MAX_SAFE_INTEGER };
 
-/**
- * A slitherlink of the given size and band from the seed. Throws on a side outside 4 to 10, a band
- * not offered, or when the attempts run out.
- */
-export function generateSlitherlink(seed: string, size: SlitherlinkSize, difficulty: Difficulty): Slitherlink {
-  const { width, height } = size;
+/** The mark a code of a puzzle banded by deduction level carries after its size (#733). */
+const LEVELS_MARK = 'V2';
+
+/** Throws on a side outside 4 to 10 or a band not offered. */
+function checkRequest(width: number, height: number, difficulty: Difficulty): void {
   checkClues(width, height, new Array<null>(width * height).fill(null));
   if (!SLITHERLINK_BANDS.includes(difficulty)) {
     throw new RangeError(`a slitherlink offers ${SLITHERLINK_BANDS.join(', ')}, not ${difficulty}`);
   }
+}
+
+/**
+ * A slitherlink of the given size and band from the seed, banded by deduction level (#733): clues
+ * are removed while the band's level still finishes the grid, and a grid is kept only at its band's
+ * level, so none needs a trial. Throws on a side outside 4 to 10, a band not offered, or when the
+ * attempts run out.
+ */
+export function generateSlitherlink(seed: string, size: SlitherlinkSize, difficulty: Difficulty): Slitherlink {
+  const { width, height } = size;
+  checkRequest(width, height, difficulty);
+  const board = boardOf(width, height);
+  const cap = SLITHERLINK_LEVELS[difficulty];
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    const random = createRandom(childSeed(seed, attempt));
+    const inside = growRegion(random, width, height);
+    const clues: (number | null)[] = countsOf(inside, width, height);
+    let state = solveAtLevel(board, clues, cap);
+    if (!state) continue;
+    for (const cell of random.shuffle(Array.from({ length: clues.length }, (_, i) => i))) {
+      const kept = clues[cell];
+      clues[cell] = null;
+      const next = solveAtLevel(board, clues, cap);
+      if (next) state = next;
+      else clues[cell] = kept;
+    }
+    // The band is the lowest level that finishes the grid; a lower one is another band's grid.
+    if (cap > 0 && solveAtLevel(board, clues, cap - 1)) continue;
+    return {
+      id: { game: 'slitherlink', size: `${width}X${height}${LEVELS_MARK}`, difficulty, seed },
+      width,
+      height,
+      clues,
+      solution: Array.from(state, value => value === ON),
+      trials: 0,
+    };
+  }
+  throw new Error(`no ${difficulty} ${width} x ${height} slitherlink from seed «${seed}» in ${ATTEMPTS} attempts`);
+}
+
+/**
+ * The slitherlink a code with no mark named before #733, banded by its trials (#561). Throws on a
+ * side outside 4 to 10, a band not offered, or when the attempts run out.
+ */
+export function generateSlitherlinkBeforeLevels(seed: string, size: SlitherlinkSize, difficulty: Difficulty): Slitherlink {
+  const { width, height } = size;
+  checkRequest(width, height, difficulty);
   const board = boardOf(width, height);
   const cap = BAND_TRIALS[difficulty];
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -529,12 +804,22 @@ export function encodeSlitherlink(puzzle: Pick<Slitherlink, 'clues' | 'solution'
   return [clues, puzzle.solution.map(on => (on ? '1' : '0')).join(''), String(puzzle.trials)].join('/');
 }
 
-function slitherlinkOfEntry(entry: SeedBankEntry, width: number, height: number, difficulty: Difficulty): Slitherlink {
+/** One way a seed made a slitherlink: its size token's mark, its bank and its generator. */
+interface Generation {
+  mark: string;
+  bank: SeedBank;
+  generate: (seed: string, size: SlitherlinkSize, difficulty: Difficulty) => Slitherlink;
+}
+
+const CURRENT: Generation = { mark: LEVELS_MARK, bank: SLITHERLINK_BANK, generate: generateSlitherlink };
+const BEFORE_LEVELS: Generation = { mark: '', bank: SLITHERLINK_BANK_V1, generate: generateSlitherlinkBeforeLevels };
+
+function slitherlinkOfEntry(generation: Generation, entry: SeedBankEntry, width: number, height: number, difficulty: Difficulty): Slitherlink {
   const [clueText, edgeText, trialText] = entry.text.split('/');
   const edges = slitherlinkEdgeKeys(width, height).length;
   if (clueText?.length !== width * height || edgeText?.length !== edges) throw new RangeError(`a ${width} x ${height} slitherlink entry has ${width * height} clues and ${edges} edges`);
   return {
-    id: { game: 'slitherlink', size: `${width}X${height}`, difficulty, seed: entry.seed },
+    id: { game: 'slitherlink', size: `${width}X${height}${generation.mark}`, difficulty, seed: entry.seed },
     width,
     height,
     clues: [...clueText].map(ch => (ch === NO_CLUE ? null : Number(ch))),
@@ -549,15 +834,20 @@ function slitherlinkOfEntry(entry: SeedBankEntry, width: number, height: number,
  */
 export function newSlitherlink(seed: string, size: SlitherlinkSize, difficulty: Difficulty): Slitherlink {
   const { width, height } = size;
-  const entry = pickFromBank(SLITHERLINK_BANK, bankPair(`${width}x${height}`, difficulty), seed);
-  return entry ? slitherlinkOfEntry(entry, width, height, difficulty) : generateSlitherlink(seed, size, difficulty);
+  const entry = pickFromBank(CURRENT.bank, bankPair(`${width}x${height}`, difficulty), seed);
+  return entry ? slitherlinkOfEntry(CURRENT, entry, width, height, difficulty) : generateSlitherlink(seed, size, difficulty);
 }
 
-/** The slitherlink a puzzle code names (`SL-7X7-M-7K2Q9X`), the same one every time (#391), banked or not. */
+/**
+ * The slitherlink a puzzle code names (`SL-7X7V2-M-7K2Q9X`, or `SL-7X7-M-…` before #733), the same
+ * one every time (#391), banked or not.
+ */
 export function slitherlinkFromCode(code: string): Slitherlink {
   const id = parsePuzzleCode(code);
-  if (id.game !== 'slitherlink') throw new RangeError(`«${code}» is not a slitherlink code`);
-  const [width, height] = id.size.split('X').map(Number);
-  const entry = findInBank(SLITHERLINK_BANK, bankPair(`${width}x${height}`, id.difficulty), id.seed);
-  return entry ? slitherlinkOfEntry(entry, width, height, id.difficulty) : generateSlitherlink(id.seed, { width, height }, id.difficulty);
+  const sides = id.size.match(/^(\d+)X(\d+)(V2)?$/);
+  if (id.game !== 'slitherlink' || !sides) throw new RangeError(`«${code}» is not a slitherlink code`);
+  const generation = sides[3] ? CURRENT : BEFORE_LEVELS;
+  const [width, height] = [Number(sides[1]), Number(sides[2])];
+  const entry = findInBank(generation.bank, bankPair(`${width}x${height}`, id.difficulty), id.seed);
+  return entry ? slitherlinkOfEntry(generation, entry, width, height, id.difficulty) : generation.generate(id.seed, { width, height }, id.difficulty);
 }

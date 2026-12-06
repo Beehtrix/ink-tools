@@ -33,7 +33,7 @@ import {
   generateBinairo,
   generateKakuro,
   generateNonogram,
-  generateSlitherlink,
+  generateSlitherlinkBeforeLevels,
   drawStarBattlePage,
   drawSudokuPage,
   generateStarBattle,
@@ -130,12 +130,14 @@ export const SAMPLE_PAGES: readonly (readonly [name: string, draw: () => Raster]
   ['board-gomoku', () => renderBoardPage('gomoku', { hand: 'left' })],
   ['board-ultimate-tic-tac-toe', () => renderBoardPage('ultimate-tic-tac-toe', { orientation: 'landscape' })],
   ['page-slitherlink-10mm-portrait-right', () => {
-    const puzzle = generateSlitherlink('P1', { width: 10, height: 10 }, 'medium');
+    // The renderer's golden page: the frozen generator keeps it when the bands change (#733).
+    const puzzle = generateSlitherlinkBeforeLevels('P1', { width: 10, height: 10 }, 'medium');
     const text = { game: 'Slitherlink', difficulty: 'Medium', rule: 'Draw one loop along the dots; each number counts its sides on the loop.' };
     return drawSlitherlinkPage(puzzle, { orientation: 'portrait', hand: 'right', cellMm: 10, text }).raster;
   }],
   ['slitherlink-answer-10mm-portrait-right', () => {
-    const puzzle = generateSlitherlink('P1', { width: 10, height: 10 }, 'medium');
+    // The renderer's golden page: the frozen generator keeps it when the bands change (#733).
+    const puzzle = generateSlitherlinkBeforeLevels('P1', { width: 10, height: 10 }, 'medium');
     const text = { game: 'Slitherlink', difficulty: 'Medium', rule: 'Draw one loop along the dots; each number counts its sides on the loop.' };
     const { layout, raster } = drawSlitherlinkPage(puzzle, { orientation: 'portrait', hand: 'right', cellMm: 10, text });
     return drawEdgeAnswers(raster, layout.grid, slitherlinkLoop(puzzle));
