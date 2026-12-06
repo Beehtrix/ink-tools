@@ -82,11 +82,16 @@ const sectionNames = (tree: ReactTestRenderer) =>
         .map(node => node.props.accessibilityLabel as string),
     ),
   ];
-/** Opens the Settings section with that name from the left pane (#705). */
+/** Opens the Settings section with that name from the left pane (#705), or a sub-page, whose row says its value after it (#738). */
 const section = (tree: ReactTestRenderer, label: string) =>
   act(() =>
     tree.root
-      .find(node => node.props.accessibilityLabel === label && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+      .find(
+        node =>
+          (node.props.accessibilityLabel === label || String(node.props.accessibilityLabel).startsWith(`${label}, `)) &&
+          node.props.accessibilityRole === 'button' &&
+          typeof node.props.onPress === 'function',
+      )
       .props.onPress(),
   );
 const labels = (tree: ReactTestRenderer) =>
@@ -140,11 +145,14 @@ test("each module's settings change and are saved", async () => {
   // Smart Shapes' rows open a page each, so each fits one screen on the Nomad (#738).
   section(tree, 'Smart Shapes');
   expect(() => control(tree, 'Arrow')).toThrow('no control named');
+  // Each row shows its page's current value (#738).
+  expect(labels(tree)).toEqual(expect.arrayContaining(['Smallest Shape, 16 mm', 'Recognized Shapes, 5 of 5 on']));
   section(tree, 'Smallest Shape');
   act(() => control(tree, 'Smallest Shape: 24 mm').props.onPress());
   expect(save.mock.calls[1][0].shapes.minSizeMm).toBe(24);
   section(tree, BACK_LABEL);
-  section(tree, 'Shapes');
+  expect(labels(tree)).toContain('Smallest Shape, 24 mm');
+  section(tree, 'Recognized Shapes');
   act(() => control(tree, 'Arrow').props.onPress());
   expect(save.mock.calls[2][0].shapes.shapes.arrow).toBe(false);
   // Each change starts from the last one, so none is lost.
@@ -265,6 +273,7 @@ test('a gesture maps to a tool and is saved (#270)', async () => {
   expect(sectionNames(tree)).not.toContain('Gesture: Double Tap');
   section(tree, 'Gestures');
   expect(shownTexts(tree.root)).toContain(gestureCopy['settings.needs']);
+  expect(labels(tree)).toEqual(expect.arrayContaining(['Double Tap, Pen 1', 'Triple Tap, Eraser 1']));
   section(tree, 'Double Tap');
   expect(control(tree, 'Double Tap: Pen 1').props.accessibilityState.checked).toBe(true);
   expect(() => control(tree, 'Triple Tap: Pen 1')).toThrow('no control named');

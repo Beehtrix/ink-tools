@@ -35,6 +35,8 @@ export type SettingsSubPage = {
   content: React.ReactNode;
   /** What stays above the sub-page's rows, as a section's `fixed`. */
   fixed?: React.ReactNode;
+  /** The page's current value, under its row's label, so it shows without opening the page (#738). */
+  value?: string;
 };
 
 export type SettingsSection = {
@@ -110,7 +112,7 @@ function SectionPages({
       {pages.length > 0 && (
         <RowGroup>
           {pages.map(page => (
-            <ListRow key={page.key} title={page.label} trailing={<Chevron />} onPress={() => onOpenPage(page.key)} />
+            <ListRow key={page.key} title={page.label} subtitle={page.value} trailing={<Chevron />} onPress={() => onOpenPage(page.key)} />
           ))}
         </RowGroup>
       )}

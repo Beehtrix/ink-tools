@@ -153,7 +153,8 @@ async function settingsAt(element: React.ReactElement, section?: string | string
   for (const label of section === undefined ? [] : [section].flat()) {
     await act(async () => {
       tree.root
-        .find(node => node.props.accessibilityLabel === label && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+        // A sub-page's row says its value after its label (#738).
+        .find(node => (node.props.accessibilityLabel === label || String(node.props.accessibilityLabel).startsWith(`${label}, `)) && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
         .props.onPress();
     });
   }

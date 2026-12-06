@@ -5,7 +5,8 @@ export const copy = {
   'settings.minSize': 'Smallest Shape',
   'settings.minSizeNote':
     'A smaller figure stays handwriting, so a held letter never changes.',
-  'settings.shapes': 'Shapes',
+  'settings.shapes': 'Recognized Shapes',
+  'value.shapesOn': '{on} of {all} on',
   'value.mm': '{mm} mm',
   'shape.triangle': 'Triangle',
   'shape.circle': 'Circle',

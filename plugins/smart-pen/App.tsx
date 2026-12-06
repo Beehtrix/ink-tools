@@ -264,6 +264,7 @@ function Settings({
         {
           key: 'minSize',
           label: shapesCopy['settings.minSize'],
+          value: shapesCopy['value.mm'].replace('{mm}', String(settings.shapes.minSizeMm)),
           content: (
             <ChoiceList
               title={shapesCopy['settings.minSize']}
@@ -279,6 +280,9 @@ function Settings({
         {
           key: 'shapes',
           label: shapesCopy['settings.shapes'],
+          value: shapesCopy['value.shapesOn']
+            .replace('{on}', String(SHAPES.filter(kind => settings.shapes.shapes[kind]).length))
+            .replace('{all}', String(SHAPES.length)),
           content: (
             <RowGroup>
               {SHAPES.map(kind => (
@@ -311,6 +315,7 @@ function Settings({
       pages: GESTURES.map(gesture => ({
         key: gesture,
         label: gestureCopy[`gesture.${gesture}`],
+        value: gestureCopy[`action.${settings.gestures[gesture]}`],
         content: (
           <>
             <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />
