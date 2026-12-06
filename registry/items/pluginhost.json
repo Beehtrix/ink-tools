@@ -69,7 +69,7 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a write and delete of a test file in each allowed folder"
+        "name": "inkctl firmware check"
       },
       "active": "picture-search native SafePaths.java",
       "values": {

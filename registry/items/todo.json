@@ -125,7 +125,8 @@
       "impact": "user",
       "owner": "sn-adapter",
       "readers": [
-        "sn-adapter"
+        "sn-adapter",
+        "inkctl"
       ],
       "reason": "the app lists a row by rules no API states (a NULL deleted hides it); only observed app behaviour shows them",
       "evidence": {
@@ -137,13 +138,19 @@
       "lastVerified": "2026-11-17",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "a row's visibility shows only in the app; #293 adds a read round-trip on a known row"
+        "name": "inkctl firmware check"
       },
       "active": "sn-adapter internals/rules.ts",
       "issues": [
         212
       ],
-      "values": {}
+      "values": {
+        "ruleColumns": [
+          "deleted",
+          "hasSync",
+          "taskListId"
+        ]
+      }
     },
     {
       "id": "todo.twin-repair",

@@ -38,7 +38,7 @@ public final class Registry {
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
       new Item("handwriting.language-file", 2, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language AndroidFiles.java", null),
       new Item("handwriting.changed-broadcast", 3, "user", "handwriting-language", null, "sending it is the change itself", "handwriting-language Switcher.java", null),
-      new Item("handwriting.writing-screens", 3, "user", "handwriting-language", null, "#293 adds a resolve of each activity name", "handwriting-language ButtonRule.java", null),
+      new Item("handwriting.writing-screens", 3, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language ButtonRule.java", null),
       new Item("settings.language-page", 3, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language SettingsActivity.java", null),
       new Item("system.android", 1, "user", "handwriting-language", null, "no inkctl command prints ro.build.version.sdk yet; a firmware on a newer Android would still run apps built for 30", "apps/handwriting-language/scripts/build.cjs and apps/ink-tools-helper/scripts/build.cjs", null)));
 

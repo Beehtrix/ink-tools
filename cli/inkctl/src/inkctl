@@ -153,13 +153,13 @@ REGISTRY_VERSION = "2026.11.25"
 # Every item of the registry, for the firmware watch (#293).
 REGISTRY_ITEMS = (
     {"id": "calendar.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(calendar)", "unprobed": None, "active": "sn-adapter internals/calendar.ts", "off": None},
-    {"id": "calendar.reading-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a row's visibility shows only on the screen; the effect test is the device round (#293 adds a read round-trip on a known row)", "active": "sn-adapter internals/calendar.ts", "off": None},
+    {"id": "calendar.reading-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": "inkctl firmware check", "unprobed": None, "active": "sn-adapter internals/calendar.ts", "off": None},
     {"id": "calendar.sync-broadcast", "level": 3, "impact": "user", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl sync calendar", "off": None},
     {"id": "diagnostics.provider-probes", "level": 2, "impact": "tests", "owner": "ink-tools-probe", "probe": "ink-tools-probe Run Probe", "unprobed": None, "active": "ink-tools-probe native ProbeTargets.java", "off": None},
     {"id": "digest.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(digest)", "unprobed": None, "active": "sn-adapter internals/digest.ts", "off": None},
     {"id": "handwriting.language-file", "level": 2, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language AndroidFiles.java", "off": None},
     {"id": "handwriting.changed-broadcast", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "sending it is the change itself", "active": "handwriting-language Switcher.java", "off": None},
-    {"id": "handwriting.writing-screens", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "#293 adds a resolve of each activity name", "active": "handwriting-language ButtonRule.java", "off": None},
+    {"id": "handwriting.writing-screens", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language ButtonRule.java", "off": None},
     {"id": "image-editing.styles", "level": 1, "impact": "user", "owner": "image-editing", "probe": None, "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "active": "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", "off": None},
     {"id": "note.activity", "level": 3, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl note open and note new", "off": None},
     {"id": "note.screen-ids", "level": 4, "impact": "tests", "owner": "inkctl", "probe": None, "unprobed": "finding the controls is the test itself", "active": "inkctl", "off": None},
@@ -184,7 +184,7 @@ REGISTRY_ITEMS = (
     {"id": "plugin-api.text-styles", "level": 1, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round", "active": "sn-adapter official/elements.ts", "off": None},
     {"id": "pluginhost.no-back-press", "level": 5, "impact": "user", "owner": "ui-kit", "probe": None, "unprobed": "needs a key press on the tablet", "active": "ui-kit src/backKey.ts", "off": None},
     {"id": "pluginhost.overlay-back-key", "level": 5, "impact": "user", "owner": "image-editing", "probe": None, "unprobed": "needs a key press on the tablet", "active": "sn-adapter native BackKeyModule.java, registered by every plugin with a full view", "off": None},
-    {"id": "pluginhost.file-sandbox", "level": 5, "impact": "user", "owner": "picture-search", "probe": None, "unprobed": "#293 adds a write and delete of a test file in each allowed folder", "active": "picture-search native SafePaths.java", "off": None},
+    {"id": "pluginhost.file-sandbox", "level": 5, "impact": "user", "owner": "picture-search", "probe": "inkctl firmware check", "unprobed": None, "active": "picture-search native SafePaths.java", "off": None},
     {"id": "pluginhost.plugin-list", "level": 2, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl plugin list", "off": None},
     {"id": "pluginhost.setting-service", "level": 3, "impact": "tests", "owner": "ink-tools-helper", "probe": "ink-tools-helper ping", "unprobed": None, "active": "ink-tools-helper HostCalls.java", "off": None},
     {"id": "pluginhost.call-numbers", "level": 5, "impact": "tests", "owner": "ink-tools-helper", "probe": "ink-tools-helper call-number check", "unprobed": None, "active": "ink-tools-helper HostCalls.java", "off": None},
@@ -203,7 +203,7 @@ REGISTRY_ITEMS = (
     {"id": "system.plugin-log-tag", "level": 5, "impact": "tests", "owner": "inkctl", "probe": "inkctl logs", "unprobed": None, "active": "inkctl logs", "off": None},
     {"id": "system.screen", "level": 1, "impact": "user", "owner": "sn-adapter", "probe": "inkctl status", "unprobed": None, "active": "sn-adapter registry.generated.ts", "off": None},
     {"id": "todo.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(todo)", "unprobed": None, "active": "sn-adapter internals/todo.ts", "off": None},
-    {"id": "todo.row-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "a row's visibility shows only in the app; #293 adds a read round-trip on a known row", "active": "sn-adapter internals/rules.ts", "off": None},
+    {"id": "todo.row-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": "inkctl firmware check", "unprobed": None, "active": "sn-adapter internals/rules.ts", "off": None},
     {"id": "todo.twin-repair", "level": 5, "impact": "user", "owner": "account-sync", "probe": None, "unprobed": "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "active": "account-sync deviceStores.ts", "off": None},
     {"id": "todo.sync-trigger", "level": 5, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl sync tasks", "off": None},
     {"id": "ui.measured-tokens", "level": 5, "impact": "user", "owner": "ui-kit", "probe": None, "unprobed": "a look is checked by a side-by-side screenshot in a device round (#299)", "active": "ui-kit src/tokens.json", "off": None},
@@ -214,6 +214,9 @@ REGISTRY = {
         "authority": "com.ratta.supernote.calendar.provider",
         "eventsUri": "content://com.ratta.supernote.calendar.provider/data_info",
         "configUri": "content://com.ratta.supernote.calendar.provider/config_info",
+    },
+    "calendar.reading-rules": {
+        "ruleColumns": ("tag", "status", "startDate", "eventId",),
     },
     "calendar.sync-broadcast": {
         "action": "com.ratta.supernote.calendar.notify.sync",
@@ -226,6 +229,10 @@ REGISTRY = {
     },
     "handwriting.changed-broadcast": {
         "action": "hw_type_change",
+    },
+    "handwriting.writing-screens": {
+        "activities": ("NoteInsidePagesActivity", "KnowledgeActivity", "TaskActivity", "HomeActivity",),
+        "pluginViewPackage": "com.ratta.supernote.pluginhost",
     },
     "note.activity": {
         "package": "com.ratta.supernote.note",
@@ -328,6 +335,9 @@ REGISTRY = {
         "authority": "com.ratta.supernote.task.provider",
         "tasksUri": "content://com.ratta.supernote.task.provider/tasks_table",
         "groupsUri": "content://com.ratta.supernote.task.provider/task_group_table",
+    },
+    "todo.row-rules": {
+        "ruleColumns": ("deleted", "hasSync", "taskListId",),
     },
     "todo.sync-trigger": {
         "title": "supernote-sync-trigger",
@@ -1756,6 +1766,38 @@ def sign_in_folder_changed(device: Device, seen: dict):
     raise WatchUnknown(f"no folder {SIGN_IN_DROP_FOLDER}: Account Sync makes it on its first run; open it and check again")
 
 
+def columns_changed(uri: str, columns: tuple):
+    """A rule's columns read with a filter no row meets (#293): a gone column fails the query; no row is read or written."""
+    def probe(device: Device, seen: dict):
+        answer = device.shell(f"{CONTENT_QUERY} {uri} --projection {':'.join(columns)} --where '1=0' 2>&1 || true")
+        if "no such column" in answer.lower():
+            return f"a rule column is gone from {uri}: {answer.strip().splitlines()[-1]}"
+        if "No result found" not in answer and not answer.startswith("Row:"):
+            raise WatchUnknown(f"{uri} did not answer the column read: {answer.strip() or 'no answer'}")
+        return None
+    return probe
+
+
+def writing_screens_changed(device: Device, seen: dict):
+    """Each writing screen's activity class is still declared by an installed package (#293); nothing starts."""
+    names = REGISTRY["handwriting.writing-screens"]["activities"]
+    pattern = "|".join(re.escape(name) for name in names)
+    # The device's grep keeps any name that starts so; the exact name is matched here.
+    listed = device.shell(f"dumpsys package | grep -oE '[.]({pattern})[A-Za-z0-9_]*' | sort -u || true")
+    found = {line.strip().removeprefix(".") for line in listed.splitlines()}
+    gone = [name for name in names if name not in found]
+    return f"no activity {', '.join(gone)} on this firmware" if gone else None
+
+
+def file_sandbox_changed(device: Device, seen: dict):
+    """The shared folders a plugin may write are still there (#293). It only reads: adb's shell user is
+    not a plugin, so a write by it would prove nothing of the plugin's sandbox."""
+    sandbox = REGISTRY["pluginhost.file-sandbox"]
+    folders = [f"{sandbox['sharedRoot']}/{sandbox[key]}" for key in ("sharedFolder", "exportFolder", "hiddenFolder")]
+    gone = [folder for folder in folders if not device.test(f"-d {shlex.quote(folder)}")]
+    return f"no folder {', '.join(gone)}" if gone else None
+
+
 class WatchUnknown(Exception):
     """A probe that cannot tell now: its item reads unprobed with this reason, never ok."""
 
@@ -1771,6 +1813,10 @@ WATCH_PROBES = {
     "settings.language-page": route_probe("activity", SETTINGS_ACTIVITY),
     "handwriting.language-file": language_file_changed,
     "storage.sign-in-drop-folder": sign_in_folder_changed,
+    "calendar.reading-rules": columns_changed(REGISTRY["calendar.provider"]["eventsUri"], REGISTRY["calendar.reading-rules"]["ruleColumns"]),
+    "todo.row-rules": columns_changed(TASKS_URI, REGISTRY["todo.row-rules"]["ruleColumns"]),
+    "handwriting.writing-screens": writing_screens_changed,
+    "pluginhost.file-sandbox": file_sandbox_changed,
 }
 WATCH_STATUSES = ("ok", "broken", "unprobed")
 WATCH_FOLDER = Path.home() / ".cache/inkctl/watch"  # one result file per environment fingerprint

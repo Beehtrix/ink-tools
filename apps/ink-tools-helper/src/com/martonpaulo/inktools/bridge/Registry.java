@@ -37,13 +37,13 @@ public final class Registry {
   /** Every item of the registry, for the firmware watch (#293). */
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
       new Item("calendar.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(calendar)", null, "sn-adapter internals/calendar.ts", null),
-      new Item("calendar.reading-rules", 5, "user", "sn-adapter", null, "a row's visibility shows only on the screen; the effect test is the device round (#293 adds a read round-trip on a known row)", "sn-adapter internals/calendar.ts", null),
+      new Item("calendar.reading-rules", 5, "user", "sn-adapter", "inkctl firmware check", null, "sn-adapter internals/calendar.ts", null),
       new Item("calendar.sync-broadcast", 3, "user", "inkctl", "inkctl routes", null, "inkctl sync calendar", null),
       new Item("diagnostics.provider-probes", 2, "tests", "ink-tools-probe", "ink-tools-probe Run Probe", null, "ink-tools-probe native ProbeTargets.java", null),
       new Item("digest.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(digest)", null, "sn-adapter internals/digest.ts", null),
       new Item("handwriting.language-file", 2, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language AndroidFiles.java", null),
       new Item("handwriting.changed-broadcast", 3, "user", "handwriting-language", null, "sending it is the change itself", "handwriting-language Switcher.java", null),
-      new Item("handwriting.writing-screens", 3, "user", "handwriting-language", null, "#293 adds a resolve of each activity name", "handwriting-language ButtonRule.java", null),
+      new Item("handwriting.writing-screens", 3, "user", "handwriting-language", "inkctl firmware check", null, "handwriting-language ButtonRule.java", null),
       new Item("image-editing.styles", 1, "user", "image-editing", null, "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", null),
       new Item("note.activity", 3, "tests", "inkctl", "inkctl routes", null, "inkctl note open and note new", null),
       new Item("note.screen-ids", 4, "tests", "inkctl", null, "finding the controls is the test itself", "inkctl", null),
@@ -68,7 +68,7 @@ public final class Registry {
       new Item("plugin-api.text-styles", 1, "user", "sn-adapter", null, "inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round", "sn-adapter official/elements.ts", null),
       new Item("pluginhost.no-back-press", 5, "user", "ui-kit", null, "needs a key press on the tablet", "ui-kit src/backKey.ts", null),
       new Item("pluginhost.overlay-back-key", 5, "user", "image-editing", null, "needs a key press on the tablet", "sn-adapter native BackKeyModule.java, registered by every plugin with a full view", null),
-      new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),
+      new Item("pluginhost.file-sandbox", 5, "user", "picture-search", "inkctl firmware check", null, "picture-search native SafePaths.java", null),
       new Item("pluginhost.plugin-list", 2, "tests", "inkctl", "inkctl routes", null, "inkctl plugin list", null),
       new Item("pluginhost.setting-service", 3, "tests", "ink-tools-helper", "ink-tools-helper ping", null, "ink-tools-helper HostCalls.java", null),
       new Item("pluginhost.call-numbers", 5, "tests", "ink-tools-helper", "ink-tools-helper call-number check", null, "ink-tools-helper HostCalls.java", null),
@@ -87,7 +87,7 @@ public final class Registry {
       new Item("system.plugin-log-tag", 5, "tests", "inkctl", "inkctl logs", null, "inkctl logs", null),
       new Item("system.screen", 1, "user", "sn-adapter", "inkctl status", null, "sn-adapter registry.generated.ts", null),
       new Item("todo.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(todo)", null, "sn-adapter internals/todo.ts", null),
-      new Item("todo.row-rules", 5, "user", "sn-adapter", null, "a row's visibility shows only in the app; #293 adds a read round-trip on a known row", "sn-adapter internals/rules.ts", null),
+      new Item("todo.row-rules", 5, "user", "sn-adapter", "inkctl firmware check", null, "sn-adapter internals/rules.ts", null),
       new Item("todo.twin-repair", 5, "user", "account-sync", null, "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "account-sync deviceStores.ts", null),
       new Item("todo.sync-trigger", 5, "tests", "inkctl", "inkctl routes", null, "inkctl sync tasks", null),
       new Item("ui.measured-tokens", 5, "user", "ui-kit", null, "a look is checked by a side-by-side screenshot in a device round (#299)", "ui-kit src/tokens.json", null)));

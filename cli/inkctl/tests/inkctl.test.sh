@@ -169,6 +169,14 @@ case "$1" in
                     esac
                 done ;;
             "pm list packages") printf 'package:com.ratta.one\npackage:com.example.two\n' ;;
+            "dumpsys package | grep -oE"*)
+                # The writing screens' activity names (#293), less those listed in gone.
+                for name in NoteInsidePagesActivity KnowledgeActivity TaskActivity HomeActivity; do
+                    grep -qxF "$name" "$ADB_FILES/gone" || printf '.%s\n' "$name"
+                done ;;
+            "content query --uri "*"--where '1=0'"*)
+                # A rule's column read (#293): an error names a gone column, else no row matches.
+                if [ -f "$ADB_FILES/column-gone" ]; then echo 'Error while accessing provider: android.database.sqlite.SQLiteException: no such column: tag'; else echo 'No result found.'; fi ;;
             "dumpsys package providers")
                 for authority in com.ratta.supernote.task.provider com.ratta.supernote.pluginhost; do
                     grep -qF "$authority" "$ADB_FILES/gone" || printf '  [%s]:\n' "$authority"
@@ -642,6 +650,8 @@ check "help lists the doctor exit code" "$(python3 -B "$script" --help | grep -c
 
 # The firmware watch (#293): every registry item once, ok, broken or unprobed.
 : > "$files/gone"
+# The folders a plugin may write, which pluginhost.file-sandbox reads (#293).
+printf 'd /storage/emulated/0/MyStyle\nd /storage/emulated/0/EXPORT\nd /storage/emulated/0/.data/plugin\n' >> "$files/paths"
 printf 'com.ratta.supernote.calendar.notify.sync:\n' > "$files/broadcasts"
 echo "A5X2" > "$files/model"
 printf 'Broadcast completed: result=1, data="ok watch abc | calendar.provider ok | todo.provider ok | digest.provider ok | pluginhost.setting-service ok | pluginhost.parcel-classes ok | pluginhost.call-numbers broken stub numbers uninstallPlugin 4, not 5"\n' > "$files/bridge-answer"
@@ -668,6 +678,17 @@ printf 'pt_BR\nen_US\n' > "$files/lang-default"
 echo com.ratta.settings/.SettingsActivity > "$files/gone"
 cp "$files/paths.saved" "$files/paths"
 check "a gone Settings activity and two language files read broken; a missing sign-in folder unprobed" "$(run firmware check --json 2>/dev/null | expression "[i['status'] for i in d['items'] if i['id'] in ($probed)]")" "['broken', 'broken', 'unprobed']"
+# The four read-only probes inkctl added next for #293: two column reads, the activity names and the folders.
+probed="'calendar.reading-rules', 'todo.row-rules', 'handwriting.writing-screens', 'pluginhost.file-sandbox'"
+: > "$files/gone"
+check "firmware check reads the rule columns, the writing screens and the plugin folders" "$(run firmware check --json 2>/dev/null | expression "[i['status'] for i in d['items'] if i['id'] in ($probed)]")" "['ok', 'ok', 'ok', 'ok']"
+check "the calendar's column read matches no row" "$(grep -qF -- "data_info --projection tag:status:startDate:eventId --where '1=0'" "$log" && echo read)" "read"
+touch "$files/column-gone"; echo KnowledgeActivity > "$files/gone"
+grep -vxF 'd /storage/emulated/0/EXPORT' "$files/paths" > "$files/paths.next"; mv "$files/paths.next" "$files/paths"
+result=$(run firmware check --json 2>/dev/null)
+check "a gone column, activity or folder reads broken" "$(printf '%s' "$result" | expression "[i['status'] for i in d['items'] if i['id'] in ($probed)]")" "['broken', 'broken', 'broken', 'broken']"
+check "a broken probe says what changed" "$(printf '%s' "$result" | expression "[i['detail'] for i in d['items'] if i['id'] in ('handwriting.writing-screens', 'pluginhost.file-sandbox')]")" "['no activity KnowledgeActivity on this firmware', 'no folder /storage/emulated/0/EXPORT']"
+rm -f "$files/column-gone"; printf 'd /storage/emulated/0/EXPORT\n' >> "$files/paths"
 : > "$files/gone"; printf 'pt_BR\n' > "$files/lang-default"; rm -f "$files/paths.saved"
 echo "$note_activity" > "$files/gone"
 printf 'Broadcast completed: result=1, data="ok watch abc | calendar.provider ok"\n' > "$files/bridge-answer"
@@ -690,6 +711,7 @@ echo test/fingerprint:11/2 > "$files/fingerprint"
 run status >/dev/null 2>"$work/err"
 check "a firmware update runs the check on connect" "$(grep -c 'the tablet changed since the last run' "$work/err")" "1"
 rm -f "$files/fingerprint" "$files/note-version" "$files/bridge-answer" "$files/lang-default" "$files/lang-packs" "$work/home/.cache/inkctl/watch/last"
+grep -vE '^d /storage/emulated/0/(MyStyle|EXPORT|\.data/plugin)$' "$files/paths" > "$files/paths.next"; mv "$files/paths.next" "$files/paths"
 : > "$files/bridge-calls"
 
 # Notes.
