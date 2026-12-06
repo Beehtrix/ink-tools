@@ -32,8 +32,11 @@
 # main executable, never the nested Sparkle code or the framework (#518); without it the app is
 # signed with no entitlements, the stable empty set verify-release-identity.sh expects then.
 #
+# Copies every file in Support/Resources/ to Contents/Resources/ before signing (workbench#2504).
+#
 # Stamps AppReleaseDate, the release date bench-apple-app-shell's version-and-release-date.md
-# requires: the packaged commit's date, or --release-date.
+# requires: the packaged commit's date, or --release-date; AppBuildTime, the commit's ISO 8601 time;
+# and AppBuildCommit, the commit's full SHA, which `bench installed` reads (workbench#2551).
 #
 # SWIFT_SCRATCH, when set, is SwiftPM's scratch path (--scratch-path); the Makefile sets it to
 # .build.noindex, a folder Spotlight does not index (#1517). Unset, SwiftPM uses .build.
@@ -68,6 +71,7 @@ USAGE
 app=''
 archive=''
 identity=${LOCAL_SIGNING_IDENTITY:-${DEVELOPER_ID_IDENTITY:--}}
+identity_given=0
 version=''
 build_number=''
 release_date=''
@@ -78,7 +82,7 @@ while [[ $# -gt 0 ]]; do
   case $1 in
     --output) need_value "$@"; app=$2; shift 2 ;;
     --archive) need_value "$@"; archive=$2; shift 2 ;;
-    --identity) need_value "$@"; identity=$2; shift 2 ;;
+    --identity) need_value "$@"; identity=$2; identity_given=1; shift 2 ;;
     --version) need_value "$@"; version=$2; shift 2 ;;
     --build-number) need_value "$@"; build_number=$2; shift 2 ;;
     --release-date)
@@ -96,6 +100,11 @@ while [[ $# -gt 0 ]]; do
 done
 if [[ -n $version && -z $build_number || -z $version && -n $build_number ]]; then
   fail_usage '--version and --build-number must be given together'
+fi
+# Only an identity taken from DEVELOPER_ID_IDENTITY must be a release one; --identity and
+# LOCAL_SIGNING_IDENTITY take any (#2291).
+if (( ! identity_given )) && [[ -z ${LOCAL_SIGNING_IDENTITY:-} ]]; then
+  require_release_identity "${DEVELOPER_ID_IDENTITY:-}"
 fi
 
 [[ -f $PLIST ]] || { echo "error: $PLIST not found; run this from an app repository" >&2; exit 1; }
@@ -153,6 +162,10 @@ cp "$PLIST" "$app/Contents/Info.plist"
 privacy=Support/PrivacyInfo.xcprivacy
 if [[ -f $privacy ]]; then
   cp "$privacy" "$app/Contents/Resources/PrivacyInfo.xcprivacy"
+fi
+# The app's own resource files, such as menu bar icons, are copied as they are (workbench#2504).
+if [[ -d Support/Resources ]]; then
+  cp -R Support/Resources/. "$app/Contents/Resources/"
 fi
 for lproj in Support/*.lproj; do
   if [[ -d $lproj ]]; then
@@ -238,15 +251,30 @@ fi
 if [[ -z $release_date ]] && git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   release_date=$(git log -1 --format=%cs 2>/dev/null || true)
 fi
-if [[ -n $release_date ]]; then
-  if "$PLIST_BUDDY" -c "Print :AppReleaseDate" "$app/Contents/Info.plist" >/dev/null 2>&1; then
-    "$PLIST_BUDDY" -c "Set :AppReleaseDate $release_date" "$app/Contents/Info.plist"
+stamp() { # $1 key, $2 string value: Set when the source plist has the key, else Add
+  if "$PLIST_BUDDY" -c "Print :$1" "$app/Contents/Info.plist" >/dev/null 2>&1; then
+    "$PLIST_BUDDY" -c "Set :$1 $2" "$app/Contents/Info.plist"
   else
-    "$PLIST_BUDDY" -c "Add :AppReleaseDate string $release_date" "$app/Contents/Info.plist"
+    "$PLIST_BUDDY" -c "Add :$1 string $2" "$app/Contents/Info.plist"
   fi
+}
+if [[ -n $release_date ]]; then
+  stamp AppReleaseDate "$release_date"
 else
   echo "No Git commit and no --release-date: the bundle carries no AppReleaseDate." >&2
 fi
+# AppBuildTime, the packaged commit's ISO 8601 time, tells two builds of one day apart in About (workbench#2504).
+build_time=''
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  build_time=$(git log -1 --format=%cI 2>/dev/null || true)
+fi
+[[ -z $build_time ]] || stamp AppBuildTime "$build_time"
+# AppBuildCommit, the packaged commit, tells which commit an installed app runs (workbench#2551).
+build_commit=''
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  build_commit=$(git rev-parse HEAD 2>/dev/null || true)
+fi
+[[ -z $build_commit ]] || stamp AppBuildCommit "$build_commit"
 
 # Keychain items and UserDefaults are keyed by the bundle identifier, so a second one silently
 # orphans the user's data. Check it before anything is signed or archived.
