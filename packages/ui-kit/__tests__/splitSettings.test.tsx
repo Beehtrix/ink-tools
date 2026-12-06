@@ -273,3 +273,76 @@ describe('SplitSettings with a section open first (#710)', () => {
     expect(texts(tree)).not.toContain('Second body');
   });
 });
+
+describe('SplitSettings with sub-pages (#738)', () => {
+  const WITH_PAGES: SettingsSection[] = [
+    {
+      key: 'first',
+      label: 'First sample',
+      content: <Text style={shared.text}>First body</Text>,
+      pages: [
+        {key: 'inner', label: 'Inner sample', content: <Text style={shared.text}>Inner body</Text>},
+        {key: 'other', label: 'Other sample', content: <Text style={shared.text}>Other body</Text>},
+      ],
+    },
+    SECTIONS[1],
+  ];
+  const mountPages = (onClose = jest.fn()) => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={WITH_PAGES} onClose={onClose} />);
+    });
+    return tree;
+  };
+
+  it.each([
+    ['two panes', MANTA],
+    ['the Nomad', NOMAD],
+  ])('opens a sub-page from its row and returns with Back on %s', (_name, size) => {
+    windowOf(size);
+    const tree = mountPages();
+    if (size === NOMAD) {
+      press(tree, 'First sample');
+    }
+    expect(texts(tree)).toEqual(expect.arrayContaining(['First body', 'Inner sample', 'Other sample']));
+    press(tree, 'Inner sample');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Inner sample', 'Inner body']));
+    expect(texts(tree)).not.toContain('First body');
+    press(tree, BACK_LABEL);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['First body', 'Inner sample']));
+    expect(texts(tree)).not.toContain('Inner body');
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
+  it('goes from a sub-page to its section on the Back key, then to the list, then closes', () => {
+    windowOf(NOMAD);
+    const onClose = jest.fn();
+    const tree = mountPages(onClose);
+    press(tree, 'First sample');
+    press(tree, 'Other sample');
+    act(() => {
+      backPress?.();
+    });
+    expect(texts(tree)).toContain('First body');
+    act(() => {
+      backPress?.();
+    });
+    expect(texts(tree)).toContain('Second sample');
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => {
+      backPress?.();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the sub-page when another section opens on two panes', () => {
+    windowOf(MANTA);
+    const tree = mountPages();
+    press(tree, 'Inner sample');
+    press(tree, 'Second sample');
+    expect(texts(tree)).toContain('Second body');
+    press(tree, 'First sample');
+    expect(texts(tree)).toContain('First body');
+    expect(texts(tree)).not.toContain('Inner body');
+  });
+});

@@ -286,18 +286,22 @@ function Settings({
     });
   }
   if (settings && on('gestures')) {
-    // One section per gesture, named «Gesture: <gesture>», so each page fits one screen (#715); what Gestures need
-    // stands on each, before first use and as the reason they are off (#245, #270).
-    sections.push(
-      ...GESTURES.map(gesture => ({
-        key: `gesture-${gesture}`,
-        label: gestureCopy['settings.section'].replace('{gesture}', gestureCopy[`gesture.${gesture}`]),
+    // One «Gestures» section whose rows open a page per gesture, so each page fits one screen and the
+    // list of sections fits the Nomad (#715, #738); what Gestures need stands on the section and on
+    // each page, before first use and as the reason the lists are off (#245, #270).
+    sections.push({
+      key: 'gestures',
+      label: gestureCopy['settings.title'],
+      content: <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />,
+      pages: GESTURES.map(gesture => ({
+        key: gesture,
+        label: gestureCopy[`gesture.${gesture}`],
         content: (
           <>
             <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />
             <ChoiceList
               title={gestureCopy[`gesture.${gesture}`]}
-              // The section's bar names the gesture (#715).
+              // The page's bar names the gesture (#715).
               captioned={false}
               choices={TOOL_CHOICES}
               value={settings.gestures[gesture]}
@@ -309,7 +313,7 @@ function Settings({
           </>
         ),
       })),
-    );
+    });
   }
   sections.push(
     {key: 'storage', label: copy['settings.storage'], content: storage},

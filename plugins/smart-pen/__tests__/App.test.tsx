@@ -1,4 +1,5 @@
 /** Smart Pen's Settings view: the shared size rules, one switch per module, and each module's settings (#305). */
+import {BACK_LABEL} from '@ink-tools/ui-kit/controlsCopy';
 import React from 'react';
 import {Dimensions} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
@@ -121,7 +122,7 @@ test("an off module's settings leave the view", async () => {
     ...DEFAULT_PEN_SETTINGS,
     modules: {text: false, shapes: true, gestures: true},
   });
-  expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gesture: Double Tap', 'Gesture: Three-Finger Tap', 'Storage', 'About']));
+  expect(sectionNames(tree)).toEqual(expect.arrayContaining(['General', 'Smart Shapes', 'Gestures', 'Storage', 'About']));
   expect(sectionNames(tree)).not.toContain('Real-Time Text');
   const none = await mount({
     ...DEFAULT_PEN_SETTINGS,
@@ -254,14 +255,19 @@ test('the view arms its own Back key module once, so Back never reaches the note
 
 test('a gesture maps to a tool and is saved (#270)', async () => {
   const {tree, save} = await mount();
-  // One section per gesture, so each page fits one screen, with no caption repeating its bar (#715).
-  expect(sectionNames(tree)).not.toContain('Gestures');
-  section(tree, 'Gesture: Double Tap');
+  // One Gestures section whose rows open a page per gesture, so each page fits one screen and the
+  // sections fit the Nomad, with no caption repeating the page's bar (#715, #738).
+  expect(sectionNames(tree)).not.toContain('Gesture: Double Tap');
+  section(tree, 'Gestures');
+  expect(shownTexts(tree.root)).toContain(gestureCopy['settings.needs']);
+  section(tree, 'Double Tap');
   expect(control(tree, 'Double Tap: Pen 1').props.accessibilityState.checked).toBe(true);
   expect(() => control(tree, 'Triple Tap: Pen 1')).toThrow('no control named');
-  section(tree, 'Gesture: Triple Tap');
+  section(tree, BACK_LABEL);
+  section(tree, 'Triple Tap');
   expect(control(tree, 'Triple Tap: Eraser 1').props.accessibilityState.checked).toBe(true);
-  section(tree, 'Gesture: Two-Finger Tap');
+  section(tree, BACK_LABEL);
+  section(tree, 'Two-Finger Tap');
   act(() => control(tree, 'Two-Finger Tap: Lasso').props.onPress());
   expect(save.mock.calls[0][0].gestures.twoFingerTap).toBe('lasso');
   expect(shownTexts(tree.root)).toContain(gestureCopy['settings.needs']);
@@ -274,7 +280,8 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
       missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}],
     }),
   });
-  section(tree, 'Gesture: Two-Finger Tap');
+  section(tree, 'Gestures');
+  section(tree, 'Two-Finger Tap');
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
     'Gestures are unavailable: this version of Handwriting Language has no accessibility service.',

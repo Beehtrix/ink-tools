@@ -35,7 +35,7 @@ export {STATUS_LINE_ID, StatusLine} from './StatusLine';
 export type {StatusLineProps} from './StatusLine';
 export type {NavItem, NavListProps} from './NavList';
 export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
-export type {SettingsSection, SplitSettingsProps} from './SplitSettings';
+export type {SettingsSection, SettingsSubPage, SplitSettingsProps} from './SplitSettings';
 export {ListRow} from './ListRow';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).
 export {sizeText, StorageGroup, useStorageGroup} from './StorageGroup';

@@ -145,13 +145,14 @@ async function mount(element: React.ReactElement): Promise<ReactTestRenderer> {
  * A two-pane Settings (#705) with the section named `section` open, pressed in its left pane; the
  * first section without one.
  */
-async function settingsAt(element: React.ReactElement, section?: string): Promise<ReactTestRenderer> {
+async function settingsAt(element: React.ReactElement, section?: string | string[]): Promise<ReactTestRenderer> {
   forgetOpenSections();
   const tree = await mount(element);
-  if (section) {
+  // A list opens a section, then the sub-pages its rows open, in order (#738).
+  for (const label of section === undefined ? [] : [section].flat()) {
     await act(async () => {
       tree.root
-        .find(node => node.props.accessibilityLabel === section && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
+        .find(node => node.props.accessibilityLabel === label && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function')
         .props.onPress();
     });
   }
@@ -763,10 +764,9 @@ const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}
   settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} />, section);
 const TITLES = accountSyncCopy['titles.title'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
-/** A gesture's Settings section, «Gesture: <gesture>» (#715). */
-const gestureSection = (gesture: Gesture) =>
-  smartPenGestureCopy['settings.section'].replace('{gesture}', smartPenGestureCopy[`gesture.${gesture}`]);
-const smartPen = (section?: string) =>
+/** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
+const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
+const smartPen = (section?: string | string[]) =>
   settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />, section);
 /** Lasso Actions' Language Packs (#728): the first registry language installed, the others offered, synthetic sizes. */
 const LASSO_PACK = (language: string, version: string, megabytes: number, hash: string): RemotePack => ({
@@ -897,7 +897,8 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
   {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},
-  // One section per gesture (#715).
+  // One page per gesture, opened from the Gestures section's rows (#715, #738).
+  {name: 'smart-pen-gestures-section', render: () => smartPen(smartPenGestureCopy['settings.title'])},
   {name: 'smart-pen-gestures', render: () => smartPen(gestureSection('doubleTap'))},
   {name: 'smart-pen-gestures-triple', render: () => smartPen(gestureSection('tripleTap'))},
   {name: 'smart-pen-gestures-two-finger', render: () => smartPen(gestureSection('twoFingerTap'))},

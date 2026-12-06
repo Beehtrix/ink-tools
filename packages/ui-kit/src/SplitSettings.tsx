@@ -8,8 +8,13 @@
  * opens as its own page with a ‹ back to the list. The width decides alone: both panes page, so a
  * short window, such as the Manta turned, needs no fallback of its own.
  *
- * The view owns the Back key: on a section's page it returns to the list, else it closes, so a
- * plugin that uses this view does not call `useBackKey` itself.
+ * A section may hold sub-pages (#738): its page lists them as rows with a chevron after its own
+ * rows, and a row opens its sub-page in the section's place with a ‹ back to the section, as the
+ * tablet's own Settings drills into a row. So a section with more than one screen of rows stays one
+ * entry of the list, and the list still fits the Nomad.
+ *
+ * The view owns the Back key: on a sub-page it returns to its section, on a section's page to the
+ * list, else it closes, so a plugin that uses this view does not call `useBackKey` itself.
  */
 import React, {useState} from 'react';
 import {StyleSheet, useWindowDimensions, View} from 'react-native';
@@ -23,6 +28,15 @@ import {RowGroup} from './SettingRows';
 import {shared} from './styles';
 import {TitleBar, type BarAction} from './TitleBar';
 
+/** A page a section's row opens (#738). */
+export type SettingsSubPage = {
+  key: string;
+  label: string;
+  content: React.ReactNode;
+  /** What stays above the sub-page's rows, as a section's `fixed`. */
+  fixed?: React.ReactNode;
+};
+
 export type SettingsSection = {
   key: string;
   label: string;
@@ -34,6 +48,8 @@ export type SettingsSection = {
    * the renders leave it out of the rule that a Settings page fits one screen (#715).
    */
   grows?: boolean;
+  /** Pages the section's rows open, listed after its `content` (#738). */
+  pages?: SettingsSubPage[];
 };
 
 export type SplitSettingsProps = {
@@ -78,8 +94,28 @@ export const SETTINGS_ID = 'split-settings';
 export const GROWS_ID = 'settings-grows';
 
 /** A section's rows, one page after another, marked when the section grows (#715). */
-function SectionPages({section, pageKey}: {section?: SettingsSection; pageKey?: string}): React.JSX.Element {
-  const column = <PagedColumn key={pageKey}>{section?.content}</PagedColumn>;
+function SectionPages({
+  section,
+  pageKey,
+  onOpenPage,
+}: {
+  section?: SettingsSection;
+  pageKey?: string;
+  onOpenPage: (key: string) => void;
+}): React.JSX.Element {
+  const pages = section?.pages ?? [];
+  const column = (
+    <PagedColumn key={pageKey}>
+      {section?.content}
+      {pages.length > 0 && (
+        <RowGroup>
+          {pages.map(page => (
+            <ListRow key={page.key} title={page.label} trailing={<Chevron />} onPress={() => onOpenPage(page.key)} />
+          ))}
+        </RowGroup>
+      )}
+    </PagedColumn>
+  );
   return section?.grows ? (
     <View nativeID={GROWS_ID} style={styles.grows}>
       {column}
@@ -111,19 +147,41 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   const [openKey, setOpenKey] = useState<string | undefined>(
     known(initial) ? initial : known(remembered) ? remembered : undefined,
   );
+  // The open sub-page of the shown section (#738); opening a section closes it.
+  const [subKey, setSubKey] = useState<string | undefined>(undefined);
   const open = (key: string) => {
     lastOpen.set(title, key);
     setOpenKey(key);
+    setSubKey(undefined);
   };
   const shownKey = known(openKey) ? openKey : split ? first : undefined;
   const shown = sections.find(section => section.key === shownKey);
+  const sub = shown?.pages?.find(page => page.key === subKey);
   const onPage = !split && shown !== undefined;
-  useBackKey(onPage ? () => setOpenKey(undefined) : onClose);
+  const closeSub = () => setSubKey(undefined);
+  useBackKey(sub ? closeSub : onPage ? () => setOpenKey(undefined) : onClose);
+  const pageBody = sub ? (
+    <>
+      {sub.fixed}
+      <PagedColumn key={`${shownKey}/${sub.key}`}>{sub.content}</PagedColumn>
+    </>
+  ) : (
+    <>
+      {shown?.fixed}
+      <SectionPages key={shownKey} section={shown} pageKey={shownKey} onOpenPage={setSubKey} />
+    </>
+  );
 
   if (split) {
     return (
       <View nativeID={SETTINGS_ID} style={shared.screen}>
-        <TitleBar paneTitle={title} title={shown?.label ?? ''} onClose={onClose} action={action} />
+        <TitleBar
+          paneTitle={title}
+          title={sub?.label ?? shown?.label ?? ''}
+          onClose={onClose}
+          onBack={sub ? closeSub : undefined}
+          action={action}
+        />
         <View style={styles.panes}>
           <View nativeID={SECTIONS_PANE_ID} style={styles.left}>
             <NavList
@@ -133,8 +191,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
             />
           </View>
           <View nativeID={SECTION_PANE_ID} style={styles.right}>
-            {shown?.fixed}
-            <SectionPages key={shownKey} section={shown} pageKey={shownKey} />
+            {pageBody}
           </View>
         </View>
         {footer}
@@ -144,9 +201,13 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   if (onPage) {
     return (
       <View nativeID={SETTINGS_ID} style={shared.screen}>
-        <TitleBar title={shown.label} onClose={onClose} onBack={() => setOpenKey(undefined)} action={action} />
-        {shown.fixed}
-        <SectionPages key={shownKey} section={shown} pageKey={shownKey} />
+        <TitleBar
+          title={sub?.label ?? shown.label}
+          onClose={onClose}
+          onBack={sub ? closeSub : () => setOpenKey(undefined)}
+          action={action}
+        />
+        {pageBody}
         {footer}
       </View>
     );
