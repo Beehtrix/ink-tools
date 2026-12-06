@@ -200,3 +200,15 @@ test('Retry on a failed grid makes the same styles again (#528)', async () => {
   expect(styleOf()).toEqual(['photo', 'dither']);
   await closeStyles(() => {}, fixed.deps);
 });
+
+test("the Poster card's picture holds only the four greys the style draws (#672)", () => {
+  // Retouch.poster maps every pixel to one of POSTER_LEVELS = 4 flat greys: 0, 85, 170 and 255.
+  // A fill outside them shows a result the style never makes, such as a near-white sun that vanishes.
+  const {readFileSync} = require('fs');
+  const path = require('path');
+  const svg: string = readFileSync(path.join(__dirname, '..', 'assets', 'options', 'poster.svg'), 'utf8');
+  const fills = [...svg.matchAll(/fill="(#[0-9a-f]+)"/gi)].map(([, fill]) => fill.toLowerCase());
+  expect(fills.length).toBeGreaterThan(0);
+  expect(fills.filter(fill => !['#000', '#555', '#aaa', '#fff'].includes(fill))).toEqual([]);
+  expect(new Set(fills).size).toBe(4);
+});
