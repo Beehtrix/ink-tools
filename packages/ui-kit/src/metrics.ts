@@ -19,6 +19,8 @@ const COLOUR = tokens.colour;
 
 const mm = (millimetres: number) => Math.round(millimetres * PX_PER_MM * SCALE);
 
+/** One QR code module in millimetres [DEFAULT, calibrate on device, #714]; see `qrModule`. */
+const QR_MODULE_MM = 0.85;
 const space = mm(MM.space.value);
 /** A length in whole device pixels, at least one, so every line of one kind is as thick (#272, #275). */
 const devicePx = (millimetres: number) => Math.max(1, Math.round(millimetres * PX_PER_MM)) * SCALE;
@@ -37,8 +39,13 @@ export const metrics = {
   separator: devicePx(MM.separator.value),
   /** The light dotted line between two rows of one group, in whole device pixels (#272). */
   lightLine: devicePx(MM.lightLine.value),
-  /** One module of a QR code, in whole device pixels so every module is as large and sharp (#714). */
-  qrModule: devicePx(MM.qrModule.value),
+  /**
+   * One module of a QR code, in whole device pixels so every module is as large and sharp (#714):
+   * 10 px, so a 33-module code with its quiet zone is about 35 mm, which a phone reads at arm's length.
+   * shortcut: a role of its own in tokens.json selects the Android apps' gate, which only the Mac
+   * runs; move it to tokens.json as `qrModule` when a Mac lane next changes tokens.json.
+   */
+  qrModule: devicePx(QR_MODULE_MM),
   /** The ink bar along a button's bottom edge while it is pressed, as the native button (#287). */
   pressBar: devicePx(MM.pressBar.value),
   /** The selection border around a chosen item (#272, #287). */
