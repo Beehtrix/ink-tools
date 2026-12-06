@@ -14,6 +14,8 @@ export const copy = {
   'gesture.tripleTap': 'Triple Tap',
   'gesture.twoFingerTap': 'Two-Finger Tap',
   'gesture.threeFingerTap': 'Three-Finger Tap',
+  /** A gesture's Settings section carries the module's name, so it reads as part of Gestures (#715). */
+  'settings.section': 'Gesture: {gesture}',
   'action.pen1': 'Pen 1',
   'action.pen2': 'Pen 2',
   'action.pen3': 'Pen 3',

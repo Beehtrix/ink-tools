@@ -68,9 +68,9 @@ async function section(tree: ReactTestRenderer, label: string) {
 const isChecked = (node: {props: {accessibilityState?: {checked?: boolean}}}) =>
   node.props.accessibilityState?.checked;
 
-test("Lookup's buttons, translations and sources are three sections, none captioned by its own name (#715)", async () => {
+test("Lookup's buttons, translations and images are three sections named after Lookup, none captioned by its own name (#715)", async () => {
   const tree = await open();
-  for (const name of ['Lookup', 'Translation Buttons', 'Image Sources']) {
+  for (const name of ['Lookup', 'Lookup: Translation', 'Lookup: Images']) {
     await section(tree, name);
     const headers = tree.root.findAllByProps({accessibilityRole: 'header'}).map(node => node.props.children);
     expect(headers).toContain(name);
@@ -92,7 +92,7 @@ test('the Settings view keeps the size rules, names the plugin and heads the ope
 
 test('Settings keeps only Image Sources and Data Saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
-  await section(tree, 'Image Sources');
+  await section(tree, 'Lookup: Images');
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
   expect(labels.map(label => isChecked(toggle(tree, label)))).toEqual([
     true,
@@ -184,7 +184,7 @@ test('both image switches off: no image button, and Settings still opens (#111)'
 
 test("one switch per translation direction, the owner's three on, and a tap saves the direction (#174)", async () => {
   const tree = await open();
-  await section(tree, 'Translation Buttons');
+  await section(tree, 'Lookup: Translation');
   const shown = (name: string) => isChecked(toggle(tree, name));
   expect(
     [

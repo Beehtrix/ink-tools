@@ -194,7 +194,7 @@ function SettingsScreen({
     },
     ...(read && all.modules.lookup
       ? [
-          // Lookup's buttons, translations and sources, each a section, so each page fits one screen (#715).
+          // Lookup's buttons, translations and images, each a section named after Lookup, so each page fits one screen (#715).
           {
             key: 'lookup',
             label: copy['module.lookup'],

@@ -286,12 +286,12 @@ function Settings({
     });
   }
   if (settings && on('gestures')) {
-    // One section per gesture, named by it, so each page fits one screen (#715); what Gestures need
+    // One section per gesture, named «Gesture: <gesture>», so each page fits one screen (#715); what Gestures need
     // stands on each, before first use and as the reason they are off (#245, #270).
     sections.push(
       ...GESTURES.map(gesture => ({
         key: `gesture-${gesture}`,
-        label: gestureCopy[`gesture.${gesture}`],
+        label: gestureCopy['settings.section'].replace('{gesture}', gestureCopy[`gesture.${gesture}`]),
         content: (
           <>
             <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />

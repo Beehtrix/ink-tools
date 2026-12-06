@@ -121,9 +121,10 @@ export const copy = {
   /** One button per direction (#174), by its languages' names (D102 A, #529): «Translate Español → Português». */
   'button.translate': (direction: Direction) =>
     `Translate ${directionLabel(direction)}`,
-  'settings.translate': 'Translation Buttons',
-  /** The picture options left in Settings (owner's presets, #105). */
-  'settings.sources': 'Image Sources',
+  /** Lookup's sections carry its name, so each reads as part of Lookup (#715). */
+  'settings.translate': 'Lookup: Translation',
+  /** The picture options left in Settings (owner's presets, #105): the sources and Data Saver (#275, #715). */
+  'settings.sources': 'Lookup: Images',
   /** Headings' size choice (owner D90). */
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',
