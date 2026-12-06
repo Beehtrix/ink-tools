@@ -33,6 +33,9 @@ export type QrRun = {start: number; length: number; dark: boolean};
  * smallest version that holds `value` as bytes.
  */
 export function qrRows(value: string): QrRun[][] {
+  // shortcut: no length bound; a code past version 25 (about 1 KB) is wider than a Nomad window and
+  // qrcode-generator throws past version 40 (about 2.3 KB). The one caller shows a one-time address of
+  // about 60 bytes; bound the length here when a caller passes text a person or a server chose.
   const code = qrcode(0, 'M');
   code.addData(value, 'Byte');
   code.make();
@@ -76,7 +79,8 @@ export function QrCode({value}: QrCodeProps): React.JSX.Element {
           </View>
         ))}
       </View>
-      <Text selectable style={[shared.text, styles.address]}>
+      {/* The image's label already speaks the address, so the screen reader skips this copy of it. */}
+      <Text selectable importantForAccessibility="no" accessibilityElementsHidden style={[shared.text, styles.address]}>
         {value}
       </Text>
     </View>

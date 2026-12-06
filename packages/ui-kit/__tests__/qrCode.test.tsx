@@ -36,8 +36,14 @@ describe('QrCode (#714)', () => {
     expect(inner[1]).toEqual({start: QUIET_MODULES, length: 7, dark: true});
   });
 
-  it('gives the same modules for the same address', () => {
-    expect(qrRows(ADDRESS)).toEqual(qrRows(ADDRESS));
+  it('draws a code row as its runs of dark and light modules', () => {
+    // Code row 12 of the sample address, 1 a dark module, as qrcode-generator 2.0.4 encodes it.
+    const golden = '100111110110011001010110011111001';
+    const drawn = qrRows(ADDRESS)[QUIET_MODULES + 12]
+      .map(run => (run.dark ? '1' : '0').repeat(run.length))
+      .join('')
+      .slice(QUIET_MODULES, QUIET_MODULES + VERSION_4_MODULES);
+    expect(drawn).toBe(golden);
   });
 
   it('shows the address as text under the code, and names the address to a screen reader', () => {
@@ -48,5 +54,7 @@ describe('QrCode (#714)', () => {
     const side = (VERSION_4_MODULES + 2 * QUIET_MODULES) * metrics.qrModule;
     expect(StyleSheet.flatten(code.props.style)).toMatchObject({width: side, height: side});
     expect(tree.root.findByType(Text).props.children).toBe(ADDRESS);
+    // The label already speaks the address, so the text is not read a second time.
+    expect(tree.root.findByType(Text).props.importantForAccessibility).toBe('no');
   });
 });
