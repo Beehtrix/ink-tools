@@ -286,17 +286,19 @@ function Settings({
     });
   }
   if (settings && on('gestures')) {
-    sections.push({
-      key: 'gestures',
-      label: copy['module.gestures'],
-      content: (
-        <>
-          {/* What Gestures need, before first use and as the reason they are off (#245, #270). */}
-          <RowGroup caption={gestureCopy['settings.gestures']} note={[gestureNeeds.what, ...gestureNeeds.steps]} />
-          {GESTURES.map(gesture => (
+    // One section per gesture, named by it, so each page fits one screen (#715); what Gestures need
+    // stands on each, before first use and as the reason they are off (#245, #270).
+    sections.push(
+      ...GESTURES.map(gesture => ({
+        key: `gesture-${gesture}`,
+        label: gestureCopy[`gesture.${gesture}`],
+        content: (
+          <>
+            <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />
             <ChoiceList
-              key={gesture}
               title={gestureCopy[`gesture.${gesture}`]}
+              // The section's bar names the gesture (#715).
+              captioned={false}
               choices={TOOL_CHOICES}
               value={settings.gestures[gesture]}
               // Only a met check lets a gesture be chosen: while it is checked, unmet or failed,
@@ -304,10 +306,10 @@ function Settings({
               disabled={gestureCheck?.kind !== 'met'}
               onChange={action => change({...settings, gestures: {...settings.gestures, [gesture]: action}})}
             />
-          ))}
-        </>
-      ),
-    });
+          </>
+        ),
+      })),
+    );
   }
   sections.push(
     {key: 'storage', label: copy['settings.storage'], content: storage},

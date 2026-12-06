@@ -96,7 +96,8 @@ export function partsOf(children: React.ReactNode, prefix = ''): Item[] {
     }
     if (child.type === ChoiceList && !(child.props as ChoiceListProps<unknown>).paged) {
       const choice = child.props as ChoiceListProps<unknown>;
-      const group = {key, props: {caption: choice.title, note: choice.note}, radio: true};
+      const caption = choice.captioned === false ? undefined : choice.title;
+      const group = {key, props: {caption, note: choice.note}, radio: true};
       return choiceRows(choice).map(row => ({key: `${key}/${row.key}`, node: row, group}));
     }
     if (child.type === RowGroup) {

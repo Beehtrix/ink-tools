@@ -88,6 +88,7 @@ import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-li
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
+import {copy as smartPenGestureCopy} from '../../../plugins/smart-pen/src/modules/gestures/copy';
 import {starBattleCopy} from '../../../plugins/puzzles/src/games/starBattle';
 import {playCopy} from '../../../plugins/puzzles/src/play/copy';
 import {PuzzlesView} from '../../../plugins/puzzles/src/PuzzlesView';
@@ -892,13 +893,13 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
   {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},
-  {name: 'smart-pen-gestures', render: () => smartPen(smartPenCopy['module.gestures'])},
+  {name: 'smart-pen-gestures', render: () => smartPen(smartPenGestureCopy['gesture.doubleTap'])},
   {name: 'smart-pen-storage', render: () => smartPen(smartPenCopy['settings.storage'])},
   // Gestures unmet: the reason, its step and the grey lists (#270).
   // Only Gestures on, so its group is on the first page.
   // Before its settings file is read: the module switches with their defaults, grey (owner D101 A, #528).
   {name: 'smart-pen-loading', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={() => new Promise(() => {})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />)},
-  {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, smartPenCopy['module.gestures'])},
+  {name: 'smart-pen-gestures-unmet', render: () => settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={() => {}} load={async () => ({...DEFAULT_PEN_SETTINGS, modules: {text: false, shapes: false, gestures: true}})} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'unmet', missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}]})} />, smartPenGestureCopy['gesture.threeFingerTap'])},
   {name: 'smart-pen-error', render: () => mount(<ErrorView problem={{what: smartPenTextCopy['toast.undoFailed'], reason: smartPenTextCopy['error.again']}} onClose={noop} />)},
   {name: 'lasso-actions-settings', render: () => lassoActions()},
   // One render per section of the two panes (#705).

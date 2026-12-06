@@ -248,7 +248,10 @@ function Storage(): React.JSX.Element {
   );
 }
 
-/** Sample Settings of three sections, the second one long enough to page (#668). Synthetic data only. */
+/**
+ * Sample Settings of four sections (#668): each fits one screen, as every Settings page must, but the
+ * list the person grows, which may page (#715). Synthetic data only.
+ */
 const SPLIT_SECTIONS = [
   {
     key: 'general',
@@ -267,14 +270,26 @@ const SPLIT_SECTIONS = [
       <>
         <ChoiceList title="Size" choices={SIZES.slice(0, 4).map(label => ({value: label, label}))} value={SIZES[1]} onChange={noop} />
         <RowGroup caption="Items">
-          {SAMPLES.slice(0, 12).map(item => (
+          {SAMPLES.slice(0, 3).map(item => (
             <SwitchRow key={item} title={item} value={false} onChange={noop} />
           ))}
         </RowGroup>
       </>
     ),
   },
-  {key: 'about', label: 'About', content: <RowGroup caption="About" note="A sample note about this tool." />},
+  {
+    key: 'list',
+    label: 'Sample list',
+    grows: true,
+    content: (
+      <RowGroup>
+        {SAMPLES.slice(0, 12).map(item => (
+          <SwitchRow key={item} title={item} value={false} onChange={noop} />
+        ))}
+      </RowGroup>
+    ),
+  },
+  {key: 'about', label: 'About', content: <RowGroup note="A sample note about this tool." />},
 ];
 
 /**
@@ -377,6 +392,8 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-media-wide', render: () => mount(<Picture width={1600} height={600} />)},
   {name: 'ui-kit-split-settings', render: () => splitSettings()},
   {name: 'ui-kit-split-settings-open', render: () => splitSettings('Sample choices')},
+  // A section that grows pages, the one Settings page allowed to (#715).
+  {name: 'ui-kit-split-settings-grows', render: () => splitSettings('Sample list')},
   {name: 'ui-kit-media-tall', render: () => mount(<Picture width={1920} height={2560} />)},
 ];
 

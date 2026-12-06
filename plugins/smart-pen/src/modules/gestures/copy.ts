@@ -2,7 +2,6 @@ import {REDO_TEXT, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Smart Pen's Gestures module (#270). English only; never inline in components (#93). */
 export const copy = {
-  'settings.gestures': 'Gestures',
   'settings.needs':
     'Gestures need Handwriting Language with its accessibility service on, and Read Files and Modify Files for Smart Pen.',
   'settings.unavailable': 'Gestures are unavailable: {missing}.',

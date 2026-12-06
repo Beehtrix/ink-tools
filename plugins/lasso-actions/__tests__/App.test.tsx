@@ -68,6 +68,19 @@ async function section(tree: ReactTestRenderer, label: string) {
 const isChecked = (node: {props: {accessibilityState?: {checked?: boolean}}}) =>
   node.props.accessibilityState?.checked;
 
+test("Lookup's buttons, translations and sources are three sections, none captioned by its own name (#715)", async () => {
+  const tree = await open();
+  for (const name of ['Lookup', 'Translation Buttons', 'Image Sources']) {
+    await section(tree, name);
+    const headers = tree.root.findAllByProps({accessibilityRole: 'header'}).map(node => node.props.children);
+    expect(headers).toContain(name);
+    expect(tree.root.findAll(node => node.props.children === 'Lasso Buttons')).toEqual([]);
+    expect(screenBreaks(tree.root)).toEqual([]);
+  }
+  await section(tree, 'Lookup');
+  expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Openclipart')).toEqual([]);
+});
+
 test('the Settings view keeps the size rules, names the plugin and heads the open section (#705)', async () => {
   const tree = await open();
   expect(screenBreaks(tree.root)).toEqual([]);
@@ -79,7 +92,7 @@ test('the Settings view keeps the size rules, names the plugin and heads the ope
 
 test('Settings keeps only Image Sources and Data Saver for images, and saves each tap (#105)', async () => {
   const tree = await open();
-  await section(tree, 'Lookup');
+  await section(tree, 'Image Sources');
   const labels = ['Openclipart', 'Wikimedia Commons', 'Wikidata', 'OpenMoji'];
   expect(labels.map(label => isChecked(toggle(tree, label)))).toEqual([
     true,
@@ -171,7 +184,7 @@ test('both image switches off: no image button, and Settings still opens (#111)'
 
 test("one switch per translation direction, the owner's three on, and a tap saves the direction (#174)", async () => {
   const tree = await open();
-  await section(tree, 'Lookup');
+  await section(tree, 'Translation Buttons');
   const shown = (name: string) => isChecked(toggle(tree, name));
   expect(
     [

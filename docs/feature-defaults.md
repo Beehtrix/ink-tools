@@ -64,18 +64,18 @@ Settings live in the private folder's `settings.json`, version 2.
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
 | Word Lookup | on | Lasso Actions › Modules › Lookup | `modules.lookup` |
-| Word Lookup › Insert Sticker | on | Lasso Actions › Lasso Buttons › Insert Sticker | `lookup.illustration` |
-| Word Lookup › Insert Image | on | Lasso Actions › Lasso Buttons › Insert Image | `lookup.photo` |
-| Word Lookup › Choose Image | on | Lasso Actions › Lasso Buttons › Choose Image | `lookup.choose` |
-| Word Lookup › Insert Definition | off | Lasso Actions › Lasso Buttons › Insert Definition | `lookup.definition` |
-| Word Lookup › Insert Summary | on | Lasso Actions › Lasso Buttons › Insert Summary | `lookup.summary` |
+| Word Lookup › Insert Sticker | on | Lasso Actions › Lookup › Insert Sticker | `lookup.illustration` |
+| Word Lookup › Insert Image | on | Lasso Actions › Lookup › Insert Image | `lookup.photo` |
+| Word Lookup › Choose Image | on | Lasso Actions › Lookup › Choose Image | `lookup.choose` |
+| Word Lookup › Insert Definition | off | Lasso Actions › Lookup › Insert Definition | `lookup.definition` |
+| Word Lookup › Insert Summary | on | Lasso Actions › Lookup › Insert Summary | `lookup.summary` |
 | Word Lookup › Translate Español → Português | on | Lasso Actions › Translation Buttons › Translate Español → Português | `lookup.directions.es-ES>pt-BR` |
 | Word Lookup › Translate Português → Español | off | Lasso Actions › Translation Buttons › Translate Português → Español | `lookup.directions.pt-BR>es-ES` |
 | Word Lookup › Translate 中文 → Português | on | Lasso Actions › Translation Buttons › Translate 中文 → Português | `lookup.directions.zh-CN>pt-BR` |
 | Word Lookup › Translate Português → 中文 | on | Lasso Actions › Translation Buttons › Translate Português → 中文 | `lookup.directions.pt-BR>zh-CN` |
 | Word Lookup › Language pairs | PT↔ES and PT↔ZH | fixed: no English pair for now | - |
-| Word Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Picture sources › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
-| Word Lookup › Data Saver | off | Lasso Actions › Data Saver | `lookup.dataSaver` |
+| Word Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Image Sources › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
+| Word Lookup › Data Saver | off | Lasso Actions › Image Sources › Data Saver | `lookup.dataSaver` |
 | Word Lookup › Picture size | 200 px, below the word | fixed: the owner's one small size | - |
 | Word Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |

@@ -264,6 +264,11 @@ export type ChoiceListProps<V> = {
   paged?: boolean;
   /** Every value greyed and not acting, such as a setting whose feature is unavailable (#270). */
   disabled?: boolean;
+  /**
+   * `false` leaves the caption out, for a Settings section whose bar already names the setting; the
+   * radios still speak the title (#715).
+   */
+  captioned?: boolean;
 };
 
 /** The `nativeID` of a list of radio rows, which the render rules find it by (#299). */
@@ -274,16 +279,17 @@ export const RADIO_LIST_ID = 'radio-list';
  * screen's edge than other rows, as the native list of radio rows does (#299).
  */
 export function ChoiceList<V>(props: ChoiceListProps<V>): React.JSX.Element {
-  const {title, note, paged} = props;
+  const {title, note, paged, captioned = true} = props;
+  const caption = captioned ? title : undefined;
   const rows = choiceRows(props);
   return (
     <View nativeID={RADIO_LIST_ID} style={[styles.radioList, paged && styles.pagedList]}>
       {paged ? (
-        <PagedList caption={title} note={note}>
+        <PagedList caption={caption} note={note}>
           {rows}
         </PagedList>
       ) : (
-        <RowGroup caption={title} note={note}>
+        <RowGroup caption={caption} note={note}>
           {rows}
         </RowGroup>
       )}

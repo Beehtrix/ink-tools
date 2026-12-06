@@ -140,8 +140,9 @@ function SettingsScreen({
     modulesChanged(next);
   };
   const change = (lookup: LookupSettings) => changeAll({...all, lookup});
-  const group = (heading: string, buttons: readonly LassoButton[]) => (
-    <RowGroup caption={heading}>
+  // No caption: each group is a section of its own, whose bar names it (#715).
+  const group = (buttons: readonly LassoButton[]) => (
+    <RowGroup>
       {buttons.map(button => (
         <SwitchRow
           key={button.id}
@@ -193,20 +194,23 @@ function SettingsScreen({
     },
     ...(read && all.modules.lookup
       ? [
+          // Lookup's buttons, translations and sources, each a section, so each page fits one screen (#715).
           {
             key: 'lookup',
             label: copy['module.lookup'],
+            content: group(BUTTONS.filter(button => 'key' in button.switch)),
+          },
+          {
+            key: 'translate',
+            label: copy['settings.translate'],
+            content: group(BUTTONS.filter(button => 'direction' in button.switch)),
+          },
+          {
+            key: 'sources',
+            label: copy['settings.sources'],
             content: (
               <>
-                {group(
-                  copy['settings.modes'],
-                  BUTTONS.filter(button => 'key' in button.switch),
-                )}
-                {group(
-                  copy['settings.translate'],
-                  BUTTONS.filter(button => 'direction' in button.switch),
-                )}
-                <RowGroup caption={copy['settings.sources']}>
+                <RowGroup>
                   {SOURCE_NAMES.map(name => (
                     <SwitchRow
                       key={name}

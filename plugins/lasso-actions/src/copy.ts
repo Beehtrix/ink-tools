@@ -91,7 +91,6 @@ export const copy = {
       left === 1 ? 'piece' : 'pieces'
     } could not be removed from the collection.`,
   'collection.failed': 'The collection could not be read.',
-  'settings.modes': 'Lasso Buttons',
   /** «Heading 1» to «Heading 4» (owner, #304). */
   'button.heading': (level: number) => `Heading ${level}`,
   'permission.heading':
