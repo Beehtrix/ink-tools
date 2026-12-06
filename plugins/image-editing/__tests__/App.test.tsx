@@ -5,6 +5,8 @@ import {Image, RootTagContext, StyleSheet} from 'react-native';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {ErrorView, HistoryPill, LoadingView, OptionCard, SegmentedTabs, TitleBar} from '@ink-tools/ui-kit';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
+import {findInSections, mockMantaWindow, sectionNames} from '@ink-tools/ui-kit/splitSettingsTest';
+import {forgetOpenSections, SETTINGS_ID} from '@ink-tools/ui-kit';
 import App from '../App';
 import {defaultSettings, EDITS, setEdit, STYLES} from '../src/edits';
 import * as editor from '../src/editor';
@@ -46,27 +48,60 @@ const switchNamed = (tree: ReactTestRenderer, name: string) =>
       typeof node.props.onPress === 'function',
   )[0];
 
-test('the Settings view keeps the size rules and lists every edit', async () => {
-  let tree!: ReactTestRenderer;
-  await act(async () => {
-    tree = renderer.create(<App />);
+describe("Settings, ui-kit's two panes (#719)", () => {
+  beforeEach(() => {
+    forgetOpenSections();
+    mockMantaWindow();
   });
-  expect(screenBreaks(tree.root)).toEqual([]);
-  const headers = tree.root.findAllByProps({accessibilityRole: 'header'});
-  expect(headers[0].props.children).toBe('Image Editing');
-  for (const edit of EDITS) {
-    expect(switchNamed(tree, edit.name)).toBeTruthy();
-  }
-});
+  afterEach(() => jest.restoreAllMocks());
 
-test('Settings lists a switch per style (#133)', async () => {
-  let tree!: ReactTestRenderer;
-  await act(async () => {
-    tree = renderer.create(<App />);
+  const findSwitch = (tree: ReactTestRenderer, name: string) =>
+    findInSections(
+      tree,
+      node =>
+        node.props.accessibilityRole === 'switch' &&
+        node.props.accessibilityLabel === name &&
+        typeof node.props.onPress === 'function',
+    );
+
+  test('it composes SplitSettings, keeps the size rules and lists every edit (#136)', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App />);
+    });
+    expect(tree.root.findAll(node => node.props.nativeID === SETTINGS_ID).length).toBeGreaterThan(0);
+    expect(screenBreaks(tree.root)).toEqual([]);
+    expect(sectionNames(tree)).toEqual(['Adjust', 'Crop & Rotate', 'Cut Out', 'Style', 'History', 'Debug', 'Storage', 'About']);
+    for (const edit of EDITS) {
+      expect(findSwitch(tree, edit.name)).toBeTruthy();
+    }
   });
-  for (const style of STYLES) {
-    expect(switchNamed(tree, style.name)).toBeTruthy();
-  }
+
+  test("each section is an editor tab (#672, design 6.4): a switch turns off that tab's card", async () => {
+    const changes: boolean[] = [];
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App />);
+    });
+    const invert = findSwitch(tree, copy['edit.invert'])!;
+    expect(tree.root.findAll(node => node.props.accessibilityRole === 'header').map(node => node.props.children)).toContain(copy['tab.adjust']);
+    await act(async () => {
+      invert.props.onPress();
+    });
+    changes.push(findSwitch(tree, copy['edit.invert'])!.props.accessibilityState.checked);
+    expect(changes).toEqual([false]);
+  });
+
+  test('it lists a switch per style (#133) and the debug switch (#134)', async () => {
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App />);
+    });
+    for (const style of STYLES) {
+      expect(findSwitch(tree, style.name)).toBeTruthy();
+    }
+    expect(findSwitch(tree, copy['settings.debugSave'])).toBeTruthy();
+  });
 });
 
 test('the Styles grid keeps the size rules, labels each tile, says when it failed and opens with the title bar (#133, #311)', async () => {
@@ -187,6 +222,7 @@ describe("Back does what the open screen's «Close» does (#204)", () => {
   let back: ReturnType<typeof catchBackKey>;
   beforeEach(() => {
     back = catchBackKey();
+    forgetOpenSections();
   });
   afterEach(() => {
     back.restore();
@@ -204,6 +240,27 @@ describe("Back does what the open screen's «Close» does (#204)", () => {
     await open(close);
     expect(back.press()).toBe(true);
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  test("on a Settings section's own page it returns to the list, never closes the view (#719)", async () => {
+    const close = jest.fn();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App close={close} />);
+    });
+    // The test window is narrower than two panes: the sections are a list of rows.
+    const row = tree.root.findAll(
+      node => node.props.accessibilityLabel === copy['tab.style'] && typeof node.props.onPress === 'function',
+    )[0];
+    await act(async () => {
+      row.props.onPress();
+    });
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === STYLES[0].name).length).toBeGreaterThan(0);
+    await act(async () => {
+      expect(back.press()).toBe(true);
+    });
+    expect(close).not.toHaveBeenCalled();
+    expect(tree.root.findAll(node => node.props.accessibilityLabel === STYLES[0].name)).toEqual([]);
   });
 
   test('on the styles grid it closes the grid, never the view alone', async () => {

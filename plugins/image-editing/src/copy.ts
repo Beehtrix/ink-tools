@@ -1,5 +1,5 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {CANCEL_TEXT, DONE_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, REDO_TEXT, REVERT_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {ABOUT_TEXT, CANCEL_TEXT, DONE_TEXT, STORAGE_CAPTION, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, REDO_TEXT, REVERT_LABEL, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 
 /** The file-access text: its title is the Needs state's `what`, its step the `reason` (#538). */
 const PERMISSION_TITLE = 'Image Editing needs file access.';
@@ -12,7 +12,6 @@ export const copy = {
   title: 'Image Editing',
   /** The lasso and toolbar buttons, which open the editor (#666). */
   button: 'Image Editing…',
-  'settings.edits': 'Editor Buttons',
   /** The places of the Storage group (#645). */
   'storage.history': 'Undo History',
   'storage.styles': 'Style Choices',
@@ -113,7 +112,6 @@ export const copy = {
   'card.black_white': 'Black & White',
   'edit.crop': 'Crop',
   'edit.erase': 'Erase',
-  'settings.styles': 'Styles',
   'style.photo': 'Photo',
   'style.line_art': 'Line Art',
   'style.black_white': 'Black and White',
@@ -167,4 +165,8 @@ export const copy = {
   /** The debug switch of Settings (#134). */
   'settings.debug': 'Debug',
   'settings.debugSave': 'Save Edit Input',
+  /** The two-pane Settings' sections after the editor's tabs (#719): the history pill's edits, Storage and About. */
+  'settings.history': 'History',
+  'settings.storage': STORAGE_CAPTION,
+  'settings.about': ABOUT_TEXT,
 } as const;

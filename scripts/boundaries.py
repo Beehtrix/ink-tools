@@ -223,7 +223,7 @@ OWN_KIT_PARTS = (
 )
 # The plugin views that drew a kit part when the rule landed (#719): their two-line status lines.
 PENDING_KIT_PARTS = frozenset()
-PENDING_SETTINGS = frozenset({"plugins/image-editing/App.tsx"})
+PENDING_SETTINGS = frozenset()
 # ui-kit's own words (#529): its copy modules' string constants and its tokens' `word` values.
 # The Error title of an action that stopped, which ui-kit writes once as `stoppedText` (#529).
 STOPPED_SUFFIX = " stopped with an error."

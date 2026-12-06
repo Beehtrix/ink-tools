@@ -1,12 +1,15 @@
 /**
- * Retouch's Settings switches (#136): one toggle per edit in `EDITS` and one per style of the
- * Styles grid (#133), each a ui-kit `SwitchRow` (#274) in its captioned `RowGroup` (#275), and the debug switch that saves each edit's input (#134), off by default, and the space it keeps (#645).
+ * Image Editing's Settings (#136): ui-kit's two panes (#719), by the editor's tabs (#672, design
+ * 6.4): one section per tab with a toggle per edit it shows, the Style tab's with one per style of
+ * the Styles grid too (#133), then the history pill's edits, each a ui-kit `SwitchRow` (#274),
+ * the debug switch that saves each edit's input (#134), off by default, the space it keeps (#645)
+ * and About. The view owns Back and the ×.
  */
 import React from 'react';
 import {
-  PagedColumn,
   ReportBugGroup,
   RowGroup,
+  SplitSettings,
   useStorageGroup,
   SwitchRow,
   type ConfirmAsk,
@@ -15,15 +18,29 @@ import {
 } from '@ink-tools/ui-kit';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import plugin from '../PluginConfig.json';
-import {EDITS, RetouchSettings, setEdit, setStyle, STYLES} from './edits';
+import {
+  EDITS,
+  EditId,
+  RetouchSettings,
+  setEdit,
+  setStyle,
+  STYLES,
+} from './edits';
+import {EDITOR_TABS, HISTORY_EDITS} from './editor';
 import {copy} from './copy';
 import {setDebug} from './debug';
 import {DEVICE} from './edit';
-import {freeImageStorage, IMAGE_PLACE_LABELS, measureImageStorage} from './storage';
+import {
+  freeImageStorage,
+  IMAGE_PLACE_LABELS,
+  measureImageStorage,
+} from './storage';
 
 export type EditsFormProps = {
   settings: RetouchSettings;
   onChange: (next: RetouchSettings) => void;
+  /** Closes the plugin view. */
+  onClose: () => void;
   /** The native side of the debug switch (#134); the device's by default. */
   debugDeps?: Pick<typeof DEVICE, 'native' | 'log'>;
   /** The Storage group's measure, free and confirm dialog (#645); tests pass fakes. */
@@ -35,6 +52,7 @@ export type EditsFormProps = {
 export function EditsForm({
   settings,
   onChange,
+  onClose,
   debugDeps = DEVICE,
   measureStorage = measureImageStorage,
   freeStorage = freeImageStorage,
@@ -57,39 +75,65 @@ export function EditsForm({
     ask,
     places: IMAGE_PLACE_LABELS,
     log: debugDeps.log,
+    // The section's bar says «Storage» (#705).
+    captioned: false,
   });
+  /** One switch per edit of `ids`, in the order the editor shows them. */
+  const editRows = (ids: readonly EditId[]) =>
+    ids.map(id => (
+      <SwitchRow
+        key={id}
+        title={EDITS.find(edit => edit.id === id)?.name ?? id}
+        value={settings.edits[id]}
+        onChange={on => onChange(setEdit(settings, id, on))}
+      />
+    ));
+  const sections = [
+    ...EDITOR_TABS.map(tab => ({
+      key: tab.key,
+      label: copy[`tab.${tab.key}`],
+      content: (
+        <RowGroup>
+          {editRows(tab.edits)}
+          {tab.key === 'style' &&
+            STYLES.map(style => (
+              <SwitchRow
+                key={style.id}
+                title={style.name}
+                value={settings.styles[style.id]}
+                onChange={on => onChange(setStyle(settings, style.id, on))}
+              />
+            ))}
+        </RowGroup>
+      ),
+    })),
+    {
+      key: 'history',
+      label: copy['settings.history'],
+      content: <RowGroup>{editRows(HISTORY_EDITS)}</RowGroup>,
+    },
+    {
+      key: 'debug',
+      label: copy['settings.debug'],
+      content: (
+        <RowGroup>
+          <SwitchRow
+            title={copy['settings.debugSave']}
+            value={settings.debug}
+            onChange={toggleDebug}
+          />
+        </RowGroup>
+      ),
+    },
+    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {
+      key: 'about',
+      label: copy['settings.about'],
+      content: <ReportBugGroup config={plugin} />,
+    },
+  ];
+  // Two panes, as the tablet's own Settings (#668, #719); each section's page fits one screen (#715).
   return (
-    // Its groups page with the native pager, never scroll (#548).
-    <PagedColumn>
-      <RowGroup caption={copy['settings.edits']}>
-        {EDITS.map(edit => (
-          <SwitchRow
-            key={edit.id}
-            title={edit.name}
-            value={settings.edits[edit.id]}
-            onChange={on => onChange(setEdit(settings, edit.id, on))}
-          />
-        ))}
-      </RowGroup>
-      <RowGroup caption={copy['settings.styles']}>
-        {STYLES.map(style => (
-          <SwitchRow
-            key={style.id}
-            title={style.name}
-            value={settings.styles[style.id]}
-            onChange={on => onChange(setStyle(settings, style.id, on))}
-          />
-        ))}
-      </RowGroup>
-      <RowGroup caption={copy['settings.debug']}>
-        <SwitchRow
-          title={copy['settings.debugSave']}
-          value={settings.debug}
-          onChange={toggleDebug}
-        />
-      </RowGroup>
-      {storage}
-      <ReportBugGroup config={plugin} />
-    </PagedColumn>
+    <SplitSettings title={copy.title} sections={sections} onClose={onClose} />
   );
 }

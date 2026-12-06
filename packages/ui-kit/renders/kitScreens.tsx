@@ -75,16 +75,16 @@ function Picture({width, height}: {width: number; height: number}): React.JSX.El
   );
 }
 
-/** Image Editing's Settings: one group of every edit, taller than a page, then two more (#548). */
-function ImageEditingSettings(): React.JSX.Element {
-  return (
-    <View style={shared.screen}>
-      <TitleBar title={imageEditingCopy.title} onClose={noop} />
-      <View style={styles.fill}>
-        <ImageEditsForm settings={imageEditingDefaults} onChange={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} />
-      </View>
-    </View>
-  );
+/** Image Editing's Settings (#719): ui-kit's two panes, with `section` open, the first by default. */
+async function imageEditingSettings(section?: string): Promise<ReactTestRenderer> {
+  forgetOpenSections();
+  const tree = await mount(<ImageEditsForm settings={imageEditingDefaults} onChange={noop} onClose={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} />);
+  if (section !== undefined) {
+    await act(async () => {
+      tree.root.find(node => node.props.accessibilityLabel === section && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function').props.onPress();
+    });
+  }
+  return tree;
 }
 
 /** An editor's title bar (#719): Cancel at the leading edge, Done at the trailing one. */
@@ -378,7 +378,13 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},
-  {name: 'image-editing-settings', render: () => mount(<ImageEditingSettings />)},
+  {name: 'image-editing-settings', render: () => imageEditingSettings()},
+  {name: 'image-editing-settings-crop', render: () => imageEditingSettings(imageEditingCopy['tab.crop'])},
+  {name: 'image-editing-settings-cut', render: () => imageEditingSettings(imageEditingCopy['tab.cut'])},
+  {name: 'image-editing-settings-style', render: () => imageEditingSettings(imageEditingCopy['tab.style'])},
+  {name: 'image-editing-settings-history', render: () => imageEditingSettings(imageEditingCopy['settings.history'])},
+  {name: 'image-editing-settings-debug', render: () => imageEditingSettings(imageEditingCopy['settings.debug'])},
+  {name: 'image-editing-settings-storage', render: () => imageEditingSettings(imageEditingCopy['settings.storage'])},
   {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},
   {name: 'ui-kit-segmented-tabs-long', render: () => mount(<Segmented long />)},
