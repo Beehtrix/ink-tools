@@ -93,7 +93,7 @@ export function useTitlesSection(
   /** Saves a set that reads back without doubt. */
   onChange: (next: TitleMarks) => void,
   ask: Ask = confirm,
-): Pick<SettingsSection, 'fixed' | 'content' | 'pages'> & {marks: SettingsSection; leave: (then: () => void) => void} {
+): Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks: SettingsSection; leave: (then: () => void) => void} {
   // The last edit while Settings is open, refused or saved; the saved marks until the first one.
   const [edited, setDraft] = useState<TitleMarks | null>(null);
   const draft = edited ?? marks;
@@ -158,7 +158,9 @@ export function useTitlesSection(
     // fits one screen on the Manta turned and the Nomad: this one the priority, the subtasks, the
     // time and Restore Defaults; «Todoist Titles: Marks» the four marks after a title. Each page's
     // bar names its group, so no group repeats it as a caption.
-    content: (
+    content: null,
+    // Restore Defaults acts on every page of both sections, so it ends the page (#715).
+    after: (
       <RowGroup>
         <ConfirmedRow
           title={copy['titles.restore']}

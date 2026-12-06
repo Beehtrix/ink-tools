@@ -110,7 +110,7 @@ export function useStorageGroup(props: StorageGroupProps): React.JSX.Element {
 /** A Storage section's content and its one page, as `SettingsSection` takes them. */
 export type StorageSection = {
   content: React.JSX.Element;
-  pages: {key: string; label: string; value: string; content: React.JSX.Element}[];
+  pages: {key: string; label: string; value?: string; content: React.JSX.Element}[];
 };
 
 /**
@@ -121,12 +121,13 @@ export type StorageSection = {
  */
 export function useStorageSection(props: StorageGroupProps): StorageSection {
   const {places, free, notes} = useStorageParts(props);
-  // Each page's row shows its places' total, as a sub-page row shows its value (#738): measuring
-  // until read, «not read» when one place could not be read, never a partial sum.
+  // Each page's row shows its places' total, as a sub-page row shows its value (#738): none while
+  // measuring, since the Free row already says so, «not read» when one place could not be read,
+  // never a partial sum.
   const page = (key: string, label: string, rebuildable: boolean) => {
     const shown = places.filter(place => place.rebuildable === rebuildable);
     const value = shown.some(place => place.bytes === null)
-      ? STORAGE_MEASURING
+      ? undefined
       : shown.every(place => typeof place.bytes === 'number')
       ? sizeText(shown.reduce((sum, place) => sum + (place.bytes as number), 0))
       : STORAGE_NOT_READ;

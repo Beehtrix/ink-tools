@@ -189,7 +189,7 @@ test("a Storage section's page rows show their places' total, and say so when on
   await act(async () => {
     renderer.create(<Probe tool="Sample Tool" places={items.map(({label, rebuildable}) => ({label, rebuildable}))} measure={() => new Promise(done => (measured = done))} free={freed} ask={yes} log={jest.fn()} />);
   });
-  expect(section.pages.map(page => page.value)).toEqual(['Measuring…', 'Measuring…']);
+  expect(section.pages.map(page => page.value)).toEqual([undefined, undefined]);
   await act(async () => measured({items}));
   expect(section.pages.map(page => [page.key, page.value])).toEqual([
     ['freed', '3 KB'],

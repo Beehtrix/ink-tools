@@ -19,12 +19,13 @@ import type {Ask} from '../src/SettingsShell';
 /** The section's fixed slot above its rows, then every page's rows, so one tree holds every field. */
 function Titles({marks, onChange, ask}: {marks: TitleMarks; onChange: (next: TitleMarks) => void; ask?: Ask}) {
   const titles = useTitlesSection(marks, onChange, ask);
-  const {fixed, content} = titles;
+  const {fixed, content, after} = titles;
   const pages = [...(titles.pages ?? []), ...(titles.marks.pages ?? [])];
   return (
     <>
       {fixed}
       {content}
+      {after}
       {pages.map((page, index) => (
         <React.Fragment key={index}>{typeof page.content === 'function' ? page.content(() => {}) : page.content}</React.Fragment>
       ))}
@@ -159,6 +160,9 @@ describe('Todoist Titles in Settings (#705)', () => {
     const rows = () => tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function').map(n => n.props.accessibilityLabel);
     const missing = (keys: readonly CopyKey[]) => keys.filter(key => !rows().includes(copy[key]));
     expect(missing(['titles.preview', 'titles.priority', 'titles.time', 'titles.parent'])).toEqual([]);
+    // Restore Defaults acts on both sections, so it ends the page, after the page rows (#715).
+    const order = texts(tree);
+    expect(order.indexOf(copy['titles.restore'])).toBeGreaterThan(order.indexOf(copy['titles.parent']));
     open(tree, copy['titles.parent']);
     expect(field(tree, copy['titles.parent.min'])).toBeDefined();
     expect(screenBreaks(tree.root)).toEqual([]);
