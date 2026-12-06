@@ -23,7 +23,7 @@ import {
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
 import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES, type MyLanguagesDeps} from '@ink-tools/ui-kit';
-import {myLanguagesStore} from '@ink-tools/ink-core/languages';
+import {languageTag, myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
@@ -931,8 +931,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
   {name: 'lasso-actions-translate', render: () => lassoActions(lassoActionsCopy['settings.translate'])},
   // My Languages lists two languages of one pair, then one language: only that pair's directions, then none, each with its note (#726).
-  {name: 'lasso-actions-translate-listed', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, ['pt-BR', 'es-ES']))},
-  {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, ['pt-BR']))},
+  {name: 'lasso-actions-translate-listed', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0]), languageTag(LANGUAGES[1])]))},
+  {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
