@@ -22,7 +22,7 @@ import {
   WorkingStrip,
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
-import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, type MyLanguagesDeps} from '@ink-tools/ui-kit';
+import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES, type MyLanguagesDeps} from '@ink-tools/ui-kit';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
@@ -764,9 +764,10 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: Ac
   );
 }
 type AccountSyncSync = typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'};
-const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string, marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
+const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string | string[], marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
   settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} />, section);
 const TITLES = accountSyncCopy['titles.title'];
+const TITLE_MARKS = accountSyncCopy['titles.marks'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
@@ -932,6 +933,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
+  // The places open as pages of their own (#715, #738).
+  {name: 'lasso-actions-storage-freed', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_FREED_PLACES])},
+  {name: 'lasso-actions-storage-kept', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_KEPT_PLACES])},
   {name: 'lasso-actions-packs', render: () => lassoActions(lassoActionsCopy['settings.packs'])},
   {name: 'lasso-actions-my-languages', render: () => lassoActions(MY_LANGUAGES_TEXT)},
   {name: 'lasso-actions-add-language', render: () => lassoActions([MY_LANGUAGES_TEXT, ADD_LANGUAGE_TEXT])},
@@ -962,10 +966,16 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
   {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
+  // Each group of the titles opens as its own page (#715, #738): the longest ones, and both previews.
+  {name: 'account-sync-titles-preview', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.preview']])},
+  {name: 'account-sync-titles-marks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLE_MARKS)},
+  {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.priority']])},
+  {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.parent']])},
+  {name: 'account-sync-titles-time', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.time']], {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h'}})},
   // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
-  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
+  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.preview']], {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
   // Two marks the same and one empty: the page names the fields and saves nothing (#681).
-  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
+  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.comments']], {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},

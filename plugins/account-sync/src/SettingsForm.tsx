@@ -77,7 +77,7 @@ export type SettingsFormProps = {
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
   /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
-  titles?: Pick<SettingsSection, 'fixed' | 'content'>;
+  titles?: Pick<SettingsSection, 'fixed' | 'content' | 'pages'> & {marks?: SettingsSection};
 };
 
 export function settingsSections({
@@ -184,7 +184,7 @@ export function settingsSections({
   });
   return [
     ...moduleSections,
-    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content}] : []),
+    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content, pages: titles.pages}, ...(titles.marks ? [titles.marks] : [])] : []),
     // Measured only once the settings are read, as before (#645); the bar says «Storage» (#705).
     ...(loading
       ? []

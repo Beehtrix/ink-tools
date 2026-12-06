@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -371,10 +371,27 @@ function PluginStorage({tool, items, measuring = false, removed}: {tool: string;
   );
 }
 
+/**
+ * Lasso Actions' Storage section, whose places open as their own page (#715, #738): the section
+ * page, with the total, the notes and the Free row.
+ */
+function SectionStorage({tool, items, measuring = false, removed}: {tool: string; items: StorageShownItem[]; measuring?: boolean; removed?: string}): React.JSX.Element {
+  const storage = useStorageSection({
+    tool,
+    measure: measuring ? () => new Promise(noop) : async () => ({items}),
+    free: FREED,
+    ask: NO,
+    places: items.map(({label, rebuildable}) => ({label, rebuildable})),
+    removed,
+    log: noop,
+  });
+  return <SplitSettings title={tool} sections={[{key: 'storage', label: lassoCopy['settings.storage'], ...storage}]} onClose={noop} />;
+}
+
 export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
-  {name: 'lasso-actions-storage', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
-  {name: 'lasso-actions-storage-measuring', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
+  {name: 'lasso-actions-storage-sizes', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
+  {name: 'lasso-actions-storage-measuring', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
   {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},

@@ -9,7 +9,7 @@ import {
   SwitchGroup,
   SwitchRow,
   SplitSettings,
-  useStorageGroup,
+  useStorageSection,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
@@ -175,8 +175,8 @@ function SettingsScreen({
       ))}
     </RowGroup>
   );
-  // A RowGroup element, so the column splits its rows over pages (#645).
-  const storage = useStorageGroup({
+  // Ten places, the Free row and the notes pass one screen, so the places open as their own page (#715, #738).
+  const storage = useStorageSection({
     tool: copy.title,
     measure: measureStorage,
     free: freeStorage,
@@ -186,8 +186,6 @@ function SettingsScreen({
     // Always shown: the old folders slow every file sync, Lookup on or off.
     notes: [copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])],
     log: lookupLog,
-    // The section's bar says «Storage» (#705).
-    captioned: false,
   });
   // The modules' sections follow once the settings file is read, so none flashes in (#705).
   const read = settings !== null;
@@ -276,7 +274,7 @@ function SettingsScreen({
     // The person's languages, which every tool follows (#726), beside the packs that serve them.
     languages,
     {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
-    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {key: 'storage', label: copy['settings.storage'], ...storage},
     {
       key: 'about',
       label: copy['settings.about'],

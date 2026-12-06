@@ -42,6 +42,9 @@ export const COPIED_TEXT = 'Copied';
  */
 export const STORAGE_CAPTION = 'Storage';
 export const STORAGE_MEASURING = 'Measuring…';
+/** The rows and bar titles of a Storage section's places, when they open as pages of their own (#715). */
+export const STORAGE_FREED_PLACES = 'Places Free Empties';
+export const STORAGE_KEPT_PLACES = 'Places Kept';
 export const STORAGE_NOT_READ = 'Not measured; the reason is in the log';
 /** The shared folder's two places, which every plugin's Storage group lists in these words (#645). */
 export const SHARED_PACKS_LABEL = 'Language Packs';

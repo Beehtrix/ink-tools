@@ -40,8 +40,9 @@ export {ListRow} from './ListRow';
 export {ADD_LANGUAGE_TEXT, movedUp, myLanguagesCheck, MY_LANGUAGES_TEXT, useMyLanguagesSection} from './MyLanguages';
 export type {MyLanguagesDeps} from './MyLanguages';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).
-export {sizeText, StorageGroup, useStorageGroup} from './StorageGroup';
-export type {StorageFree, StorageGroupProps, StorageMeasure, StoragePlaceLabel, StorageShownItem} from './StorageGroup';
+export {sizeText, StorageGroup, useStorageGroup, useStorageSection} from './StorageGroup';
+export {STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES} from './controlsCopy';
+export type {StorageFree, StorageGroupProps, StorageSection, StorageMeasure, StoragePlaceLabel, StorageShownItem} from './StorageGroup';
 // «Report a Bug» on every plugin's Settings, opening the prefilled bug form (#659).
 export {REPORT_REPOSITORY, REPORT_SHORT_URL, REPORT_TEXT, ReportBugGroup, ReportBugRow, reportBugUrl} from './ReportBugRow';
 export type {ReportBugRowProps} from './ReportBugRow';

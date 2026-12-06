@@ -272,11 +272,14 @@ describe('Saved images (#23)', () => {
     const tree = await open();
     await section(tree, 'Storage');
     const shown = texts(tree);
-    expect(shown).toContain('Saved Images');
     expect(shown.join('\n')).toMatch(/does not read that folder.*0\.14 s/);
     expect(shown.join('\n')).toContain(
       'MyStyle/Ink2Pic/symbols (2 files). Each file adds about 0.14 s to every Supernote file sync. Delete these folders with the File Manager.',
     );
+    // The places open as pages of their own, so the section fits one screen (#715, #738).
+    expect(shown).not.toContain('Saved Images');
+    await section(tree, 'Places Free Empties');
+    expect(texts(tree)).toContain('Saved Images');
   });
 
   test('stays when Lookup is off, since the old folders slow every sync (#306)', async () => {
@@ -285,6 +288,7 @@ describe('Saved images (#23)', () => {
     );
     const tree = await open();
     await section(tree, 'Storage');
+    await section(tree, 'Places Free Empties');
     expect(texts(tree)).toContain('Saved Images');
     expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Lookup' && node.props.accessibilityRole === 'button')).toEqual([]);
   });

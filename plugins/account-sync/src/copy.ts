@@ -176,6 +176,7 @@ export const copy = {
   'ics.full': 'Account Sync keeps at most {max} feeds. Remove one to add another.',
   /** The «Todoist Titles» page (#681): which Todoist fields a To-Do title shows, and how. */
   'titles.title': 'Todoist Titles',
+  'titles.marks': 'Todoist Titles: Marks',
   'titles.discard': 'Discard changes that were not saved?',
   'titles.discard.yes': 'Discard',
   'titles.preview': 'Preview',

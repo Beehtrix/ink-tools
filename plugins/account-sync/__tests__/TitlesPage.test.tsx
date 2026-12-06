@@ -13,16 +13,21 @@ import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/sett
 import {useTitlesSection} from '../src/TitlesPage';
 import {SettingsShell} from '../src/SettingsShell';
 import {settingsSections} from '../src/SettingsForm';
-import {copy} from '../src/copy';
+import {copy, type CopyKey} from '../src/copy';
 import type {Ask} from '../src/SettingsShell';
 
-/** The section's fixed slot above its rows, as the two panes draw them. */
+/** The section's fixed slot above its rows, then every page's rows, so one tree holds every field. */
 function Titles({marks, onChange, ask}: {marks: TitleMarks; onChange: (next: TitleMarks) => void; ask?: Ask}) {
-  const {fixed, content} = useTitlesSection(marks, onChange, ask);
+  const titles = useTitlesSection(marks, onChange, ask);
+  const {fixed, content} = titles;
+  const pages = [...(titles.pages ?? []), ...(titles.marks.pages ?? [])];
   return (
     <>
       {fixed}
       {content}
+      {pages.map((page, index) => (
+        <React.Fragment key={index}>{page.content}</React.Fragment>
+      ))}
     </>
   );
 }
@@ -150,6 +155,19 @@ describe('Todoist Titles in Settings (#705)', () => {
     open(tree, copy['titles.title']);
     expect(texts(tree)).toContain('!!! Book flights ❯ Pack the bags 🔁 💬2 📎2');
     expect(screenBreaks(tree.root)).toEqual([]);
+    // Each group is a row that opens its own page, so the section fits one screen (#715, #738).
+    const rows = () => tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function').map(n => n.props.accessibilityLabel);
+    const missing = (keys: readonly CopyKey[]) => keys.filter(key => !rows().includes(copy[key]));
+    expect(missing(['titles.preview', 'titles.priority', 'titles.time', 'titles.parent'])).toEqual([]);
+    open(tree, copy['titles.parent']);
+    expect(field(tree, copy['titles.parent.min'])).toBeDefined();
+    expect(screenBreaks(tree.root)).toEqual([]);
+    // The four marks after a title are a section of their own, so each list fits the Nomad.
+    open(tree, copy['titles.marks']);
+    expect(missing(['titles.preview', 'titles.repeat', 'titles.comments', 'titles.attachments', 'titles.labels'])).toEqual([]);
+    open(tree, copy['titles.preview']);
+    expect(texts(tree)).toContain('Water the plants 🔁');
+    expect(texts(tree)).not.toContain('!!! Book flights');
   });
 
   test('a refused edit stays while another section is open, and never reaches the saved marks', () => {
@@ -158,10 +176,12 @@ describe('Todoist Titles in Settings (#705)', () => {
     act(() => {
       tree = renderer.create(<Settings saved={saved} />);
     });
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     type(tree, copy['titles.field.repeat'], '');
     open(tree, copy['module.todo']);
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     expect(field(tree, copy['titles.field.repeat']).props.value).toBe('');
     expect(texts(tree).some(t => t.includes('Repeat Mark is empty'))).toBe(true);
     expect(saved).toEqual([]);
@@ -182,7 +202,8 @@ describe('Todoist Titles in Settings (#705)', () => {
     const close = () => tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
     await act(async () => close().props.onPress());
     expect([asked, closed]).toEqual([[], [1]]);
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     type(tree, copy['titles.field.repeat'], '');
     await act(async () => close().props.onPress());
     expect([asked, closed]).toEqual([[copy['titles.discard']], [1]]);

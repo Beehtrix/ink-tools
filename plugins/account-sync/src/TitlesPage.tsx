@@ -55,6 +55,9 @@ export function previewParts(): {key: CopyKey; parts: TitleParts}[] {
   ];
 }
 
+/** The samples each section's preview shows: the marks it sets, so each preview fits one screen (#715). */
+const TITLE_SAMPLES: readonly CopyKey[] = ['titles.sample.plain', 'titles.sample.p1', 'titles.sample.p2', 'titles.sample.p3', 'titles.sample.subtask', 'titles.sample.longParent'];
+
 const fieldName = (field: TitleField) => copy[`titles.field.${field}`];
 
 /** The lines the slot under the bar keeps for the state, so a refusal never moves the page. */
@@ -78,7 +81,7 @@ export function useTitlesSection(
   /** Saves a set that reads back without doubt. */
   onChange: (next: TitleMarks) => void,
   ask: Ask = confirm,
-): Pick<SettingsSection, 'fixed' | 'content'> & {leave: (then: () => void) => void} {
+): Pick<SettingsSection, 'fixed' | 'content' | 'pages'> & {marks: SettingsSection; leave: (then: () => void) => void} {
   // The last edit while Settings is open, refused or saved; the saved marks until the first one.
   const [edited, setDraft] = useState<TitleMarks | null>(null);
   const draft = edited ?? marks;
@@ -108,105 +111,158 @@ export function useTitlesSection(
   const priority = (key: Priority, mark: Mark) => edit({...draft, priority: {...draft.priority, [key]: mark}});
   const trailing = (key: Trailing, mark: Partial<TitleMarks['comments']>) => edit({...draft, [key]: {...draft[key], ...mark}});
   const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
-  return {
-    leave,
-    // A fixed slot on every page: the sample with every mark, then the state, so typing never repaginates.
-    fixed: (
-      <View style={styles.slot}>
-        <Text style={shared.text} numberOfLines={1}>
-          {tabletTitle(everything.parts, draft)}
-        </Text>
-        <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
-          {problems.length ? refusalText(problems) : copy['titles.saved']}
-        </Text>
-      </View>
-    ),
+  // A fixed slot on the section and on each page that edits: the sample with every mark, then the
+  // state, so typing never repaginates.
+  const slot = (
+    <View style={styles.slot}>
+      <Text style={shared.text} numberOfLines={1}>
+        {tabletTitle(everything.parts, draft)}
+      </Text>
+      <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
+        {problems.length ? refusalText(problems) : copy['titles.saved']}
+      </Text>
+    </View>
+  );
+  // A preview of the samples `shows` picks; it edits nothing, so it needs no slot above it.
+  const preview = (shows: (sample: CopyKey) => boolean) => ({
+    key: 'preview',
+    label: copy['titles.preview'],
     content: (
-      <>
-        <RowGroup caption={copy['titles.preview']} note={copy['titles.preview.note']}>
-          {previewParts().map(({key, parts}) => (
+      <RowGroup note={copy['titles.preview.note']}>
+        {previewParts()
+          .filter(({key}) => shows(key))
+          .map(({key, parts}) => (
             <ListRow key={key} title={tabletTitle(parts, draft)} />
           ))}
-        </RowGroup>
-        <RowGroup caption={copy['titles.priority']} note={copy['titles.priority.note']}>
-          {PRIORITIES.flatMap(key => [
-            <SwitchRow
-              key={key}
-              title={copy[`titles.show.${key}`]}
-              value={draft.priority[key].show}
-              onChange={show => priority(key, {...draft.priority[key], show})}
-            />,
-            <MarkField
-              key={`${key}-text`}
-              field={key}
-              value={draft.priority[key].text}
-              disabled={!draft.priority[key].show}
-              onChange={text => priority(key, {...draft.priority[key], text})}
-            />,
-          ])}
-        </RowGroup>
-        {TRAILING.map(key => {
-          const mark = draft[key];
-          return (
-            <RowGroup key={key} caption={copy[`titles.${key}`]}>
-              <SwitchRow title={copy[`titles.show.${key}`]} value={mark.show} onChange={show => trailing(key, {show})} />
-              <MarkField
-                field={key}
-                value={mark.text}
-                disabled={!mark.show}
-                typed={mark.show && TYPED.test(mark.text)}
-                onChange={text => trailing(key, {text})}
-              />
-              {(key === 'comments' || key === 'attachments') && (
-                <SwitchRow
-                  title={copy[`titles.count.${key}`]}
-                  value={draft[key].count}
-                  disabled={!mark.show}
-                  onChange={count => trailing(key, {count})}
-                />
-              )}
-            </RowGroup>
-          );
-        })}
-        <RowGroup caption={copy['titles.time']}>
-          <SwitchRow title={copy['titles.show.time']} value={draft.time.show} onChange={show => edit({...draft, time: {...draft.time, show}})} />
-        </RowGroup>
-        {draft.time.show && (
-          <ChoiceList
-            title={copy['titles.timeFormat']}
-            choices={TIME_FORMATS.map(value => ({value, label: copy[`titles.time.${value}`]}))}
-            value={draft.time.format}
-            onChange={formatted => edit({...draft, time: {...draft.time, format: formatted}})}
-          />
-        )}
-        <RowGroup caption={copy['titles.parent']} note={copy['titles.parent.note']}>
-          <SwitchRow title={copy['titles.show.parent']} value={draft.parent.show} onChange={show => parent({show})} />
-          <MarkField
-            field="separator"
-            value={draft.parent.separator}
-            disabled={!draft.parent.show}
-            typed={draft.parent.show && TYPED.test(draft.parent.separator)}
-            typedNote={copy['titles.typed.separator']}
-            onChange={separator => parent({separator})}
-          />
-          <MarkField field="cut" value={draft.parent.cut} disabled={!draft.parent.show} onChange={cut => parent({cut})} />
-          <NumberField label={copy['titles.parent.min']} value={draft.parent.min} disabled={!draft.parent.show} onChange={min => parent({min})} />
-          <NumberField label={copy['titles.parent.max']} value={draft.parent.max} disabled={!draft.parent.show} onChange={max => parent({max})} />
-        </RowGroup>
-        <RowGroup>
-          <ConfirmedRow
-            title={copy['titles.restore']}
-            subtitle={copy['titles.restore.about']}
-            label={copy['titles.restore.button']}
-            question={copy['titles.restore.confirm']}
-            yes={copy['titles.restore.button']}
-            ask={ask}
-            onConfirm={() => edit(DEFAULT_TITLE_MARKS)}
-            onAskFailed={detail => console.log(`[Bridge] titles: the Restore Defaults dialog did not show: ${detail}`)}
-          />
-        </RowGroup>
-      </>
+      </RowGroup>
     ),
+  });
+  return {
+    leave,
+    fixed: slot,
+    // Two sections, each a row per group and each group its own page (#715, #738), so every page
+    // fits one screen on the Manta turned and the Nomad: this one the priority, the subtasks, the
+    // time and Restore Defaults; «Todoist Titles: Marks» the four marks after a title. Each page's
+    // bar names its group, so no group repeats it as a caption.
+    content: (
+      <RowGroup>
+        <ConfirmedRow
+          title={copy['titles.restore']}
+          subtitle={copy['titles.restore.about']}
+          label={copy['titles.restore.button']}
+          question={copy['titles.restore.confirm']}
+          yes={copy['titles.restore.button']}
+          ask={ask}
+          onConfirm={() => edit(DEFAULT_TITLE_MARKS)}
+          onAskFailed={detail => console.log(`[Bridge] titles: the Restore Defaults dialog did not show: ${detail}`)}
+        />
+      </RowGroup>
+    ),
+    pages: [
+      preview(sample => TITLE_SAMPLES.includes(sample)),
+      {
+        key: 'priority',
+        label: copy['titles.priority'],
+        fixed: slot,
+        content: (
+          <RowGroup note={copy['titles.priority.note']}>
+            {PRIORITIES.flatMap(key => [
+              <SwitchRow
+                key={key}
+                title={copy[`titles.show.${key}`]}
+                value={draft.priority[key].show}
+                onChange={show => priority(key, {...draft.priority[key], show})}
+              />,
+              <MarkField
+                key={`${key}-text`}
+                field={key}
+                value={draft.priority[key].text}
+                disabled={!draft.priority[key].show}
+                onChange={text => priority(key, {...draft.priority[key], text})}
+              />,
+            ])}
+          </RowGroup>
+        ),
+      },
+      {
+        key: 'time',
+        label: copy['titles.time'],
+        fixed: slot,
+        content: (
+          <>
+            <RowGroup>
+              <SwitchRow title={copy['titles.show.time']} value={draft.time.show} onChange={show => edit({...draft, time: {...draft.time, show}})} />
+            </RowGroup>
+            {draft.time.show && (
+              <ChoiceList
+                title={copy['titles.timeFormat']}
+                choices={TIME_FORMATS.map(value => ({value, label: copy[`titles.time.${value}`]}))}
+                value={draft.time.format}
+                onChange={formatted => edit({...draft, time: {...draft.time, format: formatted}})}
+              />
+            )}
+          </>
+        ),
+      },
+      {
+        key: 'parent',
+        label: copy['titles.parent'],
+        fixed: slot,
+        content: (
+          <RowGroup note={copy['titles.parent.note']}>
+            <SwitchRow title={copy['titles.show.parent']} value={draft.parent.show} onChange={show => parent({show})} />
+            <MarkField
+              field="separator"
+              value={draft.parent.separator}
+              disabled={!draft.parent.show}
+              typed={draft.parent.show && TYPED.test(draft.parent.separator)}
+              typedNote={copy['titles.typed.separator']}
+              onChange={separator => parent({separator})}
+            />
+            <MarkField field="cut" value={draft.parent.cut} disabled={!draft.parent.show} onChange={cut => parent({cut})} />
+            <NumberField label={copy['titles.parent.min']} value={draft.parent.min} disabled={!draft.parent.show} onChange={min => parent({min})} />
+            <NumberField label={copy['titles.parent.max']} value={draft.parent.max} disabled={!draft.parent.show} onChange={max => parent({max})} />
+          </RowGroup>
+        ),
+      },
+    ],
+    marks: {
+      key: 'marks',
+      label: copy['titles.marks'],
+      fixed: slot,
+      content: null,
+      pages: [
+        preview(sample => !TITLE_SAMPLES.includes(sample)),
+        ...TRAILING.map(key => {
+          const mark = draft[key];
+          return {
+            key,
+            label: copy[`titles.${key}`],
+            fixed: slot,
+            content: (
+              <RowGroup>
+                <SwitchRow title={copy[`titles.show.${key}`]} value={mark.show} onChange={show => trailing(key, {show})} />
+                <MarkField
+                  field={key}
+                  value={mark.text}
+                  disabled={!mark.show}
+                  typed={mark.show && TYPED.test(mark.text)}
+                  onChange={text => trailing(key, {text})}
+                />
+                {(key === 'comments' || key === 'attachments') && (
+                  <SwitchRow
+                    title={copy[`titles.count.${key}`]}
+                    value={draft[key].count}
+                    disabled={!mark.show}
+                    onChange={count => trailing(key, {count})}
+                  />
+                )}
+              </RowGroup>
+            ),
+          };
+        }),
+      ],
+    },
   };
 }
 
