@@ -113,6 +113,7 @@ test('the view shows the steps, the code and its address, and leaving it stops t
   });
   expect(tree.root.findAll(node => node.props.nativeID === QR_CODE_ID).length).toBeGreaterThan(0);
   expect(texts(tree)).toEqual(expect.arrayContaining([URL, copy.handoverOpen]));
+  expect(texts(tree).some(text => text.includes(copy.handoverSteps[1]))).toBe(true);
   await act(async () => {
     await send(SYNTHETIC);
   });
@@ -131,6 +132,8 @@ test('after the window ends, Start Again opens a new page', async () => {
   });
   await act(async () => end());
   expect(texts(tree)).toContain(copy.handoverEnded);
+  // An end shows no code, so the steps that say to scan one are gone (#714).
+  expect(texts(tree).some(text => text.includes(copy.handoverSteps[1]))).toBe(false);
   const again = tree.root.find(node => node.props.accessibilityLabel === copy.handoverAgain && typeof node.props.onPress === 'function');
   await act(async () => again.props.onPress());
   expect(ports.start).toHaveBeenCalledTimes(2);

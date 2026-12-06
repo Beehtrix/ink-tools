@@ -31,7 +31,8 @@ export function HandoverView({ports}: {ports: HandoverPorts}): React.JSX.Element
   return (
     <>
       {/* The steps as the group's note, as a Needs state lists its steps: text, not rows to press. */}
-      <RowGroup note={numberedSteps(copy.handoverSteps)}>{null}</RowGroup>
+      {/* An end shows no code, so its steps, which say to scan one, go with it (#714). */}
+      {!over && <RowGroup note={numberedSteps(copy.handoverSteps)}>{null}</RowGroup>}
       {state.kind === 'open' ? (
         <View>
           <QrCode value={state.url} />

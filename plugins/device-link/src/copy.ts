@@ -30,7 +30,7 @@ export const copy = {
   ],
   handoverStarting: 'Opening the page…',
   handoverOpen: 'The page stays open for 5 minutes and takes one token.',
-  handoverNoWifi: 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then open this page again.',
+  handoverNoWifi: 'The tablet is not on Wi-Fi. Join the same Wi-Fi as your phone, then press Start Again.',
   handoverSent: 'Todoist token sent to Account Sync. Open Account Sync to finish.',
   handoverEnded: 'The page closed after 5 minutes, and nothing was sent. Start again to send a token.',
   handoverRefused: 'The token was not valid, so nothing was sent. Start again and paste the whole token.',
