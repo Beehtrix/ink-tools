@@ -24,7 +24,8 @@
       "active": "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift",
       "issues": [
         133,
-        356
+        356,
+        672
       ],
       "values": {
         "styles": [
@@ -32,7 +33,8 @@
           "line_art",
           "black_white",
           "dither",
-          "atkinson"
+          "atkinson",
+          "poster"
         ],
         "options": [
           "transparent",

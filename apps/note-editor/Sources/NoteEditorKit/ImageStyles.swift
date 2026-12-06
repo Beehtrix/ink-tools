@@ -45,7 +45,7 @@ public enum ImageStyleError: Error, Equatable {
 
 public enum ImageStyles {
     /// The style ids this port converts, as `Retouch.Edit.of` names them.
-    public static let knownStyles: Set<String> = ["photo", "line_art", "black_white", "dither", "atkinson"]
+    public static let knownStyles: Set<String> = ["photo", "line_art", "black_white", "dither", "atkinson", "poster"]
     /// The edits that change a picture's pixels in place and keep its size; Rotate, Trim and the
     /// cutouts stay with #326 and #355.
     public static let knownEdits: Set<String> = ["enhance", "lighter", "darker", "invert"]
@@ -70,6 +70,9 @@ public enum ImageStyles {
         case "dither", "atkinson":
             Decolor.apply(&picture.argb, w, h)
             diffuse(&picture.argb, w, h, atkinson: id == "atkinson")
+        case "poster":
+            Decolor.apply(&picture.argb, w, h)
+            poster(&picture.argb)
         default:
             throw ImageStyleError.unknownStyle(id)
         }
@@ -179,6 +182,14 @@ public enum ImageStyles {
     static func threshold(_ grey: inout [UInt32]) {
         let split = otsu(grey)
         grey = grey.map { greyPixel(Int($0 & 0xFF) > split ? maxGrey : 0) }
+    }
+
+    /// The flat greys of Poster (`Retouch.POSTER_LEVELS`, #672).
+    static let posterLevels = 4
+
+    /// Poster (`Retouch.poster`): the grey range in equal bands, each at 0, 85, 170 or 255, no dots.
+    static func poster(_ grey: inout [UInt32]) {
+        grey = grey.map { greyPixel(Int($0 & 0xFF) * posterLevels / (maxGrey + 1) * maxGrey / (posterLevels - 1)) }
     }
 
     /// Floyd-Steinberg to the 16 greys, or Atkinson to black and white (6/8 of the error).

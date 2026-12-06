@@ -178,6 +178,7 @@ const PIXEL_EDITS: Record<string, PixelEdit> = {
   black_white: 'black_white',
   dither: 'dither',
   atkinson: 'atkinson',
+  poster: 'poster',
 };
 
 /** Why a press changed nothing; src/press.ts turns each into its toast (#170). */

@@ -32,6 +32,7 @@ const SOURCES: Record<OptionId, number> = {
   black_white: require('../assets/options/black_white.png'),
   dither: require('../assets/options/dither.png'),
   atkinson: require('../assets/options/atkinson.png'),
+  poster: require('../assets/options/poster.png'),
 };
 
 /** The picture of `id` as a URI for ui-kit's `OptionCard`; empty when the host cannot resolve it. */

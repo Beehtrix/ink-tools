@@ -83,6 +83,7 @@ test('the last style chosen leads, when it is still switched on', () => {
     'line_art',
     'black_white',
     'atkinson',
+    'poster',
   ]);
   expect(orderStyles(['photo', 'line_art'], 'dither')).toEqual([
     'photo',

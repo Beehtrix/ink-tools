@@ -119,6 +119,7 @@ export const copy = {
   'style.black_white': 'Black and White',
   'style.dither': 'Dither',
   'style.atkinson': 'Clean Dither',
+  'style.poster': 'Poster',
   'styles.transparent': 'White to Transparent',
   'styles.thick': 'Thicker Lines',
   'styles.making': 'Making the styles…',
