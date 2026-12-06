@@ -20,7 +20,7 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a resolve of the activity without starting it"
+        "name": "inkctl firmware check"
       },
       "active": "handwriting-language SettingsActivity.java",
       "issues": [

@@ -20,7 +20,7 @@
       "lastVerified": "2026-11-25",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a read of the folder's one file"
+        "name": "inkctl firmware check"
       },
       "active": "handwriting-language AndroidFiles.java",
       "issues": [

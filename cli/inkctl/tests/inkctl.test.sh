@@ -646,6 +646,7 @@ printf 'com.ratta.supernote.calendar.notify.sync:\n' > "$files/broadcasts"
 echo "A5X2" > "$files/model"
 printf 'Broadcast completed: result=1, data="ok watch abc | calendar.provider ok | todo.provider ok | digest.provider ok | pluginhost.setting-service ok | pluginhost.parcel-classes ok | pluginhost.call-numbers broken stub numbers uninstallPlugin 4, not 5"\n' > "$files/bridge-answer"
 : > "$files/bridge-calls"
+printf 'pt_BR\n' > "$files/lang-default"; printf 'en_US\npt_BR\n' > "$files/lang-packs"
 result=$(run firmware check --json 2>/dev/null)
 check "firmware check stops with doctor's code when an item is broken" "$?" "10"
 check "firmware check lists every registry item once" "$(printf '%s' "$result" | expression "len(d['items']) == len({i['id'] for i in d['items']}) > 40")" "True"
@@ -658,6 +659,16 @@ check "firmware check gives one card with the broken items" "$(printf '%s' "$res
 fingerprint=$(printf '%s' "$result" | field "['fingerprint']")
 check "firmware check keeps its result per fingerprint" "$(field "['counts']['broken']" < "$work/home/.cache/inkctl/watch/$fingerprint.json")" "1"
 check "firmware check names the vendor apps only" "$(printf '%s' "$result" | field "['apps']")" "{'com.ratta.supernote.note': 100}"
+# The three read-only probes inkctl added for #293: an activity resolve and two folder reads.
+cp "$files/paths" "$files/paths.saved" 2>/dev/null || : > "$files/paths.saved"
+printf 'd /storage/emulated/0/.data/plugin/inktools-account-sync\n' >> "$files/paths"
+probed="'settings.language-page', 'handwriting.language-file', 'storage.sign-in-drop-folder'"
+check "firmware check resolves the Settings page and reads both folders" "$(run firmware check --json 2>/dev/null | expression "[i['status'] for i in d['items'] if i['id'] in ($probed)]")" "['ok', 'ok', 'ok']"
+printf 'pt_BR\nen_US\n' > "$files/lang-default"
+echo com.ratta.settings/.SettingsActivity > "$files/gone"
+cp "$files/paths.saved" "$files/paths"
+check "a gone Settings activity and two language files read broken; a missing sign-in folder unprobed" "$(run firmware check --json 2>/dev/null | expression "[i['status'] for i in d['items'] if i['id'] in ($probed)]")" "['broken', 'broken', 'unprobed']"
+: > "$files/gone"; printf 'pt_BR\n' > "$files/lang-default"; rm -f "$files/paths.saved"
 echo "$note_activity" > "$files/gone"
 printf 'Broadcast completed: result=1, data="ok watch abc | calendar.provider ok"\n' > "$files/bridge-answer"
 check "a gone activity reads broken" "$(run firmware check --json 2>/dev/null | expression "[(i['status'], i['detail']) for i in d['items'] if i['id'] == 'note.activity']")" "[('broken', 'no activity $note_activity on this firmware')]"
@@ -678,7 +689,7 @@ check "the next connect finds it unchanged" "$(called 'dumpsys package providers
 echo test/fingerprint:11/2 > "$files/fingerprint"
 run status >/dev/null 2>"$work/err"
 check "a firmware update runs the check on connect" "$(grep -c 'the tablet changed since the last run' "$work/err")" "1"
-rm -f "$files/fingerprint" "$files/note-version" "$files/bridge-answer" "$work/home/.cache/inkctl/watch/last"
+rm -f "$files/fingerprint" "$files/note-version" "$files/bridge-answer" "$files/lang-default" "$files/lang-packs" "$work/home/.cache/inkctl/watch/last"
 : > "$files/bridge-calls"
 
 # Notes.
