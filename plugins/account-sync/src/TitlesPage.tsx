@@ -69,6 +69,18 @@ export function refusalText(problems: readonly TitleMarksProblem[]): string {
   return format('titles.refused', {reason: problemText(problems[0]), more});
 }
 
+/** The fields of the Subtasks page. */
+const PARENT_FIELDS: readonly TitleField[] = ['separator', 'cut', 'parentLength'];
+
+/**
+ * The problems with those about `fields`, a page's own, first, so a page never opens on the
+ * refusal of a field it does not show (#715); the order is otherwise kept.
+ */
+export function pageProblemsFirst(problems: readonly TitleMarksProblem[], fields: readonly TitleField[]): TitleMarksProblem[] {
+  const own = (problem: TitleMarksProblem) => problem.fields.some(field => fields.includes(field));
+  return [...problems.filter(own), ...problems.filter(problem => !own(problem))];
+}
+
 /** A refusal in one sentence, naming its field or its two fields. */
 export function problemText(problem: TitleMarksProblem): string {
   const [first, second] = problem.fields.map(fieldName);
@@ -111,18 +123,19 @@ export function useTitlesSection(
   const priority = (key: Priority, mark: Mark) => edit({...draft, priority: {...draft.priority, [key]: mark}});
   const trailing = (key: Trailing, mark: Partial<TitleMarks['comments']>) => edit({...draft, [key]: {...draft[key], ...mark}});
   const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
-  // A fixed slot on the section and on each page that edits: the sample with every mark, then the
-  // state, so typing never repaginates.
-  const slot = (
+  // A fixed slot on each section and each page that edits: the sample with every mark, then the
+  // state, so typing never repaginates. A page names its own fields' problem first (#715).
+  const slotFor = (fields: readonly TitleField[]) => (
     <View style={styles.slot}>
       <Text style={shared.text} numberOfLines={1}>
         {tabletTitle(everything.parts, draft)}
       </Text>
       <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
-        {problems.length ? refusalText(problems) : copy['titles.saved']}
+        {problems.length ? refusalText(pageProblemsFirst(problems, fields)) : copy['titles.saved']}
       </Text>
     </View>
   );
+  const slot = slotFor([]);
   // A preview of the samples `shows` picks; it edits nothing, so it needs no slot above it.
   const preview = (shows: (sample: CopyKey) => boolean) => ({
     key: 'preview',
@@ -163,7 +176,7 @@ export function useTitlesSection(
       {
         key: 'priority',
         label: copy['titles.priority'],
-        fixed: slot,
+        fixed: slotFor(PRIORITIES),
         content: (
           <RowGroup note={copy['titles.priority.note']}>
             {PRIORITIES.flatMap(key => [
@@ -187,7 +200,7 @@ export function useTitlesSection(
       {
         key: 'time',
         label: copy['titles.time'],
-        fixed: slot,
+        fixed: slotFor([]),
         content: (
           <>
             <RowGroup>
@@ -207,7 +220,7 @@ export function useTitlesSection(
       {
         key: 'parent',
         label: copy['titles.parent'],
-        fixed: slot,
+        fixed: slotFor(PARENT_FIELDS),
         content: (
           <RowGroup note={copy['titles.parent.note']}>
             <SwitchRow title={copy['titles.show.parent']} value={draft.parent.show} onChange={show => parent({show})} />
@@ -238,7 +251,7 @@ export function useTitlesSection(
           return {
             key,
             label: copy[`titles.${key}`],
-            fixed: slot,
+            fixed: slotFor([key]),
             content: (
               <RowGroup>
                 <SwitchRow title={copy[`titles.show.${key}`]} value={mark.show} onChange={show => trailing(key, {show})} />

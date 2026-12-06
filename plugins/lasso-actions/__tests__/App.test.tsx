@@ -278,7 +278,7 @@ describe('Saved images (#23)', () => {
     );
     // The places open as pages of their own, so the section fits one screen (#715, #738).
     expect(shown).not.toContain('Saved Images');
-    await section(tree, 'Places Free Empties');
+    await section(tree, 'Can Be Freed');
     expect(texts(tree)).toContain('Saved Images');
   });
 
@@ -288,7 +288,7 @@ describe('Saved images (#23)', () => {
     );
     const tree = await open();
     await section(tree, 'Storage');
-    await section(tree, 'Places Free Empties');
+    await section(tree, 'Can Be Freed');
     expect(texts(tree)).toContain('Saved Images');
     expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Lookup' && node.props.accessibilityRole === 'button')).toEqual([]);
   });

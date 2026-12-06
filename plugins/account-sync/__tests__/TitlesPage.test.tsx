@@ -212,3 +212,19 @@ describe('Todoist Titles in Settings (#705)', () => {
     expect(closed).toEqual([1, 1]);
   });
 });
+
+test("a page's slot names its own field's refusal first, not one on another page (#715)", () => {
+  const refused: TitleMarks = {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}};
+  function Comments() {
+    const titles = useTitlesSection(refused, () => {});
+    return <>{titles.marks.pages?.find(page => page.key === 'comments')?.fixed}</>;
+  }
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<Comments />);
+  });
+  const state = texts(tree).find(t => t.startsWith('Not saved'))!;
+  expect(state.indexOf(copy['titles.field.comments'])).toBeGreaterThan(-1);
+  expect(state.indexOf(copy['titles.field.comments'])).toBeLessThan(state.indexOf('more') === -1 ? Infinity : state.indexOf('more'));
+  expect(state).not.toMatch(/^Not saved: Attachment Mark/);
+});
