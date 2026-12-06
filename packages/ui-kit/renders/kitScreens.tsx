@@ -7,6 +7,7 @@ import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
 import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
+import {QrCode} from '@ink-tools/ui-kit/QrCode';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -388,6 +389,22 @@ function SectionStorage({tool, items, measuring = false, removed}: {tool: string
   return <SplitSettings title={tool} sections={[{key: 'storage', label: lassoCopy['settings.storage'], ...storage}]} onClose={noop} />;
 }
 
+/**
+ * A QR code under a title bar (#714): the one-time address of a page the tablet serves, the code a
+ * phone scans and the address as text under it; `long`, an address twice as long, so a larger code
+ * still fits each window.
+ */
+function QrScreen({long = false}: {long?: boolean}): React.JSX.Element {
+  const path = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Handover" cancel={{label: 'Cancel', onPress: noop}} />
+      <StatusLine text="Scan the code with your phone, or type the address in its browser." />
+      <QrCode value={`http://192.0.2.23:53318/${long ? path + path : path}`} />
+    </View>
+  );
+}
+
 export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
   {name: 'lasso-actions-storage-sizes', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
@@ -409,6 +426,8 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
   {name: 'ui-kit-option-cards', render: () => mount(<Options />)},
   {name: 'ui-kit-option-cards-pressed', render: pressedOptions},
+  {name: 'ui-kit-qr-code', render: () => mount(<QrScreen />)},
+  {name: 'ui-kit-qr-code-long', render: () => mount(<QrScreen long />)},
   {name: 'ui-kit-pen-mode', render: () => mount(<PenMode />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},

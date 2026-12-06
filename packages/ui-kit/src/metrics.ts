@@ -37,6 +37,8 @@ export const metrics = {
   separator: devicePx(MM.separator.value),
   /** The light dotted line between two rows of one group, in whole device pixels (#272). */
   lightLine: devicePx(MM.lightLine.value),
+  /** One module of a QR code, in whole device pixels so every module is as large and sharp (#714). */
+  qrModule: devicePx(MM.qrModule.value),
   /** The ink bar along a button's bottom edge while it is pressed, as the native button (#287). */
   pressBar: devicePx(MM.pressBar.value),
   /** The selection border around a chosen item (#272, #287). */

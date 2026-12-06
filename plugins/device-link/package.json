@@ -15,6 +15,7 @@
     "postinstall": "node ../../scripts/npm_patches.cjs"
   },
   "dependencies": {
+    "qrcode-generator": "2.0.4",
     "react": "19.0.0",
     "react-native": "0.79.2",
     "sn-plugin-lib": "0.2.3"

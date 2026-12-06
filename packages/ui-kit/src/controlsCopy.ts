@@ -65,3 +65,5 @@ export const freeSpaceSubtitle = (size: string, kept: readonly string[], removed
   kept.length ? `${capital(size)}. ${removed} Keeps ${listed(kept)}.` : `${capital(size)}. ${removed}`;
 export const freeSpaceQuestion = (size: string, removed: string = MADE_AGAIN) => `Free ${size}? ${removed}`;
 export const storageFreeFailed = 'Some space was not freed; the reason is in the log.';
+/** A QR code's spoken name (#714): the address it holds, so a screen reader never reads the squares. */
+export const qrCodeLabel = (address: string) => `QR code for ${address}`;
