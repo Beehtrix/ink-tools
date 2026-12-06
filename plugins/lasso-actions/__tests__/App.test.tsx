@@ -53,11 +53,11 @@ function toggle(tree: ReactTestRenderer, label: string) {
   return acting.find(node => node.props.accessibilityRole === 'switch') ?? acting[0];
 }
 
-/** Opens the Settings section with that name from the left pane (#705). */
+/** Opens the Settings section with that name from the left pane (#705), or a page by its row, whose label ends with its value (#738). */
 async function section(tree: ReactTestRenderer, label: string) {
   const row = tree.root.find(
     node =>
-      node.props.accessibilityLabel === label &&
+      (node.props.accessibilityLabel === label || String(node.props.accessibilityLabel).startsWith(`${label}, `)) &&
       node.props.accessibilityRole === 'button' &&
       typeof node.props.onPress === 'function',
   );
@@ -278,6 +278,8 @@ describe('Saved images (#23)', () => {
     );
     // The places open as pages of their own, so the section fits one screen (#715, #738).
     expect(shown).not.toContain('Saved Images');
+    // Each places row shows its total, so it reads without opening its page (#715).
+    expect(shown.filter(text => /^(\d+(\.\d)? (KB|MB)|Not measured; the reason is in the log)$/.test(text)).length).toBeGreaterThanOrEqual(2);
     await section(tree, 'Can Be Freed');
     expect(texts(tree)).toContain('Saved Images');
   });

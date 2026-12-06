@@ -137,9 +137,10 @@ export function useTitlesSection(
   );
   const slot = slotFor([]);
   // A preview of the samples `shows` picks; it edits nothing, so it needs no slot above it.
-  const preview = (shows: (sample: CopyKey) => boolean) => ({
+  // Each section's preview has its own name, so two pages never share one title (#715).
+  const preview = (label: string, shows: (sample: CopyKey) => boolean) => ({
     key: 'preview',
-    label: copy['titles.preview'],
+    label,
     content: (
       <RowGroup note={copy['titles.preview.note']}>
         {previewParts()
@@ -172,7 +173,7 @@ export function useTitlesSection(
       </RowGroup>
     ),
     pages: [
-      preview(sample => TITLE_SAMPLES.includes(sample)),
+      preview(copy['titles.preview'], sample => TITLE_SAMPLES.includes(sample)),
       {
         key: 'priority',
         label: copy['titles.priority'],
@@ -245,7 +246,7 @@ export function useTitlesSection(
       fixed: slot,
       content: null,
       pages: [
-        preview(sample => !TITLE_SAMPLES.includes(sample)),
+        preview(copy['titles.marks.preview'], sample => !TITLE_SAMPLES.includes(sample)),
         ...TRAILING.map(key => {
           const mark = draft[key];
           return {

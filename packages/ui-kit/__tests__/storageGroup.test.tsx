@@ -6,9 +6,9 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {Text} from 'react-native';
-import {sizeText, StorageGroup, useStorageGroup} from '../src';
+import {sizeText, StorageGroup, useStorageGroup, useStorageSection} from '../src';
 import {partsOf} from '../src/PagedList';
-import type {ConfirmAsk, StorageFree, StorageGroupProps, StorageMeasure, StorageShownItem} from '../src';
+import type {ConfirmAsk, StorageFree, StorageGroupProps, StorageMeasure, StorageSection, StorageShownItem} from '../src';
 
 const yes: ConfirmAsk = async () => ({ok: true, value: true});
 const freed: StorageFree = async () => ({ok: true, value: {freedBytes: 0}});
@@ -172,4 +172,27 @@ it('leaves out its «Storage» caption inside a section that names it (#705)', a
   };
   expect(await shown()).toEqual(['Storage']);
   expect(await shown(false)).toEqual([]);
+});
+
+test("a Storage section's page rows show their places' total, and say so when one place is not read (#715)", async () => {
+  let section!: StorageSection;
+  function Probe(props: StorageGroupProps) {
+    section = useStorageSection(props);
+    return null;
+  }
+  const items: StorageShownItem[] = [
+    {label: 'Downloads', rebuildable: true, bytes: 2048},
+    {label: 'Thumbnails', rebuildable: true, bytes: 1024},
+    {label: 'Settings', rebuildable: false, failure: 'IO: denied'},
+  ];
+  let measured!: (value: {items: StorageShownItem[]}) => void;
+  await act(async () => {
+    renderer.create(<Probe tool="Sample Tool" places={items.map(({label, rebuildable}) => ({label, rebuildable}))} measure={() => new Promise(done => (measured = done))} free={freed} ask={yes} log={jest.fn()} />);
+  });
+  expect(section.pages.map(page => page.value)).toEqual(['Measuring…', 'Measuring…']);
+  await act(async () => measured({items}));
+  expect(section.pages.map(page => [page.key, page.value])).toEqual([
+    ['freed', '3 KB'],
+    ['kept', 'Not measured; the reason is in the log'],
+  ]);
 });

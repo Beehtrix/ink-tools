@@ -164,8 +164,8 @@ describe('Todoist Titles in Settings (#705)', () => {
     expect(screenBreaks(tree.root)).toEqual([]);
     // The four marks after a title are a section of their own, so each list fits the Nomad.
     open(tree, copy['titles.marks']);
-    expect(missing(['titles.preview', 'titles.repeat', 'titles.comments', 'titles.attachments', 'titles.labels'])).toEqual([]);
-    open(tree, copy['titles.preview']);
+    expect(missing(['titles.marks.preview', 'titles.repeat', 'titles.comments', 'titles.attachments', 'titles.labels'])).toEqual([]);
+    open(tree, copy['titles.marks.preview']);
     expect(texts(tree)).toContain('Water the plants 🔁');
     expect(texts(tree)).not.toContain('!!! Book flights');
   });
@@ -227,4 +227,18 @@ test("a page's slot names its own field's refusal first, not one on another page
   expect(state.indexOf(copy['titles.field.comments'])).toBeGreaterThan(-1);
   expect(state.indexOf(copy['titles.field.comments'])).toBeLessThan(state.indexOf('more') === -1 ? Infinity : state.indexOf('more'));
   expect(state).not.toMatch(/^Not saved: Attachment Mark/);
+});
+
+test('no two pages of the Titles sections share a name, so each bar names one page (#715)', () => {
+  let labels: string[] = [];
+  function Probe() {
+    const titles = useTitlesSection(DEFAULT_TITLE_MARKS, () => {});
+    labels = [...(titles.pages ?? []), ...(titles.marks.pages ?? [])].map(page => page.label);
+    return null;
+  }
+  act(() => {
+    renderer.create(<Probe />);
+  });
+  expect(labels).toEqual(expect.arrayContaining([copy['titles.preview'], copy['titles.marks.preview']]));
+  expect(new Set(labels).size).toBe(labels.length);
 });

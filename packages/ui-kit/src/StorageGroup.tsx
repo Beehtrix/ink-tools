@@ -110,7 +110,7 @@ export function useStorageGroup(props: StorageGroupProps): React.JSX.Element {
 /** A Storage section's content and its one page, as `SettingsSection` takes them. */
 export type StorageSection = {
   content: React.JSX.Element;
-  pages: {key: string; label: string; content: React.JSX.Element}[];
+  pages: {key: string; label: string; value: string; content: React.JSX.Element}[];
 };
 
 /**
@@ -121,9 +121,16 @@ export type StorageSection = {
  */
 export function useStorageSection(props: StorageGroupProps): StorageSection {
   const {places, free, notes} = useStorageParts(props);
+  // Each page's row shows its places' total, as a sub-page row shows its value (#738): measuring
+  // until read, «not read» when one place could not be read, never a partial sum.
   const page = (key: string, label: string, rebuildable: boolean) => {
-    const rows = places.filter(place => place.rebuildable === rebuildable).map(place => place.row);
-    return rows.length ? [{key, label, content: <RowGroup>{rows}</RowGroup>}] : [];
+    const shown = places.filter(place => place.rebuildable === rebuildable);
+    const value = shown.some(place => place.bytes === null)
+      ? STORAGE_MEASURING
+      : shown.every(place => typeof place.bytes === 'number')
+      ? sizeText(shown.reduce((sum, place) => sum + (place.bytes as number), 0))
+      : STORAGE_NOT_READ;
+    return shown.length ? [{key, label, value, content: <RowGroup>{shown.map(place => place.row)}</RowGroup>}] : [];
   };
   return {
     content: <RowGroup note={notes}>{free}</RowGroup>,
@@ -141,7 +148,7 @@ function useStorageParts({
   removed,
   notes = [],
   log = console.log,
-}: StorageGroupProps): {places: {rebuildable: boolean; row: React.JSX.Element}[]; free: React.JSX.Element | false; notes: string[]} {
+}: StorageGroupProps): {places: {rebuildable: boolean; bytes: number | null | undefined; row: React.JSX.Element}[]; free: React.JSX.Element | false; notes: string[]} {
   const [items, setItems] = useState<StorageShownItem[] | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   // Read through refs, so a new function or array each render never measures again.
@@ -211,6 +218,8 @@ function useStorageParts({
     notes: [note, ...notes],
     places: rows.map(item => ({
       rebuildable: item.rebuildable,
+      // null while measuring, undefined when the place could not be read.
+      bytes: items === null ? null : 'bytes' in item ? (item.bytes as number) : undefined,
       row: (
         <ListRow
           key={item.label}
