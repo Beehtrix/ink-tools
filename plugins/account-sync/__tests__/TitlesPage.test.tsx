@@ -26,7 +26,7 @@ function Titles({marks, onChange, ask}: {marks: TitleMarks; onChange: (next: Tit
       {fixed}
       {content}
       {pages.map((page, index) => (
-        <React.Fragment key={index}>{page.content}</React.Fragment>
+        <React.Fragment key={index}>{typeof page.content === 'function' ? page.content(() => {}) : page.content}</React.Fragment>
       ))}
     </>
   );
