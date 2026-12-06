@@ -89,6 +89,7 @@ import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WR
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
 import {copy as smartPenGestureCopy} from '../../../plugins/smart-pen/src/modules/gestures/copy';
+import {copy as smartPenShapesCopy} from '../../../plugins/smart-pen/src/modules/shapes/copy';
 import type {Gesture} from '../../../plugins/smart-pen/src/modules/gestures/settings';
 import {starBattleCopy} from '../../../plugins/puzzles/src/games/starBattle';
 import {playCopy} from '../../../plugins/puzzles/src/play/copy';
@@ -897,6 +898,9 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'smart-pen-text', render: () => smartPen(smartPenCopy['module.text'])},
   {name: 'smart-pen-shapes', render: () => smartPen(smartPenCopy['module.shapes'])},
+  // Smart Shapes' rows open a page each (#738).
+  {name: 'smart-pen-shapes-size', render: () => smartPen([smartPenCopy['module.shapes'], smartPenShapesCopy['settings.minSize']])},
+  {name: 'smart-pen-shapes-kinds', render: () => smartPen([smartPenCopy['module.shapes'], smartPenShapesCopy['settings.shapes']])},
   // One page per gesture, opened from the Gestures section's rows (#715, #738).
   {name: 'smart-pen-gestures-section', render: () => smartPen(smartPenGestureCopy['settings.title'])},
   {name: 'smart-pen-gestures', render: () => smartPen(gestureSection('doubleTap'))},

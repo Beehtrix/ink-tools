@@ -137,9 +137,14 @@ test("each module's settings change and are saved", async () => {
   section(tree, 'Real-Time Text');
   act(() => control(tree, 'Word Spacing: Wide').props.onPress());
   expect(save.mock.calls[0][0].text.spacing).toBe('wide');
+  // Smart Shapes' rows open a page each, so each fits one screen on the Nomad (#738).
   section(tree, 'Smart Shapes');
+  expect(() => control(tree, 'Arrow')).toThrow('no control named');
+  section(tree, 'Smallest Shape');
   act(() => control(tree, 'Smallest Shape: 24 mm').props.onPress());
   expect(save.mock.calls[1][0].shapes.minSizeMm).toBe(24);
+  section(tree, BACK_LABEL);
+  section(tree, 'Shapes');
   act(() => control(tree, 'Arrow').props.onPress());
   expect(save.mock.calls[2][0].shapes.shapes.arrow).toBe(false);
   // Each change starts from the last one, so none is lost.

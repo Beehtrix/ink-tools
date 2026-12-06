@@ -254,35 +254,50 @@ function Settings({
     });
   }
   if (settings && on('shapes')) {
+    // Two rows that open a page each, the smallest size and the shapes, so each page fits one
+    // screen on the Manta turned and the Nomad (#738).
     sections.push({
       key: 'shapes',
       label: copy['module.shapes'],
-      content: (
-        <>
-          <ChoiceList
-            title={shapesCopy['settings.minSize']}
-            choices={SIZES}
-            value={settings.shapes.minSizeMm}
-            onChange={minSizeMm => change({...settings, shapes: {...settings.shapes, minSizeMm}})}
-            note={shapesCopy['settings.minSizeNote']}
-          />
-          <RowGroup caption={shapesCopy['settings.shapes']}>
-            {SHAPES.map(kind => (
-              <SwitchRow
-                key={kind}
-                title={shapesCopy[`shape.${kind}`]}
-                value={settings.shapes.shapes[kind]}
-                onChange={next =>
-                  change({
-                    ...settings,
-                    shapes: {...settings.shapes, shapes: {...settings.shapes.shapes, [kind]: next}},
-                  })
-                }
-              />
-            ))}
-          </RowGroup>
-        </>
-      ),
+      content: null,
+      pages: [
+        {
+          key: 'minSize',
+          label: shapesCopy['settings.minSize'],
+          content: (
+            <ChoiceList
+              title={shapesCopy['settings.minSize']}
+              // The page's bar names the choice (#715).
+              captioned={false}
+              choices={SIZES}
+              value={settings.shapes.minSizeMm}
+              onChange={minSizeMm => change({...settings, shapes: {...settings.shapes, minSizeMm}})}
+              note={shapesCopy['settings.minSizeNote']}
+            />
+          ),
+        },
+        {
+          key: 'shapes',
+          label: shapesCopy['settings.shapes'],
+          content: (
+            <RowGroup>
+              {SHAPES.map(kind => (
+                <SwitchRow
+                  key={kind}
+                  title={shapesCopy[`shape.${kind}`]}
+                  value={settings.shapes.shapes[kind]}
+                  onChange={next =>
+                    change({
+                      ...settings,
+                      shapes: {...settings.shapes, shapes: {...settings.shapes.shapes, [kind]: next}},
+                    })
+                  }
+                />
+              ))}
+            </RowGroup>
+          ),
+        },
+      ],
     });
   }
   if (settings && on('gestures')) {
