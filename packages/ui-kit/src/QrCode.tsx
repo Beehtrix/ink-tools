@@ -92,5 +92,7 @@ const styles = StyleSheet.create({
   code: {backgroundColor: metrics.paper},
   row: {flexDirection: 'row', height: metrics.qrModule},
   dark: {backgroundColor: metrics.ink},
-  address: {textAlign: 'center'},
+  // Stretched to the box's width, so an address longer than a line wraps inside the screen instead
+  // of growing the text past the box: the box centres its children, which sizes text to one line.
+  address: {alignSelf: 'stretch', textAlign: 'center'},
 });
