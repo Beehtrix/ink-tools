@@ -1,7 +1,7 @@
 /**
- * Pastes a `.sticker` file on the page and moves it into place (#35, #249): Lookup's «Insert
- * Sticker» and Collection's paste share it. Each step runs over a host interface, so the tests
- * use a fake page; `STICKER_HOST` is the tablet's.
+ * Pastes a `.sticker` file on the page and moves it into place: Lookup's «Insert Sticker» (#35),
+ * with the waits measured for the removed Collection's paste (#249, #741). Each step runs over a
+ * host interface, so the tests use a fake page; `STICKER_HOST` is the tablet's.
  */
 import type {Rect} from '@ink-tools/ink-core';
 import {

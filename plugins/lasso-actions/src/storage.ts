@@ -1,16 +1,15 @@
 /**
  * The space Lasso Actions keeps on the tablet, for its Settings' Storage group (#645). Its private
- * folder holds the settings and picks, the collection's pieces, the downloads of an insert, the
+ * folder holds the settings and picks, the downloads of an insert, the
  * search cache, and the saved images and thumbnails in their subfolders; the stickers it makes sit in
  * shared storage and the developer tool's requests in `.data/plugin/`, and the shared folder's pack
  * store and files, item by item. Free empties what comes back by itself or by a download (the saved
- * images, downloads, thumbnails, search cache and requests); the settings, the collection, the
+ * images, downloads, thumbnails, search cache and requests); the settings, the
  * stickers the person made and the shared folder, which other tools read, stay.
  */
 import {sharedFolderPlaces} from '@ink-tools/pack-store';
 import type {Result} from '@ink-tools/sn-adapter/official';
 import type {StoragePlaceLabel} from '@ink-tools/ui-kit';
-import {PIECE_PREFIX, PIECE_SUFFIX} from './collection/collection';
 import {ACTION_HOME} from './actions';
 import {copy} from './copy';
 import {PICTURES_FOLDER} from './library';
@@ -29,13 +28,11 @@ import {
 } from './profile';
 
 const isSettings = (name: string) => name.endsWith('.json') && name !== SEARCH_CACHE_FILE;
-const isPiece = (name: string) => name.startsWith(PIECE_PREFIX) && name.endsWith(PIECE_SUFFIX);
 
 /** The places in the private folder. */
 function privatePlaces(privateDir: string): StoragePlace[] {
   return [
     {label: copy['storage.settings'], folder: privateDir, rebuildable: false, names: isSettings},
-    {label: copy['storage.collection'], folder: privateDir, rebuildable: false, names: isPiece},
     {label: copy['settings.pictures'], folder: `${privateDir}/${PICTURES_FOLDER}`, rebuildable: true},
     {label: copy['storage.downloads'], folder: privateDir, rebuildable: true, names: name => name.startsWith(TEMPORARY_PREFIX)},
     {label: copy['storage.thumbnails'], folder: thumbDir(privateDir), rebuildable: true},
@@ -65,7 +62,7 @@ export async function measureLassoStorage(
   return measureWithPrivate(await privateDir(), privatePlaces, otherPlaces(), port);
 }
 
-/** Empties the rebuildable places; the settings, the collection, the stickers and the shared folder stay. */
+/** Empties the rebuildable places; the settings, the stickers and the shared folder stay. */
 export async function freeLassoStorage(
   privateDir: () => Promise<Result<string>> = pluginFolder,
   port?: StoragePort,

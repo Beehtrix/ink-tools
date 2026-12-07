@@ -31,12 +31,10 @@ import {copy} from './src/copy';
 import {askStates, BUTTONS, isListed, isOn, LassoButton, Listed, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
-import {CollectionScreen} from './src/ui/CollectionScreen';
-import {collectionOpen, onCollection} from './src/collection/view';
 import {working} from './src/working';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
-import {builtModules, moduleStates, modulesChanged} from './src/modules';
+import {MODULES, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
 import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from './src/storage';
 import {lookupLog} from './src/textBox';
@@ -67,7 +65,7 @@ const sourceLabel = (name: string): string =>
  * with the module switches, a section per module that is on, then Storage and About (#705); it closes by its
  * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
  * Manta (#204, #266).
- * While «Paste Collection» has opened it, the view is the collection's screen (#249). The Storage group's notes say where the saved images are kept and why, and name the old
+ * The Storage group's notes say where the saved images are kept and why, and name the old
  * synced folders that still hold files, with the File Manager step (#23, #645).
  */
 /** sn-adapter's Back key module, as `LookupFilesPackage.java` registers it (#300). */
@@ -111,20 +109,14 @@ export default function App({
   // Back stays in the view and never reaches the note behind it (#300).
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
   const [choice, setChoice] = useState<Choice | null>(currentChoice());
-  const [collection, setCollection] = useState(collectionOpen());
   useEffect(() => onChoice(setChoice), []);
-  useEffect(() => onCollection(setCollection), []);
   if (useWorking(working)) {
     return <WorkingStrip working={working} />;
   }
   if (choice) {
     return <ChooseScreen choice={choice} />;
   }
-  return collection ? (
-    <CollectionScreen close={close} />
-  ) : (
-    <SettingsScreen close={close} {...storage} />
-  );
+  return <SettingsScreen close={close} {...storage} />;
 }
 
 function SettingsScreen({
@@ -225,7 +217,7 @@ function SettingsScreen({
       content: (
         // One switch per module (#306); an off module's section leaves the list.
         <RowGroup caption={copy['settings.modules']}>
-          {builtModules().map(row => (
+          {MODULES.map(row => (
             <SwitchRow
               key={row.id}
               title={row.title}

@@ -6,10 +6,10 @@ import {namesBreakingRule, namesByKey} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
 const NAMES =
-  /^(title|settings\.(modules|general|storage|about|modes|translate|sources|headingSize|headingOwn|headingFull|dataSaver|pictures)|module\.(lookup|headings|collection)|button\.[A-Za-z]+|collection\.(title|keep)|storage\.(?!removed)[A-Za-z]+|source\.[a-z]+|choose\.(illustration|photo|searchButton)|needs\.allow)$/;
+  /^(title|settings\.(modules|general|storage|about|modes|translate|sources|headingSize|headingOwn|headingFull|dataSaver|pictures)|module\.(lookup|headings)|button\.[A-Za-z]+|storage\.(?!removed)[A-Za-z]+|source\.[a-z]+|choose\.(illustration|photo|searchButton)|needs\.allow)$/;
 
 test('names take title case and no closing mark', () => {
   const names = namesByKey(copy, NAMES);
-  expect(Object.keys(names).length).toBeGreaterThan(40);
+  expect(Object.keys(names).length).toBeGreaterThan(35);
   expect(namesBreakingRule(names)).toEqual([]);
 });

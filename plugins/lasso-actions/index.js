@@ -20,9 +20,6 @@ import {warmRanking} from '@ink-tools/picture-search';
 import {syncModules} from './src/modules';
 import {headingLevel} from './src/headings/buttons';
 import {headingLasso} from './src/headings/run';
-import {ADD_ID, CUT_ID, PASTE_ID} from './src/collection/buttons';
-import {addToCollection, DEVICE_HOST} from './src/collection/run';
-import {closeCollection, openCollection} from './src/collection/view';
 import {MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
@@ -38,7 +35,6 @@ AppRegistry.registerComponent(appName, () => App);
 // The Settings entry always opens Settings, never a Choose screen left from an earlier press.
 registerSettingsEntry(() => {
   clearChoice();
-  closeCollection();
   showPluginView();
 }).catch(error => {
   console.error(`Lookup: ${error.message}`);
@@ -72,15 +68,6 @@ const listening = startButtonQueue(id => {
     openChoose();
     return true;
   }
-  if (id === ADD_ID || id === CUT_ID) {
-    // Collection (#249): the lasso becomes the next piece; a cut deletes it after the write.
-    working
-      .run(() => addToCollection(DEVICE_HOST, id === CUT_ID))
-      .catch(error => {
-        console.error(`Lookup: collection: ${error.message}`);
-      });
-    return true;
-  }
   if (id === MERGE_ID) {
     // Merge (#712): the lasso becomes one picture in its place, the originals deleted by number.
     working
@@ -88,13 +75,6 @@ const listening = startButtonQueue(id => {
       .catch(error => {
         console.error(`Lookup: merge: ${error.message}`);
       });
-    return true;
-  }
-  if (id === PASTE_ID) {
-    // Opens the view on the collection: its count, Paste, Clear and Keep After Paste (#249).
-    clearChoice();
-    openCollection();
-    showPluginView();
     return true;
   }
   const level = headingLevel(id);

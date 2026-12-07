@@ -57,8 +57,6 @@ import type {PackDeps} from '../../../plugins/lasso-actions/src/ui/PacksGroup';
 import {packFileName, serializeCatalog, type RemotePack} from '@ink-tools/pack-store';
 import {LANGUAGES} from '@ink-tools/ink-core';
 import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
-import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
-import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
 import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
 import type {ChooseList as LassoChooseList} from '../../../plugins/lasso-actions/src/choose';
 import type {SearchResult} from '@ink-tools/picture-search';
@@ -347,31 +345,6 @@ const CHOOSE_LIST: LassoChooseList = {
 const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: 'No illustration found for «green apple». Change the words or try Photos.'};
 const lassoChoose = (list: LassoChooseList, word: string) =>
   mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
-
-/** A collection of three pieces for Lasso Actions' Collection view (#249). */
-const answer = async <T,>(value: T) => ({ok: true as const, value});
-const COLLECTION_HOST: CollectionHost = {
-  folder: () => answer('/plugin'),
-  list: () => answer(['collection-1_0_0_5_5.sticker', 'collection-2_0_0_5_5.sticker', 'collection-3_0_0_5_5.sticker']),
-  remove: () => answer(true),
-  lassoRect: () => answer({left: 0, top: 0, right: 5, bottom: 5}),
-  pageSize: () => answer({width: 1404, height: 1872}),
-  saveSticker: () => answer(true),
-  deleteLasso: () => answer(true),
-  insertSticker: () => answer(true),
-  closeView: () => answer(true),
-  resize: () => answer(true),
-  saveNote: () => answer(true),
-  now: (() => {
-    let clock = 0;
-    return () => (clock += 7);
-  })(),
-  select: () => answer(true),
-  ask: () => answer(true),
-  toast: noop,
-  fail: noop,
-  log: noop,
-};
 
 /** The owner's tablet state of 2026-11-26 (#411): To-Do, Calendar and their accounts on, Digest off, after a sync. */
 const OWNER_AT = new Date(2026, 10, 26, 3, 49).getTime();
@@ -953,7 +926,6 @@ export const SCREENS: ScreenRender[] = [
   {name: 'lasso-actions-my-languages', render: () => lassoActions(MY_LANGUAGES_TEXT)},
   {name: 'lasso-actions-add-language', render: () => lassoActions([MY_LANGUAGES_TEXT, ADD_LANGUAGE_TEXT])},
   {name: 'lasso-actions-my-languages-needs', render: () => lassoActions(MY_LANGUAGES_TEXT, myLanguagesDeps(true))},
-  {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
   {name: 'ink-tools-probe', render: () => mount(<PluginDiagnostics close={noop} run={async () => ({lines: [], status: 'done'})} />)},

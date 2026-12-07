@@ -326,7 +326,6 @@ const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
 /** Lasso Actions' places with synthetic sizes (#645). */
 const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.settings'], rebuildable: false, bytes: 3 * KB},
-  {label: lassoCopy['storage.collection'], rebuildable: false, bytes: 24 * KB},
   {label: lassoCopy['settings.pictures'], rebuildable: true, bytes: 2.4 * KB * KB},
   {label: lassoCopy['storage.downloads'], rebuildable: true, bytes: 0},
   {label: lassoCopy['storage.thumbnails'], rebuildable: true, bytes: 8.7 * KB * KB},

@@ -1,8 +1,8 @@
 /**
  * Lasso Actions' modules (#306), one row each: its id, its title in Settings and its lasso buttons.
- * A module that is off registers no button. Lookup, Headings (#252), Collection (#249) and Merge (#712)
- * are built, and each other module adds a row here when it is built; the lasso «Convert to Text» was
- * removed for the tablet's own «Recognize as Text» (#609). A switch a newer build wrote for a module this build does not know is
+ * A module that is off registers no button. Lookup, Headings (#252) and Merge (#712) are built, and
+ * each other module adds a row here when it is built; the lasso «Convert to Text» was removed for
+ * the tablet's own «Recognize as Text» (#609), and Collection was removed unshipped (#741). A switch a newer build wrote for a module this build does not know is
  * kept in the settings file (src/settings.ts), never dropped.
  */
 import {
@@ -16,8 +16,6 @@ import {
   type PluginButton,
 } from './buttons';
 import {copy} from './copy';
-import {COLLECTION_BUILT} from './collection/built';
-import {COLLECTION_BUTTONS} from './collection/buttons';
 import {HEADING_BUTTONS} from './headings/buttons';
 import {MERGE_BUTTONS} from './merge/buttons';
 import {SWITCH_KEYS, type LassoSettings, type LookupSettings} from './settings';
@@ -47,29 +45,12 @@ export const MODULES: readonly ModuleRow[] = [
     buttons: HEADING_BUTTONS,
   },
   {
-    id: 'collection',
-    title: copy['module.collection'],
-    note: copy['module.collectionNote'],
-    buttons: COLLECTION_BUTTONS,
-  },
-  {
     id: 'merge',
     title: copy['module.merge'],
     note: copy['module.mergeNote'],
     buttons: MERGE_BUTTONS,
   },
 ];
-
-/** Whether this build has the module: Collection only in a build with it (#671), every other always. */
-const isBuilt = (id: ModuleId, collectionBuilt: boolean): boolean =>
-  id !== 'collection' || collectionBuilt;
-
-/** The modules this build has, one Settings switch each (#671). */
-export function builtModules(
-  collectionBuilt: boolean = COLLECTION_BUILT,
-): readonly ModuleRow[] {
-  return MODULES.filter(row => isBuilt(row.id, collectionBuilt));
-}
 
 /**
  * Lookup's settings as its buttons should follow them: as saved while the module is on, and with
@@ -94,12 +75,10 @@ export function activeLookup(
 
 /**
  * Every module's buttons and whether each should be registered: Lookup's follow their own switches
- * while the module is on; every other module's buttons follow the module's switch alone. A module
- * this build leaves out registers none, and removes the ones an earlier build registered (#671).
+ * while the module is on; every other module's buttons follow the module's switch alone.
  */
 export function moduleStates(
   settings: LassoSettings,
-  collectionBuilt: boolean = COLLECTION_BUILT,
   languages: Listed = null,
 ): ButtonState[] {
   return MODULES.flatMap(row =>
@@ -107,7 +86,7 @@ export function moduleStates(
       ? lookupStates(activeLookup(settings.modules, settings.lookup), languages)
       : row.buttons.map(button => ({
           button,
-          on: settings.modules[row.id] && isBuilt(row.id, collectionBuilt),
+          on: settings.modules[row.id],
         })),
   );
 }
@@ -118,7 +97,7 @@ export function syncModules(
   deps?: ButtonDeps,
   languages: Listed = null,
 ): Promise<void> {
-  return syncStates(moduleStates(settings, undefined, languages), deps);
+  return syncStates(moduleStates(settings, languages), deps);
 }
 
 /** The Settings path: the buttons follow the switches, then each missing permission is asked. */
@@ -127,5 +106,5 @@ export function modulesChanged(
   deps?: ButtonDeps,
   languages: Listed = null,
 ): Promise<void> {
-  return statesChanged(moduleStates(settings, undefined, languages), deps);
+  return statesChanged(moduleStates(settings, languages), deps);
 }

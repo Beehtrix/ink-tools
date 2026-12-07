@@ -6,24 +6,12 @@ const pictureSearch = require('../../packages/picture-search/plugin-config');
 const packStore = require('../../packages/pack-store/plugin-config');
 
 /**
- * Metro configuration
- * https://reactnative.dev/docs/metro
+ * Lasso Actions' Metro configuration (https://reactnative.dev/docs/metro): the shared packages it
+ * bundles, and Watchman off on CI. One build, with no build switch since Collection's went (#741).
  *
  * @type {import('@react-native/metro-config').MetroConfig}
  */
-/** The import of Collection's build flag (src/modules.ts), and the file a build with Collection reads instead (#671). */
-const BUILT = './collection/built';
-const BUILT_ON = './collection/built.on';
-/** Collection is left out of the default build; `LASSO_COLLECTION=1` (buildPlugin.sh's `--collection`) builds it in. */
-const collectionBuilt = process.env.LASSO_COLLECTION === '1';
-
-const config = {
-  resolver: {
-    useWatchman: !process.env.CI,
-    resolveRequest: (context, name, platform) =>
-      context.resolveRequest(context, collectionBuilt && name === BUILT ? BUILT_ON : name, platform),
-  },
-};
+const config = {resolver: {useWatchman: !process.env.CI}};
 
 module.exports = mergeConfig(
   getDefaultConfig(__dirname),
