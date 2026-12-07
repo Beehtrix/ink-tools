@@ -164,8 +164,8 @@ the one-button-per-mode rule covers the direct insert buttons only (owner, [#156
   used again; a chosen photo is inserted as a picture (owner D32 A, [#35](https://github.com/martonpaulo/ink-tools/issues/35)). A failed sticker inserts the picture
   instead, and the log says why.
 - **Fixed presets** (owner, [#105](https://github.com/martonpaulo/ink-tools/issues/105)). Each picture button inserts at one small size, 200 px
-  wide, and its style is the button's mode (drawings for «Insert Sticker», photos for «Insert
-  Image», D33 A). Settings keeps only two picture options: each picture source on or off (the
+  wide, and its style is the button's mode (drawings for «Insert Sticker», photos for «Choose
+  Image»'s Photos tab, D33 A). Settings keeps only two picture options: each picture source on or off (the
   last one on stays on) and Data Saver. The picture still goes below the word; the owner's «in place
   of the word» is the one preset not built yet.
 - **Emoji / known labels.** Map common keywords to emoji via OpenMoji's own keywords: "happy" and

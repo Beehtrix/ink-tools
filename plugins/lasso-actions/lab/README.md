@@ -51,7 +51,7 @@ Every run searches with Word Lookup's query languages, `PICTURE_LANGUAGES` of
 moved here from the retired plugin it was built for
 ([#288](https://github.com/martonpaulo/ink-tools/issues/288)).
 
-A run named `lookup-photo` or `lookup-photo-…` also searches as Word Lookup's «Insert Image»
+A run named `lookup-photo` or `lookup-photo-…` also searches as «Choose Image»'s Photos tab
 does: the `photo` mode of `plugins/lasso-actions/src/modes.ts`, with «Photos too» on, without the
 sources that mode skips, and with only the measured photo tiles kept, as `keepMode` keeps them on
 the device. Any other run searches as «Drawings» with every source
