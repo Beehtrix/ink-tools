@@ -2,7 +2,7 @@
 
 On the tablet this plugin is called **Lasso Actions**, formerly Word Lookup; `lookup` stays its internal name, and the folder is `lasso-actions` ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
-Each action on lassoed handwriting is a module you switch on or off in its Settings; an off module has no lasso button. Its modules are Lookup and Headings. Collection is left out of the default build ([#671](https://github.com/martonpaulo/ink-tools/issues/671)); its code and tests stay, and `bash buildPlugin.sh --collection` (or `LASSO_COLLECTION=1`) builds it in.
+Each action on lassoed handwriting is a module you switch on or off in its Settings; an off module has no lasso button. Its modules are Lookup, Headings and Merge.
 
 To turn lassoed handwriting into text, use the tablet's own «Recognize as Text» in the lasso menu: it gives one text box, each handwritten line a paragraph ([#609](https://github.com/martonpaulo/ink-tools/issues/609)).
 
