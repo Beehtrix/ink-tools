@@ -8,7 +8,8 @@ const {defineBuild} = require('../../../packages/native-build/native-build.cjs')
 const hostTools = require('./host-tools.cjs');
 
 const root = path.resolve(__dirname, '..');
-const TESTED = ['Discovery', 'Handover', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'TextFiles'];
+const snAdapter = require('../../../packages/sn-adapter/plugin-config');
+const TESTED = ['Discovery', 'Handover', 'Identity', 'PinnedClient', 'Protocol', 'Receiver', 'RelayPaths', 'TextFiles'];
 
 module.exports = defineBuild(
   {
@@ -16,12 +17,14 @@ module.exports = defineBuild(
     hostTools,
     packageClass: 'com.relay.localsend.RelayPackage',
     // sn-adapter's native timer ticks the editor helper's action channel with no view open (#312).
-    sources: [path.join(root, 'native/src'), require('../../../packages/sn-adapter/plugin-config').nativeSources],
+    sources: [path.join(root, 'native/src'), snAdapter.nativeSources],
     test: ({jvmTests}) =>
       jvmTests({
         prefix: 'relay',
         files: [
           ...[...TESTED, 'Timeouts', 'PlainHttp'].map(name => path.join(root, `native/src/com/relay/localsend/${name}.java`)),
+          // The registry's Java reader, where RelayPaths reads its roots (#302).
+          path.join(snAdapter.nativeSources, 'com/inktools/registry/Registry.java'),
         ],
         tests: path.join(root, 'native/tests'),
       }),

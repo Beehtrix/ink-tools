@@ -21,6 +21,7 @@
    "apps/ink-tools-helper/src/com/martonpaulo/inktools/bridge/InternalFailure.java",
    "apps/handwriting-language/src/com/supernotetools/lingo/InternalFailure.java",
    "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
+   "packages/sn-adapter/native/com/inktools/registry/Registry.java",
    "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
    "apps/note-editor/scripts/cask.sh",
    "apps/note-editor/scripts/test-cask.sh",

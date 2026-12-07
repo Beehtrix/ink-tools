@@ -177,7 +177,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           @Override
           public void run() {
             try {
-              File file = new File(path);
+              File file = RelayPaths.check(path);
               WritableMap out = Arguments.createMap();
               out.putDouble("size", file.length());
               out.putString("sha256", PinnedClient.sha256Hex(file));
@@ -195,7 +195,10 @@ public final class RelayModule extends ReactContextBaseJavaModule {
    */
   @ReactMethod
   public void remove(final String path, final Promise promise) {
-    promise.resolve(TextFiles.delete(new File(path)));
+    File file = guarded(path, promise);
+    if (file != null) {
+      promise.resolve(TextFiles.delete(file));
+    }
   }
 
   /**
@@ -204,7 +207,11 @@ public final class RelayModule extends ReactContextBaseJavaModule {
    */
   @ReactMethod
   public void move(final String source, final String target, final Promise promise) {
-    promise.resolve(TextFiles.move(new File(source), new File(target)));
+    File from = guarded(source, promise);
+    File to = from == null ? null : guarded(target, promise);
+    if (to != null) {
+      promise.resolve(TextFiles.move(from, to));
+    }
   }
 
   /**
@@ -214,9 +221,13 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   @ReactMethod
   public void listSizes(final String path, final Promise promise) {
     // One folder's listing is quick, as `exists` is; PluginHost's refusal must still settle it.
+    File folder = guarded(path, promise);
+    if (folder == null) {
+      return;
+    }
     File[] files;
     try {
-      files = TextFiles.files(new File(path));
+      files = TextFiles.files(folder);
     } catch (SecurityException refused) {
       promise.reject("IO", "listing refused: " + refused.getMessage());
       return;
@@ -238,7 +249,10 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   /** Resolves `true` when a file or folder is at `path`; a note's free name is chosen with it. */
   @ReactMethod
   public void exists(final String path, final Promise promise) {
-    promise.resolve(new File(path).exists());
+    File file = guarded(path, promise);
+    if (file != null) {
+      promise.resolve(file.exists());
+    }
   }
 
   /**
@@ -252,9 +266,13 @@ public final class RelayModule extends ReactContextBaseJavaModule {
         new Runnable() {
           @Override
           public void run() {
+            File file = guarded(path, promise);
+            if (file == null) {
+              return;
+            }
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(path, bounds);
+            BitmapFactory.decodeFile(file.getPath(), bounds);
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
               promise.reject("NOT_IMAGE", "no picture size read");
               return;
@@ -287,7 +305,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           public Object run() throws Exception {
             List<String> pages =
                 PdfPages.render(
-                    new File(pdfPath), new File(outDir), (int) width, (int) height, (int) maxPages);
+                    RelayPaths.check(pdfPath), RelayPaths.check(outDir), (int) width, (int) height, (int) maxPages);
             WritableArray out = Arguments.createArray();
             for (String page : pages) {
               out.pushString(page);
@@ -305,7 +323,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
         new PdfWork() {
           @Override
           public Object run() throws Exception {
-            return PdfPages.count(new File(pdfPath));
+            return PdfPages.count(RelayPaths.check(pdfPath));
           }
         });
   }
@@ -328,7 +346,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           @Override
           public Object run() throws Exception {
             return PdfPages.renderOne(
-                new File(pdfPath), new File(pngPath), (int) page, (int) width, (int) height);
+                RelayPaths.check(pdfPath), RelayPaths.check(pngPath), (int) page, (int) width, (int) height);
           }
         });
   }
@@ -363,7 +381,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           @Override
           public void run() {
             try {
-              promise.resolve(TextFiles.read(new File(path)));
+              promise.resolve(TextFiles.read(RelayPaths.check(path)));
             } catch (Throwable error) {
               reject(promise, error);
             }
@@ -379,7 +397,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
           @Override
           public void run() {
             try {
-              TextFiles.write(new File(path), text);
+              TextFiles.write(RelayPaths.check(path), text);
               promise.resolve(null);
             } catch (Throwable error) {
               reject(promise, error);
@@ -671,13 +689,28 @@ public final class RelayModule extends ReactContextBaseJavaModule {
     multicastLock = null;
   }
 
+  /**
+   * The file at `path` when {@link RelayPaths} lets the module touch it (#302); else null, with
+   * `promise` rejected by the refusal's code.
+   */
+  private static File guarded(String path, Promise promise) {
+    try {
+      return RelayPaths.check(path);
+    } catch (RelayPaths.Refused refused) {
+      promise.reject(refused.code, refused.getMessage());
+      return null;
+    }
+  }
+
   private static void reject(Promise promise, Throwable error) {
     String code =
-        PinnedClient.identityChanged(error)
-            ? "IDENTITY"
-            : PinnedClient.noAnswer(error)
-                ? "NO_ANSWER"
-                : error instanceof SocketTimeoutException ? "TIMEOUT" : "IO";
+        error instanceof RelayPaths.Refused
+            ? ((RelayPaths.Refused) error).code
+            : PinnedClient.identityChanged(error)
+                ? "IDENTITY"
+                : PinnedClient.noAnswer(error)
+                    ? "NO_ANSWER"
+                    : error instanceof SocketTimeoutException ? "TIMEOUT" : "IO";
     promise.reject(code, PinnedClient.describe(error));
   }
 }
