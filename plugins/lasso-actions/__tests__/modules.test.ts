@@ -2,15 +2,12 @@
 import {buttonKindProblem, ok} from '@ink-tools/sn-adapter/official';
 import {
   activeLookup,
-  builtModules,
   MODULE_IDS,
   MODULES,
   moduleStates,
   syncModules,
 } from '../src/modules';
 import {HEADING_BUTTONS} from '../src/headings/buttons';
-import * as built from '../src/collection/built';
-import {COLLECTION_BUTTONS, PASTE_ID} from '../src/collection/buttons';
 import {
   defaultSettings,
   LASSO_SETTINGS_VERSION,
@@ -20,10 +17,6 @@ import {
 } from '../src/settings';
 import {
   BUTTON_TYPE_LASSO,
-  BUTTON_TYPE_SIDEBAR,
-  EDIT_DATA_STROKES,
-  SHOW_FULL_VIEW,
-  SHOW_NO_VIEW,
   ButtonDeps,
   isOn,
   LassoButton,
@@ -31,7 +24,7 @@ import {
   syncStates,
 } from '../src/buttons';
 
-const ALL_ON = {lookup: true, headings: true, collection: true, merge: true};
+const ALL_ON = {lookup: true, headings: true, merge: true};
 
 /** A host that takes every button and grants every permission. */
 const fakeDeps = () =>
@@ -80,7 +73,7 @@ test("Word Lookup's file is read whole as Lookup's settings, every module on, to
 test('a file already in the new shape is read as it is, not marked for a rewrite', () => {
   const settings = {
     ...parseLassoSettings(null).settings,
-    modules: {lookup: false, headings: true, collection: true, merge: true},
+    modules: {lookup: false, headings: true, merge: true},
     otherModules: {gestures: true},
   };
   const again = parseLassoSettings(serializeLassoSettings(settings));
@@ -90,7 +83,6 @@ test('a file already in the new shape is read as it is, not marked for a rewrite
     gestures: true,
     lookup: false,
     headings: true,
-    collection: true,
     merge: true,
   });
 });
@@ -118,14 +110,11 @@ test('with the Lookup module off no Lookup button is on, and on again its switch
 
 test('a switch of the removed Convert to Text module is kept and registers no button (#609)', () => {
   const {settings, problems} = parseLassoSettings(
-    JSON.stringify({version: 2, modules: {lookup: true, convert: true, headings: true, collection: true}, lookup: {}}),
+    JSON.stringify({version: 2, modules: {lookup: true, convert: true, headings: true, merge: true}, lookup: {}}),
   );
   expect(problems).toEqual([]);
   expect(settings.modules).toEqual(ALL_ON);
   expect(settings.otherModules).toEqual({convert: true});
-  // Collection's Paste was the last id before Convert to Text's, PASTE_ID + 1.
-  const ids = moduleStates(settings).map(state => state.button.id);
-  expect(ids).not.toContain(PASTE_ID + 1);
   expect(MODULES.map(row => row.id)).not.toContain('convert');
 });
 
@@ -140,7 +129,7 @@ test('Headings registers its four lasso buttons while it is on, and none while i
     expect.arrayContaining([ids[0]]),
   );
   // Turning Lookup off leaves the Headings buttons on.
-  expect(on({lookup: false, headings: true, collection: false, merge: false})).toEqual(ids);
+  expect(on({lookup: false, headings: true, merge: false})).toEqual(ids);
 
   resetButtonsForTests();
   const deps = fakeDeps();
@@ -166,47 +155,22 @@ test('Headings registers its four lasso buttons while it is on, and none while i
   resetButtonsForTests();
 });
 
-test('Collection registers two lasso rows and one toolbar button with a view, and keeps its setting (#249)', async () => {
-  // In a build with Collection: the default build leaves it out (#671).
-  const withCollection = jest.replaceProperty(built, 'COLLECTION_BUILT', true);
-  afterThis = () => withCollection.restore();
-  resetButtonsForTests();
-  const deps = fakeDeps();
-  await syncModules(parseLassoSettings(null).settings, deps);
-  const calls = deps.register.mock.calls as unknown as [
-    number,
-    string[],
-    {id: number; name: string; showType: number; editDataTypes?: number[]},
-  ][];
-  const ids = COLLECTION_BUTTONS.map(button => button.id);
-  expect(
-    calls
-      .filter(([, , config]) => ids.includes(config.id))
-      .map(([type, , config]) => [
-        type,
-        config.name,
-        config.showType,
-        config.editDataTypes,
-      ]),
-  ).toEqual([
-    [BUTTON_TYPE_LASSO, 'Add to Collection', SHOW_NO_VIEW, [EDIT_DATA_STROKES]],
-    [BUTTON_TYPE_LASSO, 'Cut to Collection', SHOW_NO_VIEW, [EDIT_DATA_STROKES]],
-    [BUTTON_TYPE_SIDEBAR, 'Paste Collection…', SHOW_FULL_VIEW, undefined],
-  ]);
-  resetButtonsForTests();
-
-  const defaults = parseLassoSettings(null).settings;
-  expect(defaults.collection).toEqual({keepAfterPaste: false});
-  const kept = parseLassoSettings(
-    serializeLassoSettings({...defaults, collection: {keepAfterPaste: true}}),
+test('a settings file from a build with Collection reads with no problem and keeps its switch (#741)', () => {
+  const {settings, problems} = parseLassoSettings(
+    JSON.stringify({
+      version: 2,
+      modules: {lookup: true, headings: true, collection: true, merge: false},
+      lookup: {},
+      collection: {keepAfterPaste: true},
+    }),
   );
-  expect(kept.problems).toEqual([]);
-  expect(kept.settings.collection).toEqual({keepAfterPaste: true});
-  const wrong = parseLassoSettings(
-    JSON.stringify({modules: {}, collection: {keepAfterPaste: 'yes'}}),
-  );
-  expect(wrong.settings.collection).toEqual({keepAfterPaste: false});
-  expect(wrong.problems).toHaveLength(1);
+  expect(problems).toEqual([]);
+  expect(settings.modules).toEqual({lookup: true, headings: true, merge: false});
+  expect(settings.otherModules).toEqual({collection: true});
+  expect(MODULES.map(row => row.id)).not.toContain('collection');
+  const written = JSON.parse(serializeLassoSettings(settings));
+  expect(written.modules.collection).toBe(true);
+  expect(written.collection).toBeUndefined();
 });
 
 test('Heading Size is saved, own size by default, and a wrong value falls back to it (owner D90)', () => {
@@ -228,48 +192,6 @@ test('the move-first flag is read from the file, kept on a write, and a wrong va
   const wrong = parseLassoSettings(JSON.stringify({modules: {}, headings: {size: 'own', moveFirstWaitMs: 99999}}));
   expect(wrong.settings.headings).toEqual({size: 'own'});
   expect(wrong.problems).toHaveLength(1);
-});
-
-test('a default build registers no Collection button and shows no Collection switch; a build with it registers all three (#671)', () => {
-  const settings = {...parseLassoSettings(null).settings, modules: ALL_ON};
-  const collection = (collectionBuilt?: boolean) =>
-    moduleStates(settings, collectionBuilt)
-      .filter(state => COLLECTION_BUTTONS.includes(state.button))
-      .map(state => [state.button.id, state.on]);
-  const ids = COLLECTION_BUTTONS.map(button => button.id);
-  expect(ids).toHaveLength(3);
-  expect(collection()).toEqual(ids.map(id => [id, false]));
-  expect(collection(true)).toEqual(ids.map(id => [id, true]));
-  expect(builtModules().map(row => row.id)).toEqual(['lookup', 'headings', 'merge']);
-  expect(builtModules(true).map(row => row.id)).toEqual([...MODULE_IDS]);
-});
-
-describe("metro.config.js's Collection flag (#671)", () => {
-  const resolved = (flag: string | undefined, name: string): string => {
-    const saved = process.env.LASSO_COLLECTION;
-    const setFlag = (value: string | undefined) => {
-      if (value === undefined) {
-        delete process.env.LASSO_COLLECTION;
-      } else {
-        process.env.LASSO_COLLECTION = value;
-      }
-    };
-    setFlag(flag);
-    let out = '';
-    jest.isolateModules(() => {
-      const config = require('../metro.config.js');
-      const context = {resolveRequest: (_c: unknown, n: string) => n};
-      out = config.resolver.resolveRequest(context, name, 'android');
-    });
-    setFlag(saved);
-    return out;
-  };
-
-  test('bundles built.ts by default and built.on.ts with LASSO_COLLECTION=1', () => {
-    expect(resolved(undefined, './collection/built')).toBe('./collection/built');
-    expect(resolved('1', './collection/built')).toBe('./collection/built.on');
-    expect(resolved('1', './collection/buttons')).toBe('./collection/buttons');
-  });
 });
 
 test('each button of every module has the name of its kind, as the device checks it (#666)', async () => {

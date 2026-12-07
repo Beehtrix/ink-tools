@@ -20,12 +20,11 @@ import {warmRanking} from '@ink-tools/picture-search';
 import {syncModules} from './src/modules';
 import {headingLevel} from './src/headings/buttons';
 import {headingLasso} from './src/headings/run';
-import {ADD_ID, CUT_ID, PASTE_ID} from './src/collection/buttons';
-import {addToCollection, DEVICE_HOST} from './src/collection/run';
-import {closeCollection, openCollection} from './src/collection/view';
 import {MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
-import {getSettings, readText, saveSettings} from './src/profile';
+import {getSettings, readText, saveSettings, writeText} from './src/profile';
+import {myLanguagesStore} from '@ink-tools/ink-core/languages';
+import {listedOrAll, removeRetiredButtons} from './src/buttons';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
@@ -36,20 +35,28 @@ AppRegistry.registerComponent(appName, () => App);
 // The Settings entry always opens Settings, never a Choose screen left from an earlier press.
 registerSettingsEntry(() => {
   clearChoice();
-  closeCollection();
   showPluginView();
 }).catch(error => {
   console.error(`Lookup: ${error.message}`);
 });
 
+// «Insert Image» of earlier builds leaves the lasso menu (#754); nothing waits for the answer.
+removeRetiredButtons();
+
 // The saved switches register their lasso buttons (#142): a switch survives a restart. A module
 // that is off registers none (#306). A file in Word Lookup's shape is written once in the new one.
+// A direction registers only while My Languages lists both its languages (#726).
 getSettings()
   .then(async settings => {
     if (settings.oldShape) {
       await saveSettings({...settings, oldShape: false});
     }
-    await syncModules(settings);
+    const listed = await myLanguagesStore({readText, writeText}).read();
+    await syncModules(
+      settings,
+      undefined,
+      listedOrAll(listed, line => console.log(`Lookup: ${line}`)),
+    );
   })
   .catch(error => {
     console.error(`Lookup: buttons: ${error.message}`);
@@ -64,15 +71,6 @@ const listening = startButtonQueue(id => {
     openChoose();
     return true;
   }
-  if (id === ADD_ID || id === CUT_ID) {
-    // Collection (#249): the lasso becomes the next piece; a cut deletes it after the write.
-    working
-      .run(() => addToCollection(DEVICE_HOST, id === CUT_ID))
-      .catch(error => {
-        console.error(`Lookup: collection: ${error.message}`);
-      });
-    return true;
-  }
   if (id === MERGE_ID) {
     // Merge (#712): the lasso becomes one picture in its place, the originals deleted by number.
     working
@@ -80,13 +78,6 @@ const listening = startButtonQueue(id => {
       .catch(error => {
         console.error(`Lookup: merge: ${error.message}`);
       });
-    return true;
-  }
-  if (id === PASTE_ID) {
-    // Opens the view on the collection: its count, Paste, Clear and Keep After Paste (#249).
-    clearChoice();
-    openCollection();
-    showPluginView();
     return true;
   }
   const level = headingLevel(id);

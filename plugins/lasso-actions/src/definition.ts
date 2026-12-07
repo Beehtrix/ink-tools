@@ -24,14 +24,14 @@ import {
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from './copy';
 import {definers, SOURCE_NAMES} from './dictionaries';
-import {FIRST_BUTTON_ID, MODES} from './modes';
+import {FIRST_BUTTON_ID} from './modes';
 import {checkedRead, insertBox, readLasso} from './textBox';
 import {working} from './working';
 
 export {BOX_WIDTH, boxRect, FONT_SIZE} from './textBox';
 
-/** After the picture modes' ids, so every Lookup button keeps its own (src/modes.ts). */
-export const DEFINE_BUTTON_ID = FIRST_BUTTON_ID + MODES.length;
+/** After the picture modes' ids, the retired «Insert Image» one too, so every Lookup button keeps its own (src/modes.ts). */
+export const DEFINE_BUTTON_ID = FIRST_BUTTON_ID + 2;
 
 /**
  * The languages a word is defined in, and the picture modes search in, in this order. shortcut:

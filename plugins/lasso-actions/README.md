@@ -2,7 +2,7 @@
 
 On the tablet this plugin is called **Lasso Actions**, formerly Word Lookup; `lookup` stays its internal name, and the folder is `lasso-actions` ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
-Each action on lassoed handwriting is a module you switch on or off in its Settings; an off module has no lasso button. Its modules are Lookup and Headings. Collection is left out of the default build ([#671](https://github.com/martonpaulo/ink-tools/issues/671)); its code and tests stay, and `bash buildPlugin.sh --collection` (or `LASSO_COLLECTION=1`) builds it in.
+Each action on lassoed handwriting is a module you switch on or off in its Settings; an off module has no lasso button. Its modules are Lookup, Headings and Merge.
 
 To turn lassoed handwriting into text, use the tablet's own «Recognize as Text» in the lasso menu: it gives one text box, each handwritten line a paragraph ([#609](https://github.com/martonpaulo/ink-tools/issues/609)).
 
@@ -11,7 +11,7 @@ definition or a translation for it. It replaces the first picture plugin, which 
 tablet ([#45](https://github.com/martonpaulo/supernote-tools/issues/45)), and it takes over translation from the retiring Lingo plugin ([#159](https://github.com/martonpaulo/supernote-tools/issues/159)).
 
 **Status: beta, on test on the tablet.** Lasso buttons, each with its switch in Settings:
-«Insert Sticker», «Insert Image», «Choose Image», «Insert Definition» and one «Translate Español → Português»
+«Insert Sticker», «Choose Image», «Insert Definition» and one «Translate Español → Português»
 button per language direction ([#110](https://github.com/martonpaulo/supernote-tools/issues/110), [#167](https://github.com/martonpaulo/supernote-tools/issues/167), [#174](https://github.com/martonpaulo/supernote-tools/issues/174)).
 
 Versions follow SemVer with a numbered beta: a test build tagged `0.2.0-beta.3` on GitHub reads
@@ -19,9 +19,9 @@ Versions follow SemVer with a numbered beta: a test build tagged `0.2.0-beta.3` 
 
 ## What it does
 
-- Give each mode its own lasso button: «Insert Sticker» (a drawing), «Insert Image» (a photo),
-  «Insert Definition», «Translate Español → Português» and its siblings, and «Choose Image», which opens the results with Illustrations and Photos tabs to
-  pick one ([#156](https://github.com/martonpaulo/supernote-tools/issues/156)). Still to come: insert text, a short summary or a three-line bio ([#114](https://github.com/martonpaulo/supernote-tools/issues/114)).
+- Give each direct insert its own lasso button: «Insert Sticker» (a drawing),
+  «Insert Definition», «Translate Español → Português» and its siblings, and «Choose Image», which opens the results with Photos and Illustrations tabs, Photos first, to
+  pick one ([#754](https://github.com/martonpaulo/ink-tools/issues/754), [#156](https://github.com/martonpaulo/supernote-tools/issues/156)). Still to come: insert text, a short summary or a three-line bio ([#114](https://github.com/martonpaulo/supernote-tools/issues/114)).
 - Rank pictures so real cases work. Still to come: remember the picture you chose for a word
   ([#34](https://github.com/martonpaulo/supernote-tools/issues/34)).
 - Insert a short definition from keyless, open sources.

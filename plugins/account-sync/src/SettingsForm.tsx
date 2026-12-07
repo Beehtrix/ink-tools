@@ -77,7 +77,7 @@ export type SettingsFormProps = {
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
   /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
-  titles?: Pick<SettingsSection, 'fixed' | 'content'>;
+  titles?: Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks?: SettingsSection};
 };
 
 export function settingsSections({
@@ -184,7 +184,7 @@ export function settingsSections({
   });
   return [
     ...moduleSections,
-    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content}] : []),
+    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content, pages: titles.pages, after: titles.after}, ...(titles.marks ? [titles.marks] : [])] : []),
     // Measured only once the settings are read, as before (#645); the bar says «Storage» (#705).
     ...(loading
       ? []
@@ -307,7 +307,7 @@ function AccountRow({
           subtitle={format('signIn.unreadable', {reason: signIn.reason})}
           label={copy['signOut.button']}
           accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={format('signOut.confirm', {provider: provider.name})}
+          question={signOutQuestion(provider)}
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
@@ -325,7 +325,7 @@ function AccountRow({
           }
           label={copy['signOut.button']}
           accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={format('signOut.confirm', {provider: provider.name})}
+          question={signOutQuestion(provider)}
           yes={copy['signOut.yes']}
           onConfirm={provider.onSignOut}
           ask={ask}
@@ -333,6 +333,16 @@ function AccountRow({
         />
       );
   }
+}
+
+/**
+ * Sign Out's question. Todoist's says the token still works at Todoist until it is reset there, as a
+ * personal token has no revoke call (#714).
+ */
+export function signOutQuestion(provider: ProviderSignIn): string {
+  return provider.id === 'todoist'
+    ? copy['signOut.confirm.todoist']
+    : format('signOut.confirm', {provider: provider.name});
 }
 
 /** A confirm dialog that could not be shown, in the log; the row then asks itself (#296). */

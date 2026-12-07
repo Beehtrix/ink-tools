@@ -1,6 +1,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionLabel} from '@ink-tools/ink-core';
-import {CANCEL_TEXT, CLEAR_LABEL, DOWNLOAD_LABEL, ABOUT_TEXT, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DOWNLOAD_LABEL, ABOUT_TEXT, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
@@ -19,9 +19,6 @@ export const copy = {
   'module.headings': 'Headings',
   'module.headingsNote':
     'Lasso a handwritten line and make it a heading of level 1 to 4, moved to the left margin.',
-  'module.collection': 'Collection',
-  'module.collectionNote':
-    'Lasso pieces from several pages one after another, then paste them together on another page.',
   'module.merge': 'Merge',
   'module.mergeNote':
     'Lasso handwriting, shapes, text boxes and pictures and make them one picture in the same place.',
@@ -30,6 +27,8 @@ export const copy = {
   'permission.merge':
     'Lasso Actions writes the merged picture in its own folder before it goes on your page.',
   'merge.action': 'Merge',
+  /** The host's confirm dialog's Cancel, as Merge's question asks it. */
+  'button.cancel': CANCEL_TEXT,
   'merge.lostQuestion': (kinds: readonly ('title' | 'link' | 'digest')[]) =>
     `The selection holds ${kinds
       .map(kind => ({title: 'a heading', link: 'a link', digest: 'a digest'})[kind])
@@ -40,57 +39,6 @@ export const copy = {
   'merge.empty': 'nothing is selected',
   'merge.unnumbered': 'the tablet did not give the number of each element',
   'merge.tooLarge': 'the selection is larger than the page',
-  /** Collection's buttons and view (owner, #304; #249). */
-  'button.collectionAdd': 'Add to Collection',
-  'button.collectionCut': 'Cut to Collection',
-  'button.collectionPaste': 'Paste Collection',
-  /** The toolbar button, which opens the collection's view (#666). */
-  'button.collectionPasteView': 'Paste Collection…',
-  'button.collectionClear': 'Clear Collection',
-  /** The host's confirm dialog before Clear Collection deletes the pieces. */
-  'button.clear': CLEAR_LABEL,
-  'button.cancel': CANCEL_TEXT,
-  'permission.collection':
-    'Lasso Actions keeps the pieces you collect in its own folder and pastes them in your note.',
-  'collection.title': 'Collection',
-  'collection.count': (count: number | null) =>
-    count === null
-      ? 'The collection cannot be read.'
-      : count === 0
-      ? 'The collection is empty.'
-      : `${count} ${count === 1 ? 'piece' : 'pieces'} in the collection.`,
-  'collection.keep': 'Keep After Paste',
-  'collection.keepHint': 'Keep the pieces after a paste, to paste them again.',
-  /** Toasts of a Collection action (#249). */
-  'collection.added': (count: number) =>
-    `Added: ${count} ${count === 1 ? 'piece' : 'pieces'}`,
-  'collection.pasted': (count: number) =>
-    `Pasted: ${count} ${count === 1 ? 'piece' : 'pieces'}`,
-  'collection.cleared': 'The collection is empty.',
-  'collection.clearConfirm': (count: number) =>
-    `Delete the ${count === 1 ? 'piece' : `${count} pieces`} in the collection? What you pasted stays on its page.`,
-  'collection.notAsked':
-    'The collection was kept: the question could not be shown. Try Clear Collection again.',
-  'collection.empty':
-    'The collection is empty. Lasso something and press Add to Collection.',
-  'collection.noLasso': 'Lasso something first, then press again.',
-  'collection.notSaved':
-    'The selection could not be added. Nothing was deleted.',
-  'collection.notCut': (count: number) =>
-    `Added: ${count} ${
-      count === 1 ? 'piece' : 'pieces'
-    }, but the selection could not be deleted from the page.`,
-  'collection.notPasted': (pasted: number) =>
-    `The paste stopped after ${pasted} ${
-      pasted === 1 ? 'piece' : 'pieces'
-    }. The collection is kept.`,
-  'collection.notChecked':
-    'The pasted pieces could not be found on the page. The collection is kept.',
-  'collection.notCleared': (left: number) =>
-    `${left} ${
-      left === 1 ? 'piece' : 'pieces'
-    } could not be removed from the collection.`,
-  'collection.failed': 'The collection could not be read.',
   /** «Heading 1» to «Heading 4» (owner, #304). */
   'button.heading': (level: number) => `Heading ${level}`,
   'permission.heading':
@@ -102,9 +50,14 @@ export const copy = {
   'heading.failedReason': closeThen('lasso the line and press the heading again.'),
   'heading.notMoved':
     'The heading was made, but it could not be moved to the margin.',
+  /** A typed heading's failures (#755): no words read, handwriting removed, text not titled. */
+  'heading.noText': 'No words were read in the lassoed handwriting.',
+  'heading.noTextReason': closeThen('write the line again more clearly, lasso it and press the heading.'),
+  'heading.notWritten': 'The heading text could not be written.',
+  'heading.notWrittenReason': 'The handwriting was removed: press Undo on the tablet to bring it back.',
+  'heading.notTitled': 'The text was written, but it could not be made a heading.',
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
-  'button.image': 'Insert Image',
   /** The lasso button, whose press opens the Choose Image view, so it ends with «…» (#666). */
   'button.choose': 'Choose Image…',
   'button.define': 'Insert Definition',
@@ -123,13 +76,18 @@ export const copy = {
     `Translate ${directionLabel(direction)}`,
   /** Lookup's sections carry its name, so each reads as part of Lookup (#715). */
   'settings.translate': 'Lookup: Translation',
+  /** The directions follow My Languages (#726): why some, or all, are not shown. */
+  'settings.listedDirections':
+    'Only directions between two languages in My Languages show here.',
+  'settings.noDirections':
+    'No direction shows: add both languages of a pair, such as Español and Português, to My Languages.',
   /** The picture options left in Settings (owner's presets, #105): the sources and Data Saver (#275, #715). */
   'settings.sources': 'Lookup: Images',
   /** Headings' size choice (owner D90). */
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',
   'settings.headingFull': 'Full Width',
-  'settings.headingSizeHint': 'Full Width stretches the handwriting to the width of the page.',
+  'settings.headingSizeHint': 'Full Width makes the typed heading as wide as the writing area.',
   'settings.dataSaver': 'Data Saver',
   'settings.dataSaverHint': 'Fewer and smaller images per search.',
   /** Where the inserted pictures are kept, and why (#23, owner D13 B). */
@@ -138,7 +96,6 @@ export const copy = {
     'Lasso Actions keeps each image it inserted in its own plugin folder, so it can insert it again without a download. Supernote file sync does not read that folder: each file in a synced folder adds about 0.14 s to every file sync.',
   /** The places of the Storage group (#645). */
   'storage.settings': 'Settings',
-  'storage.collection': 'Collection',
   'storage.stickers': 'Stickers',
   'storage.downloads': 'Downloads',
   'storage.thumbnails': 'Thumbnails',

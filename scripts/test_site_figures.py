@@ -197,11 +197,19 @@ class Layout(unittest.TestCase):
         self.assertEqual(site_figures.download(tool("a", status="Internal"), releases), [])
 
     def test_the_hero_counts(self):
-        line = "".join(site_figures.stats_block({"downloads": 1234, "stars": 1}))
-        self.assertIn("1,234 downloads · ★ 1 star on GitHub</a>", line)
-        self.assertIn('href="https://github.com/martonpaulo/ink-tools/stargazers"', line)
-        self.assertIn('rel="noopener">5 downloads</a>', "".join(site_figures.stats_block({"downloads": 5, "stars": 0})))
+        """#751: one link per count, to the releases and to the repository; a count under its threshold is left out."""
+        repo = "https://github.com/martonpaulo/ink-tools"
+        both = "".join(site_figures.stats_block({"downloads": 1234, "stars": 12}))
+        self.assertIn(f'<a href="{repo}/releases" target="_blank" rel="noopener">1,234 downloads</a>', both)
+        self.assertIn(f' · <a href="{repo}" target="_blank" rel="noopener">★ 12 stars on GitHub</a></p>', both)
+        few_stars = "".join(site_figures.stats_block({"downloads": 290, "stars": 2}))
+        self.assertIn('rel="noopener">290 downloads</a></p>', few_stars)
+        self.assertNotIn("star", few_stars)
+        self.assertNotIn("·", few_stars)
+        self.assertEqual(site_figures.stats_block({"downloads": 99, "stars": 9}), [""])
         self.assertEqual(site_figures.stats_block({}), [""])
+        for counts in ({"downloads": 1234, "stars": 12}, {"downloads": 290, "stars": 2}):
+            self.assertNotIn("stargazers", "".join(site_figures.stats_block(counts)))
 
     def test_downloads_sum_every_published_file(self):
         rows = [{"assets": [{"download_count": 3}, {"download_count": 4}]}, {"draft": True, "assets": [{"download_count": 9}]}]

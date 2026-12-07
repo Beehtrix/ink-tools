@@ -261,7 +261,7 @@ export function namesThing(word: string): boolean {
 
 /**
  * The one-word English names of the things, read from each index line's head and English field
- * only: «Insert Image» searches without OpenMoji, so parsing the whole index here cost the
+ * only: the photo mode searches without OpenMoji, so parsing the whole index here cost the
  * ranking about 1 s on the tablet's first search of a word a title names (#19).
  */
 function thingNames(): Set<string> {

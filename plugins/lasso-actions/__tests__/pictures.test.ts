@@ -294,9 +294,9 @@ describe('a press (#111)', () => {
 
   test('a switch turned off ignores a queued press', async () => {
     const d = press({
-      settings: jest.fn(async () => ({...defaultSettings, photo: false})),
+      settings: jest.fn(async () => ({...defaultSettings, illustration: false})),
     });
-    expect(await pictureLasso(photoMode, d)).toBeNull();
+    expect(await pictureLasso(illustration, d)).toBeNull();
     expect(d.read).not.toHaveBeenCalled();
   });
 

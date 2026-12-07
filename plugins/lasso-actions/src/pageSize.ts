@@ -1,4 +1,4 @@
-/** The current page's size, read from its note's path and number: Headings and Collection place by it. */
+/** The current page's size, read from its note's path and number: Headings places by it. */
 import type {Size} from '@ink-tools/ink-core';
 import {
   getCurrentFilePath,

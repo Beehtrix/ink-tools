@@ -87,7 +87,8 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   `Chevron` and left with the title bar's ‹, as the system Settings does.
 - A Settings page never pages: each page of `SplitSettings`, its list of sections included, fits one
   screen on the Manta, the Manta turned and the Nomad. A group that does not fit is split into more
-  sections in the left pane, named by what they hold, never into pages. The renders fail a
+  sections in the left pane, or into sub-pages a row opens ([#738](https://github.com/martonpaulo/ink-tools/issues/738)), each named by what it holds, and
+  a row whose page has one value shows it, never into pages of a pager. The renders fail a
   `SplitSettings` page that shows a `Pager`, in each window they run in (`RENDER_WINDOW`); a page
   that still pages waits in `renders/known-breaks.json` under its window. A section that holds a
   list the person grows, such as Account Sync's ICS feeds, sets `grows` and may page (owner, 2026-12-03,
@@ -119,7 +120,7 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
 
 - Letter case follows the tablet's own buttons (owner D99 A): a name, which is a title, a caption,
   a row's title or a button, takes title case, each word capitalised but an article, a conjunction
-  or a short preposition inside it («Heading Size», «Full Width», «Insert Image»). A sentence, which
+  or a short preposition inside it («Heading Size», «Full Width», «Insert Sticker»). A sentence, which
   is a note, a hint, a reason or a status line, takes sentence case.
 - A name has no closing mark. A sentence ends with a full stop, a status line included, in the
   title bar too («Smart Pen stopped with an error.», «3 pieces in the collection.»); a question

@@ -57,6 +57,9 @@ READERS = (
            ("ink-tools-helper",), package="com.martonpaulo.inktools.bridge", failure=True, watch=True),
     Reader("java", "plugins/ink-tools-probe/native/src/com/probe/providers/Registry.java",
            ("ink-tools-probe",), package="com.probe.providers"),
+    # sn-adapter's native Java, which Device Link builds: its module's path guard reads its roots here (#302, D179 A).
+    Reader("java", "packages/sn-adapter/native/com/inktools/registry/Registry.java",
+           ("device-link",), package="com.inktools.registry"),
     Reader("python", "cli/inkctl/src/inkctl", ("inkctl",), block=True, watch=True),
     Reader("swift", "apps/note-editor/NoteFormat/Sources/NoteFormat/Registry.swift",
            ("note-editor",)),

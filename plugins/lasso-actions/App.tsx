@@ -9,7 +9,7 @@ import {
   SwitchGroup,
   SwitchRow,
   SplitSettings,
-  useStorageGroup,
+  useStorageSection,
   useWorking,
   WorkingStrip,
   type ConfirmAsk,
@@ -28,15 +28,13 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {copy} from './src/copy';
-import {askStates, BUTTONS, isOn, LassoButton, withSwitch} from './src/buttons';
+import {askStates, BUTTONS, isListed, isOn, LassoButton, Listed, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
-import {CollectionScreen} from './src/ui/CollectionScreen';
-import {collectionOpen, onCollection} from './src/collection/view';
 import {working} from './src/working';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {OldFolder, oldFolders} from './src/library';
-import {builtModules, moduleStates, modulesChanged} from './src/modules';
+import {MODULES, moduleStates, modulesChanged} from './src/modules';
 import {HEADING_SIZES} from './src/headings/levels';
 import {freeLassoStorage, lassoPlaceLabels, measureLassoStorage} from './src/storage';
 import {lookupLog} from './src/textBox';
@@ -58,7 +56,7 @@ const sourceLabel = (name: string): string =>
 
 /**
  * Lookup's Settings view: one switch per lasso button, every size and colour from the shared ui-kit
- * (#93), named as its button (#167): «Insert Sticker», «Insert Image» (#111), «Choose Image»,
+ * (#93), named as its button (#167): «Insert Sticker» (#111), «Choose Image» (its Photos tab first, #754),
  * «Insert Definition» (#115), then one «Translate Español → Português» switch per direction (#174). Each switch
  * registers or removes its button and is saved to the private folder's settings.json (#142, #22). On open, the
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.
@@ -67,7 +65,7 @@ const sourceLabel = (name: string): string =>
  * with the module switches, a section per module that is on, then Storage and About (#705); it closes by its
  * title bar's ×, as the Choose screen does by its «Close», since Back never reaches the view on the
  * Manta (#204, #266).
- * While «Paste Collection» has opened it, the view is the collection's screen (#249). The Storage group's notes say where the saved images are kept and why, and name the old
+ * The Storage group's notes say where the saved images are kept and why, and name the old
  * synced folders that still hold files, with the File Manager step (#23, #645).
  */
 /** sn-adapter's Back key module, as `LookupFilesPackage.java` registers it (#300). */
@@ -111,20 +109,14 @@ export default function App({
   // Back stays in the view and never reaches the note behind it (#300).
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
   const [choice, setChoice] = useState<Choice | null>(currentChoice());
-  const [collection, setCollection] = useState(collectionOpen());
   useEffect(() => onChoice(setChoice), []);
-  useEffect(() => onCollection(setCollection), []);
   if (useWorking(working)) {
     return <WorkingStrip working={working} />;
   }
   if (choice) {
     return <ChooseScreen choice={choice} />;
   }
-  return collection ? (
-    <CollectionScreen close={close} />
-  ) : (
-    <SettingsScreen close={close} {...storage} />
-  );
+  return <SettingsScreen close={close} {...storage} />;
 }
 
 function SettingsScreen({
@@ -136,7 +128,28 @@ function SettingsScreen({
   myLanguages,
 }: {close: () => void} & StorageProps) {
   const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
-  const [languageDeps] = useState<MyLanguagesDeps>(() => myLanguages ?? deviceMyLanguages());
+  // The list the My Languages section read or wrote last, which the directions follow (#726).
+  const [listed, setListed] = useState<Listed>(null);
+  const [languageDeps] = useState<MyLanguagesDeps>(() => {
+    const base = myLanguages ?? deviceMyLanguages();
+    return {
+      ...base,
+      read: async () => {
+        const read = await base.read();
+        if (read.ok) {
+          setListed(read.value);
+        }
+        return read;
+      },
+      write: async next => {
+        const written = await base.write(next);
+        if (written.ok) {
+          setListed(written.value);
+        }
+        return written;
+      },
+    };
+  });
   const languages = useMyLanguagesSection(languageDeps);
   const [settings, setSettings] = useState<LassoSettings | null>(null);
   const [old, setOld] = useState<OldFolder[]>([]);
@@ -155,15 +168,23 @@ function SettingsScreen({
   }, []);
   const all = settings ?? defaultLassoSettings();
   const shown = all.lookup;
+  // A change to My Languages adds or removes the directions' buttons at once (#726).
+  useEffect(() => {
+    if (settings !== null) {
+      modulesChanged(settings, undefined, listed);
+    }
+    // Only the list: a switch change runs its own `modulesChanged` below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listed]);
   const changeAll = (next: LassoSettings) => {
     setSettings(next);
     saveSettings(next);
-    modulesChanged(next);
+    modulesChanged(next, undefined, listed);
   };
   const change = (lookup: LookupSettings) => changeAll({...all, lookup});
   // No caption: each group is a section of its own, whose bar names it (#715).
-  const group = (buttons: readonly LassoButton[]) => (
-    <RowGroup>
+  const group = (buttons: readonly LassoButton[], note?: string) => (
+    <RowGroup note={note}>
       {buttons.map(button => (
         <SwitchRow
           key={button.id}
@@ -175,8 +196,8 @@ function SettingsScreen({
       ))}
     </RowGroup>
   );
-  // A RowGroup element, so the column splits its rows over pages (#645).
-  const storage = useStorageGroup({
+  // Ten places, the Free row and the notes pass one screen, so the places open as their own page (#715, #738).
+  const storage = useStorageSection({
     tool: copy.title,
     measure: measureStorage,
     free: freeStorage,
@@ -186,8 +207,6 @@ function SettingsScreen({
     // Always shown: the old folders slow every file sync, Lookup on or off.
     notes: [copy['settings.picturesHint'], ...(old.length > 0 ? [copy['settings.oldFiles'](old)] : [])],
     log: lookupLog,
-    // The section's bar says «Storage» (#705).
-    captioned: false,
   });
   // The modules' sections follow once the settings file is read, so none flashes in (#705).
   const read = settings !== null;
@@ -198,7 +217,7 @@ function SettingsScreen({
       content: (
         // One switch per module (#306); an off module's section leaves the list.
         <RowGroup caption={copy['settings.modules']}>
-          {builtModules().map(row => (
+          {MODULES.map(row => (
             <SwitchRow
               key={row.id}
               title={row.title}
@@ -224,7 +243,19 @@ function SettingsScreen({
           {
             key: 'translate',
             label: copy['settings.translate'],
-            content: group(BUTTONS.filter(button => 'direction' in button.switch)),
+            // Only the directions between two languages of My Languages, and a note saying so (#726).
+            content: (() => {
+              const directions = BUTTONS.filter(button => 'direction' in button.switch);
+              const offered = directions.filter(button => isListed(button, listed));
+              return group(
+                offered,
+                offered.length === directions.length
+                  ? undefined
+                  : offered.length === 0
+                    ? copy['settings.noDirections']
+                    : copy['settings.listedDirections'],
+              );
+            })(),
           },
           {
             key: 'sources',
@@ -276,7 +307,7 @@ function SettingsScreen({
     // The person's languages, which every tool follows (#726), beside the packs that serve them.
     languages,
     {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
-    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {key: 'storage', label: copy['settings.storage'], ...storage},
     {
       key: 'about',
       label: copy['settings.about'],

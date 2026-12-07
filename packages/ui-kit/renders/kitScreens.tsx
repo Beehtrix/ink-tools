@@ -6,7 +6,8 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
+import {QrCode} from '@ink-tools/ui-kit/QrCode';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -325,7 +326,6 @@ const IMAGE_STORAGE = async () => ({items: IMAGE_ITEMS});
 /** Lasso Actions' places with synthetic sizes (#645). */
 const LASSO_ITEMS: StorageShownItem[] = [
   {label: lassoCopy['storage.settings'], rebuildable: false, bytes: 3 * KB},
-  {label: lassoCopy['storage.collection'], rebuildable: false, bytes: 24 * KB},
   {label: lassoCopy['settings.pictures'], rebuildable: true, bytes: 2.4 * KB * KB},
   {label: lassoCopy['storage.downloads'], rebuildable: true, bytes: 0},
   {label: lassoCopy['storage.thumbnails'], rebuildable: true, bytes: 8.7 * KB * KB},
@@ -371,10 +371,43 @@ function PluginStorage({tool, items, measuring = false, removed}: {tool: string;
   );
 }
 
+/**
+ * Lasso Actions' Storage section, whose places open as their own page (#715, #738): the section
+ * page, with the total, the notes and the Free row.
+ */
+function SectionStorage({tool, items, measuring = false, removed}: {tool: string; items: StorageShownItem[]; measuring?: boolean; removed?: string}): React.JSX.Element {
+  const storage = useStorageSection({
+    tool,
+    measure: measuring ? () => new Promise(noop) : async () => ({items}),
+    free: FREED,
+    ask: NO,
+    places: items.map(({label, rebuildable}) => ({label, rebuildable})),
+    removed,
+    log: noop,
+  });
+  return <SplitSettings title={tool} sections={[{key: 'storage', label: lassoCopy['settings.storage'], ...storage}]} onClose={noop} />;
+}
+
+/**
+ * A QR code under a title bar (#714): the one-time address of a page the tablet serves, the code a
+ * phone scans and the address as text under it; `long`, an address twice as long, so a larger code
+ * still fits each window.
+ */
+function QrScreen({long = false}: {long?: boolean}): React.JSX.Element {
+  const path = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
+  return (
+    <View style={shared.screen}>
+      <TitleBar title="Sample Handover" cancel={{label: 'Cancel', onPress: noop}} />
+      <StatusLine text="Scan the code with your phone, or type the address in its browser." />
+      <QrCode value={`http://192.0.2.23:53318/${long ? path + path : path}`} />
+    </View>
+  );
+}
+
 export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-storage', render: () => mount(<Storage />)},
-  {name: 'lasso-actions-storage', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
-  {name: 'lasso-actions-storage-measuring', render: () => mount(<PluginStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
+  {name: 'lasso-actions-storage-sizes', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} removed={lassoCopy['storage.removed']} />)},
+  {name: 'lasso-actions-storage-measuring', render: () => mount(<SectionStorage tool={lassoCopy.title} items={LASSO_ITEMS} measuring />)},
   {name: 'image-editing-storage', render: () => mount(<PluginStorage tool={imageEditingCopy.title} items={IMAGE_ITEMS} />)},
   {name: 'device-link-storage', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} />)},
   {name: 'device-link-storage-measuring', render: () => mount(<PluginStorage tool={deviceLinkCopy.title} items={LINK_ITEMS} measuring />)},
@@ -392,6 +425,8 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-tab-row-history-off', render: () => mount(<TabRow fresh />)},
   {name: 'ui-kit-option-cards', render: () => mount(<Options />)},
   {name: 'ui-kit-option-cards-pressed', render: pressedOptions},
+  {name: 'ui-kit-qr-code', render: () => mount(<QrScreen />)},
+  {name: 'ui-kit-qr-code-long', render: () => mount(<QrScreen long />)},
   {name: 'ui-kit-pen-mode', render: () => mount(<PenMode />)},
   {name: 'ui-kit-paged-list', render: () => mount(<LongList />)},
   {name: 'ui-kit-paged-choices', render: () => mount(<LongChoices />)},

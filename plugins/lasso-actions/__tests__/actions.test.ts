@@ -34,11 +34,11 @@ test('set headings.moveFirstWaitMs saves it, from the text inkctl sends, and the
 
 test('null clears the flag and keeps every other setting', async () => {
   const start = defaultLassoSettings();
-  const store = host({...start, headings: {size: 'full', moveFirstWaitMs: 400}, collection: {keepAfterPaste: true}});
+  const store = host({...start, headings: {size: 'full', moveFirstWaitMs: 400}});
   const answer = await settingsAction(store)({set: {'headings.moveFirstWaitMs': null}});
   expect(answer.line).toBe('Lookup: settings: headings.moveFirstWaitMs 300 ms (the default)');
   expect(store.saved[0].headings).toEqual({size: 'full'});
-  expect(store.saved[0].collection.keepAfterPaste).toBe(true);
+  expect(store.saved[0].modules).toEqual(start.modules);
 });
 
 test('the default press order is move first with a 300 ms wait, and the setting overrides the wait (#252)', () => {

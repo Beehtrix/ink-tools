@@ -53,6 +53,8 @@ export type SettingsSection = {
   grows?: boolean;
   /** Pages the section's rows open, listed after its `content` (#738). */
   pages?: SettingsSubPage[];
+  /** Rows after the page rows, such as a reset that acts on every page, as the system Settings ends a page with it (#715). */
+  after?: React.ReactNode;
 };
 
 export type SplitSettingsProps = {
@@ -122,6 +124,7 @@ function SectionPages({
           ))}
         </RowGroup>
       )}
+      {section?.after}
     </PagedColumn>
   );
   return section?.grows ? (

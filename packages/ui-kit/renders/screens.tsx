@@ -22,8 +22,8 @@ import {
   WorkingStrip,
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
-import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, type MyLanguagesDeps} from '@ink-tools/ui-kit';
-import {myLanguagesStore} from '@ink-tools/ink-core/languages';
+import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES, type MyLanguagesDeps} from '@ink-tools/ui-kit';
+import {languageTag, myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
 import {DEFAULT_PEN_SETTINGS} from '../../../plugins/smart-pen/src/settings';
@@ -57,8 +57,6 @@ import type {PackDeps} from '../../../plugins/lasso-actions/src/ui/PacksGroup';
 import {packFileName, serializeCatalog, type RemotePack} from '@ink-tools/pack-store';
 import {LANGUAGES} from '@ink-tools/ink-core';
 import {fakeHost as fakePackHost} from '../../pack-store/testing/host';
-import {CollectionScreen as LassoCollection} from '../../../plugins/lasso-actions/src/ui/CollectionScreen';
-import type {CollectionHost} from '../../../plugins/lasso-actions/src/collection/run';
 import {ChooseScreen as LassoChoose} from '../../../plugins/lasso-actions/src/ui/ChooseScreen';
 import type {ChooseList as LassoChooseList} from '../../../plugins/lasso-actions/src/choose';
 import type {SearchResult} from '@ink-tools/picture-search';
@@ -66,7 +64,7 @@ import PluginDiagnostics from '../../../plugins/ink-tools-probe/App';
 import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy';
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
-import {ConnectForm as AccountSyncConnectForm} from '../../../plugins/account-sync/src/ConnectForm';
+import {ConnectForm as AccountSyncConnectForm, ConnectSteps as AccountSyncConnectSteps} from '../../../plugins/account-sync/src/ConnectForm';
 import {useTitlesSection as useAccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
@@ -86,6 +84,7 @@ import {refusedProblem as deviceLinkRefused} from '../../../plugins/device-link/
 import {sendFailedProblem as deviceLinkSendFailed} from '../../../plugins/device-link/src/run';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
 import {PageNumberView as DeviceLinkPageNumber} from '../../../plugins/device-link/src/PageNumberView';
+import type {HandoverPorts} from '../../../plugins/device-link/src/handover/handover';
 import {permissionProblem as lassoActionsPermission, FILE_WRITE as LASSO_FILE_WRITE} from '../../../plugins/lasso-actions/src/buttons';
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as smartPenTextCopy} from '../../../plugins/smart-pen/src/modules/text/copy';
@@ -343,34 +342,9 @@ const CHOOSE_LIST: LassoChooseList = {
     contour: false,
   })),
 };
-const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: 'No illustration found for «green apple». Change the words or try Photos.'};
+const CHOOSE_EMPTY: LassoChooseList = {tiles: [], text: lassoActionsCopy['choose.empty.photo']('green apple')};
 const lassoChoose = (list: LassoChooseList, word: string) =>
   mount(<LassoChoose choice={{word, place: null}} load={async () => list} />);
-
-/** A collection of three pieces for Lasso Actions' Collection view (#249). */
-const answer = async <T,>(value: T) => ({ok: true as const, value});
-const COLLECTION_HOST: CollectionHost = {
-  folder: () => answer('/plugin'),
-  list: () => answer(['collection-1_0_0_5_5.sticker', 'collection-2_0_0_5_5.sticker', 'collection-3_0_0_5_5.sticker']),
-  remove: () => answer(true),
-  lassoRect: () => answer({left: 0, top: 0, right: 5, bottom: 5}),
-  pageSize: () => answer({width: 1404, height: 1872}),
-  saveSticker: () => answer(true),
-  deleteLasso: () => answer(true),
-  insertSticker: () => answer(true),
-  closeView: () => answer(true),
-  resize: () => answer(true),
-  saveNote: () => answer(true),
-  now: (() => {
-    let clock = 0;
-    return () => (clock += 7);
-  })(),
-  select: () => answer(true),
-  ask: () => answer(true),
-  toast: noop,
-  fail: noop,
-  log: noop,
-};
 
 /** The owner's tablet state of 2026-11-26 (#411): To-Do, Calendar and their accounts on, Digest off, after a sync. */
 const OWNER_AT = new Date(2026, 10, 26, 3, 49).getTime();
@@ -751,6 +725,14 @@ const ACCOUNT_SYNC_ICLOUD_FORM = (() => {
   }
   return form;
 })();
+/** Todoist's Connect page: the steps through Import & Export's one-time page (#714). */
+const ACCOUNT_SYNC_TODOIST_FORM = (() => {
+  const form = ACCOUNT_SYNC_SIGN_IN_FORMS.todoist;
+  if (form?.kind !== 'phone') {
+    throw new Error('the Todoist sign-in form is not sent from the phone');
+  }
+  return form;
+})();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
 function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks}) {
@@ -764,9 +746,10 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: Ac
   );
 }
 type AccountSyncSync = typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'};
-const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string, marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
+const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string | string[], marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
   settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} />, section);
 const TITLES = accountSyncCopy['titles.title'];
+const TITLE_MARKS = accountSyncCopy['titles.marks'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
@@ -787,12 +770,21 @@ const LASSO_PACK_DEPS: PackDeps = {
   ask: async () => ({ok: true, value: false}),
 };
 /** My Languages over a synthetic file of three languages, the shared folder ready, or a permission missing (#726). */
-const myLanguagesDeps = (missing = false): MyLanguagesDeps => ({
+const myLanguagesDeps = (missing = false, languages: readonly string[] = LANGUAGES): MyLanguagesDeps => ({
   ...myLanguagesStore({
-    readText: async () => ({ok: true, value: JSON.stringify({languages: [...LANGUAGES]})}),
+    readText: async () => ({ok: true, value: JSON.stringify({languages: [...languages]})}),
     writeText: async () => ({ok: true, value: null}),
   }),
   check: myLanguagesCheck(async () => ({ok: true, value: missing ? {status: 'needs', missing: ['plugin.permission.FILE:WRITE']} : {status: 'ready'}}), async () => {}),
+});
+/** Device Link's one-time token page (#714): open at a synthetic LAN address, or no Wi-Fi. */
+const handoverPorts = (wifi: boolean): HandoverPorts => ({
+  start: async () => (wifi ? {ok: true, value: {url: 'http://192.0.2.23:41234/6f1c2a9d4e8b7c3f5a0d2e9b8c7a6f51'}} : {ok: false, code: -2, message: 'no Wi-Fi', moduleCode: 'NO_WIFI'}),
+  stop: async () => ({ok: true, value: true}),
+  writeText: async () => ({ok: true, value: null}),
+  onToken: () => () => {},
+  onEnded: () => () => {},
+  log: () => {},
 });
 /** Lasso Actions' Settings with `section` open (#705). */
 const lassoActions = (section?: string | string[], languages = myLanguagesDeps()) =>
@@ -929,14 +921,19 @@ export const SCREENS: ScreenRender[] = [
   // One render per section of the two panes (#705).
   {name: 'lasso-actions-lookup', render: () => lassoActions(lassoActionsCopy['module.lookup'])},
   {name: 'lasso-actions-translate', render: () => lassoActions(lassoActionsCopy['settings.translate'])},
+  // My Languages lists two languages of one pair, then one language: only that pair's directions, then none, each with its note (#726).
+  {name: 'lasso-actions-translate-listed', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0]), languageTag(LANGUAGES[1])]))},
+  {name: 'lasso-actions-translate-none', render: () => lassoActions(lassoActionsCopy['settings.translate'], myLanguagesDeps(false, [languageTag(LANGUAGES[0])]))},
   {name: 'lasso-actions-images', render: () => lassoActions(lassoActionsCopy['settings.sources'])},
   {name: 'lasso-actions-headings', render: () => lassoActions(lassoActionsCopy['module.headings'])},
   {name: 'lasso-actions-storage', render: () => lassoActions(lassoActionsCopy['settings.storage'])},
+  // The places open as pages of their own (#715, #738).
+  {name: 'lasso-actions-storage-freed', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_FREED_PLACES])},
+  {name: 'lasso-actions-storage-kept', render: () => lassoActions([lassoActionsCopy['settings.storage'], STORAGE_KEPT_PLACES])},
   {name: 'lasso-actions-packs', render: () => lassoActions(lassoActionsCopy['settings.packs'])},
   {name: 'lasso-actions-my-languages', render: () => lassoActions(MY_LANGUAGES_TEXT)},
   {name: 'lasso-actions-add-language', render: () => lassoActions([MY_LANGUAGES_TEXT, ADD_LANGUAGE_TEXT])},
   {name: 'lasso-actions-my-languages-needs', render: () => lassoActions(MY_LANGUAGES_TEXT, myLanguagesDeps(true))},
-  {name: 'lasso-actions-collection', render: () => mount(<LassoCollection close={noop} host={COLLECTION_HOST} />)},
   {name: 'lasso-actions-choose', render: () => lassoChoose(CHOOSE_LIST, 'apple')},
   {name: 'lasso-actions-choose-empty', render: () => lassoChoose(CHOOSE_EMPTY, 'green apple')},
   {name: 'ink-tools-probe', render: () => mount(<PluginDiagnostics close={noop} run={async () => ({lines: [], status: 'done'})} />)},
@@ -962,10 +959,17 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
   {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
+  // Each group of the titles opens as its own page (#715, #738): the longest ones, and both previews.
+  {name: 'account-sync-titles-preview', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.preview']])},
+  {name: 'account-sync-titles-marks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLE_MARKS)},
+  {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.priority']])},
+  {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.parent']])},
+  {name: 'account-sync-titles-time', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.time']], {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h'}})},
   // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
-  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
+  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.marks.preview']], {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
   // Two marks the same and one empty: the page names the fields and saves nothing (#681).
-  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES, {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
+  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.comments']], {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
+  {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_TODOIST_FORM} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},
   {name: 'ui-kit-working', render: () => mount(<WorkingStrip working={WORKING} />), notFullView: 'the «Loading…» box sits over the note, as the native loading box does'},
@@ -998,6 +1002,10 @@ export const SCREENS: ScreenRender[] = [
   {name: 'device-link-settings-receiving', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.receiveSection)},
   {name: 'device-link-settings-buttons', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.insertHeading)},
   {name: 'device-link-settings-storage', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.storageSection)},
+  // Connect an Account (#714): the section, its Todoist page with the code open, and with no Wi-Fi.
+  {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
+  {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
+  {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
   {name: 'device-link-settings-about', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.aboutSection)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
   {name: 'device-link-settings-no-device', render: () => settingsAt(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},

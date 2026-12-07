@@ -20,6 +20,7 @@ import {
   unregisterButton,
 } from '@ink-tools/sn-adapter/official';
 import type {Problem} from '@ink-tools/ui-kit';
+import {languageTag} from '@ink-tools/ink-core/languages';
 import {copy} from './copy';
 import {DEFINE_BUTTON_ID} from './definition';
 import {iconUri} from './icons';
@@ -28,6 +29,7 @@ import {
   CHOOSE_BUTTON_ID,
   CHOOSE_BUTTON_NAME,
   MODES,
+  RETIRED_BUTTON_IDS,
   TRANSLATIONS,
 } from './modes';
 import type {LookupSettings, SwitchKey} from './settings';
@@ -101,17 +103,24 @@ const TRANSLATE_NEEDS: readonly Need[] = [
 ];
 
 export const BUTTONS: readonly LassoButton[] = [
-  ...MODES.map(mode => ({
-    switch: {key: mode.settingKey},
-    id: mode.buttonId,
-    name: mode.name,
-    icon: mode.icon,
-    needs: [
-      {...INTERNET, reason: copy['permission.pictures']},
-      FILE_READ,
-      FILE_WRITE,
-    ],
-  })),
+  // A mode with no button of its own (#754) is searched only from «Choose Image…».
+  ...MODES.flatMap(mode =>
+    mode.buttonId === null || mode.icon === null
+      ? []
+      : [
+          {
+            switch: {key: mode.settingKey},
+            id: mode.buttonId,
+            name: mode.name,
+            icon: mode.icon,
+            needs: [
+              {...INTERNET, reason: copy['permission.pictures']},
+              FILE_READ,
+              FILE_WRITE,
+            ],
+          },
+        ],
+  ),
   {
     switch: {key: 'choose'},
     id: CHOOSE_BUTTON_ID,
@@ -179,9 +188,52 @@ export function syncButtons(
   return syncStates(lookupStates(settings), deps);
 }
 
-/** Lookup's buttons, each on while its switch is. */
-export const lookupStates = (settings: LookupSettings): ButtonState[] =>
-  BUTTONS.map(button => ({button, on: isOn(settings, button)}));
+/**
+ * My Languages as the buttons read it (#726): the list in the person's order, or `null` when there is
+ * none (no file, or a read that failed), so every direction follows its switch alone, as before.
+ */
+export type Listed = readonly string[] | null;
+
+/**
+ * Whether `button` is offered with My Languages `languages` (#726): a translation direction only while
+ * both its languages are listed, every other button always. Its switch is kept either way, so
+ * listing a language again brings its direction back as it was.
+ */
+export function isListed(button: LassoButton, languages: Listed): boolean {
+  const ref = button.switch;
+  if (languages === null || !('direction' in ref)) {
+    return true;
+  }
+  const translation = TRANSLATIONS.find(each => each.key === ref.direction);
+  return (
+    translation === undefined ||
+    [translation.direction.from, translation.direction.to].every(code =>
+      languages.includes(languageTag(code)),
+    )
+  );
+}
+
+/** The list a read of My Languages gave, or `null` after a failure, which is logged (#726). */
+export function listedOrAll(
+  read: {ok: true; value: string[] | null} | {ok: false; message: string},
+  log: (line: string) => void,
+): Listed {
+  if (read.ok) {
+    return read.value;
+  }
+  log(`My Languages not read, so every direction follows its switch: ${read.message}`);
+  return null;
+}
+
+/** Lookup's buttons, each on while its switch is and, for a direction, while My Languages lists it (#726). */
+export const lookupStates = (
+  settings: LookupSettings,
+  languages: Listed = null,
+): ButtonState[] =>
+  BUTTONS.map(button => ({
+    button,
+    on: isOn(settings, button) && isListed(button, languages),
+  }));
 
 /** Each button in `states` follows its `on`, as `syncButtons` (any module's buttons, #306). */
 export async function syncStates(
@@ -217,6 +269,27 @@ export async function syncStates(
         registered.delete(button.id);
       }
     }
+  }
+}
+
+/**
+ * Asks the host to remove the lasso rows of earlier builds (`RETIRED_BUTTON_IDS`, #754) without
+ * waiting: an `unregisterButton` of an id the plugin does not hold never answers on this firmware
+ * (`docs/supernote.md` › Plugins, #226), as Image Editing's legacy rows showed. A removal that does
+ * answer is logged when it settles.
+ */
+export function removeRetiredButtons(
+  deps: Pick<ButtonDeps, 'unregister' | 'log'> = DEVICE,
+): void {
+  for (const id of RETIRED_BUTTON_IDS) {
+    deps
+      .unregister(id)
+      .then(removed => {
+        if (removed.ok) {
+          deps.log(`removed lasso row ${id} of an earlier build`);
+        }
+      })
+      .catch(() => {});
   }
 }
 

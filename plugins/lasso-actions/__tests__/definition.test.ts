@@ -153,8 +153,8 @@ test('a failed lasso read inserts nothing', async () => {
   expect(d.lines[0]).toMatch(/lasso failed: 1503/);
 });
 
-test('the button id follows the picture modes, so no Lookup id is shared', () => {
-  expect(DEFINE_BUTTON_ID).toBe(FIRST_BUTTON_ID + MODES.length);
+test('the button id follows the picture modes and the retired one, so no Lookup id is shared', () => {
+  expect(DEFINE_BUTTON_ID).toBe(FIRST_BUTTON_ID + 2);
   expect(MODES.map(mode => mode.buttonId)).not.toContain(DEFINE_BUTTON_ID);
 });
 
@@ -180,7 +180,6 @@ describe('the opt-in button', () => {
         ...defaultSettings,
         definition: true,
         illustration: false,
-        photo: false,
         choose: false,
       },
       d,
@@ -202,7 +201,6 @@ describe('the opt-in button', () => {
         ...defaultSettings,
         definition: true,
         illustration: false,
-        photo: false,
         choose: false,
       },
       d,
@@ -212,7 +210,6 @@ describe('the opt-in button', () => {
         ...defaultSettings,
         definition: false,
         illustration: false,
-        photo: false,
         choose: false,
       },
       d,
@@ -222,7 +219,6 @@ describe('the opt-in button', () => {
         ...defaultSettings,
         definition: false,
         illustration: false,
-        photo: false,
         choose: false,
       },
       d,

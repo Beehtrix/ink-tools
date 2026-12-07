@@ -42,6 +42,9 @@ export const COPIED_TEXT = 'Copied';
  */
 export const STORAGE_CAPTION = 'Storage';
 export const STORAGE_MEASURING = 'Measuring…';
+/** The rows and bar titles of a Storage section's places, when they open as pages of their own (#715). */
+export const STORAGE_FREED_PLACES = 'Can Be Freed';
+export const STORAGE_KEPT_PLACES = 'Always Kept';
 export const STORAGE_NOT_READ = 'Not measured; the reason is in the log';
 /** The shared folder's two places, which every plugin's Storage group lists in these words (#645). */
 export const SHARED_PACKS_LABEL = 'Language Packs';
@@ -62,3 +65,5 @@ export const freeSpaceSubtitle = (size: string, kept: readonly string[], removed
   kept.length ? `${capital(size)}. ${removed} Keeps ${listed(kept)}.` : `${capital(size)}. ${removed}`;
 export const freeSpaceQuestion = (size: string, removed: string = MADE_AGAIN) => `Free ${size}? ${removed}`;
 export const storageFreeFailed = 'Some space was not freed; the reason is in the log.';
+/** A QR code's spoken name (#714): the address it holds, so a screen reader never reads the squares. */
+export const qrCodeLabel = (address: string) => `QR code for ${address}`;

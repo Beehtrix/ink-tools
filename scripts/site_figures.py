@@ -175,19 +175,25 @@ def group(number):
     return f"{number:,}"
 
 
+# The shown-from thresholds of Workbench's landing-page standard, as on martonpaulo.com (#751).
+SHOWN_FROM = {"downloads": 100, "stars": 10}
+
+
 def stats_block(counts):
-    """The hero's one quiet line, «N downloads · ★ M stars on GitHub», linking the repository's
-    stargazers; a count that is missing or zero is left out, and with neither there is no line, as on
-    windowhop.martonpaulo.com."""
+    """The hero's one quiet line, «N downloads · ★ M stars on GitHub», with one link per count: the
+    downloads open the repository's releases, the stars its home page, where the Star button is (#751).
+    A count that is missing or under its SHOWN_FROM threshold is left out with its separator, and with
+    neither there is no line."""
     parts = []
-    for key, word, mark in (("downloads", "download", ""), ("stars", "star", "★ ")):
+    for key, word, mark, url, tail in (("downloads", "download", "", f"{REPO_URL}/releases", ""),
+                                       ("stars", "star", "★ ", REPO_URL, " on GitHub")):
         number = counts.get(key)
-        if isinstance(number, int) and number > 0:
-            parts.append(f"{mark}{group(number)} {word}{'' if number == 1 else 's'}")
+        if isinstance(number, int) and number >= SHOWN_FROM[key]:
+            text = f"{mark}{group(number)} {word}{'' if number == 1 else 's'}{tail}"
+            parts.append(f'<a href="{url}" {EXTERNAL}>{esc(text)}</a>')
     if not parts:
         return [""]
-    text = " · ".join(parts) + (" on GitHub" if counts.get("stars") else "")
-    return ["", f'<p class="hero-stats"><a href="{REPO_URL}/stargazers" {EXTERNAL}>{esc(text)}</a></p>', ""]
+    return ["", f'<p class="hero-stats">{" · ".join(parts)}</p>', ""]
 
 
 def flow_class(count, extra):

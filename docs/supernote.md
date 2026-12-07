@@ -759,7 +759,7 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   Lasso Actions 0.2.0 beta 33 and Probe 0.0.2 beta 14, 2026-11-27,
   [#524](https://github.com/martonpaulo/ink-tools/issues/524)]:
   - an element removed with the lasso toolbar's Delete comes back at the next insert, from Lasso
-    Actions' «Insert Image» or from Probe's `inkctl ink write` alone;
+    Actions' «Insert Image», a button since removed ([#754](https://github.com/martonpaulo/ink-tools/issues/754)), or from Probe's `inkctl ink write` alone;
   - an export with `saveCurrentNote` first still holds the deleted element, so that save does not
     write a lasso Delete to the file;
   - closing the note saves the Delete, yet the next plugin insert after reopening brings the

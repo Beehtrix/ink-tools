@@ -2,7 +2,6 @@
 import {fail, ok, PICTURE_TYPE, STROKE_TYPE, TEXT_TYPE} from '@ink-tools/sn-adapter/official';
 import type {Rect} from '@ink-tools/ink-core';
 import {MERGE_ID} from '../src/merge/buttons';
-import {PASTE_ID} from '../src/collection/buttons';
 import {commonLayer, deleteNums, kindsLost, pictureRect} from '../src/merge/merge';
 import {MergeHost, runMerge} from '../src/merge/run';
 
@@ -137,6 +136,7 @@ test('a failed lasso read changes nothing', async () => {
   expect(calls).toEqual([]);
 });
 
-test("Merge's button id skips the retired Convert to Text id (#609)", () => {
-  expect(MERGE_ID).toBe(PASTE_ID + 2);
+test("Merge's button id stays past the retired Collection and Convert to Text ids (#609, #741)", () => {
+  // A tablet keeps the button registered by this id: Headings' 2000 to 2003, then four retired ids.
+  expect(MERGE_ID).toBe(2008);
 });

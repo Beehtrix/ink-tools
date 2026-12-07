@@ -18,6 +18,8 @@ import {
   STORAGE_CAPTION,
   STORAGE_MEASURING,
   STORAGE_NOT_READ,
+  STORAGE_FREED_PLACES,
+  STORAGE_KEPT_PLACES,
   storageFreeFailed,
 } from './controlsCopy';
 
@@ -95,7 +97,50 @@ export function StorageGroup(props: StorageGroupProps): React.JSX.Element {
  * under the pager on a short window (the Manta turned, the Nomad, #645). Call it in the view that
  * draws the column and put the element there.
  */
-export function useStorageGroup({
+export function useStorageGroup(props: StorageGroupProps): React.JSX.Element {
+  const {places, free, notes} = useStorageParts(props);
+  return (
+    <RowGroup caption={props.captioned === false ? undefined : STORAGE_CAPTION} note={notes}>
+      {places.map(place => place.row)}
+      {free}
+    </RowGroup>
+  );
+}
+
+/** A Storage section's content and its one page, as `SettingsSection` takes them. */
+export type StorageSection = {
+  content: React.JSX.Element;
+  pages: {key: string; label: string; value?: string; content: React.JSX.Element}[];
+};
+
+/**
+ * The Storage group as a Settings section whose places open as pages of their own (#715, #738): the
+ * section keeps the total, the notes and the Free row, one row opens the places Free empties and
+ * one the places it keeps, so a plugin that keeps many places fits one screen on the Manta turned
+ * and the Nomad. The bar names each page, so none has a caption; a page with no place is left out.
+ */
+export function useStorageSection(props: StorageGroupProps): StorageSection {
+  const {places, free, notes} = useStorageParts(props);
+  // Each page's row shows its places' total, as a sub-page row shows its value (#738): none while
+  // measuring, since the Free row already says so, «not read» when one place could not be read,
+  // never a partial sum.
+  const page = (key: string, label: string, rebuildable: boolean) => {
+    const shown = places.filter(place => place.rebuildable === rebuildable);
+    const value = shown.some(place => place.bytes === null)
+      ? undefined
+      : shown.every(place => typeof place.bytes === 'number')
+      ? sizeText(shown.reduce((sum, place) => sum + (place.bytes as number), 0))
+      : STORAGE_NOT_READ;
+    return shown.length ? [{key, label, value, content: <RowGroup>{shown.map(place => place.row)}</RowGroup>}] : [];
+  };
+  return {
+    content: <RowGroup note={notes}>{free}</RowGroup>,
+    pages: [...page('freed', STORAGE_FREED_PLACES, true), ...page('kept', STORAGE_KEPT_PLACES, false)],
+  };
+}
+
+/** The group's parts, measured and kept current: a row per place, the Free row, and the notes. */
+function useStorageParts({
   tool,
   measure,
   free,
@@ -104,8 +149,7 @@ export function useStorageGroup({
   removed,
   notes = [],
   log = console.log,
-  captioned = true,
-}: StorageGroupProps): React.JSX.Element {
+}: StorageGroupProps): {places: {rebuildable: boolean; bytes: number | null | undefined; row: React.JSX.Element}[]; free: React.JSX.Element | false; notes: string[]} {
   const [items, setItems] = useState<StorageShownItem[] | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   // Read through refs, so a new function or array each render never measures again.
@@ -171,38 +215,42 @@ export function useStorageGroup({
     items === null
       ? STORAGE_MEASURING
       : problem ?? (failed ? STORAGE_NOT_READ : keptText(tool, sizeText(total), unread));
-  return (
-    <RowGroup caption={captioned ? STORAGE_CAPTION : undefined} note={[note, ...notes]}>
-      {rows.map(item => (
+  return {
+    notes: [note, ...notes],
+    places: rows.map(item => ({
+      rebuildable: item.rebuildable,
+      // null while measuring, undefined when the place could not be read.
+      bytes: items === null ? null : 'bytes' in item ? (item.bytes as number) : undefined,
+      row: (
         <ListRow
           key={item.label}
           title={item.label}
           subtitle={items === null ? STORAGE_MEASURING : 'bytes' in item ? sizeText(item.bytes as number) : STORAGE_NOT_READ}
         />
-      ))}
-      {rows.some(item => item.rebuildable) && (
-        <ConfirmedRow
-          title={FREEABLE_TITLE}
-          subtitle={
-            items === null
-              ? STORAGE_MEASURING
-              : freeable === 0 && rebuildableUnread
-              ? STORAGE_NOT_READ
-              : freeSpaceSubtitle(freeSize, kept, removed)
-          }
-          label={FREE_LABEL}
-          accessibilityLabel={`${FREE_LABEL} ${freeSize}`}
-          question={freeSpaceQuestion(freeSize, removed)}
-          yes={FREE_LABEL}
-          ask={ask}
-          // Grey until something rebuildable was measured: nothing to free yet.
-          disabled={freeable === 0}
-          onAskFailed={detail => log(`storage: confirm dialog not shown: ${detail}`)}
-          onConfirm={() => {
-            onFree();
-          }}
-        />
-      )}
-    </RowGroup>
-  );
+      ),
+    })),
+    free: rows.some(item => item.rebuildable) && (
+      <ConfirmedRow
+        title={FREEABLE_TITLE}
+        subtitle={
+          items === null
+            ? STORAGE_MEASURING
+            : freeable === 0 && rebuildableUnread
+            ? STORAGE_NOT_READ
+            : freeSpaceSubtitle(freeSize, kept, removed)
+        }
+        label={FREE_LABEL}
+        accessibilityLabel={`${FREE_LABEL} ${freeSize}`}
+        question={freeSpaceQuestion(freeSize, removed)}
+        yes={FREE_LABEL}
+        ask={ask}
+        // Grey until something rebuildable was measured: nothing to free yet.
+        disabled={freeable === 0}
+        onAskFailed={detail => log(`storage: confirm dialog not shown: ${detail}`)}
+        onConfirm={() => {
+          onFree();
+        }}
+      />
+    ),
+  };
 }

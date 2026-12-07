@@ -1,7 +1,7 @@
 /**
  * Lasso Actions' Storage group (#645): each place over a fake folder, item by item, and the Free
- * action, which empties what is made again and keeps the settings, the collection, the stickers and
- * the shared folder's pack store and files.
+ * action, which empties what is made again and keeps the settings, the stickers and the shared
+ * folder's pack store and files.
  */
 import {PACK_CONFIG, PACK_STORE_FOLDER} from '@ink-tools/pack-store';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
@@ -25,6 +25,7 @@ const disk = (): FakeFolders => ({
   [PRIVATE]: {
     'settings.json': 400,
     'picks.json': 100,
+    // A piece left by a build with the removed Collection (#741): never counted, never freed.
     'collection-1_0_0_10_10.sticker': 2000,
     'insert-abc.png': 30000,
     'search-cache.json': 8000,
@@ -46,7 +47,6 @@ test('measures each place item by item; the subfolders are not counted twice', a
   const report = await measureLassoStorage(async () => ok(PRIVATE), fakeFolder(disk()));
   expect(report.items.map(item => [item.label, 'bytes' in item ? item.bytes : item.failure])).toEqual([
     ['Settings', 500],
-    ['Collection', 2000],
     ['Saved Images', 50200],
     ['Downloads', 30000],
     ['Thumbnails', 6000],
@@ -56,7 +56,7 @@ test('measures each place item by item; the subfolders are not counted twice', a
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
-  expect(report.total).toBe(109490);
+  expect(report.total).toBe(107490);
   expect(report.unread).toBe(0);
 });
 
@@ -64,7 +64,6 @@ test('a private folder the host does not name leaves each private place not meas
   const report = await measureLassoStorage(async () => fail(-1, 'no plugin folder'), fakeFolder(disk()));
   expect(report.items.map(item => [item.label, 'failure' in item ? item.failure : item.bytes])).toEqual([
     ['Settings', 'no plugin folder'],
-    ['Collection', 'no plugin folder'],
     ['Saved Images', 'no plugin folder'],
     ['Downloads', 'no plugin folder'],
     ['Thumbnails', 'no plugin folder'],
@@ -74,7 +73,7 @@ test('a private folder the host does not name leaves each private place not meas
     ['Language Packs', 9500],
     ['Shared Files', 200],
   ]);
-  expect(report.unread).toBe(6);
+  expect(report.unread).toBe(5);
 });
 
 test('the rows held while it measures name every place, in the order measured', async () => {
@@ -82,7 +81,7 @@ test('the rows held while it measures name every place, in the order measured', 
   expect(lassoPlaceLabels()).toEqual(report.items.map(({label, rebuildable}) => ({label, rebuildable})));
 });
 
-test('Free empties what is made again and keeps the settings, the collection and the stickers', async () => {
+test('Free empties what is made again and keeps the settings, the stickers and an old Collection piece', async () => {
   const port = fakeFolder(disk());
   const freed = await freeLassoStorage(async () => ok(PRIVATE), port);
   expect(freed).toEqual(ok({freedBytes: 94290, removed: 6}));

@@ -12,9 +12,9 @@
     "postinstall": "node ../scripts/npm_patches.cjs"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2",
-    "@babel/preset-env": "^7.25.3",
-    "@babel/preset-typescript": "^7.25.0",
+    "@babel/core": "^7.29.17",
+    "@babel/preset-env": "^7.29.17",
+    "@babel/preset-typescript": "^7.29.17",
     "@types/jest": "^29.5.13",
     "babel-jest": "^29.7.0",
     "jest": "^29.6.3",

@@ -160,6 +160,12 @@ async function laidOut(tree: ReactTestRenderer) {
   return json;
 }
 
+// Two screens of one name write over each other's picture and report, so one goes unchecked (#715).
+it('gives every screen its own name', () => {
+  const names = SCREENS.map(screen => screen.name);
+  expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
+});
+
 it('renders every screen and finds no e-ink rule break (#80)', async () => {
   const report: Record<string, string[]> = {};
   /** Every target's box per screen, to compare a layout change before and after (#97). */

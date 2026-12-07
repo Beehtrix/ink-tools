@@ -13,16 +13,22 @@ import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/sett
 import {useTitlesSection} from '../src/TitlesPage';
 import {SettingsShell} from '../src/SettingsShell';
 import {settingsSections} from '../src/SettingsForm';
-import {copy} from '../src/copy';
+import {copy, type CopyKey} from '../src/copy';
 import type {Ask} from '../src/SettingsShell';
 
-/** The section's fixed slot above its rows, as the two panes draw them. */
+/** The section's fixed slot above its rows, then every page's rows, so one tree holds every field. */
 function Titles({marks, onChange, ask}: {marks: TitleMarks; onChange: (next: TitleMarks) => void; ask?: Ask}) {
-  const {fixed, content} = useTitlesSection(marks, onChange, ask);
+  const titles = useTitlesSection(marks, onChange, ask);
+  const {fixed, content, after} = titles;
+  const pages = [...(titles.pages ?? []), ...(titles.marks.pages ?? [])];
   return (
     <>
       {fixed}
       {content}
+      {after}
+      {pages.map((page, index) => (
+        <React.Fragment key={index}>{typeof page.content === 'function' ? page.content(() => {}) : page.content}</React.Fragment>
+      ))}
     </>
   );
 }
@@ -150,6 +156,22 @@ describe('Todoist Titles in Settings (#705)', () => {
     open(tree, copy['titles.title']);
     expect(texts(tree)).toContain('!!! Book flights ❯ Pack the bags 🔁 💬2 📎2');
     expect(screenBreaks(tree.root)).toEqual([]);
+    // Each group is a row that opens its own page, so the section fits one screen (#715, #738).
+    const rows = () => tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function').map(n => n.props.accessibilityLabel);
+    const missing = (keys: readonly CopyKey[]) => keys.filter(key => !rows().includes(copy[key]));
+    expect(missing(['titles.preview', 'titles.priority', 'titles.time', 'titles.parent'])).toEqual([]);
+    // Restore Defaults acts on both sections, so it ends the page, after the page rows (#715).
+    const order = texts(tree);
+    expect(order.indexOf(copy['titles.restore'])).toBeGreaterThan(order.indexOf(copy['titles.parent']));
+    open(tree, copy['titles.parent']);
+    expect(field(tree, copy['titles.parent.min'])).toBeDefined();
+    expect(screenBreaks(tree.root)).toEqual([]);
+    // The four marks after a title are a section of their own, so each list fits the Nomad.
+    open(tree, copy['titles.marks']);
+    expect(missing(['titles.marks.preview', 'titles.repeat', 'titles.comments', 'titles.attachments', 'titles.labels'])).toEqual([]);
+    open(tree, copy['titles.marks.preview']);
+    expect(texts(tree)).toContain('Water the plants 🔁');
+    expect(texts(tree)).not.toContain('!!! Book flights');
   });
 
   test('a refused edit stays while another section is open, and never reaches the saved marks', () => {
@@ -158,10 +180,12 @@ describe('Todoist Titles in Settings (#705)', () => {
     act(() => {
       tree = renderer.create(<Settings saved={saved} />);
     });
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     type(tree, copy['titles.field.repeat'], '');
     open(tree, copy['module.todo']);
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     expect(field(tree, copy['titles.field.repeat']).props.value).toBe('');
     expect(texts(tree).some(t => t.includes('Repeat Mark is empty'))).toBe(true);
     expect(saved).toEqual([]);
@@ -182,7 +206,8 @@ describe('Todoist Titles in Settings (#705)', () => {
     const close = () => tree.root.findAll(n => n.props.accessibilityLabel === CLOSE_TEXT && typeof n.props.onPress === 'function')[0];
     await act(async () => close().props.onPress());
     expect([asked, closed]).toEqual([[], [1]]);
-    open(tree, copy['titles.title']);
+    open(tree, copy['titles.marks']);
+    open(tree, copy['titles.repeat']);
     type(tree, copy['titles.field.repeat'], '');
     await act(async () => close().props.onPress());
     expect([asked, closed]).toEqual([[copy['titles.discard']], [1]]);
@@ -190,4 +215,34 @@ describe('Todoist Titles in Settings (#705)', () => {
     await act(async () => close().props.onPress());
     expect(closed).toEqual([1, 1]);
   });
+});
+
+test("a page's slot names its own field's refusal first, not one on another page (#715)", () => {
+  const refused: TitleMarks = {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}};
+  function Comments() {
+    const titles = useTitlesSection(refused, () => {});
+    return <>{titles.marks.pages?.find(page => page.key === 'comments')?.fixed}</>;
+  }
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<Comments />);
+  });
+  const state = texts(tree).find(t => t.startsWith('Not saved'))!;
+  expect(state.indexOf(copy['titles.field.comments'])).toBeGreaterThan(-1);
+  expect(state.indexOf(copy['titles.field.comments'])).toBeLessThan(state.indexOf('more') === -1 ? Infinity : state.indexOf('more'));
+  expect(state).not.toMatch(/^Not saved: Attachment Mark/);
+});
+
+test('no two pages of the Titles sections share a name, so each bar names one page (#715)', () => {
+  let labels: string[] = [];
+  function Probe() {
+    const titles = useTitlesSection(DEFAULT_TITLE_MARKS, () => {});
+    labels = [...(titles.pages ?? []), ...(titles.marks.pages ?? [])].map(page => page.label);
+    return null;
+  }
+  act(() => {
+    renderer.create(<Probe />);
+  });
+  expect(labels).toEqual(expect.arrayContaining([copy['titles.preview'], copy['titles.marks.preview']]));
+  expect(new Set(labels).size).toBe(labels.length);
 });

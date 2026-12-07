@@ -68,12 +68,12 @@ const texts = (tree: ReactTestRenderer) =>
 
 beforeEach(() => jest.clearAllMocks());
 
-test('the tiles of the illustration list, then a tap inserts that tile', async () => {
+test('the tiles of the photo list, open first, then a tap inserts that tile (#754)', async () => {
   chooseResults.mockResolvedValue({tiles: [tile('a'), tile('b')], text: null});
   insertChosen.mockResolvedValue({ok: true, value: '/p.png'});
   const tree = await open();
   expect(texts(tree)).toContain('Images for «apple»');
-  expect(chooseResults.mock.calls[0][0].kind).toBe('illustration');
+  expect(chooseResults.mock.calls[0][0].kind).toBe('photo');
   // A tile never fades in: each fade step is a refresh on e-ink (brief 8.4).
   const pictures = tree.root.findAll(
     node => node.props.resizeMode === 'contain' && node.props.source,
@@ -92,20 +92,20 @@ test('the tiles of the illustration list, then a tap inserts that tile', async (
   expect(insertChosen.mock.calls[0][1].result.id).toBe('b');
 });
 
-test('the Photos tab runs the photo list and says when it is empty', async () => {
+test('the Illustrations tab runs the illustration list and says when it is empty', async () => {
   chooseResults.mockResolvedValue({
     tiles: [],
-    text: 'No photo found for «apple».',
+    text: 'No picture found for «apple».',
   });
   const tree = await open();
-  const photos = tree.root.find(
-    node => node.props.label === 'Photos' && node.props.onPress,
+  const illustrations = tree.root.find(
+    node => node.props.label === 'Illustrations' && node.props.onPress,
   );
   await act(async () => {
-    photos.props.onPress();
+    illustrations.props.onPress();
   });
-  expect(chooseResults.mock.calls[1][0].kind).toBe('photo');
-  expect(texts(tree)).toContain('No photo found for «apple».');
+  expect(chooseResults.mock.calls[1][0].kind).toBe('illustration');
+  expect(texts(tree)).toContain('No picture found for «apple».');
 });
 
 test('a failed insert shows its sentence and keeps the tiles', async () => {
@@ -346,12 +346,12 @@ test('the pager, the field, its button and the tabs are off while an insert runs
   ).not.toEqual([]);
 });
 
-test('the modes are tabs, the open one selected (#673)', async () => {
+test('the modes are tabs, Photos first and open first (#673, #754)', async () => {
   chooseResults.mockResolvedValue({tiles: [], text: null});
   const tree = await open();
   const tabs = tree.root.findAll(
     node => typeof node.type === 'string' && node.props.accessibilityRole === 'tab',
   );
-  expect(tabs.map(node => node.props.accessibilityLabel)).toEqual(['Illustrations', 'Photos']);
+  expect(tabs.map(node => node.props.accessibilityLabel)).toEqual(['Photos', 'Illustrations']);
   expect(tabs.map(node => node.props.accessibilityState.selected)).toEqual([true, false]);
 });

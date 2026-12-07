@@ -3,17 +3,18 @@
  * switch registers or removes its button and is saved (#93, #111, #115, #142, #167, #174).
  */
 import {headingLevel} from '../src/headings/buttons';
-import {ADD_ID} from '../src/collection/buttons';
+import {MERGE_ID} from '../src/merge/buttons';
 import React from 'react';
-import {Dimensions, NativeModules} from 'react-native';
+import {Dimensions, NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {PluginManager} from 'sn-plugin-lib';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import App from '../App';
-import {resetButtonsForTests} from '../src/buttons';
+import {BUTTONS, resetButtonsForTests} from '../src/buttons';
+import {copy} from '../src/copy';
+import type {MyLanguagesDeps} from '@ink-tools/ui-kit';
 import {DEFINE_BUTTON_ID} from '../src/definition';
-import {MODES} from '../src/modes';
 import {resetSettingsForTests} from '../src/profile';
 
 const files = {
@@ -32,10 +33,10 @@ beforeEach(() => {
   resetButtonsForTests();
 });
 
-async function open(close?: () => void): Promise<ReactTestRenderer> {
+async function open(close?: () => void, myLanguages?: MyLanguagesDeps): Promise<ReactTestRenderer> {
   let tree!: ReactTestRenderer;
   await act(async () => {
-    tree = renderer.create(<App close={close} />);
+    tree = renderer.create(<App close={close} myLanguages={myLanguages} />);
   });
   return tree;
 }
@@ -53,11 +54,11 @@ function toggle(tree: ReactTestRenderer, label: string) {
   return acting.find(node => node.props.accessibilityRole === 'switch') ?? acting[0];
 }
 
-/** Opens the Settings section with that name from the left pane (#705). */
+/** Opens the Settings section with that name from the left pane (#705), or a page by its row, whose label ends with its value (#738). */
 async function section(tree: ReactTestRenderer, label: string) {
   const row = tree.root.find(
     node =>
-      node.props.accessibilityLabel === label &&
+      (node.props.accessibilityLabel === label || String(node.props.accessibilityLabel).startsWith(`${label}, `)) &&
       node.props.accessibilityRole === 'button' &&
       typeof node.props.onPress === 'function',
   );
@@ -122,13 +123,11 @@ test('Settings keeps only Image Sources and Data Saver for images, and saves eac
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
-test('one switch per lasso button: both image modes on, the definition off, by default', async () => {
+test('one switch per lasso button: the sticker on, the definition off, no «Insert Image», by default', async () => {
   const tree = await open();
   await section(tree, 'Lookup');
-  expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
-    true,
-    true,
-  ]);
+  expect(isChecked(toggle(tree, 'Insert Sticker'))).toBe(true);
+  expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Insert Image')).toEqual([]);
   expect(isChecked(toggle(tree, 'Insert Definition'))).toBe(false);
   expect(isChecked(toggle(tree, 'Choose Image…'))).toBe(true);
 });
@@ -152,15 +151,14 @@ test('the «Insert Definition» switch registers its lasso button and saves the 
   expect(JSON.parse(text).lookup).toMatchObject({
     definition: true,
     illustration: true,
-    photo: true,
   });
 });
 
-test('both image switches off: no image button, and Settings still opens (#111)', async () => {
+test('the image switches off: no image button, and Settings still opens; a saved «photo» is ignored (#111, #754)', async () => {
   files.readText.mockResolvedValue(
     JSON.stringify({
       illustration: false,
-      photo: false,
+      photo: true,
       choose: false,
       summary: false,
       directions: {'es-pt': false, 'zh-pt': false, 'pt-zh': false},
@@ -168,17 +166,14 @@ test('both image switches off: no image button, and Settings still opens (#111)'
   );
   const tree = await open();
   await section(tree, 'Lookup');
-  expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
-    false,
-    false,
-  ]);
+  expect(isChecked(toggle(tree, 'Insert Sticker'))).toBe(false);
   await act(async () => {
     toggle(tree, 'Insert Definition').props.onPress();
   });
   const ids = jest
     .mocked(PluginManager.registerButton)
     .mock.calls.map(call => (call[2] as {id: number}).id)
-    .filter(id => headingLevel(id) === null && id < ADD_ID);
+    .filter(id => headingLevel(id) === null && id !== MERGE_ID);
   expect(ids).toEqual([DEFINE_BUTTON_ID]);
 });
 
@@ -236,7 +231,6 @@ test('the Lookup module switch removes every Lookup button and its rows, and is 
   expect(JSON.parse(writes[writes.length - 1][1]).modules).toEqual({
     lookup: false,
     headings: true,
-    collection: true,
     merge: true,
   });
 });
@@ -272,11 +266,16 @@ describe('Saved images (#23)', () => {
     const tree = await open();
     await section(tree, 'Storage');
     const shown = texts(tree);
-    expect(shown).toContain('Saved Images');
     expect(shown.join('\n')).toMatch(/does not read that folder.*0\.14 s/);
     expect(shown.join('\n')).toContain(
       'MyStyle/Ink2Pic/symbols (2 files). Each file adds about 0.14 s to every Supernote file sync. Delete these folders with the File Manager.',
     );
+    // The places open as pages of their own, so the section fits one screen (#715, #738).
+    expect(shown).not.toContain('Saved Images');
+    // Each places row shows its total, so it reads without opening its page (#715).
+    expect(shown.filter(text => /^(\d+(\.\d)? (KB|MB)|Not measured; the reason is in the log)$/.test(text)).length).toBeGreaterThanOrEqual(2);
+    await section(tree, 'Can Be Freed');
+    expect(texts(tree)).toContain('Saved Images');
   });
 
   test('stays when Lookup is off, since the old folders slow every sync (#306)', async () => {
@@ -285,6 +284,7 @@ describe('Saved images (#23)', () => {
     );
     const tree = await open();
     await section(tree, 'Storage');
+    await section(tree, 'Can Be Freed');
     expect(texts(tree)).toContain('Saved Images');
     expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Lookup' && node.props.accessibilityRole === 'button')).toEqual([]);
   });
@@ -304,4 +304,35 @@ test('the view arms its own Back key module once, so Back never reaches the note
   await act(async () => {});
   expect(module.listen).toHaveBeenCalledTimes(1);
   module.restore();
+});
+
+/** A My Languages file holding `stored`, with nothing missing (#726). */
+const listed = (stored: string[] | null): MyLanguagesDeps => ({
+  read: async () => ({ok: true, value: stored}),
+  write: async next => ({ok: true, value: [...next]}),
+  offered: [],
+  nameOf: language => language,
+  check: async () => ({ok: true, value: null}),
+});
+
+/** The texts of the Translation section with My Languages holding `stored`. */
+async function translation(stored: string[] | null): Promise<string[]> {
+  const tree = await open(undefined, listed(stored));
+  await section(tree, copy['settings.translate']);
+  return tree.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
+}
+
+const DIRECTION_NAMES = BUTTONS.filter(button => 'direction' in button.switch).map(button => button.name);
+const directionsIn = (texts: string[]) => DIRECTION_NAMES.filter(name => texts.includes(name));
+
+test('the Translation section shows only the directions between two languages of My Languages, and says why (#726)', async () => {
+  const both = await translation(['pt-BR', 'es-ES']);
+  expect(directionsIn(both)).toEqual(['Translate Español → Português', 'Translate Português → Español']);
+  expect(both).toContain(copy['settings.listedDirections']);
+  const one = await translation(['pt-BR']);
+  expect(directionsIn(one)).toEqual([]);
+  expect(one).toContain(copy['settings.noDirections']);
+  const none = await translation(null);
+  expect(directionsIn(none)).toEqual(DIRECTION_NAMES);
+  expect(none).not.toContain(copy['settings.listedDirections']);
 });

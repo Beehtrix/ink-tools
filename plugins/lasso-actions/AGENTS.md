@@ -21,7 +21,7 @@ the note toolbar's band on either side, [#577](https://github.com/martonpaulo/in
 `headings.size` and read at each press (owner D90): «Own Size», the default, keeps the
 handwriting's width; «Full Width» puts the lasso box on both margins, clear of the toolbar bands
 ([#577](https://github.com/martonpaulo/ink-tools/issues/577)), its ink inside by `LASSO_SPACE` (device round 12). `resizeLassoRect` scales the strokes to the rect it gets,
-and a title's box is its strokes' box (device round 7), so «Full Width» stretches the handwriting. `src/headings/run.ts` reads the lasso and the page size together, sets the title through
+and a title's box is its strokes' box (device round 7). Lassoed strokes become typed text ([#755](https://github.com/martonpaulo/ink-tools/issues/755)): `typedHeading` reads their words in the tablet's language, removes them, writes a bold box of `headingBox` (`HEADING_FONT_SIZES` 64, 56, 48, 40 px; «Full Width» the writing width) and lassoes and titles it; no words changes nothing. A lassoed text box keeps the native path: `src/headings/run.ts` reads the lasso and the page size together, sets the title through
 sn-adapter's `setLassoTitle`, lassoes its strokes again, then moves them with `resizeLassoRect`: a
 move sent before the title in the same press was lost (device round 9). A failed title changes
 nothing; a failed move keeps the title and says so. The default order is move first with a 300 ms wait (`MOVE_FIRST_DEFAULT_WAIT_MS`, warm presses 703 to 725 ms on the Manta); an override with no Settings row, `headings.moveFirstWaitMs` (0 to
@@ -55,8 +55,8 @@ search, pixel measures, file store, settings store and «Insert best picture» f
 `../../packages/picture-search` ([#125](https://github.com/martonpaulo/supernote-tools/issues/125), [#142](https://github.com/martonpaulo/supernote-tools/issues/142)); the retired plugin's library and picks
 were not carried over (D40 B). Its search lab is `lab/` ([#63](https://github.com/martonpaulo/ink-tools/issues/63), [#288](https://github.com/martonpaulo/ink-tools/issues/288)).
 Button names follow the wording of Supernote's own lasso menu, a verb and a noun in title case
-(owner, [#167](https://github.com/martonpaulo/supernote-tools/issues/167)). `src/modes.ts` owns the two picture modes, «Insert Sticker» (illustration) and «Insert Image» (photo): button ids from
-1000, Settings keys and search style, with the measured split `keepMode` in the shared package
+(owner, [#167](https://github.com/martonpaulo/supernote-tools/issues/167)). `src/modes.ts` owns the two picture modes, «Insert Sticker» (illustration, its own button) and Photos (photo, a «Choose Image» tab only, [#754](https://github.com/martonpaulo/ink-tools/issues/754)): button ids from
+1000, the retired «Insert Image» id 1001 never reused, Settings keys and search style, with the measured split `keepMode` in the shared package
 ([#111](https://github.com/martonpaulo/supernote-tools/issues/111)). `src/pictures.ts` runs each as a no-view press over picture-search's shared
 «Insert best picture» flow, with the mode's sources and style; only the mode's measured tiles stay,
 and a press that inserts nothing writes its sentence below the word. A written line searches the longest trailing word group that is a Wikipedia article, else its last word (picture-search's `resolvePhrase`, one request), and the picture goes below those words, their share of the lasso by characters (`wordsRect`, [#18](https://github.com/martonpaulo/ink-tools/issues/18)). Pictures go to
@@ -90,7 +90,7 @@ the same 640 px box below the word as the definition (`src/textBox.ts`); its dev
 Each button follows its Settings switch (`src/buttons.ts`); the switches live in `settings.json`
 in the private plugin folder, moved once from `MyStyle/Lookup/`
 ([#22](https://github.com/martonpaulo/ink-tools/issues/22), plugin-files' settings store) (`src/settings.ts`) with the `directions` map, the picture modes on
-by default, the definition off, the summary on, ES→PT, ZH→PT and PT→ZH on, PT→ES off. `src/profile.ts`
+by default, the definition off, the summary on, ES→PT, ZH→PT and PT→ZH on, PT→ES off. With a My Languages file, Settings shows, and the plugin registers, only the directions whose two languages it lists, with a note saying so; no file, or a read that fails, leaves every direction to its switch, and a hidden direction keeps its switch (`isListed` in `src/buttons.ts`, [#726](https://github.com/martonpaulo/ink-tools/issues/726)). `src/profile.ts`
 is Lookup's entry into picture-search's file store and insert tier ([#142](https://github.com/martonpaulo/supernote-tools/issues/142)): folder
 `MyStyle/Lookup`, native modules `LookupFiles` and `LookupImage`, registered by
 `native/com/lookup/files/LookupFilesPackage.java`, which `scripts/native-build.cjs` compiles with the

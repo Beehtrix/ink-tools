@@ -114,9 +114,16 @@ export const copy = {
   'connect.title': 'Connect {provider}',
   'connect.save': 'Connect',
   'connect.saving': 'Connecting…',
-  'connect.todoist.token': 'API Token',
-  'connect.todoist.about':
-    'In Todoist, open Settings, then Integrations, then Developer, and copy the API token.',
+  /** Todoist's token comes from the phone through Import & Export's one-time page (#714, D173 B). */
+  'connect.todoist.step.open':
+    'On the tablet, open Import & Export > Settings > Connect an Account > Todoist for Account Sync.',
+  'connect.todoist.step.send':
+    'Scan its code with your phone, paste your Todoist API token on the page and press Send.',
+  'connect.todoist.step.back': 'Come back to these Settings. Account Sync takes the token when they open.',
+  /** A personal Todoist token has no revoke call, so Sign Out cannot end it at Todoist (#714). */
+  'connect.todoist.reset':
+    'Sign Out deletes the token from this tablet only. To stop it working, reset it in Todoist > Settings > Integrations > Developer.',
+  'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
   'connect.icloud.about':
@@ -129,6 +136,8 @@ export const copy = {
   'signOut.button': 'Sign Out',
   'signOut.label': 'Sign out of {provider}',
   'signOut.confirm': 'Sign out of {provider}? Account Sync deletes its sign-in from the tablet.',
+  'signOut.confirm.todoist':
+    'Sign out of Todoist? Account Sync deletes its token from the tablet. To stop the token working, reset it in Todoist > Settings > Integrations > Developer.',
   'signOut.yes': 'Sign Out',
   'signOut.problem': 'The {provider} sign-out did not finish. Try again.',
   'sendTabletOnly.button': 'Send Tablet-Only Items',
@@ -176,9 +185,11 @@ export const copy = {
   'ics.full': 'Account Sync keeps at most {max} feeds. Remove one to add another.',
   /** The «Todoist Titles» page (#681): which Todoist fields a To-Do title shows, and how. */
   'titles.title': 'Todoist Titles',
+  'titles.marks': 'Todoist Titles: Marks',
   'titles.discard': 'Discard changes that were not saved?',
   'titles.discard.yes': 'Discard',
   'titles.preview': 'Preview',
+  'titles.marks.preview': 'Marks Preview',
   'titles.preview.note': 'Titles change on the tablet with the next sync.',
   'titles.priority': 'Priority',
   'titles.priority.note': 'Typing !!!, !! or ! and a space at the start of a title always sets P1, P2 or P3.',
@@ -226,7 +237,7 @@ export const copy = {
   'titles.problem.separator': '{first} is the same as {second}. Change one of them.',
   'titles.problem.length': 'Shortest Parent Name must be 1 or more, and Longest Parent Name at least as long.',
   'titles.restore': 'Restore Defaults',
-  'titles.restore.about': 'Brings back the marks Account Sync starts with.',
+  'titles.restore.about': 'Brings back every mark Account Sync starts with, the ones in Marks too.',
   'titles.restore.button': 'Restore',
   'titles.restore.confirm': 'Restore the default Todoist title marks? Your own marks are replaced.',
   /** The preview's sample tasks: synthetic, never a real task. */
