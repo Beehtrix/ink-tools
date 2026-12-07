@@ -144,6 +144,7 @@ PDF into a new note with its pages as backgrounds. Layers: `../../docs/architect
   the sent PNGs, received files and PDF pages in `tempDir`. A shared path such as
   `/storage/emulated/0/Relay/` is outside PluginHost's whitelist ([#164](https://github.com/martonpaulo/supernote-tools/issues/164)). A native delete goes
   through `TextFiles.delete`, which never throws, so every promise settles.
+- Each path of the module's file, picture and PDF methods passes `RelayPaths.check`: the shared root or the plugin's private folder, from the registry's `pluginhost.file-sandbox`, with no `..`; else it rejects `BAD_PATH` or `OUTSIDE_ROOTS` ([#302](https://github.com/martonpaulo/ink-tools/issues/302), owner D179 A).
 - Keep React Native 0.79.2, React 19.0.0 and `sn-plugin-lib` 0.2.3 exact: PluginHost fixes them.
   Never change `pluginID`.
 - Before an `sn-plugin-lib` call, read the recorded gotchas in `../../docs/research/plugin-brief/brief.md`.

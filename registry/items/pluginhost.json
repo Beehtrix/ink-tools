@@ -57,7 +57,8 @@
       "owner": "picture-search",
       "readers": [
         "picture-search",
-        "inkctl"
+        "inkctl",
+        "device-link"
       ],
       "reason": "the SDK does not list the folders a plugin may write; device rounds showed the whitelist",
       "evidence": {
