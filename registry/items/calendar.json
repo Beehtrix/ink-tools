@@ -109,7 +109,8 @@
       "impact": "user",
       "owner": "sn-adapter",
       "readers": [
-        "sn-adapter"
+        "sn-adapter",
+        "inkctl"
       ],
       "reason": "the app shows or hides a row by rules no API states; only observed app behaviour and device rounds show them",
       "evidence": {
@@ -121,7 +122,7 @@
       "lastVerified": "2026-11-17",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "a row's visibility shows only on the screen; the effect test is the device round (#293 adds a read round-trip on a known row)"
+        "name": "inkctl firmware check"
       },
       "active": "sn-adapter internals/calendar.ts",
       "issues": [
@@ -129,7 +130,14 @@
         29,
         43
       ],
-      "values": {}
+      "values": {
+        "ruleColumns": [
+          "tag",
+          "status",
+          "startDate",
+          "eventId"
+        ]
+      }
     },
     {
       "id": "calendar.sync-broadcast",

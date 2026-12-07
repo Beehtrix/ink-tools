@@ -19,7 +19,7 @@ export interface RegistryItem {
 
 export const REGISTRY_ITEMS: readonly RegistryItem[] = [
   {id: 'calendar.provider', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeCapability(calendar)', unprobed: null, active: 'sn-adapter internals/calendar.ts', off: null},
-  {id: 'calendar.reading-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a row\'s visibility shows only on the screen; the effect test is the device round (#293 adds a read round-trip on a known row)', active: 'sn-adapter internals/calendar.ts', off: null},
+  {id: 'calendar.reading-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: 'inkctl firmware check', unprobed: null, active: 'sn-adapter internals/calendar.ts', off: null},
   {id: 'diagnostics.provider-probes', level: 2, impact: 'tests', owner: 'ink-tools-probe', probe: 'ink-tools-probe Run Probe', unprobed: null, active: 'ink-tools-probe native ProbeTargets.java', off: null},
   {id: 'digest.provider', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeCapability(digest)', unprobed: null, active: 'sn-adapter internals/digest.ts', off: null},
   {id: 'image-editing.styles', level: 1, impact: 'user', owner: 'image-editing', probe: null, unprobed: 'our own names, no device fact; Image Editing\'s tests and Note Editor\'s ImageStylesTests read them', active: 'image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift', off: null},
@@ -38,14 +38,14 @@ export const REGISTRY_ITEMS: readonly RegistryItem[] = [
   {id: 'plugin-api.text-styles', level: 1, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'inkctl note edit with one text box per style, then inkctl note element on each: a write to a test note, run in a device round', active: 'sn-adapter official/elements.ts', off: null},
   {id: 'pluginhost.no-back-press', level: 5, impact: 'user', owner: 'ui-kit', probe: null, unprobed: 'needs a key press on the tablet', active: 'ui-kit src/backKey.ts', off: null},
   {id: 'pluginhost.overlay-back-key', level: 5, impact: 'user', owner: 'image-editing', probe: null, unprobed: 'needs a key press on the tablet', active: 'sn-adapter native BackKeyModule.java, registered by every plugin with a full view', off: null},
-  {id: 'pluginhost.file-sandbox', level: 5, impact: 'user', owner: 'picture-search', probe: null, unprobed: '#293 adds a write and delete of a test file in each allowed folder', active: 'picture-search native SafePaths.java', off: null},
+  {id: 'pluginhost.file-sandbox', level: 5, impact: 'user', owner: 'picture-search', probe: 'inkctl firmware check', unprobed: null, active: 'picture-search native SafePaths.java', off: null},
   {id: 'pluginhost.host-dialogs', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a dialog waits for a press on the tablet; the effect test is the #296 device round', active: 'sn-adapter official/dialog.ts', off: null},
   {id: 'storage.sign-in-drop-folder', level: 2, impact: 'user', owner: 'account-sync', probe: 'inkctl firmware check', unprobed: null, active: 'account-sync src/secretStore.ts', off: null},
   {id: 'storage.helper-channel', level: 2, impact: 'tests', owner: 'ink-tools-probe', probe: 'inkctl helper', unprobed: null, active: 'ink-tools-probe src/helper.ts', off: null},
   {id: 'storage.shared-folder', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeSharedFolder', unprobed: null, active: 'sn-adapter src/official/storage.ts', off: null},
   {id: 'system.screen', level: 1, impact: 'user', owner: 'sn-adapter', probe: 'inkctl status', unprobed: null, active: 'sn-adapter registry.generated.ts', off: null},
   {id: 'todo.provider', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeCapability(todo)', unprobed: null, active: 'sn-adapter internals/todo.ts', off: null},
-  {id: 'todo.row-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'a row\'s visibility shows only in the app; #293 adds a read round-trip on a known row', active: 'sn-adapter internals/rules.ts', off: null},
+  {id: 'todo.row-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: 'inkctl firmware check', unprobed: null, active: 'sn-adapter internals/rules.ts', off: null},
   {id: 'todo.twin-repair', level: 5, impact: 'user', owner: 'account-sync', probe: null, unprobed: 'a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal', active: 'account-sync deviceStores.ts', off: null},
   {id: 'ui.measured-tokens', level: 5, impact: 'user', owner: 'ui-kit', probe: null, unprobed: 'a look is checked by a side-by-side screenshot in a device round (#299)', active: 'ui-kit src/tokens.json', off: null},
 ];
@@ -56,6 +56,9 @@ export const REGISTRY = {
     authority: 'com.ratta.supernote.calendar.provider',
     eventsUri: 'content://com.ratta.supernote.calendar.provider/data_info',
     configUri: 'content://com.ratta.supernote.calendar.provider/config_info',
+  },
+  calendarReadingRules: {
+    ruleColumns: ['tag', 'status', 'startDate', 'eventId'],
   },
   diagnosticsProviderProbes: {
     digestRootPath: '',
@@ -144,5 +147,8 @@ export const REGISTRY = {
     authority: 'com.ratta.supernote.task.provider',
     tasksUri: 'content://com.ratta.supernote.task.provider/tasks_table',
     groupsUri: 'content://com.ratta.supernote.task.provider/task_group_table',
+  },
+  todoRowRules: {
+    ruleColumns: ['deleted', 'hasSync', 'taskListId'],
   },
 } as const;

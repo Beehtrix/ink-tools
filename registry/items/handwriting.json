@@ -67,7 +67,8 @@
       "impact": "user",
       "owner": "handwriting-language",
       "readers": [
-        "handwriting-language"
+        "handwriting-language",
+        "inkctl"
       ],
       "reason": "no API says when a screen takes handwriting; the foreground activity's name does",
       "evidence": {
@@ -78,7 +79,7 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a resolve of each activity name"
+        "name": "inkctl firmware check"
       },
       "active": "handwriting-language ButtonRule.java",
       "values": {
