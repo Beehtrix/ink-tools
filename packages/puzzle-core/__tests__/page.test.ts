@@ -215,6 +215,22 @@ describe('the PNG', () => {
     fills.mockRestore();
   });
 
+  test('a mask paints the same pixels as filling its polygons in place (#602)', () => {
+    // Fractional points, two contours with a hole, and a span that ends on the canvas's right edge.
+    const shapes: number[][][] = [
+      [[0.3, 0.2, 17, 3.7, 12.6, 15.9, 2.1, 11.25]],
+      [[1, 1, 16, 1, 16, 16, 1, 16], [5.5, 5.5, 5.5, 11.5, 11.5, 11.5, 11.5, 5.5]],
+      [[4, 0, 18, 9, 4, 18]],
+    ];
+    for (const contours of shapes) {
+      const masked = createRaster(18, 18);
+      rasterModule.paintMask(masked, rasterModule.polygonMask(contours, 18, 18), 0, 0, 'ink');
+      const filled = createRaster(18, 18);
+      rasterModule.fillPolygon(filled, contours, 'ink');
+      expect(Buffer.from(masked.pixels).equals(Buffer.from(filled.pixels))).toBe(true);
+    }
+  });
+
   test('a rectangle off whole pixels is refused', () => {
     expect(() => fillRect(createRaster(10, 10), 1.5, 0, 2, 2, 'ink')).toThrow('whole pixels');
   });

@@ -55,10 +55,6 @@ export function assertNativeGreys(raster: Raster): void {
   }
 }
 
-function snap(value: number): number {
-  return Math.round(value / GREY_STEP) * GREY_STEP;
-}
-
 /** A rectangle on whole pixels, clipped to the page. */
 export function fillRect(raster: Raster, x: number, y: number, width: number, height: number, tone: Tone): void {
   if (!Number.isInteger(x) || !Number.isInteger(y) || !Number.isInteger(width) || !Number.isInteger(height)) {
@@ -133,15 +129,16 @@ function coverSpans(width: number, height: number, top: number, bottom: number, 
 }
 
 /** Blends a tone over a row's coverage: a covered pixel moves toward the tone and snaps to a native grey. */
-function blendRow(raster: Raster, row: number, x0: number, coverage: Float64Array, from: number, to: number, grey: number): void {
+function blendRow(raster: Raster, row: number, x0: number, coverage: Float64Array, at: number, from: number, to: number, grey: number): void {
   const pixels = raster.pixels;
   const base = row * raster.width + x0;
   // Written inline, as this loop runs for every covered pixel of every polygon and glyph.
   for (let x = from; x <= to; x++) {
-    const c = coverage[x];
+    const c = coverage[at + x];
     if (c > 0) {
       const current = pixels[base + x];
-      pixels[base + x] = c >= 1 ? grey : snap(current + (grey - current) * c);
+      // The snap to the nearest native grey, written inline: the tablet's engine pays for every call (#602).
+      pixels[base + x] = c >= 1 ? grey : Math.round((current + (grey - current) * c) / GREY_STEP) * GREY_STEP;
     }
   }
   markChanged(raster, row);
@@ -151,7 +148,7 @@ function blendRow(raster: Raster, row: number, x0: number, coverage: Float64Arra
 function paintSpans(raster: Raster, top: number, bottom: number, tone: Tone, spans: SpanSource): void {
   const grey = TONES[tone];
   coverSpans(raster.width, raster.height, top, bottom, spans, (row, coverage, from, to) => {
-    blendRow(raster, row, 0, coverage, from, to, grey);
+    blendRow(raster, row, 0, coverage, 0, from, to, grey);
     coverage.fill(0, from, to + 1);
   });
 }
@@ -163,15 +160,45 @@ export interface Mask {
   readonly coverage: Float64Array;
 }
 
-/** The mask of polygons given in the mask's own pixels, by the non-zero rule, as `fillPolygon` fills them. */
+/**
+ * The mask of polygons given in the mask's own pixels, by the non-zero rule, as `fillPolygon` fills
+ * them. The spans and their coverage are written inline into the mask, with no call per span: each
+ * glyph and line shape a page uses is filled once, and those fills were about two thirds of a
+ * word search's first draw on Node with no JIT, as the tablet's engine runs (#602). It sums the same terms in the same order
+ * as `coverSpans`, so a mask has the same bits either way.
+ */
 export function polygonMask(contours: readonly (readonly number[])[], width: number, height: number): Mask {
   const coverage = new Float64Array(width * height);
-  const shape = polygonSpans(contours, height);
-  if (shape) {
-    coverSpans(width, height, shape.top, shape.bottom, shape.spans, (row, rowCover, from, to) => {
-      coverage.set(rowCover.subarray(from, to + 1), row * width + from);
-      rowCover.fill(0, from, to + 1);
-    });
+  const shape = polygonEdges(contours, height);
+  if (!shape) return { width, height, coverage };
+  const xs: number[] = [];
+  const dirs: number[] = [];
+  const lastRow = Math.min(height, Math.ceil(shape.bottom));
+  for (let row = shape.firstRow; row < lastRow; row++) {
+    if (!shape.byRow[row - shape.firstRow]) continue;
+    const base = row * width;
+    for (let k = 0; k < SUB_ROWS; k++) {
+      crossings(shape, row + (k + MIDDLE) / SUB_ROWS, xs, dirs);
+      let winding = 0;
+      for (let i = 0; i < xs.length; i++) {
+        if (winding !== 0) {
+          const a = Math.max(0, xs[i - 1]);
+          const b = Math.min(width, xs[i]);
+          if (b > a) {
+            const first = Math.floor(a);
+            const last = Math.floor(b);
+            if (first === last) coverage[base + first] += (b - a) / SUB_ROWS;
+            else {
+              coverage[base + first] += (first + 1 - a) / SUB_ROWS;
+              for (let x = first + 1; x < last; x++) coverage[base + x] += 1 / SUB_ROWS;
+              // `last` is the mask's width when the span ends on its right edge, and adds nothing.
+              if (last < width) coverage[base + last] += (b - last) / SUB_ROWS;
+            }
+          }
+        }
+        winding += dirs[i];
+      }
+    }
   }
   return { width, height, coverage };
 }
@@ -221,7 +248,8 @@ export function paintMask(raster: Raster, mask: Mask, x: number, y: number, tone
   const to = Math.min(mask.width, raster.width - x) - 1;
   if (to < from) return;
   for (let row = Math.max(0, -y); row < mask.height && y + row < raster.height; row++) {
-    blendRow(raster, y + row, x, mask.coverage.subarray(row * mask.width, (row + 1) * mask.width), from, to, grey);
+    // The mask's row by its offset, not a subarray: a new array per row costs the engine an allocation (#602).
+    blendRow(raster, y + row, x, mask.coverage, row * mask.width, from, to, grey);
   }
 }
 
@@ -234,11 +262,17 @@ export function fillPolygon(raster: Raster, contours: readonly (readonly number[
   if (shape) paintSpans(raster, shape.top, shape.bottom, tone, shape.spans);
 }
 
-/** The rows polygons cover and their spans per sub-row, by the non-zero rule; null for no area. */
-function polygonSpans(
-  contours: readonly (readonly number[])[],
-  height: number,
-): { top: number; bottom: number; spans: SpanSource } | null {
+/** A shape's edges, flat as x0, y0, x1, y1, and for each pixel row from `firstRow` the edges that reach it. */
+interface PolygonEdges {
+  edges: number[];
+  top: number;
+  bottom: number;
+  firstRow: number;
+  byRow: number[][];
+}
+
+/** The edges of polygons on a canvas `height` rows tall, by row; null for no area. */
+function polygonEdges(contours: readonly (readonly number[])[], height: number): PolygonEdges | null {
   const edges: number[] = [];
   let top = Infinity;
   let bottom = -Infinity;
@@ -266,40 +300,56 @@ function polygonSpans(
     const to = Math.min(height - 1, Math.floor(Math.max(edges[e + EDGE.y0], edges[e + EDGE.y1])));
     for (let row = from; row <= to; row++) (byRow[row - firstRow] ??= []).push(e);
   }
+  return { edges, top, bottom, firstRow, byRow };
+}
+
+/** Sets `xs` to where sub-row `y` crosses the shape's edges, in order, and `dirs` to each edge's direction. */
+function crossings(shape: PolygonEdges, y: number, xs: number[], dirs: number[]): void {
+  xs.length = 0;
+  dirs.length = 0;
+  const candidates = shape.byRow[Math.floor(y) - shape.firstRow];
+  if (!candidates) return;
+  const edges = shape.edges;
+  for (const e of candidates) {
+    const x0 = edges[e + EDGE.x0];
+    const y0 = edges[e + EDGE.y0];
+    const x1 = edges[e + EDGE.x1];
+    const y1 = edges[e + EDGE.y1];
+    const down = y1 > y0;
+    if (down ? y < y0 || y >= y1 : y < y1 || y >= y0) continue;
+    const x = x0 + ((y - y0) * (x1 - x0)) / (y1 - y0);
+    // Insertion sort: a sub-row crosses only a few edges.
+    let i = xs.length;
+    xs.push(x);
+    dirs.push(down ? 1 : -1);
+    while (i > 0 && xs[i - 1] > x) {
+      xs[i] = xs[i - 1];
+      dirs[i] = dirs[i - 1];
+      i--;
+    }
+    xs[i] = x;
+    dirs[i] = down ? 1 : -1;
+  }
+}
+
+/** The rows polygons cover and their spans per sub-row, by the non-zero rule; null for no area. */
+function polygonSpans(
+  contours: readonly (readonly number[])[],
+  height: number,
+): { top: number; bottom: number; spans: SpanSource } | null {
+  const shape = polygonEdges(contours, height);
+  if (!shape) return null;
   const xs: number[] = [];
   const dirs: number[] = [];
   const spans: SpanSource = (y, add) => {
-    const candidates = byRow[Math.floor(y) - firstRow];
-    if (!candidates) return;
-    xs.length = 0;
-    dirs.length = 0;
-    for (const e of candidates) {
-      const x0 = edges[e + EDGE.x0];
-      const y0 = edges[e + EDGE.y0];
-      const x1 = edges[e + EDGE.x1];
-      const y1 = edges[e + EDGE.y1];
-      const down = y1 > y0;
-      if (down ? y < y0 || y >= y1 : y < y1 || y >= y0) continue;
-      const x = x0 + ((y - y0) * (x1 - x0)) / (y1 - y0);
-      // Insertion sort: a sub-row crosses only a few edges.
-      let i = xs.length;
-      xs.push(x);
-      dirs.push(down ? 1 : -1);
-      while (i > 0 && xs[i - 1] > x) {
-        xs[i] = xs[i - 1];
-        dirs[i] = dirs[i - 1];
-        i--;
-      }
-      xs[i] = x;
-      dirs[i] = down ? 1 : -1;
-    }
+    crossings(shape, y, xs, dirs);
     let winding = 0;
     for (let i = 0; i < xs.length; i++) {
       if (winding !== 0) add(xs[i - 1], xs[i]);
       winding += dirs[i];
     }
   };
-  return { top, bottom, spans };
+  return { top: shape.top, bottom: shape.bottom, spans };
 }
 
 /** A filled circle of radius `r` around (cx, cy). */

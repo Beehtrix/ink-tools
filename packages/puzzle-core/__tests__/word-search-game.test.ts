@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import avoidData from '../words/avoid.json';
 import sources from '../words/sources.json';
 import { type InkPoint, type InkStroke } from '../src/check';
@@ -155,6 +156,18 @@ describe('the page', () => {
     const a = drawWordSearchPage(game, { orientation: 'portrait', hand: 'right' }).raster;
     const b = drawWordSearchPage(moved, { orientation: 'portrait', hand: 'right' }).raster;
     expect(Buffer.from(a.pixels).equals(Buffer.from(b.pixels))).toBe(true);
+  });
+
+  // The pages as main drew them before #602 wrote the mask fill and the grey snap inline: a faster
+  // draw keeps every pixel.
+  test.each([
+    ['en', 'easy', 'WS-12EN-E-7K2Q9X', '5abe5044f7376c0fa9b3beb0595b88e86f211a7bb1e54e9733c755ba7d71c807'],
+    ['de', 'hard', 'WS-15DE-H-7K2Q9X', '41e20ec4849e8d0f78ddc1ebb3faed362dc3c3068832f1627217f294c4f8ed9d'],
+  ] as const)('%s %s from seed 7K2Q9X draws the pinned page', (language, band, code, sha256) => {
+    const game = newWordSearch('7K2Q9X', language, band, source(language));
+    expect(game.code).toBe(code);
+    const { raster } = drawWordSearchPage(game, { orientation: 'portrait', hand: 'right' });
+    expect(createHash('sha256').update(raster.pixels).digest('hex')).toBe(sha256);
   });
 });
 
