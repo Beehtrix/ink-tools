@@ -31,7 +31,7 @@ import {PICTURE_LANGUAGES} from './pictureLanguages';
 import {refusalProblem} from './textBox';
 import {working} from './working';
 import {Mode, modeAdapters} from './modes';
-import {pasteStickerAt} from './collection/run';
+import {pasteStickerAt} from './stickerPaste';
 import {findKept, privatePicturesDir, recordKept} from './library';
 import {
   createPressGuard,
@@ -88,7 +88,7 @@ export const LOOKUP_PICTURES: PictureStore = {
     ToastAndroid.show(copy['picture.unselected'], ToastAndroid.SHORT),
   stickerRefused: () =>
     ToastAndroid.show(copy['sticker.pictureDrawing'], ToastAndroid.SHORT),
-  // Pasted and moved to the word as Paste Collection moves a piece (#35).
+  // Pasted and moved to the word, then laid on the page (#35).
   placeSticker: (path, target) => pasteStickerAt(path, target),
 };
 
