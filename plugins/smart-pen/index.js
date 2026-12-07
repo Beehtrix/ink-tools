@@ -80,7 +80,7 @@ const runner = createRunner(
   },
 );
 let stopMotion = null;
-// Finger taps that pick a tool through Handwriting Language (#270): `gestures`, from live.ts.
+// Finger taps that pick a tool through the accessibility service of #270: `gestures`, from live.ts.
 
 setModuleHost({
   startText: () => buttons.registerAll(),

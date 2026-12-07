@@ -173,7 +173,7 @@ test('the requirement is data: the file permissions and the service by its ready
   expect(requirements).toEqual([
     {kind: 'permission', permission: PERMISSIONS[0]},
     {kind: 'permission', permission: PERMISSIONS[1]},
-    {kind: 'service', app: 'Handwriting Language', readyFile: READY},
+    {kind: 'service', readyFile: READY},
   ]);
 });
 

@@ -9,7 +9,7 @@ import java.nio.file.Paths;
 /**
  * The Needs and Error states say what ui-kit's say (#258): the shared button words equal
  * packages/ui-kit/src/problem.ts, each Needs has a what and a why, and an Error splits its
- * sentence into a reason and what to try. Argument: the app folder, as WatcherCommandTest has it.
+ * sentence into a reason and what to try. Argument: the app folder.
  */
 public final class ProblemStatesTest {
   public static void main(String[] args) throws IOException {

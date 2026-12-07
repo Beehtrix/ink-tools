@@ -23,7 +23,7 @@ const LANGUAGES_TEST = path.join(root, '../../packages/sn-adapter/native-tests/c
 const CASES = path.join(root, '../../registry/languages/cases.json');
 const build = path.join(root, 'build');
 const PACKAGE = 'com.supernotetools.lingo';
-/** The XML namespace of the manifest and the watcher's configuration. */
+/** The XML namespace of the manifest. */
 const ANDROID_NS = 'http://schemas.android.com/apk/res/android';
 /**
  * The tablet's API level, both minimum and target: registry item system.android (#295).

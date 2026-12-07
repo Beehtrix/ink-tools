@@ -53,7 +53,7 @@ export function createGestures(host: GesturesHost) {
     async start(): Promise<GestureCheck> {
       last = await checkGestures(host.requirements, host);
       if (last.kind !== 'met') {
-        host.log(`unavailable: ${last.kind === 'failed' ? last.reason : last.missing.map(need => need.kind === 'permission' ? need.permission : need.app).join(', ')}`);
+        host.log(`unavailable: ${last.kind === 'failed' ? last.reason : last.missing.map(need => need.kind === 'permission' ? need.permission : 'accessibility service').join(', ')}`);
         return last;
       }
       if (!stop) {

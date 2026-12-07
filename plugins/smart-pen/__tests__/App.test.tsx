@@ -291,16 +291,16 @@ test('Gestures show as unavailable with the missing piece and its step (#245, #2
   const {tree} = await mount(DEFAULT_PEN_SETTINGS, () => {}, {
     checkGestures: async () => ({
       kind: 'unmet',
-      missing: [{kind: 'service', app: 'Handwriting Language', readyFile: '/shared/ready'}],
+      missing: [{kind: 'service', readyFile: '/shared/ready'}],
     }),
   });
   section(tree, 'Gestures');
   section(tree, 'Two-Finger Tap');
   const shown = shownTexts(tree.root);
   expect(shown).toContain(
-    'Gestures are unavailable: this version of Handwriting Language has no accessibility service.',
+    'Gestures are unavailable: the helper service that presses the toolbar is not available yet.',
   );
-  // No step names a service the shipped Handwriting Language leaves out (#617, #270).
+  // No step names a service no build ships yet (#270).
   expect(shown.join(' ')).not.toMatch(/Accessibility/);
   // Unmet, the lists are grey and choose nothing (#270).
   const pen = control(tree, 'Two-Finger Tap: Lasso');
