@@ -183,17 +183,6 @@
    ]
   },
   {
-   "out": "plugins/lasso-actions/assets/image",
-   "kind": "plugin",
-   "tabler": [
-    "camera",
-    {
-     "name": "search",
-     "badge": true
-    }
-   ]
-  },
-  {
    "out": "plugins/lasso-actions/assets/sticker",
    "kind": "plugin",
    "tabler": [
