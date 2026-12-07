@@ -245,28 +245,6 @@ case "$1" in
                 else
                     echo 'No result found.'
                 fi ;;
-            "date +%s") echo 1800000000 ;;
-            "date '+%m-%d %H:%M:%S.000'") echo '11-16 23:00:00.000' ;;
-            "mkdir -p "*) : ;;
-            "cmd package resolve-activity"*)
-                if grep -qF "${2##* }" "$ADB_FILES/gone"; then echo 'No activity found'; else echo "priority=0"; echo "${2##* }"; fi ;;
-            "cmd package query-receivers"*)
-                if grep -qF "${2##* }" "$ADB_FILES/gone"; then echo 'No receivers found'; else echo "${2##* }"; fi ;;
-            pidof*) cat "$ADB_FILES/pids" ;;
-            "stat -c"*) cat "$ADB_FILES/size" ;;
-            "pm list packages -3") echo package:com.example.one ;;
-            "pm list packages -s") echo package:com.ratta.supernote.note ;;
-            "content insert"*) [ -f "$ADB_FILES/insert-error" ] && cat "$ADB_FILES/insert-error"; : ;;
-            "content query --uri content://com.ratta.supernote.task.provider/tasks_table"*)
-                left=$(cat "$ADB_FILES/trigger-reads")
-                if [ -f "$ADB_FILES/query-silent" ]; then
-                    :
-                elif [ "$left" -gt 0 ]; then
-                    [ "$left" -lt 100 ] && echo $((left - 1)) > "$ADB_FILES/trigger-reads"
-                    echo 'Row: 0 id=31'
-                else
-                    echo 'No result found.'
-                fi ;;
             uiautomator)
                 cat "$ADB_FILES/events"
                 # ADB_EVENTS_KILLED: a screen dump by another call kills the stream, as on the Manta (#532).
