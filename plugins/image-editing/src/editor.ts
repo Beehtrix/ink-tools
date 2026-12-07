@@ -358,6 +358,11 @@ async function readLasso(
     // One picture with shapes, text or other elements over it, as the owner's photo over a rounded
     // rectangle (#522): the editor opens on it, and each edit takes it out of its lasso.
     const pictures = lassoed.value.filter(isPicture);
+    if (pictures.length === 0) {
+      // Strokes or a shape alone pass the lasso row's types (#756): the editor shows what it needs.
+      deps.log('editor: no picture in the lasso');
+      return NO_LASSO;
+    }
     return pictures.length === 1
       ? {rect: {...pictures[0].picture.rect}, guided: false}
       : copy['press.notPicture'];

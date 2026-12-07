@@ -10,10 +10,10 @@ import {
   BUTTON_TYPE_SIDEBAR,
   closePluginView,
   docPageImage,
-  EDIT_DATA_STROKES,
   getCurrentPageNum,
   getPluginDirPath,
   initPlugin,
+  lassoTypes,
   nativeTimers,
   onMotion,
   pickFile,
@@ -97,7 +97,8 @@ registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   id: SEND_SELECTION_ID,
   name: copy.sendSelectionButton,
   icon: Image.resolveAssetSource(require('./assets/send-selection.png')).uri,
-  editDataTypes: [EDIT_DATA_STROKES],
+  // Any lasso goes as a picture (#756).
+  editDataTypes: lassoTypes('anything'),
   showType: SHOW_NO_VIEW,
 }, {opensView: true}).then(result => report('send selection button', result));
 
@@ -105,7 +106,7 @@ registerButton(BUTTON_TYPE_LASSO, ['NOTE'], {
   id: SEND_TEXT_ID,
   name: copy.sendTextButton,
   icon: Image.resolveAssetSource(require('./assets/send-text.png')).uri,
-  editDataTypes: [EDIT_DATA_STROKES],
+  editDataTypes: lassoTypes('handwriting'),
   showType: SHOW_FULL_VIEW,
 }).then(result => report('send text button', result));
 

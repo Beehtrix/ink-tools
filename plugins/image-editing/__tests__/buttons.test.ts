@@ -4,7 +4,6 @@ import {
   BUTTON_TYPE_LASSO,
   BUTTON_TYPE_SIDEBAR,
   ButtonDeps,
-  EDIT_DATA_ANY,
   registerEditorButton,
   SHOW_FULL_VIEW,
 } from '../src/buttons';
@@ -23,7 +22,7 @@ function fakeDeps(held: readonly number[] = []) {
   return {deps, logs};
 }
 
-test('the plugin registers one lasso button, «Image Editing», for any lasso, with a full view (#522)', async () => {
+test('the plugin registers one lasso button, «Image Editing», for a picture with ink or shapes, with a full view (#522, #756)', async () => {
   const {deps} = fakeDeps();
   expect(await registerEditorButton(deps)).toEqual(ok(true));
   const register = deps.register as jest.Mock;
@@ -36,7 +35,8 @@ test('the plugin registers one lasso button, «Image Editing», for any lasso, w
     {
       id: EDITOR_BUTTON_ID,
       name: 'Image Editing…',
-      editDataTypes: [...EDIT_DATA_ANY],
+      // Strokes, a picture and a shape; a text box alone stays grey (#756).
+      editDataTypes: [0, 2, 5],
       showType: SHOW_FULL_VIEW,
       icon: 'file:///editor.png',
     },

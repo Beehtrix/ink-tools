@@ -17,3 +17,25 @@ export const EDIT_DATA_STROKES = 0;
 export const EDIT_DATA_PICTURE = 2;
 /** Every lasso data type (strokes, title, picture, text, link, geometric shape): a row live for any lasso. */
 export const EDIT_DATA_ANY: readonly number[] = [0, 1, 2, 3, 4, 5];
+
+/**
+ * What a lasso row's action works on (#756), the one owner of each row's `editDataTypes`. A row is
+ * grey unless every type the lasso holds is listed (`docs/supernote.md` › Plugins, measured
+ * 2026-11-27, #522), so a need lists each type its action can take:
+ * - `handwriting`: strokes to recognize.
+ * - `writing`: strokes or a text box (`setLassoTitle` takes no picture).
+ * - `picture`: a picture, alone or with ink or shapes over it; a lasso with no picture passes this
+ *   filter (inference until the device probe), so the action shows what it needs.
+ * - `anything`: every element kind.
+ */
+export type LassoNeed = 'handwriting' | 'writing' | 'picture' | 'anything';
+
+const LASSO_TYPES: Record<LassoNeed, readonly number[]> = {
+  handwriting: [EDIT_DATA_STROKES],
+  writing: [EDIT_DATA_STROKES, 3],
+  picture: [EDIT_DATA_STROKES, EDIT_DATA_PICTURE, 5],
+  anything: EDIT_DATA_ANY,
+};
+
+/** The `editDataTypes` a lasso row registers for `need`, a fresh array. */
+export const lassoTypes = (need: LassoNeed): number[] => [...LASSO_TYPES[need]];

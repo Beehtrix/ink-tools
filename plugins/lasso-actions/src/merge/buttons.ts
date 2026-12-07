@@ -19,6 +19,8 @@ export const MERGE_BUTTONS: readonly PluginButton[] = [
     id: MERGE_ID,
     name: copy['button.merge'],
     icon: 'merge.png',
+    // Every element kind merges into the picture (#712, #756).
+    lasso: 'anything',
     needs: [FILE_READ, {...FILE_WRITE, reason: copy['permission.merge']}],
   },
 ];

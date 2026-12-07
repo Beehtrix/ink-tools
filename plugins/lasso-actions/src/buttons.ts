@@ -9,6 +9,8 @@ import {
   BUTTON_TYPE_SIDEBAR,
   EDIT_DATA_STROKES,
   hasPermission,
+  lassoTypes,
+  type LassoNeed,
   PERMISSION_FILE_READ,
   PERMISSION_FILE_WRITE,
   PERMISSION_INTERNET,
@@ -61,14 +63,23 @@ export const FILE_WRITE: Need = {
 export type SwitchRef = {key: SwitchKey} | {direction: string};
 
 /** One button the plugin registers: its id and name, its icon and what its press needs. */
-export type PluginButton = {
+/** A lasso «⋯» row by default; `kind: 'sidebar'` is the NOTE toolbar's «Plugins» menu (#249). */
+export type PluginButton = PluginButtonBase &
+  (
+    | {kind: 'sidebar'; lasso?: never}
+    | {
+        kind?: 'lasso';
+        /** What the row's action works on, which sets the lasso types it is live for (#756). */
+        lasso: LassoNeed;
+      }
+  );
+
+type PluginButtonBase = {
   id: number;
   name: string;
   /** Its icon file in `assets/`, distinct for each button (#107). */
   icon: string;
   needs: readonly Need[];
-  /** A lasso «⋯» row by default; `sidebar` is the NOTE toolbar's «Plugins» menu (#249). */
-  kind?: 'lasso' | 'sidebar';
   /** True when a press opens the plugin's view; a no-view press by default. */
   showView?: boolean;
   /** A no-view press that opens the plugin's view itself once it read the lasso, so its name ends with «…» (#666). */
@@ -104,7 +115,7 @@ const TRANSLATE_NEEDS: readonly Need[] = [
 
 export const BUTTONS: readonly LassoButton[] = [
   // A mode with no button of its own (#754) is searched only from «Choose Image…».
-  ...MODES.flatMap(mode =>
+  ...MODES.flatMap((mode): LassoButton[] =>
     mode.buttonId === null || mode.icon === null
       ? []
       : [
@@ -113,6 +124,7 @@ export const BUTTONS: readonly LassoButton[] = [
             id: mode.buttonId,
             name: mode.name,
             icon: mode.icon,
+            lasso: 'handwriting',
             needs: [
               {...INTERNET, reason: copy['permission.pictures']},
               FILE_READ,
@@ -126,6 +138,7 @@ export const BUTTONS: readonly LassoButton[] = [
     id: CHOOSE_BUTTON_ID,
     name: CHOOSE_BUTTON_NAME,
     icon: 'choose.png',
+    lasso: 'handwriting',
     opensView: true,
     needs: [
       {...INTERNET, reason: copy['permission.pictures']},
@@ -138,6 +151,7 @@ export const BUTTONS: readonly LassoButton[] = [
     id: DEFINE_BUTTON_ID,
     name: copy['button.define'],
     icon: 'definition.png',
+    lasso: 'handwriting',
     needs: [INTERNET, FILE_READ],
   },
   {
@@ -145,13 +159,15 @@ export const BUTTONS: readonly LassoButton[] = [
     id: SUMMARY_BUTTON_ID,
     name: copy['button.summary'],
     icon: 'summary.png',
+    lasso: 'handwriting',
     needs: [{...INTERNET, reason: copy['permission.summary']}, FILE_READ],
   },
-  ...TRANSLATIONS.map(translation => ({
+  ...TRANSLATIONS.map((translation): LassoButton => ({
     switch: {direction: translation.key},
     id: translation.buttonId,
     name: translation.name,
     icon: translation.icon,
+    lasso: 'handwriting',
     needs: TRANSLATE_NEEDS,
   })),
 ];
@@ -253,7 +269,7 @@ export async function syncStates(
             id: button.id,
             name: button.name,
             icon: iconUri(button.icon),
-            ...(sidebar ? {} : {editDataTypes: [EDIT_DATA_STROKES]}),
+            ...(sidebar ? {} : {editDataTypes: lassoTypes(button.lasso)}),
             showType: button.showView ? SHOW_FULL_VIEW : SHOW_NO_VIEW,
           },
           ...(button.opensView ? [{opensView: true}] : []),

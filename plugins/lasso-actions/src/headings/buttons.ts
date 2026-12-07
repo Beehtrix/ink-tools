@@ -17,6 +17,8 @@ export const HEADING_BUTTONS: readonly (PluginButton & {
   id: FIRST_HEADING_ID + level - 1,
   name: copy['button.heading'](level),
   icon: `heading-${level}.png`,
+  // Handwriting or a text box becomes the title (#755); a picture cannot (#756).
+  lasso: 'writing',
   // The lasso calls need file read (#128); the title is written in the note.
   needs: [FILE_READ, {...FILE_WRITE, reason: copy['permission.heading']}],
 }));

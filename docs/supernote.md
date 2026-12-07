@@ -301,7 +301,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   alone (`[2]`) is grey for a lasso of a picture with ink over it (`trailNum 6, bitmapNum 1`), so
   every type the lasso holds must be listed [measured, Image Editing 0.1.0 beta 17, Manta,
   2026-11-27, [#522](https://github.com/martonpaulo/ink-tools/issues/522)]; that a button for every
-  type (`[0, 1, 2, 3, 4, 5]`) is live for that lasso is [unverified].
+  type (`[0, 1, 2, 3, 4, 5]`) is live for that lasso is [unverified]. Each lasso row now registers
+  the types of what its action works on, from sn-adapter's `lassoTypes` (`[0]` handwriting,
+  `[0, 3]` the Heading rows, `[0, 2, 5]` Image Editing, every type for Merge and Send Selection);
+  that a row for `[0, 2, 5]` is live for strokes alone, so the action shows what it needs, is
+  [inference, the device probe of [#756](https://github.com/martonpaulo/ink-tools/issues/756)].
 - A plugin's declared permissions stay «Ask Every Time» until the plugin calls
   `requestPermission`: no dialog shows without that call, and every file call fails. Settings ›
   Apps › Plugins › the plugin › Permissions sets each one to Allow, Ask Every Time or Don't Allow

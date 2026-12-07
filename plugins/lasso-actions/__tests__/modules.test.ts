@@ -1,5 +1,10 @@
 /** Lasso Actions' module table and settings file (#306): old shape, new shape, corrupt file, and an off module. */
-import {buttonKindProblem, ok} from '@ink-tools/sn-adapter/official';
+import {
+  buttonKindProblem,
+  EDIT_DATA_PICTURE,
+  lassoTypes,
+  ok,
+} from '@ink-tools/sn-adapter/official';
 import {
   activeLookup,
   MODULE_IDS,
@@ -203,4 +208,23 @@ test('each button of every module has the name of its kind, as the device checks
   const calls = deps.register.mock.calls as unknown as Parameters<ButtonDeps['register']>[];
   expect(calls).toHaveLength(buttons.length);
   expect(calls.map(([, , config, options]) => buttonKindProblem(config, options)).filter(Boolean)).toEqual([]);
+});
+
+test('every lasso row of every module declares what it works on and registers its types (#756)', async () => {
+  resetButtonsForTests();
+  afterThis = resetButtonsForTests;
+  const deps = fakeDeps();
+  const buttons = MODULES.flatMap(row => row.buttons);
+  const rows = buttons.filter(button => button.kind !== 'sidebar');
+  expect(rows.filter(button => button.lasso === undefined).map(button => button.name)).toEqual([]);
+  await syncStates(buttons.map(button => ({button, on: true})), deps);
+  const calls = deps.register.mock.calls as unknown as Parameters<ButtonDeps['register']>[];
+  const types = new Map(calls.map(([, , config]) => [config.id, config.editDataTypes]));
+  expect(rows.map(button => [button.name, types.get(button.id)])).toEqual(
+    rows.map(button => [button.name, lassoTypes(button.lasso!)]),
+  );
+  // A picture is grey for the Heading rows and live for Merge (#756).
+  const byName = new Map(rows.map(button => [button.name, types.get(button.id)]));
+  expect(byName.get('Heading 1')).not.toContain(EDIT_DATA_PICTURE);
+  expect(byName.get('Merge Into Picture')).toContain(EDIT_DATA_PICTURE);
 });

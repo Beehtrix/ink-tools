@@ -211,6 +211,12 @@ describe('a press with nothing lassoed, as from the toolbar button (#248)', () =
     expect(editorState()).toEqual({phase: 'needs'});
   });
 
+  test('a lasso of strokes alone, which the row lets through, shows the same Needs state (#756)', async () => {
+    const {deps} = fakeDeps([stroke, {...stroke, numInPage: 4}]);
+    await openEditor(deps);
+    expect(editorState()).toEqual({phase: 'needs'});
+  });
+
   test("the host's no-lasso code 904 shows the same Needs state", async () => {
     const {deps} = fakeDeps();
     deps.lassoed = jest.fn(async () =>
