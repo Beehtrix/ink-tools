@@ -20,7 +20,7 @@
       "lastVerified": "unverified",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "#293 adds a parse of a fixture note per firmware"
+        "name": "note-editor FirmwareFixtureTests"
       },
       "active": "note-editor NoteFile.swift",
       "issues": [

@@ -48,7 +48,7 @@ public final class Registry {
       new Item("note.activity", 3, "tests", "inkctl", "inkctl routes", null, "inkctl note open and note new", null),
       new Item("note.screen-ids", 4, "tests", "inkctl", null, "finding the controls is the test itself", "inkctl", null),
       new Item("note.fonts-folder", 5, "user", "inkctl", null, "the font menu shows only on the screen", "inkctl font install", null),
-      new Item("notefile.format-versions", 2, "user", "note-editor", null, "#293 adds a parse of a fixture note per firmware", "note-editor NoteFile.swift", null),
+      new Item("notefile.format-versions", 2, "user", "note-editor", "note-editor FirmwareFixtureTests", null, "note-editor NoteFile.swift", null),
       new Item("notefile.picture-png", 2, "user", "image-editing", null, "NotePictures' JVM tests read the fixture notes the tablet made; an Image Editing edit on a picture with ink over it reads it on the device, and a changed layout refuses the edit with why", "plugin-files NotePictures.java", null),
       new Item("notefile.writer-byte-edit", 5, "user", "note-editor", null, "a written note is checked by opening it on the tablet", "note-editor NoteWriter.swift", null),
       new Item("notefile.greyscale-codes", 2, "user", "note-editor", null, "the fixture pages are compared with the tablet's PNG in NoteFormat's tests; a new firmware's capture checks them again", "note-editor RattaRLE.swift", null),
