@@ -37,7 +37,7 @@ public final class Registry {
   /** The items this app reads. */
   public static final List<Item> ITEMS = Collections.unmodifiableList(Arrays.asList(
       new Item("plugin-api.floating-insert", 5, "user", "device-link", null, "needs a picture insert on a note page", "device-link src/receive/receive.ts", null),
-      new Item("pluginhost.file-sandbox", 5, "user", "picture-search", null, "#293 adds a write and delete of a test file in each allowed folder", "picture-search native SafePaths.java", null),
+      new Item("pluginhost.file-sandbox", 5, "user", "picture-search", "inkctl firmware check", null, "picture-search native SafePaths.java", null),
       new Item("system.screen", 1, "user", "sn-adapter", "inkctl status", null, "sn-adapter registry.generated.ts", null)));
 
   /** PluginHost's file rules: a plugin writes only in its private folder and the shared MyStyle folder; picture-search's module allows only the plugin's own folders; the built-in Sticker plugin keeps its library in its own private folder, and its Import lists sticker collections, ZIP files with the stickerCollectionExtension that hold .sticker files, from stickerCollectionFolder; a sticker path in one of the stickerImportFolders is moved to the plugin's own folder (pluginhost.file-sandbox). */
