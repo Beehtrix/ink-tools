@@ -135,7 +135,6 @@ test('the default directions register their buttons, PT→ES stays off, and Inte
     {
       ...defaultSettings,
       illustration: false,
-      photo: false,
       choose: false,
       summary: false,
     },

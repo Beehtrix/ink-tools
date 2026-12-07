@@ -29,7 +29,7 @@ import {
   Tile,
 } from '../choose';
 import {copy, pictureCopy} from '../copy';
-import {MODES, type Mode} from '../modes';
+import {CHOOSE_MODES, type Mode} from '../modes';
 import {LOOKUP_PROFILE} from '../profile';
 
 /** Two tiles per row; the rows follow from PAGE_SIZE: three for six. */
@@ -59,7 +59,7 @@ export function ChooseScreen({
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const mode = MODES[modeIndex];
+  const mode = CHOOSE_MODES[modeIndex];
   const close = () => {
     if (!busy) {
       closeChoose();
@@ -127,12 +127,12 @@ export function ChooseScreen({
       />
       <View style={styles.modes}>
         <Tabs
-          items={MODES.map(each => ({
+          items={CHOOSE_MODES.map(each => ({
             key: each.kind,
             label: copy[`choose.${each.kind}`],
           }))}
           openKey={mode.kind}
-          onOpen={key => setModeIndex(MODES.findIndex(each => each.kind === key))}
+          onOpen={key => setModeIndex(CHOOSE_MODES.findIndex(each => each.kind === key))}
           disabled={busy}
         />
       </View>

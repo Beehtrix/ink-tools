@@ -144,10 +144,10 @@ Ink2Pic's settings or picture library (owner D40 B, [#110](https://github.com/ma
 from the tablet; its folder gets no new work ([#45](https://github.com/martonpaulo/ink-tools/issues/45)). **It is the first plugin to ship after
 `bridge`** (the owner's biggest daily pain). **Mode selection (interview 2026-11-14):** each mode
 that inserts at once is its own **lasso button**, chosen before the search — not a post-hoc toggle:
-«Insert Sticker» (vector/sticker/OpenMoji), «Insert Image» (real photo), «Insert Definition», «Insert Summary» (3-line bio / summary), and one «Translate Español → Português» button per direction (below).
+«Insert Sticker» (vector/sticker/OpenMoji), «Insert Definition», «Insert Summary» (3-line bio / summary), and one «Translate Español → Português» button per direction (below).
 The names follow the wording of Supernote's own lasso menu, a verb and a noun in title case (owner,
 [#167](https://github.com/martonpaulo/ink-tools/issues/167)). «Choose Image» is the one
-button that opens the results: its Illustrations and Photos tabs stay behind that one button, and
+button that opens the results: its Photos and Illustrations tabs, Photos first, stay behind that one button, and
 the one-button-per-mode rule covers the direct insert buttons only (owner, [#156](https://github.com/martonpaulo/ink-tools/issues/156)). Pains and scope:
 
 - **Relevance is broken on real cases.** "café"/"coffee" returns a heart as the "best" picture;
@@ -156,12 +156,12 @@ the one-button-per-mode rule covers the direct insert buttons only (owner, [#156
 - **Two modes.** An **illustration / vector / sticker** mode (line art, drawings, engravings,
   "Bababum-app" style, OpenMoji) and a **real-photo** mode (people, places). The owner chose a real
   split, not one blended list (relates to [#35](https://github.com/martonpaulo/ink-tools/issues/35)).
-  Built as two lasso buttons, each with its Settings switch ([#111](https://github.com/martonpaulo/ink-tools/issues/111)): «Insert Sticker» searches
-  Commons for drawings first, Openclipart and OpenMoji, and keeps only line art; «Insert Image»
-  searches Commons with no drawings filter and keeps only photos and dark paintings, so a word with
+  Built as two search modes ([#111](https://github.com/martonpaulo/ink-tools/issues/111)): «Insert Sticker», a lasso button with its Settings switch, searches
+  Commons for drawings first, Openclipart and OpenMoji, and keeps only line art; the photo mode, only
+  «Choose Image»'s Photos tab since its «Insert Image» button was removed ([#754](https://github.com/martonpaulo/ink-tools/issues/754)), searches Commons with no drawings filter and keeps only photos and dark paintings, so a word with
   only clip art inserts no picture and says so. «Insert Sticker» pastes its drawing as a Supernote
   sticker, written by the SDK's `convertElement2Sticker` and pasted by `insertSticker`, so it can be
-  used again; «Insert Image» inserts a picture (owner D32 A, [#35](https://github.com/martonpaulo/ink-tools/issues/35)). A failed sticker inserts the picture
+  used again; a chosen photo is inserted as a picture (owner D32 A, [#35](https://github.com/martonpaulo/ink-tools/issues/35)). A failed sticker inserts the picture
   instead, and the log says why.
 - **Fixed presets** (owner, [#105](https://github.com/martonpaulo/ink-tools/issues/105)). Each picture button inserts at one small size, 200 px
   wide, and its style is the button's mode (drawings for «Insert Sticker», photos for «Insert

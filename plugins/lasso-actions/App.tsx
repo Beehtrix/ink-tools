@@ -56,7 +56,7 @@ const sourceLabel = (name: string): string =>
 
 /**
  * Lookup's Settings view: one switch per lasso button, every size and colour from the shared ui-kit
- * (#93), named as its button (#167): «Insert Sticker», «Insert Image» (#111), «Choose Image»,
+ * (#93), named as its button (#167): «Insert Sticker» (#111), «Choose Image» (its Photos tab first, #754),
  * «Insert Definition» (#115), then one «Translate Español → Português» switch per direction (#174). Each switch
  * registers or removes its button and is saved to the private folder's settings.json (#142, #22). On open, the
  * view asks for each permission a switched-on button still needs: a press with one missing opens it.

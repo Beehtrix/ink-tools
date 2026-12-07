@@ -8,7 +8,6 @@ import {Image} from 'react-native';
 
 export const ICONS: Readonly<Record<string, number>> = {
   'sticker.png': require('../assets/sticker.png'),
-  'image.png': require('../assets/image.png'),
   'choose.png': require('../assets/choose.png'),
   'definition.png': require('../assets/definition.png'),
   'summary.png': require('../assets/summary.png'),

@@ -22,11 +22,12 @@ export const FIRST_BUTTON_ID = 1000;
 
 export type Mode = {
   kind: PictureMode;
-  buttonId: number;
-  /** The lasso button's name. */
+  /** Its lasso button's id, or null for a mode only «Choose Image…» searches (#754). */
+  buttonId: number | null;
+  /** The lasso button's name, or the Choose tab's for a mode with no button; the log names it. */
   name: string;
-  /** Its opt-in switch in Settings. */
-  settingKey: 'illustration' | 'photo';
+  /** The Settings switch its runs follow: its own button's, else Choose's (#754). */
+  settingKey: 'illustration' | 'choose';
   /**
    * The search's «Photos too» context (#70): false asks Commons for drawings first, true for every
    * picture at once.
@@ -39,8 +40,8 @@ export type Mode = {
    * used again; else as a picture (#35, owner D32 A).
    */
   sticker: boolean;
-  /** Its lasso button's icon file in `assets/` (#107, `src/icons.ts`). */
-  icon: string;
+  /** Its lasso button's icon file in `assets/` (#107, `src/icons.ts`), or null with no button. */
+  icon: string | null;
 };
 
 export const MODES: readonly Mode[] = [
@@ -56,23 +57,32 @@ export const MODES: readonly Mode[] = [
     icon: 'sticker.png',
   },
   {
-    // Real photos: Commons with no drawings filter; clip art and symbols are no photos.
+    // Real photos: Commons with no drawings filter; clip art and symbols are no photos. Only
+    // «Choose Image…» searches it: its «Insert Image» button is gone (owner, 2026-12-07, #754).
     kind: 'photo',
-    buttonId: FIRST_BUTTON_ID + 1,
-    name: copy['button.image'],
-    settingKey: 'photo',
+    buttonId: null,
+    name: copy['choose.photo'],
+    settingKey: 'choose',
     photos: true,
     skipSources: ['openclipart', 'openmoji'],
     sticker: false,
-    icon: 'image.png',
+    icon: null,
   },
 ];
 
 /**
- * «Choose Image» (#156): after the picture modes and «Insert Definition», whose id is
- * FIRST_BUTTON_ID + MODES.length (src/definition.ts).
+ * The lasso rows of earlier builds (#754): «Insert Image», FIRST_BUTTON_ID + 1. A tablet keeps a
+ * button by its id across updates, so start-up asks to remove it, and the id is never used again.
  */
-export const CHOOSE_BUTTON_ID = FIRST_BUTTON_ID + MODES.length + 1;
+export const RETIRED_BUTTON_IDS: readonly number[] = [FIRST_BUTTON_ID + 1];
+
+/** «Choose Image…»'s tabs in order, Photos first and open first (owner, 2026-12-07, #754). */
+export const CHOOSE_MODES: readonly Mode[] = (['photo', 'illustration'] as const).map(
+  kind => MODES.find(mode => mode.kind === kind) as Mode,
+);
+
+/** «Choose Image» (#156): after «Insert Definition», FIRST_BUTTON_ID + 2 (src/definition.ts). */
+export const CHOOSE_BUTTON_ID = FIRST_BUTTON_ID + 3;
 export const CHOOSE_BUTTON_NAME = copy['button.choose'];
 
 /** One translation button: its direction, its Settings key and its id and name. */

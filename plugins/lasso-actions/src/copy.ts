@@ -58,7 +58,6 @@ export const copy = {
   'heading.notTitled': 'The text was written, but it could not be made a heading.',
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
-  'button.image': 'Insert Image',
   /** The lasso button, whose press opens the Choose Image view, so it ends with «…» (#666). */
   'button.choose': 'Choose Image…',
   'button.define': 'Insert Definition',

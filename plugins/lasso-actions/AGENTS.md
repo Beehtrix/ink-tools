@@ -55,8 +55,8 @@ search, pixel measures, file store, settings store and «Insert best picture» f
 `../../packages/picture-search` ([#125](https://github.com/martonpaulo/supernote-tools/issues/125), [#142](https://github.com/martonpaulo/supernote-tools/issues/142)); the retired plugin's library and picks
 were not carried over (D40 B). Its search lab is `lab/` ([#63](https://github.com/martonpaulo/ink-tools/issues/63), [#288](https://github.com/martonpaulo/ink-tools/issues/288)).
 Button names follow the wording of Supernote's own lasso menu, a verb and a noun in title case
-(owner, [#167](https://github.com/martonpaulo/supernote-tools/issues/167)). `src/modes.ts` owns the two picture modes, «Insert Sticker» (illustration) and «Insert Image» (photo): button ids from
-1000, Settings keys and search style, with the measured split `keepMode` in the shared package
+(owner, [#167](https://github.com/martonpaulo/supernote-tools/issues/167)). `src/modes.ts` owns the two picture modes, «Insert Sticker» (illustration, its own button) and Photos (photo, a «Choose Image» tab only, [#754](https://github.com/martonpaulo/ink-tools/issues/754)): button ids from
+1000, the retired «Insert Image» id 1001 never reused, Settings keys and search style, with the measured split `keepMode` in the shared package
 ([#111](https://github.com/martonpaulo/supernote-tools/issues/111)). `src/pictures.ts` runs each as a no-view press over picture-search's shared
 «Insert best picture» flow, with the mode's sources and style; only the mode's measured tiles stay,
 and a press that inserts nothing writes its sentence below the word. A written line searches the longest trailing word group that is a Wikipedia article, else its last word (picture-search's `resolvePhrase`, one request), and the picture goes below those words, their share of the lasso by characters (`wordsRect`, [#18](https://github.com/martonpaulo/ink-tools/issues/18)). Pictures go to

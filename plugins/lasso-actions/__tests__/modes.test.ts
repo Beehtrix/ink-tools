@@ -11,7 +11,15 @@ import {
   pixelKind,
   SearchResult,
 } from '@ink-tools/picture-search';
-import {FIRST_BUTTON_ID, MODES, modeAdapters} from '../src/modes';
+import {ok} from '@ink-tools/sn-adapter/official';
+import {BUTTONS, removeRetiredButtons} from '../src/buttons';
+import {
+  CHOOSE_MODES,
+  FIRST_BUTTON_ID,
+  MODES,
+  modeAdapters,
+  RETIRED_BUTTON_IDS,
+} from '../src/modes';
 
 /** A white page; each tile below changes what it needs. */
 const paper: Measures = {
@@ -180,16 +188,33 @@ test('the tiles measure as the kinds the split reads', () => {
   expect(pixelKind(blank)).toBe('blank');
 });
 
-test('each mode has its own button id, from Lookup\'s first one', () => {
-  const ids = MODES.map(mode => mode.buttonId);
-  expect(new Set(ids).size).toBe(MODES.length);
-  ids.forEach(id => {
-    expect(id).toBeGreaterThanOrEqual(FIRST_BUTTON_ID);
-  });
-  expect(MODES.map(mode => mode.name)).toEqual([
-    'Insert Sticker',
-    'Insert Image',
+test('only the sticker mode has a lasso button; the photo mode is a Choose tab (#754)', () => {
+  expect(MODES.map(mode => [mode.kind, mode.buttonId, mode.name])).toEqual([
+    ['illustration', FIRST_BUTTON_ID, 'Insert Sticker'],
+    ['photo', null, 'Photos'],
   ]);
+  expect(RETIRED_BUTTON_IDS).toEqual([FIRST_BUTTON_ID + 1]);
+  const ids = BUTTONS.map(button => button.id);
+  RETIRED_BUTTON_IDS.forEach(id => expect(ids).not.toContain(id));
+  expect(BUTTONS.map(button => button.name)).not.toContain('Insert Image');
+});
+
+test('«Choose Image…» lists Photos, then Illustrations (#754)', () => {
+  expect(CHOOSE_MODES.map(mode => mode.kind)).toEqual(['photo', 'illustration']);
+});
+
+test('start-up asks to remove the retired rows without waiting for an answer (#754)', async () => {
+  const lines: string[] = [];
+  const unregister = jest.fn((id: number) =>
+    id === FIRST_BUTTON_ID + 1 ? Promise.resolve(ok(true)) : new Promise<never>(() => {}),
+  );
+  expect(
+    removeRetiredButtons({unregister: unregister as never, log: line => lines.push(line)}),
+  ).toBeUndefined();
+  expect(unregister.mock.calls.map(call => call[0])).toEqual([FIRST_BUTTON_ID + 1]);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(lines).toEqual([`removed lasso row ${FIRST_BUTTON_ID + 1} of an earlier build`]);
 });
 
 test('the photo mode leaves out clip art and symbols; illustration keeps every source', () => {

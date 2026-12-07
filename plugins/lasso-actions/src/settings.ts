@@ -19,7 +19,6 @@ export type LookupSettings = {
   /** «Insert Summary», a 3-sentence bio or topic summary (#114). */
   summary: boolean;
   illustration: boolean;
-  photo: boolean;
   /** «Choose Image», the button that opens the result list (#156, owner D19 A). */
   choose: boolean;
   /**
@@ -76,7 +75,6 @@ export function withSource(
 
 export const SWITCH_KEYS: readonly SwitchKey[] = [
   'illustration',
-  'photo',
   'choose',
   'definition',
   'summary',
@@ -98,7 +96,6 @@ export const defaultSettings: LookupSettings = {
   // On: the owner wants the text insert more than a one-word definition (docs/plugin-scope.md).
   summary: true,
   illustration: true,
-  photo: true,
   choose: true,
   directions: Object.fromEntries(
     ALL_DIRECTIONS.map(direction => {

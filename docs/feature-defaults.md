@@ -65,7 +65,6 @@ Settings live in the private folder's `settings.json`, version 2.
 | :--- | :--- | :--- | :--- |
 | Word Lookup | on | Lasso Actions › Modules › Lookup | `modules.lookup` |
 | Word Lookup › Insert Sticker | on | Lasso Actions › Lookup › Insert Sticker | `lookup.illustration` |
-| Word Lookup › Insert Image | on | Lasso Actions › Lookup › Insert Image | `lookup.photo` |
 | Word Lookup › Choose Image | on | Lasso Actions › Lookup › Choose Image | `lookup.choose` |
 | Word Lookup › Insert Definition | off | Lasso Actions › Lookup › Insert Definition | `lookup.definition` |
 | Word Lookup › Insert Summary | on | Lasso Actions › Lookup › Insert Summary | `lookup.summary` |

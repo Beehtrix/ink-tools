@@ -180,7 +180,7 @@ export function modeDeps(
   measureFirst: typeof measureFirstPages = measureFirstPages,
 ): QuickInsertDeps {
   const sources = modeAdapters(mode, DEFAULT_ADAPTERS);
-  // «Insert Sticker» pastes a sticker, «Insert Image» a picture (#35).
+  // «Insert Sticker» pastes a sticker, Choose's Photos tab a picture (#35, #754).
   const modeOptions = async () => ({
     ...(await LOOKUP_PICTURES.options()),
     sticker: mode.sticker,

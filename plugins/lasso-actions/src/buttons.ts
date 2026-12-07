@@ -29,6 +29,7 @@ import {
   CHOOSE_BUTTON_ID,
   CHOOSE_BUTTON_NAME,
   MODES,
+  RETIRED_BUTTON_IDS,
   TRANSLATIONS,
 } from './modes';
 import type {LookupSettings, SwitchKey} from './settings';
@@ -102,17 +103,24 @@ const TRANSLATE_NEEDS: readonly Need[] = [
 ];
 
 export const BUTTONS: readonly LassoButton[] = [
-  ...MODES.map(mode => ({
-    switch: {key: mode.settingKey},
-    id: mode.buttonId,
-    name: mode.name,
-    icon: mode.icon,
-    needs: [
-      {...INTERNET, reason: copy['permission.pictures']},
-      FILE_READ,
-      FILE_WRITE,
-    ],
-  })),
+  // A mode with no button of its own (#754) is searched only from «Choose Image…».
+  ...MODES.flatMap(mode =>
+    mode.buttonId === null || mode.icon === null
+      ? []
+      : [
+          {
+            switch: {key: mode.settingKey},
+            id: mode.buttonId,
+            name: mode.name,
+            icon: mode.icon,
+            needs: [
+              {...INTERNET, reason: copy['permission.pictures']},
+              FILE_READ,
+              FILE_WRITE,
+            ],
+          },
+        ],
+  ),
   {
     switch: {key: 'choose'},
     id: CHOOSE_BUTTON_ID,
@@ -261,6 +269,27 @@ export async function syncStates(
         registered.delete(button.id);
       }
     }
+  }
+}
+
+/**
+ * Asks the host to remove the lasso rows of earlier builds (`RETIRED_BUTTON_IDS`, #754) without
+ * waiting: an `unregisterButton` of an id the plugin does not hold never answers on this firmware
+ * (`docs/supernote.md` › Plugins, #226), as Image Editing's legacy rows showed. A removal that does
+ * answer is logged when it settles.
+ */
+export function removeRetiredButtons(
+  deps: Pick<ButtonDeps, 'unregister' | 'log'> = DEVICE,
+): void {
+  for (const id of RETIRED_BUTTON_IDS) {
+    deps
+      .unregister(id)
+      .then(removed => {
+        if (removed.ok) {
+          deps.log(`removed lasso row ${id} of an earlier build`);
+        }
+      })
+      .catch(() => {});
   }
 }
 

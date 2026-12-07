@@ -120,7 +120,7 @@ One rule for every plugin's copy module ([#529](https://github.com/martonpaulo/i
 
 - Letter case follows the tablet's own buttons (owner D99 A): a name, which is a title, a caption,
   a row's title or a button, takes title case, each word capitalised but an article, a conjunction
-  or a short preposition inside it («Heading Size», «Full Width», «Insert Image»). A sentence, which
+  or a short preposition inside it («Heading Size», «Full Width», «Insert Sticker»). A sentence, which
   is a note, a hint, a reason or a status line, takes sentence case.
 - A name has no closing mark. A sentence ends with a full stop, a status line included, in the
   title bar too («Smart Pen stopped with an error.», «3 pieces in the collection.»); a question

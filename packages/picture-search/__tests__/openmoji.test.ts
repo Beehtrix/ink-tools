@@ -170,7 +170,7 @@ describe('the things the ranker reads from the index (#24, #19)', () => {
     expect(namesThing('vintage')).toBe(false);
   });
 
-  it('reads the names without parsing every symbol: «Insert Image» searches without OpenMoji', () => {
+  it('reads the names without parsing every symbol: the photo mode searches without OpenMoji', () => {
     // A full parse builds one language map per symbol; on the tablet that cost the first ranking
     // about 1 s (#19). Counted through a Map that the module builds during the call.
     const Original = globalThis.Map;

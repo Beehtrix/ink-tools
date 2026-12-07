@@ -24,7 +24,7 @@ import {MERGE_ID} from './src/merge/buttons';
 import {DEVICE_HOST as MERGE_HOST, runMerge} from './src/merge/run';
 import {getSettings, readText, saveSettings, writeText} from './src/profile';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
-import {listedOrAll} from './src/buttons';
+import {listedOrAll, removeRetiredButtons} from './src/buttons';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
@@ -39,6 +39,9 @@ registerSettingsEntry(() => {
 }).catch(error => {
   console.error(`Lookup: ${error.message}`);
 });
+
+// «Insert Image» of earlier builds leaves the lasso menu (#754); nothing waits for the answer.
+removeRetiredButtons();
 
 // The saved switches register their lasso buttons (#142): a switch survives a restart. A module
 // that is off registers none (#306). A file in Word Lookup's shape is written once in the new one.

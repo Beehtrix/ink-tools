@@ -15,7 +15,6 @@ import {BUTTONS, resetButtonsForTests} from '../src/buttons';
 import {copy} from '../src/copy';
 import type {MyLanguagesDeps} from '@ink-tools/ui-kit';
 import {DEFINE_BUTTON_ID} from '../src/definition';
-import {MODES} from '../src/modes';
 import {resetSettingsForTests} from '../src/profile';
 
 const files = {
@@ -124,13 +123,11 @@ test('Settings keeps only Image Sources and Data Saver for images, and saves eac
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
-test('one switch per lasso button: both image modes on, the definition off, by default', async () => {
+test('one switch per lasso button: the sticker on, the definition off, no «Insert Image», by default', async () => {
   const tree = await open();
   await section(tree, 'Lookup');
-  expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
-    true,
-    true,
-  ]);
+  expect(isChecked(toggle(tree, 'Insert Sticker'))).toBe(true);
+  expect(tree.root.findAll(node => node.props.accessibilityLabel === 'Insert Image')).toEqual([]);
   expect(isChecked(toggle(tree, 'Insert Definition'))).toBe(false);
   expect(isChecked(toggle(tree, 'Choose Image…'))).toBe(true);
 });
@@ -154,15 +151,14 @@ test('the «Insert Definition» switch registers its lasso button and saves the 
   expect(JSON.parse(text).lookup).toMatchObject({
     definition: true,
     illustration: true,
-    photo: true,
   });
 });
 
-test('both image switches off: no image button, and Settings still opens (#111)', async () => {
+test('the image switches off: no image button, and Settings still opens; a saved «photo» is ignored (#111, #754)', async () => {
   files.readText.mockResolvedValue(
     JSON.stringify({
       illustration: false,
-      photo: false,
+      photo: true,
       choose: false,
       summary: false,
       directions: {'es-pt': false, 'zh-pt': false, 'pt-zh': false},
@@ -170,10 +166,7 @@ test('both image switches off: no image button, and Settings still opens (#111)'
   );
   const tree = await open();
   await section(tree, 'Lookup');
-  expect(MODES.map(mode => isChecked(toggle(tree, mode.name)))).toEqual([
-    false,
-    false,
-  ]);
+  expect(isChecked(toggle(tree, 'Insert Sticker'))).toBe(false);
   await act(async () => {
     toggle(tree, 'Insert Definition').props.onPress();
   });

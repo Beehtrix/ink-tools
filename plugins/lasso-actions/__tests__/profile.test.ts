@@ -73,12 +73,18 @@ describe('the settings file', () => {
     });
   });
 
+  test('a saved «photo» switch of an earlier build is ignored, not a problem (#754)', () => {
+    const read = parseSettings(JSON.stringify({illustration: false, photo: true}));
+    expect(read.problems).toEqual([]);
+    expect(read.settings).not.toHaveProperty('photo');
+    expect(read.settings.illustration).toBe(false);
+  });
+
   test('a saved file reads back as it was written', () => {
     const saved = {
       definition: true,
       summary: false,
       illustration: false,
-      photo: true,
       choose: false,
       directions: {
         'es-ES>pt-BR': true,
@@ -179,10 +185,10 @@ describe('the settings file', () => {
   });
 
   test('a switch that is not true or false takes its default and is named', () => {
-    const parsed = parseSettings('{"photo": "yes", "definition": true}');
+    const parsed = parseSettings('{"choose": "yes", "definition": true}');
     expect(parsed.settings).toEqual({...defaultSettings, definition: true});
     expect(parsed.problems).toEqual([
-      'settings: photo is not true or false; the default is used',
+      'settings: choose is not true or false; the default is used',
     ]);
   });
 
