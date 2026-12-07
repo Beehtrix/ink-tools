@@ -204,7 +204,11 @@ case "$1" in
             "find /storage/emulated/0/Note -name"*) cat "$ADB_FILES/notes-found" ;;
             "find /storage/emulated/0/MyStyle/fonts -type f") cat "$ADB_FILES/fonts-found" ;;
             "am start"*) cat "$ADB_FILES/am"; [ -f "$ADB_FILES/am-goes-to" ] && cat "$ADB_FILES/am-goes-to" > "$ADB_FILES/foreground"; : ;;
-            "am force-stop com.ratta.supernote.pluginhost") : ;;
+            "am force-stop com.ratta.supernote.pluginhost")
+                # $ADB_FILES/pids-after-stop: the host's process once the list's read starts it again (#286).
+                [ -f "$ADB_FILES/pids-after-stop" ] && cp "$ADB_FILES/pids-after-stop" "$ADB_FILES/pids"
+                : ;;
+            "cat /proc/"*"/task/*/comm 2>/dev/null || true") cat "$ADB_FILES/threads" 2>/dev/null; : ;;
             "am broadcast -n com.martonpaulo.inktools.bridge/"*)
                 printf '%s\n' "$2" >> "$ADB_FILES/bridge-calls"
                 if [ -f "$ADB_FILES/bridge-answer" ]; then
@@ -214,6 +218,7 @@ case "$1" in
                     [ -f "$ADB_FILES/bridge-answer-next" ] && mv "$ADB_FILES/bridge-answer-next" "$ADB_FILES/bridge-answer"
                     [ -f "$ADB_FILES/rows-after-bridge" ] && cp "$ADB_FILES/rows-after-bridge" "$ADB_FILES/rows"
                     [ -f "$ADB_FILES/plugin-row-after" ] && cp "$ADB_FILES/plugin-row-after" "$ADB_FILES/plugin-row"
+                    [ -f "$ADB_FILES/pids-after-bridge" ] && cp "$ADB_FILES/pids-after-bridge" "$ADB_FILES/pids"
                 else
                     echo 'Broadcast completed: result=0'
                 fi
@@ -1255,6 +1260,46 @@ echo 999 > "$files/rows-silent"
 run plugin install "$work/local/test.snplg" --overwrite --timeout 0 >/dev/null 2>"$work/err"
 check "a list that never answers fails after the limit, naming the restart (#419)" "$?$(grep -c 'PluginHost restarts after an install' "$work/err")" "11"
 rm -f "$files/rows-silent"
+# #286: an update of a plugin with native code is proven by a newer PluginHost process with the
+# plugin's React threads in it; a host that kept its process is restarted, and none proves nothing.
+cp "$work/local/test.snplg" "$work/js-only.snplg"
+python3 - "$work/local/test.snplg" <<'PY2'
+import json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("PluginConfig.json", json.dumps({"pluginID": "new.plugin", "versionName": "2.0", "nativeCodePackage": "/app.npk"}))
+PY2
+wc -c < "$work/local/test.snplg" | tr -d ' ' > "$files/size"
+native_update() {
+    printf 'Row: 0 name=Snap, pluginID=new.plugin, versionName=1.0, enable=%s\n' "${1:-1}" > "$files/rows"
+    printf 'Row: 0 name=Snap, pluginID=new.plugin, versionName=2.0, enable=%s\n' "${1:-1}" > "$files/rows-after-bridge"
+    echo 4100 > "$files/pids"
+}
+native_update
+echo 4200 > "$files/pids-after-bridge"
+printf 'note.pluginhost\nmqt_new.plugin\nmqt_new.plugin\n' > "$files/threads"
+result=$(run plugin install "$work/local/test.snplg" --overwrite --json 2>"$work/err")
+check "a native update is proven by the host's own restart and the plugin's React thread (#286)" "$?$(printf '%s' "$result" | field "['native']['restarted'],d['native']['pid'],d['native']['thread']")$(called 'am force-stop com.ratta.supernote.pluginhost')" "0('host', '4200', 'mqt_new.plugin')0"
+native_update
+rm -f "$files/pids-after-bridge"
+echo 4300 > "$files/pids-after-stop"
+result=$(run plugin install "$work/local/test.snplg" --overwrite --timeout 1 --json 2>"$work/err")
+check "a host that kept its process after a native update is restarted, then proven (#286)" "$?$(printf '%s' "$result" | field "['native']['restarted'],d['native']['pid']")$(called 'am force-stop com.ratta.supernote.pluginhost')$(grep -c 'PluginHost kept its process' "$work/err")" "0('inkctl', '4300')11"
+native_update
+echo 4200 > "$files/pids-after-bridge"
+printf 'note.pluginhost\nmqt_other.plugi\n' > "$files/threads"
+run plugin install "$work/local/test.snplg" --overwrite --timeout 0 >/dev/null 2>"$work/err"
+check "a native update whose plugin did not start again fails, keeping the package (#286)" "$?$(grep -c 'not proven loaded' "$work/err")$(called 'rm -f ')" "110"
+native_update 0
+printf 'note.pluginhost\n' > "$files/threads"
+result=$(run plugin install "$work/local/test.snplg" --overwrite --timeout 0 --json 2>"$work/err")
+check "a native update of a plugin turned off proves nothing, as the host never starts it (#286)" "$?$(printf '%s' "$result" | field "['native']")" "0None"
+cp "$work/js-only.snplg" "$work/local/test.snplg"
+wc -c < "$work/local/test.snplg" | tr -d ' ' > "$files/size"
+native_update
+result=$(run plugin install "$work/local/test.snplg" --overwrite --json 2>"$work/err")
+check "an update with no native code reads no process (#286)" "$?$(printf '%s' "$result" | field "['native']")$(called 'pidof ')" "0None0"
+rm -f "$files/rows-after-bridge" "$files/pids-after-bridge" "$files/pids-after-stop" "$files/threads" "$work/js-only.snplg"
+: > "$files/pids"
 # #418: an install while a plugin view shows makes PluginHost answer error 100; refuse before any push.
 cp "$files/tree.xml" "$work/tree-before-view"
 printf '%s' '<?xml version="1.0" ?><hierarchy rotation="0"><node package="com.ratta.supernote.pluginhost" text="Close" resource-id="" content-desc="" class="T" bounds="[0,0][10,10]" /></hierarchy>' > "$files/tree.xml"

@@ -813,6 +813,13 @@ HOST_PACKAGE = REGISTRY["pluginhost.setting-service"]["hostPackage"]
 HOST_INSTALL_DONE = "installPlugin: success"
 HOST_INSTALL_FAILED = "installPlugin: failed"
 HOST_UPGRADE = "isUpgrade=true"
+# An update of a plugin with native code needs a new PluginHost process: the old one keeps the old
+# native code loaded, a half-updated plugin (#228). PluginHost restarts itself about 1 s after such an
+# update; once restarted, it starts every enabled plugin, each with React threads named `mqt_` and
+# the start of its pluginID, within about 3 s [measured, Manta, firmware 2559, 2026-12-07, #286].
+NATIVE_RESTART_WAIT = 10.0
+REACT_THREAD_PREFIX = "mqt_"
+THREAD_NAME_LENGTH = 15  # Linux keeps the first 15 characters of a thread name
 SIMPLE_WORD = re.compile(r"[a-z][\w-]*")
 PICKER_PAGE = re.compile(r"(\d+)\s*/\s*(\d+)")
 ROUTE_COMPONENT = re.compile(r"\s+[0-9a-f]+ (\S+/\S+) filter [0-9a-f]+")
@@ -1495,13 +1502,17 @@ def start_activity(device: Device, arguments: str) -> None:
         raise Failure(EXIT_FAILED, "device_error", output.strip())
 
 
+def force_stop(device: Device, package: str) -> None:
+    device.shell(f"am force-stop {shlex.quote(package)}")
+
+
 def close_settings(device: Device) -> None:
     """Close the Settings a run opened, whatever the run's outcome. Settings is its own task, and a
     note opened by intent next leaves it right behind the note, so the hardware Back from that note
     went to Settings [measured, Manta, 2026-11-29, #588]. A failed close is said, never raised: the
     run's own outcome stands."""
     try:
-        device.shell(f"am force-stop {shlex.quote(SETTINGS_PACKAGE)}")
+        force_stop(device, SETTINGS_PACKAGE)
     except Failure as failure:
         print(f"inkctl: Settings stayed open: {failure.message}", file=sys.stderr)
 
@@ -3644,7 +3655,12 @@ def read_plugin_config(path: str) -> dict:
             member = next(name for name in archive.namelist() if name.rpartition("/")[2] == PLUGIN_CONFIG_FILE)
             config = json.loads(archive.read(member))
         code = config.get("versionCode")
-        return {"id": config["pluginID"], "version": config["versionName"], "code": None if code is None else str(code)}
+        return {
+            "id": config["pluginID"],
+            "version": config["versionName"],
+            "code": None if code is None else str(code),
+            "native": bool(config.get("nativeCodePackage")),
+        }
     except (zipfile.BadZipFile, StopIteration, KeyError, ValueError) as error:
         raise bad_usage(f"{path} holds no readable {PLUGIN_CONFIG_FILE} with pluginID and versionName") from error
 
@@ -3904,7 +3920,64 @@ def landed_despite_failure(device: Device, config: dict, limit: float):
     return None
 
 
-def install_through_bridge(device: Device, args: argparse.Namespace, config: dict, installed: list, since: str | None = None) -> tuple:
+def restart_host(device: Device, limit: float) -> None:
+    """Stop PluginHost; the plugin list's read starts it again, and it starts every enabled plugin
+    (#297, #286)."""
+    force_stop(device, HOST_PACKAGE)
+    settled_plugin_rows(device, limit)
+
+
+def host_pid(device: Device) -> str:
+    """PluginHost's process id, or "" while none runs, as during its restart."""
+    return device.shell(f"pidof {shlex.quote(HOST_PACKAGE)} || true").strip()
+
+
+def react_thread(plugin_id: str) -> str:
+    return f"{REACT_THREAD_PREFIX}{plugin_id}"[:THREAD_NAME_LENGTH]
+
+
+def host_threads(device: Device, pid: str) -> list[str]:
+    """The thread names of process `pid`, which the shell user may read for any process."""
+    if not pid.isdigit():
+        return []
+    return device.shell(f"cat /proc/{pid}/task/*/comm 2>/dev/null || true").split()
+
+
+def prove_native_load(device: Device, config: dict, row: dict, before: str | None, limit: float) -> dict | None:
+    """After an update of a plugin with native code: a PluginHost process newer than `before`, the
+    one that ran the update, with the plugin's React threads in it, so the new native code is the
+    loaded one (#286). A host that kept its process is restarted here. None when nothing is to prove:
+    a first install, a plugin with no native code, or a plugin turned off, which the host never starts."""
+    if before is None or not config.get("native") or (row.get("enable") is not None and not is_enabled(row)):
+        return None
+    started = time.monotonic()
+    pid = host_pid(device)
+    while pid in ("", before) and time.monotonic() - started < min(NATIVE_RESTART_WAIT, limit):
+        time.sleep(WAIT_INTERVAL)
+        pid = host_pid(device)
+    restarted = "host"
+    if pid in ("", before):
+        print(f"PluginHost kept its process after the update of {config['id']}: restarting {HOST_PACKAGE}", file=sys.stderr, flush=True)
+        restart_host(device, limit)
+        restarted = "inkctl"
+    thread = react_thread(config["id"])
+    started = time.monotonic()
+    while True:
+        pid = host_pid(device)
+        if pid not in ("", before) and thread in host_threads(device, pid):
+            return {"restarted": restarted, "pid": pid, "thread": thread}
+        if time.monotonic() - started >= limit:
+            raise Failure(
+                EXIT_FAILED,
+                "device_error",
+                f"{config['id']} {config['version']} is installed, but PluginHost did not start it again after the update, "
+                "so its new native code is not proven loaded",
+                f"inkctl shell am force-stop {HOST_PACKAGE}, then inkctl plugin list",
+            )
+        time.sleep(WAIT_INTERVAL)
+
+
+def install_through_bridge(device: Device, args: argparse.Namespace, config: dict, installed: list, since: str | None = None, before: str | None = None) -> tuple:
     pushed = push_file(device, args.file, remote_path(f"{PLUGIN_FOLDER}/{os.path.basename(args.file)}"), args.overwrite)
     code, answer = bridge_result(device, "install", path=pushed["path"])
     # A first install refused with errorCode=100 can still leave its row in the list with its native
@@ -3916,8 +3989,7 @@ def install_through_bridge(device: Device, args: argparse.Namespace, config: dic
         # Another plugin's id on the host's binder thread refused the install; it held after a
         # plugin action ran and cleared after a host restart (measured twice, Manta, 2026-11-26, #297).
         print(f"PluginHost answered {HOST_FOREIGN_PLUGIN}: restarting {HOST_PACKAGE} and installing once more", file=sys.stderr, flush=True)
-        device.shell(f"am force-stop {shlex.quote(HOST_PACKAGE)}")
-        settled_plugin_rows(device, args.timeout)
+        restart_host(device, args.timeout)
         if since is not None or refused_first:
             # The second install is proven by PluginHost's own success line for the file, as a
             # same-version update is (#310): a refused first install's row may already be listed.
@@ -3929,6 +4001,7 @@ def install_through_bridge(device: Device, args: argparse.Namespace, config: dic
         row = proven_row(device, config, args.timeout, installed, since, pushed["path"])
     else:
         print(f"the bridge reported a failure, but {config['id']} {config['version']} is in the plugin list: {answer}", file=sys.stderr, flush=True)
+    native = prove_native_load(device, config, row, before, args.timeout)
     removed = remove_package(device, pushed["path"])
     data = {
         "plugin": config["id"],
@@ -3941,6 +4014,7 @@ def install_through_bridge(device: Device, args: argparse.Namespace, config: dic
         "bridge": answer,
         "removed": removed,
         "row": row,
+        "native": native,
     }
     return data, f"{data['action']}: {config['id']} {config['version']}"
 
@@ -4207,8 +4281,10 @@ def command_plugin_install(device: Device, args: argparse.Namespace):
     # A same-version update leaves the list unchanged, so PluginHost's own line, logged after
     # this moment, is the proof (#310).
     since = device.shell(f"date {shlex.quote(HELPER_DATE_FORMAT)}").strip() if same else None
+    # The process that runs the update; a newer one proves the new native code loaded (#286).
+    before = host_pid(device) if installed and config["native"] else None
     if bridge_installed(device):
-        return install_through_bridge(device, args, config, installed, since)
+        return install_through_bridge(device, args, config, installed, since, before)
     pushed = push_file(device, args.file, remote_path(f"{PLUGIN_FOLDER}/{name}"), args.overwrite)
     start_activity(device, f"-n {SETTINGS_ACTIVITY}")
     for step in PLUGIN_PATH_STEPS:
@@ -4222,6 +4298,7 @@ def command_plugin_install(device: Device, args: argparse.Namespace):
     press_element(device, expect_element(device, f"text:{name}", args.step_timeout))
     press_element(device, expect_element(device, PLUGIN_CONFIRM_STEP, args.step_timeout))
     row = proven_row(device, config, args.timeout, installed, since, pushed["path"])
+    native = prove_native_load(device, config, row, before, args.timeout)
     removed = remove_package(device, pushed["path"])
     data = {
         "plugin": config["id"],
@@ -4232,6 +4309,7 @@ def command_plugin_install(device: Device, args: argparse.Namespace):
         **limit,
         "removed": removed,
         "row": row,
+        "native": native,
     }
     return data, f"{data['action']}: {config['id']} {config['version']}"
 

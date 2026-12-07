@@ -1013,6 +1013,20 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   a landed install then failed its read-back on 2 of 2 tries [measured, Manta, device round 5,
   2026-11-26]; the install's reads wait for an answer up to `--timeout`
   ([#419](https://github.com/martonpaulo/ink-tools/issues/419)).
+- An update of a plugin with native code ends with PluginHost restarting its own process: it logs
+  `schedule host restart after native upgrade`, then, about 1 s later, `restart host to release
+  native dex mappings`, and the new process starts every enabled plugin. Each started plugin has two
+  React threads named `mqt_` and the first 11 characters of its pluginID, which the shell user reads
+  in `/proc/<pid>/task/*/comm` (the process's memory map is refused). After `am force-stop` of the
+  host, one plugin-list read starts it again, and all nine plugins' threads were there within 3 s.
+  Two same-version updates of Ink Tools Probe right after a Device Link action, one over USB and one
+  over Wi-Fi ADB, both restarted the host and Probe's action answered; the half-updated plugin of
+  [#228](https://github.com/martonpaulo/ink-tools/issues/228) (native modules not loaded after an
+  update) did not happen. The host's later lines, such as `getPackages`, are often dropped by the
+  log's own rate limit, so a log read cannot prove a load [measured, Manta, firmware 2559,
+  2026-12-07, [#286](https://github.com/martonpaulo/ink-tools/issues/286)]. `inkctl plugin install`
+  proves such an update by a newer host process that holds the plugin's React threads, and restarts
+  a host that kept its process.
 - After a same-version install of Device Link with a note open, the helper's next note edit
   answered SDK code 102 («This app is not allowed to use this API», from `getNoteTotalPageNum`) in 1
   of 7 installs, on a closed note and on the open note, until that note was opened again. In the
