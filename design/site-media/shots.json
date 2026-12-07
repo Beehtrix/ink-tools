@@ -93,7 +93,8 @@
       "id": "handwriting-language-switch", "slot": "handwriting-language", "kind": "picture", "source": "tablet", "crop": {"left": 0, "top": 0.0556, "width": 1},
       "alt": "The Handwriting Language app on a Supernote, listing the installed recognition languages with one selected.",
       "steps": [
-        {"hand": "Open Handwriting Language from the app list, then press Enter."}
+        {"inkctl": ["shell", "am", "start", "-n", "com.supernotetools.lingo/.SettingsActivity"]},
+        {"inkctl": ["wait", "activity", "com.supernotetools.lingo/.SettingsActivity", "--timeout", "30"]}
       ]
     },
     {
