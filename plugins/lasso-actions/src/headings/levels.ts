@@ -6,7 +6,7 @@
  * own size, the default, or the full writing width, which stretches the strokes to it, since the
  * tablet cannot widen a title past its strokes otherwise (device round 7).
  */
-import {SIDE_MARGIN_PX, type Rect, type Size} from '@ink-tools/ink-core';
+import {CHAR_SHARE, lineHeight, SIDE_MARGIN_PX, type Rect, type Size} from '@ink-tools/ink-core';
 import {headingStyle, type HeadingLevel, type TitleStyle} from '@ink-tools/sn-adapter/official';
 
 /** The level map is sn-adapter's, which Note Editor's Format › Heading shares (#345). */
@@ -72,3 +72,38 @@ function rows(rect: Rect, page: Size, height: number): Pick<Rect, 'top' | 'botto
   return {top: Math.round(top), bottom: Math.round(top + tall)};
 }
 
+
+/**
+ * A typed heading's bold font size in page pixels, by level (owner, 2026-12-07, #755): the tablet's
+ * Heading styles carry no size for a text box. Levels 1 and 2 are the sizes #404 measured.
+ */
+export const HEADING_FONT_SIZES: Record<HeadingLevel, number> = {1: 64, 2: 56, 3: 48, 4: 40};
+
+/**
+ * The typed heading box of `text` at `level` (#755): at the leading margin, from the lasso's own top,
+ * `full` as wide as the writing area, `own` as wide as the text, never past the writing area, and
+ * as tall as its wrapped lines; moved back onto the page when it reaches past the foot. Null when
+ * the page is narrower than its margins or the text is empty.
+ * shortcut: the width of a character is ink-core's average share, not the host font's measure;
+ * upgrade when a device round measures a typed heading's width.
+ */
+export function headingBox(
+  text: string,
+  level: HeadingLevel,
+  rect: Rect,
+  page: Size,
+  size: HeadingSize = DEFAULT_HEADING_SIZE,
+  margin = HEADING_MARGIN,
+): Rect | null {
+  const writing = page.width - 2 * margin;
+  if (text.trim() === '' || writing <= 0) {
+    return null;
+  }
+  const fontSize = HEADING_FONT_SIZES[level];
+  const charWidth = fontSize * CHAR_SHARE;
+  const textWidth = Math.ceil(text.length * charWidth);
+  const width = size === 'full' ? writing : Math.min(writing, Math.max(textWidth, Math.ceil(charWidth)));
+  const perLine = Math.max(1, Math.floor(width / charWidth));
+  const height = Math.ceil(text.length / perLine) * lineHeight(fontSize);
+  return {left: margin, right: margin + width, ...rows(rect, page, height)};
+}

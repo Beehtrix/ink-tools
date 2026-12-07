@@ -50,6 +50,12 @@ export const copy = {
   'heading.failedReason': closeThen('lasso the line and press the heading again.'),
   'heading.notMoved':
     'The heading was made, but it could not be moved to the margin.',
+  /** A typed heading's failures (#755): no words read, handwriting removed, text not titled. */
+  'heading.noText': 'No words were read in the lassoed handwriting.',
+  'heading.noTextReason': closeThen('write the line again more clearly, lasso it and press the heading.'),
+  'heading.notWritten': 'The heading text could not be written.',
+  'heading.notWrittenReason': 'The handwriting was removed: press Undo on the tablet to bring it back.',
+  'heading.notTitled': 'The text was written, but it could not be made a heading.',
   /** The picture modes' lasso buttons and «Choose Image» (#156, #295). */
   'button.sticker': 'Insert Sticker',
   'button.image': 'Insert Image',
@@ -82,7 +88,7 @@ export const copy = {
   'settings.headingSize': 'Heading Size',
   'settings.headingOwn': 'Own Size',
   'settings.headingFull': 'Full Width',
-  'settings.headingSizeHint': 'Full Width stretches the handwriting to the width of the page.',
+  'settings.headingSizeHint': 'Full Width makes the typed heading as wide as the writing area.',
   'settings.dataSaver': 'Data Saver',
   'settings.dataSaverHint': 'Fewer and smaller images per search.',
   /** Where the inserted pictures are kept, and why (#23, owner D13 B). */

@@ -54,7 +54,7 @@ Until each move lands, the plugins ship under today's names: Image Editing is st
 Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup's `pluginID` and
 `pluginKey` ([#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
-- Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252)),
+- Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252); lassoed handwriting becomes a typed heading, [#755](https://github.com/martonpaulo/ink-tools/issues/755)),
   **Collection** («Add to Collection», «Cut to Collection», «Paste Collection…», [#249](https://github.com/martonpaulo/ink-tools/issues/249), not in
   the default build, [#671](https://github.com/martonpaulo/ink-tools/issues/671)), **Merge** («Merge Into Picture», landed, its device check open,
   [#712](https://github.com/martonpaulo/ink-tools/issues/712)).

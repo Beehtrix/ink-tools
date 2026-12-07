@@ -21,7 +21,7 @@ the note toolbar's band on either side, [#577](https://github.com/martonpaulo/in
 `headings.size` and read at each press (owner D90): «Own Size», the default, keeps the
 handwriting's width; «Full Width» puts the lasso box on both margins, clear of the toolbar bands
 ([#577](https://github.com/martonpaulo/ink-tools/issues/577)), its ink inside by `LASSO_SPACE` (device round 12). `resizeLassoRect` scales the strokes to the rect it gets,
-and a title's box is its strokes' box (device round 7), so «Full Width» stretches the handwriting. `src/headings/run.ts` reads the lasso and the page size together, sets the title through
+and a title's box is its strokes' box (device round 7). Lassoed strokes become typed text ([#755](https://github.com/martonpaulo/ink-tools/issues/755)): `typedHeading` reads their words in the tablet's language, removes them, writes a bold box of `headingBox` (`HEADING_FONT_SIZES` 64, 56, 48, 40 px; «Full Width» the writing width) and lassoes and titles it; no words changes nothing. A lassoed text box keeps the native path: `src/headings/run.ts` reads the lasso and the page size together, sets the title through
 sn-adapter's `setLassoTitle`, lassoes its strokes again, then moves them with `resizeLassoRect`: a
 move sent before the title in the same press was lost (device round 9). A failed title changes
 nothing; a failed move keeps the title and says so. The default order is move first with a 300 ms wait (`MOVE_FIRST_DEFAULT_WAIT_MS`, warm presses 703 to 725 ms on the Manta); an override with no Settings row, `headings.moveFirstWaitMs` (0 to

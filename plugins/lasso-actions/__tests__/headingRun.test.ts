@@ -1,7 +1,8 @@
 /** One Headings press over a fake page (#252): the order of the calls and each failure. */
-import {fail, ok, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
-import {HEADING_MARGIN} from '../src/headings/levels';
-import {applyHeading, DEVICE_HOST, HEADING_STRIP_AFTER_MS, headingLasso, HeadingHost} from '../src/headings/run';
+import {fail, ok, STROKE_TYPE, TEXT_TYPE, TITLE_STYLE} from '@ink-tools/sn-adapter/official';
+import {lineHeight} from '@ink-tools/ink-core';
+import {HEADING_FONT_SIZES, HEADING_LEVELS, HEADING_MARGIN, headingBox} from '../src/headings/levels';
+import {applyHeading, DEVICE_HOST, TYPED_LASSO_SPACE, HEADING_STRIP_AFTER_MS, headingLasso, HeadingHost} from '../src/headings/run';
 import {working} from '../src/working';
 import type {Problem} from '@ink-tools/ui-kit';
 import {copy} from '../src/copy';
@@ -21,6 +22,17 @@ function fakeHost(over: Partial<HeadingHost> = {}) {
       calls.push(`wait ${ms}`);
     },
     pageSize: async () => ok(PAGE),
+    // A lassoed text box by default: the native title path; `STROKES` takes the typed path (#755).
+    elements: async () => ok([{type: TEXT_TYPE}]),
+    recognize: async () => ok('Shopping list'),
+    erase: async () => {
+      calls.push('erase');
+      return ok(true);
+    },
+    insert: async box => {
+      calls.push(`insert ${box.text} ${box.fontSize} bold ${box.style?.bold === true} ${box.rect.left},${box.rect.top},${box.rect.right},${box.rect.bottom}`);
+      return ok(true);
+    },
     setTitle: async style => {
       calls.push(`title ${style}`);
       return ok(true);
@@ -273,4 +285,87 @@ test("the tablet's move-first wait spends its time on lasso reads, not a timer (
   await DEVICE_HOST.wait(5);
   expect(reads).toHaveBeenCalled();
   reads.mockRestore();
+});
+
+describe('a lassoed line becomes a typed heading (#755)', () => {
+  const STROKES = {elements: async () => ok([{type: STROKE_TYPE}, {type: STROKE_TYPE}])};
+
+  test('the strokes are removed and one bold text box of the level is written and titled at the #252 place', async () => {
+    const {host, calls, failures} = fakeHost(STROKES);
+    const outcome = await applyHeading(2, host);
+    const box = headingBox('Shopping list', 2, WORD, PAGE)!;
+    expect(box.left).toBe(HEADING_MARGIN);
+    expect(box.top).toBe(WORD.top);
+    expect(outcome).toEqual({ok: true, rect: box});
+    const s = TYPED_LASSO_SPACE;
+    expect(calls).toEqual([
+      'erase',
+      `insert Shopping list 56 bold true ${box.left},${box.top},${box.right},${box.bottom}`,
+      `select ${box.left - s},${box.top - s},${box.right + s},${box.bottom + s}`,
+      `title ${TITLE_STYLE.shadow}`,
+    ]);
+    expect(failures).toEqual([]);
+  });
+
+  test('an empty or failed recognition leaves the page as it was and holds the Error state', async () => {
+    for (const recognize of [async () => ok('  \n '), async () => fail(1, 'recognition gave no text')]) {
+      const {host, calls, failures} = fakeHost({...STROKES, recognize});
+      expect(await applyHeading(1, host)).toEqual({ok: false, why: 'text'});
+      expect(calls).toEqual([]);
+      expect(failures).toEqual([{what: copy['heading.noText'], reason: copy['heading.noTextReason']}]);
+    }
+  });
+
+  test('a failed write says the handwriting is gone and Undo brings it back', async () => {
+    const {host, calls, failures} = fakeHost({...STROKES, insert: async () => ok(false)});
+    expect(await applyHeading(3, host)).toEqual({ok: false, why: 'insert'});
+    expect(calls).toEqual(['erase']);
+    expect(failures[0].reason).toBe(copy['heading.notWrittenReason']);
+  });
+
+  test('a failed removal writes nothing', async () => {
+    const {host, calls} = fakeHost({...STROKES, erase: async () => ok(false)});
+    expect(await applyHeading(4, host)).toEqual({ok: false, why: 'erase'});
+    expect(calls).toEqual([]);
+  });
+
+  test('a lassoed text box with no strokes is titled as it is, with no recognition', async () => {
+    let read = false;
+    const {host, calls} = fakeHost({
+      recognize: async () => {
+        read = true;
+        return ok('x');
+      },
+    });
+    expect(await applyHeading(2, host)).toMatchObject({ok: true});
+    expect(read).toBe(false);
+    expect(calls[0]).toBe(`title ${TITLE_STYLE.shadow}`);
+  });
+});
+
+describe('the typed heading box (#755)', () => {
+  test('each level is bold at 64, 56, 48 and 40 px', () => {
+    expect(HEADING_LEVELS.map(level => HEADING_FONT_SIZES[level])).toEqual([64, 56, 48, 40]);
+  });
+
+  test('Full Width makes the box as wide as the writing area; Own Size as wide as the text', () => {
+    const full = headingBox('Shopping list', 1, WORD, PAGE, 'full')!;
+    expect(full).toEqual({
+      left: HEADING_MARGIN,
+      right: PAGE.width - HEADING_MARGIN,
+      top: WORD.top,
+      bottom: WORD.top + lineHeight(64),
+    });
+    const own = headingBox('Shopping list', 1, WORD, PAGE, 'own')!;
+    expect(own.left).toBe(HEADING_MARGIN);
+    expect(own.right - own.left).toBeLessThan(full.right - full.left);
+    expect(own.bottom - own.top).toBe(lineHeight(64));
+  });
+
+  test('a long line wraps inside the writing area, and no text gives no box', () => {
+    const long = headingBox('word '.repeat(60).trim(), 4, WORD, PAGE, 'own')!;
+    expect(long.right).toBe(PAGE.width - HEADING_MARGIN);
+    expect(long.bottom - long.top).toBeGreaterThan(lineHeight(40));
+    expect(headingBox(' ', 1, WORD, PAGE)).toBeNull();
+  });
 });
