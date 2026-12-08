@@ -23,11 +23,13 @@ const root = path.resolve(__dirname, '..');
 const repo = path.resolve(root, '../..');
 const toolchain = path.join(root, '.toolchain', 'renders');
 const MAVEN = '3.10.2';
-const MAVEN_URL = `https://repo1.maven.org/maven2/org/apache/maven/apache-maven/${MAVEN}/apache-maven-${MAVEN}-bin.tar.gz`;
+/** Google's mirror of Maven Central: repo1.maven.org rate-limits shared cloud IPs (HTTP 429), as in native-toolchain.sh. */
+const MAVEN_CENTRAL = 'https://maven-central.storage-download.googleapis.com/maven2';
+const MAVEN_URL = `${MAVEN_CENTRAL}/org/apache/maven/apache-maven/${MAVEN}/apache-maven-${MAVEN}-bin.tar.gz`;
 const MAVEN_SHA512 = '57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119';
 /** The Android 11 framework Robolectric runs, the app's `minSdk` and target (scripts/build.cjs). */
 const ANDROID_ALL = 'android-all-instrumented-11-robolectric-6757853-i7.jar';
-const ANDROID_ALL_URL = `https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/11-robolectric-6757853-i7/${ANDROID_ALL}`;
+const ANDROID_ALL_URL = `${MAVEN_CENTRAL}/org/robolectric/android-all-instrumented/11-robolectric-6757853-i7/${ANDROID_ALL}`;
 const ANDROID_ALL_SHA1 = '2685e41b383ac4d64b0554d7d047806957ff5ac6';
 /** The most one AAR's classes.jar may hold when unpacked: 256 MiB. */
 const MAX_JAR_BYTES = 256 * 1024 * 1024;
