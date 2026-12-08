@@ -127,6 +127,10 @@ export const metrics = {
   /** The static loading mark of a full view that loads, and its rays as shares of its size (#287). */
   loadingMark: mm(MM.loadingMark.value),
   loadingMarkGap: mm(MM.loadingMarkGap.value),
+  /** The large check mark of a solved result (#753). */
+  solvedMark: mm(MM.solvedMark.value),
+  solvedMarkStroke: RATIO.solvedMarkStroke.value,
+  solvedMarkLength: RATIO.solvedMarkLength.value,
   loadingRayStart: RATIO.loadingRayStart.value,
   loadingRayLength: RATIO.loadingRayLength.value,
   loadingRayStroke: RATIO.loadingRayStroke.value,

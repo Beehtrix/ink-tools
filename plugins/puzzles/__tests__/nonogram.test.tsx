@@ -4,7 +4,7 @@ import {generateNonogram, layoutNonogramPage, nonogramFromCode, puzzleCode, with
 import {GAMES} from '../src/games';
 import {NONOGRAM, nonogramCopy} from '../src/games/nonogram';
 import {playCopy} from '../src/play/copy';
-import {expectAdded, expectSolved, fakePages, HERE, mount, press, SEED} from '../testing/gameView';
+import {expectAdded, expectSolved, fakePages, HERE, mount, press, SEED, expectSolvedView} from '../testing/gameView';
 
 const PUZZLE = generateNonogram(SEED, {width: 5, height: 5}, 'easy');
 const CODE = puzzleCode(PUZZLE.id);
@@ -125,7 +125,7 @@ describe('the nonogram game (#384)', () => {
     const tree = await mount(NONOGRAM, fakePages({code: OLD, layout: 1, ink}).pages);
     expect(shownTexts(tree.root)).toContain(OLD);
     await press(tree, playCopy['here.check']);
-    expect(shownTexts(tree.root)).toContain(playCopy['verdict.solved']);
+    expectSolvedView(tree);
     // The same ink on a page of the current layout is off its cells.
     const now = await mount(NONOGRAM, fakePages({code: OLD, ink}).pages);
     await press(now, playCopy['here.check']);

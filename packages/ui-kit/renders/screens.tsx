@@ -826,6 +826,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'puzzles-sudoku-hint', render: () => puzzlesGame(SUDOKU, sudokuRightInk, SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-hint-ruled-out', render: () => puzzlesGame(SUDOKU, sudokuRuledOutInk, SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-hint-solved', render: () => puzzlesGame(SUDOKU, sudokuSolvedInk, SUDOKU_CODE, ['Hint'])},
+  /** The solved screen after «Check» (#753), beside puzzles-sudoku-check, the unsolved verdict. */
+  {name: 'puzzles-sudoku-check-solved', render: () => puzzlesGame(SUDOKU, sudokuSolvedInk, SUDOKU_CODE, ['Check'])},
   {name: 'puzzles-sudoku-hint-stuck', render: () => puzzlesGame(SUDOKU_STUCK, sudokuRightInk, SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-hint-mistakes', render: () => puzzlesSudoku(SUDOKU_CODE, ['Hint'])},
   {name: 'puzzles-sudoku-16-solution', render: () => puzzlesSudoku(SUDOKU_16_CODE, ['Show Solution'])},

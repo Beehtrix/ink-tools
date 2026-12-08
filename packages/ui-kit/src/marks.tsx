@@ -107,6 +107,31 @@ export function PageArrow({
   );
 }
 
+/**
+ * The large ✓ of a solved result (#753): a short and a long ink stroke meeting at a right angle,
+ * drawn as two borders of a box turned 45°, so its size never follows the font (#272).
+ */
+export function SolvedMark(): React.JSX.Element {
+  const size = metrics.solvedMark;
+  const stroke = Math.round(size * metrics.solvedMarkStroke);
+  const long = size * metrics.solvedMarkLength;
+  return (
+    <View importantForAccessibility="no-hide-descendants" testID="solved-mark" style={[styles.solvedBox, {width: size, height: size}]}>
+      <View
+        style={{
+          width: long / 2,
+          height: long,
+          marginTop: -size / 8,
+          borderRightWidth: stroke,
+          borderBottomWidth: stroke,
+          borderColor: metrics.ink,
+          transform: [{rotate: '45deg'}],
+        }}
+      />
+    </View>
+  );
+}
+
 /** The ⓘ of the loading box, as the native one (#287): a ring with a dot over a bar. */
 export function InfoMark(): React.JSX.Element {
   return (
@@ -167,6 +192,7 @@ export function SectionCaption({children}: {children: string}): React.JSX.Elemen
 }
 
 const styles = StyleSheet.create({
+  solvedBox: {alignItems: 'center', justifyContent: 'center'},
   check: {minWidth: metrics.iconSize, textAlign: 'center'},
   angleBox: {overflow: 'hidden'},
   angle: {position: 'absolute', transform: [{rotate: '45deg'}]},

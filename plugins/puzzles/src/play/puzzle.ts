@@ -129,7 +129,8 @@ export function stepTimes(now: () => number = clock) {
  * What «Hint» found (#661): the entries to fix first, as «Check» marks them; or a note, with the
  * page and one cell circled when the note is about a cell.
  */
-export type Hint = {kind: 'mistakes'; verdict: Verdict} | {kind: 'note'; picture: Raster; note: string};
+/** `solved`: the page is already solved, which the view shows as its solved screen (#753). */
+export type Hint = {kind: 'mistakes'; verdict: Verdict} | {kind: 'note'; picture: Raster; note: string} | {kind: 'solved'; picture: Raster};
 
 /** One puzzle on its page: its check and its answer, and its hint in a game with a step solver. */
 export type Puzzle = GamePage & {
