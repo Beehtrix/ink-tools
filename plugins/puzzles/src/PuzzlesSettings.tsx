@@ -25,10 +25,11 @@ export const LANGUAGES_MODULE = 'PuzzlesLanguages';
  * them, so the screen still lists every language.
  */
 export function platformLanguageNames(
+  tags: readonly string[],
   modules?: Record<string, unknown>,
   log: (line: string) => void = line => console.log(line),
 ): Readonly<Record<string, string>> {
-  const names = languageNames(LANGUAGES_MODULE, modules);
+  const names = languageNames(LANGUAGES_MODULE, tags, modules);
   if (names.ok) {
     return names.value;
   }
@@ -38,7 +39,7 @@ export function platformLanguageNames(
 
 /** The tablet's My Languages file, through the page file module, and the shared folder's probe. */
 export const deviceMyLanguages = (): MyLanguagesDeps => ({
-  ...myLanguagesStore(deviceTextFiles(), platformLanguageNames()),
+  ...myLanguagesStore(deviceTextFiles(), tags => platformLanguageNames(tags)),
   check: myLanguagesCheck(probeSharedFolder, permission => requestPermission(permission)),
 });
 

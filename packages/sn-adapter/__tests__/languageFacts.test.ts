@@ -3,7 +3,7 @@ import {formatList, languageIso3, languageNames, pluralCategory} from '../src/of
 
 const tag = 'xx-XX';
 const module = {
-  names: {[tag]: 'Own name'},
+  names: jest.fn(() => ({[tag]: 'Own name'})),
   iso3: jest.fn(async () => 'xxx'),
   plural: jest.fn(async () => 'one'),
   list: jest.fn(async (_tag: string, items: string[]) => items.join(' + ')),
@@ -11,7 +11,8 @@ const module = {
 
 test('reads the names constant and each call of the plugin\'s own module', async () => {
   const modules = {PuzzlesLanguages: module};
-  expect(languageNames('PuzzlesLanguages', modules)).toEqual({ok: true, value: {[tag]: 'Own name'}});
+  expect(languageNames('PuzzlesLanguages', [tag], modules)).toEqual({ok: true, value: {[tag]: 'Own name'}});
+  expect(module.names).toHaveBeenCalledWith([tag]);
   await expect(languageIso3('PuzzlesLanguages', tag, modules)).resolves.toEqual({ok: true, value: 'xxx'});
   await expect(pluralCategory('PuzzlesLanguages', tag, 1, modules)).resolves.toEqual({ok: true, value: 'one'});
   expect(module.plural).toHaveBeenCalledWith(tag, 1);
@@ -19,8 +20,14 @@ test('reads the names constant and each call of the plugin\'s own module', async
 });
 
 test('a missing module is a failure, never an empty table, and a rejection keeps its code', async () => {
-  expect(languageNames('PuzzlesLanguages', {})).toMatchObject({ok: false, moduleCode: 'MISSING'});
-  expect(languageNames('PuzzlesLanguages', {PuzzlesLanguages: {...module, names: undefined}})).toMatchObject({ok: false});
+  expect(languageNames('PuzzlesLanguages', [tag], {})).toMatchObject({ok: false, moduleCode: 'MISSING'});
+  const throwing = {
+    ...module,
+    names: () => {
+      throw new Error('names failed');
+    },
+  };
+  expect(languageNames('PuzzlesLanguages', [tag], {PuzzlesLanguages: throwing})).toMatchObject({ok: false, message: 'names failed'});
   const refused = await pluralCategory('PuzzlesLanguages', 'zz-ZZ', 1, {
     PuzzlesLanguages: {
       ...module,

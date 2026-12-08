@@ -114,7 +114,13 @@ test('the store offers every named language by its own name and in its stored fo
 test('the store shows the platform\'s own name when it is given one, and its table otherwise (#500)', () => {
   const host = memoryHost({});
   const tag = languageTag('pt');
-  const store = myLanguagesStore(host, {[tag]: 'Platform name'});
+  const asked: string[][] = [];
+  const store = myLanguagesStore(host, tags => {
+    asked.push([...tags]);
+    return {[tag]: 'Platform name'};
+  });
+  // The platform is asked once, for the offered languages only.
+  expect(asked).toEqual([Object.keys(MY_LANGUAGE_NAMES).map(code => languageTag(code))]);
   expect(store.nameOf('pt')).toBe('Platform name');
   expect(store.nameOf(tag)).toBe('Platform name');
   expect(store.offered).toEqual(expect.arrayContaining([{value: tag, label: 'Platform name'}]));

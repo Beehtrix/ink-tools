@@ -1,14 +1,14 @@
 /**
  * The platform's language facts (#500): `native/com/inktools/languages`' `LanguagesModule`, which
  * each plugin registers under its own name, answers from the tablet's android.icu, since the
- * tablet's JavaScript engine lacks those Intl parts. `names`, each registry language's own name by
- * its BCP 47 tag, is a constant read at load; `iso3`, `plural` and `list` are calls.
+ * tablet's JavaScript engine lacks those Intl parts. `names` is a synchronous call for the
+ * languages a screen offers, made once when it opens; `iso3`, `plural` and `list` are promises.
  */
 import {NativeModules} from 'react-native';
 import {fail, MODULE_CODE, ok, Result} from './result';
 
 type LanguagesNative = {
-  names?: Record<string, string>;
+  names(tags: string[]): Record<string, string>;
   iso3(tag: string): Promise<string>;
   plural(tag: string, count: number): Promise<string>;
   list(tag: string, items: string[]): Promise<string>;
@@ -34,19 +34,26 @@ async function call(name: string, modules: Record<string, unknown>, run: (module
   }
 }
 
-/** {tag: own name} of the module `name`; MISSING when the plugin did not register it, never an empty table. */
+/**
+ * {tag: own name} of the languages, from the module `name`; a language the platform cannot name is
+ * left out. MISSING when the plugin did not register it, never an empty table.
+ */
 export function languageNames(
   name: string,
+  tags: readonly string[],
   modules: Record<string, unknown> = NativeModules,
 ): Result<Readonly<Record<string, string>>> {
   const module = moduleOf(name, modules);
   if (!module) {
     return missing(name);
   }
-  if (!module.names || typeof module.names !== 'object') {
-    return fail(MODULE_CODE, `${name}: no names constant`, 'IO');
+  try {
+    const names = module.names([...tags]);
+    return names && typeof names === 'object' ? ok(names) : fail(MODULE_CODE, `${name}: names answered no table`, 'IO');
+  } catch (error) {
+    const code = (error as {code?: string}).code ?? 'IO';
+    return fail(MODULE_CODE, (error as {message?: string}).message ?? code, code);
   }
-  return ok(module.names);
 }
 
 /** The ISO 639-3 code of a language: `por`. */

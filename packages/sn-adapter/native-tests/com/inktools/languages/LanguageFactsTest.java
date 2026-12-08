@@ -24,7 +24,10 @@ public final class LanguageFactsTest {
   private static final class Stub implements LanguageFacts.Platform {
     @Override
     public String ownName(String tag) {
-      // Names only the first row of the registry; every other language answers its tag back.
+      // Names one row of the registry, throws for another, and answers its tag back for the rest.
+      if (tag.equals(Languages.languageTag(LanguageData.LANGUAGES[2][0]))) {
+        throw new IllegalStateException("the platform failed for " + tag);
+      }
       return tag.equals(Languages.languageTag(LanguageData.LANGUAGES[1][0])) ? "Named " + tag : tag;
     }
 
@@ -54,8 +57,10 @@ public final class LanguageFactsTest {
       check(error.getMessage().contains("zz-ZZ"), true, "the failure names the tag");
     }
 
-    Map<String, String> names = facts.names();
-    check(names.size(), 1, "names() leaves out a language the platform answers with its tag");
+    String throwing = LanguageData.LANGUAGES[2][0];
+    String unnamed = LanguageData.LANGUAGES[3][0];
+    Map<String, String> names = facts.names(Arrays.asList(throwing, row[0], unnamed, "zz-ZZ"));
+    check(names.size(), 1, "names() skips a throwing call, a tag answered back and a tag outside the registry");
     check(names.get(tag), "Named " + tag, "names() keys each name by the registry's tag");
 
     System.out.println("LanguageFactsTest: " + checked + " checks passed");

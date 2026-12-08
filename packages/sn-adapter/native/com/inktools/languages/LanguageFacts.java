@@ -58,17 +58,22 @@ public final class LanguageFacts {
   }
 
   /**
-   * {tag: own name} for every language of the registry the platform names, in the registry's order.
-   * A language the platform has no name for (its answer empty or only the tag again) is left out,
-   * so the caller shows its own name for it.
+   * {tag: own name} for each of the languages, in their order, each by its registry tag. A language
+   * outside the registry, one the platform has no name for (its answer empty or only the tag
+   * again) and one whose platform call throws are left out, so one bad row never stops the rest and
+   * the caller shows its own name for it.
    */
-  public Map<String, String> names() {
+  public Map<String, String> names(List<String> languages) {
     Map<String, String> out = new LinkedHashMap<>();
-    for (String[] row : LanguageData.LANGUAGES) {
-      String tag = Languages.languageTag(row[0]);
-      String name = platform.ownName(tag);
-      if (name != null && !name.isEmpty() && !name.equalsIgnoreCase(tag) && !name.equalsIgnoreCase(row[0])) {
-        out.put(tag, name);
+    for (String language : languages) {
+      try {
+        String tag = checked(language);
+        String name = platform.ownName(tag);
+        if (name != null && !name.isEmpty() && !name.equalsIgnoreCase(tag) && !name.equalsIgnoreCase(language)) {
+          out.put(tag, name);
+        }
+      } catch (RuntimeException skipped) {
+        // Left out: the caller names this language itself.
       }
     }
     return out;

@@ -1,20 +1,22 @@
 package com.inktools.languages;
 
+import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.Promise;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableArray;
+import com.facebook.react.bridge.WritableMap;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * The platform's language facts for a plugin's JavaScript (#500), over {@link IcuPlatform}: the
- * tablet's JavaScript engine lacks those Intl parts. {@code names}, every registry language's own
- * name, is a constant read once at load, so a screen reads a name with no call while it draws;
- * {@code iso3}, {@code plural} and {@code list} are promise methods. The TypeScript port is
+ * tablet's JavaScript engine lacks those Intl parts. {@code names} is a synchronous call for the
+ * languages a screen offers, made once when the screen opens, so its rows read a name with no call
+ * while they draw and the plugin's load computes none; {@code iso3}, {@code plural} and
+ * {@code list} are promise methods. The TypeScript port is
  * {@code src/official/languageFacts.ts}.
  *
  * <p>Each plugin registers it under its own name ({@code LassoActionsLanguages},
@@ -33,11 +35,18 @@ public final class LanguagesModule extends ReactContextBaseJavaModule {
   @Override
   public String getName() { return moduleName; }
 
-  @Override
-  public Map<String, Object> getConstants() {
-    Map<String, Object> constants = new HashMap<>();
-    constants.put("names", new HashMap<String, Object>(facts.names()));
-    return constants;
+  /** {tag: own name} of the given languages; one the platform cannot name is left out. */
+  @ReactMethod(isBlockingSynchronousMethod = true)
+  public WritableMap names(ReadableArray languages) {
+    List<String> tags = new ArrayList<>();
+    for (int i = 0; i < languages.size(); i++) {
+      tags.add(languages.getString(i));
+    }
+    WritableMap out = Arguments.createMap();
+    for (Map.Entry<String, String> name : facts.names(tags).entrySet()) {
+      out.putString(name.getKey(), name.getValue());
+    }
+    return out;
   }
 
   /** Rejects BAD_LANGUAGE for a tag outside the registry, IO for a platform failure. */

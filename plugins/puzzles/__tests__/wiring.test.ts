@@ -26,10 +26,10 @@ test('the language facts module has one name in Java and TypeScript, and a missi
   const java = readFileSync(join(__dirname, '../native/com/puzzles/view/PuzzlesPackage.java'), 'utf8');
   expect(java).toContain(`LANGUAGES_MODULE = "${LANGUAGES_MODULE}"`);
   const log = jest.fn();
-  expect(platformLanguageNames({}, log)).toEqual({});
+  expect(platformLanguageNames(['xx-XX'], {}, log)).toEqual({});
   expect(log).toHaveBeenCalledWith(expect.stringContaining('MISSING'));
   const names = {'xx-XX': 'Own name'};
-  expect(platformLanguageNames({[LANGUAGES_MODULE]: {names, plural: jest.fn()}}, log)).toBe(names);
+  expect(platformLanguageNames(['xx-XX'], {[LANGUAGES_MODULE]: {names: () => names, plural: jest.fn()}}, log)).toBe(names);
 });
 
 test('the plugin resolves @ink-tools/puzzle-core, where the games live', () => {
