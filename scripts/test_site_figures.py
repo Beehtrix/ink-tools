@@ -204,6 +204,26 @@ class Layout(unittest.TestCase):
         self.assertEqual(site_figures.download(tool("c", "developer"), releases), [])
         self.assertEqual(site_figures.download(tool("a", status="Internal"), releases), [])
 
+    def test_the_version_is_quiet_until_hover(self):
+        """#758: the version under the button has no underline or arrow at rest, both on hover or focus."""
+        self.assertEqual(site_figures.version_problems((ROOT / site_figures.CSS).read_text(encoding="utf-8")), [])
+        rules = dict(site_figures.VERSION_RULES)
+        def sheet(rules):
+            return "\n".join(f"/* x */ {selector.replace(', ', ',\n')} {{\n  {body};\n}}" for selector, body in rules.items())
+        self.assertEqual(site_figures.version_problems(sheet(rules)), [])
+        for selector in rules:  # the #688 rule before #758: an underlined link with its arrow always shown
+            with self.subTest(selector):
+                self.assertEqual(len(site_figures.version_problems(sheet({**rules, selector: "color: inherit"}))), 1)
+        releases = {"a": {"tag": "a-v1.0.0", "version": "1.0.0", "file": "A.snplg"},
+                    "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg"}}
+        def card(prefix):
+            tool = {"name": "T", "status": "Beta", "section": "tools", "link": f"https://x/releases?q={prefix}&e=1"}
+            return "".join(site_figures.download(tool, releases))
+        for prefix in ("a", "b"):  # the same link on a stable and a beta; the arrow comes from the stylesheet alone
+            self.assertIn(f'<a class="version" href="{site_figures.REPO_URL}/releases/tag/{releases[prefix]["tag"]}"', card(prefix))
+            self.assertNotIn("\u2197", card(prefix))
+        self.assertIn(f'<span class="version">{site_figures.UNRELEASED}</span>', card("c"))
+
     def test_the_hero_counts(self):
         """#751: one link per count, to the releases and to the repository; a count under its threshold is left out."""
         repo = "https://github.com/martonpaulo/ink-tools"

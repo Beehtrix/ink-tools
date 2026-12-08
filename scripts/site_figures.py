@@ -498,6 +498,20 @@ def arrow_problems(css):
     return [f"{CSS}: no ::after rule draws the external-link arrow (\\2197)"]
 
 
+VERSION_RULES = {".version": "text-decoration: none", "a.version::after": "visibility: hidden",
+                 "a.version:hover, a.version:focus-visible": "text-decoration: underline",
+                 "a.version:hover::after, a.version:focus-visible::after": "visibility: visible"}
+
+
+def version_problems(css):
+    """#758 (owner D183 A): the version under a Download button is grey text with no underline and no
+    arrow at rest; its release-notes link shows its underline and arrow only on hover or keyboard focus."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    rules = {" ".join(selectors.split()): " ".join(body.split()) for selectors, body in RULE.findall(css)}
+    return [f"{CSS}: {selector} {{ {declaration} }}: the version reads as quiet text until hover or focus (#758)"
+            for selector, declaration in VERSION_RULES.items() if declaration not in rules.get(selector, "")]
+
+
 def subtitle_problems(name, page):
     """A `.hero-summary` that is not the one paragraph directly under the page's `<h1>` (owner, on #444)."""
     count = len(re.findall(rf'class="[^"]*\b{SUBTITLE}\b', page))
@@ -581,7 +595,7 @@ def copy_problems(name, page):
 
 def page_problems(root):
     css = (root / CSS).read_text(encoding="utf-8")
-    problems = width_problems(css) + box_problems(css) + gutter_problems(css) + arrow_problems(css)
+    problems = width_problems(css) + box_problems(css) + gutter_problems(css) + arrow_problems(css) + version_problems(css)
     problems += install_problems((root / "docs/install.md").read_text(encoding="utf-8"))
     problems += copy_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
     for name in PAGES:

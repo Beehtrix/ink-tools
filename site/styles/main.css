@@ -350,9 +350,26 @@ main {
   margin: var(--space-m) 0 0;
 }
 
+/* The version is quiet grey text at rest; its release-notes link shows only on hover or keyboard
+   focus (#758, owner D183 A). The hidden arrow keeps its width, so nothing moves on hover. */
 .version {
   color: var(--secondary);
   font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+a.version::after {
+  visibility: hidden;
+}
+
+a.version:hover,
+a.version:focus-visible {
+  text-decoration: underline;
+}
+
+a.version:hover::after,
+a.version:focus-visible::after {
+  visibility: visible;
 }
 
 .install {
