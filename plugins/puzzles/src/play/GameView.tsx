@@ -705,7 +705,7 @@ function Picture({
  */
 function Solved({note, raster, onBack, onClose}: {note: string; raster: Raster; onBack: () => void; onClose: () => void}): React.JSX.Element {
   const uri = useMemo(() => `data:image/png;base64,${toBase64(encodePng(raster))}`, [raster]);
-  return <SolvedView title={playCopy['solved.title']} note={note} uri={uri} width={raster.width} height={raster.height} onBack={onBack} onClose={onClose} />;
+  return <SolvedView title={playCopy['solved.title']} note={note} pictureLabel={playCopy['solved.picture']} uri={uri} width={raster.width} height={raster.height} onBack={onBack} onClose={onClose} />;
 }
 
 const styles = StyleSheet.create({

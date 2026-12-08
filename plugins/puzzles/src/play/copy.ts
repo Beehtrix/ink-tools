@@ -57,6 +57,8 @@ export const playCopy = {
   'verdict.title': 'Checked Page',
   /** The title of the solved screen, after «Check» or «Hint» (#753, D184 A). */
   'solved.title': 'Solved',
+  /** The solved screen's page picture, for a screen reader (#753). */
+  'solved.picture': 'The checked page',
   'answer.title': 'Solution',
   'here.newer': 'A newer Puzzles made this page. Update Puzzles to check it or see its solution.',
   // «an Arrowword»: the article follows the game name's first letter (#401).
