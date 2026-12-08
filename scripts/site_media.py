@@ -1,24 +1,27 @@
 #!/usr/bin/env python3
 """Write and check the tool pictures and videos of the site's home page (#414).
 
-design/site-media/shots.json owns every shot: its tool card (slot), text alternative, caption,
+design/site-media/shots.json owns every shot: its tool (slot, the slug of a docs/tools.json name), text alternative, caption,
 crop and the steps scripts/site_capture.py takes it with. Every shot has the one size `art`, the
 art box (#689), and a `crop`: the region of the screen that shows the feature, as `left`, `top`
 and `width`, each a fraction of the source's width; its height follows from the art box's ratio.
 A caption says only what the card's bullets do not, so a picture may have none; a video keeps one,
-its text description. Each slot is one block of
-site/index.html between `<!-- media:SLOT ... -->` and `<!-- /media:SLOT -->`, inside its tool
-card. A block holds the shots whose files are all in site/media/, so a shot not taken yet shows
-nothing and the page never links a missing file:
+its text description. The shots live in one block of site/index.html, between
+`<!-- media:gallery ... -->` and `<!-- /media:gallery -->`, in the section after the tool list,
+never inside a tool card, which keeps only what the tool does and how to get it (#757, D185 A).
+The block holds, in the order of `slots`, the shots whose files are all in site/media/, so a shot
+not taken yet shows nothing and the page never links a missing file. Each figure's caption starts
+with its tool's name:
 
 - a picture is site/media/ID.jpg, an <img> with its width, height and alt text, loaded lazily
-  (the tool cards sit below the fold), with its caption as the <figcaption>;
+  (the section sits below the fold), with its caption after the tool's name;
 - a video is site/media/ID.mp4 with its poster site/media/ID-poster.jpg, a muted <video> with
   controls, playsinline and preload="none", so it loads only when played; its caption is the
   text description beside it, named by aria-describedby.
 
-`write` rewrites the blocks. `check` (the site gate) fails when a block differs from what
-`write` makes, a slot's block is missing or doubled, a shot lacks an alt text or caption, a
+`write` rewrites the block. `check` (the site gate) fails when the block differs from what
+`write` makes, the block is missing or doubled, a tool card holds a file of site/media/, a slot
+names no tool of docs/tools.json, a shot lacks an alt text or caption, a
 video has only some of its files, a file in site/media/ names no shot, or a file breaks the
 budget or the shot's size: a JPEG's width and height, an MP4's track size and duration.
 """
@@ -36,6 +39,8 @@ from pathlib import Path
 
 SHOTS = Path("design/site-media/shots.json")
 PAGE = Path("site/index.html")
+TOOLS = Path("docs/tools.json")
+GALLERY = "gallery"
 MEDIA = Path("site/media")
 MEDIA_URL = "/media/"
 WRITER = f"written by scripts/site_media.py from {SHOTS}"
@@ -73,6 +78,7 @@ class MediaError(Exception):
 class Shot:
     id: str
     slot: str
+    tool: str
     kind: str
     width: int
     height: int
@@ -92,9 +98,18 @@ def files_of(shot_id: str, kind: str) -> list[str]:
     return [f"{shot_id}.mp4", f"{shot_id}{POSTER_SUFFIX}"]
 
 
+def slug(text: str) -> str:
+    """A tool's slot: its docs/tools.json name as site_figures.py slugs it."""
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
 def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
     data = json.loads((root / SHOTS).read_text(encoding="utf-8"))
     slots = data["slots"]
+    tools = {slug(tool["name"]): tool["name"] for tool in json.loads((root / TOOLS).read_text(encoding="utf-8"))["tools"]}
+    for slot in slots:
+        if slot not in tools:
+            raise MediaError(f"the slot «{slot}» names no tool of {TOOLS}")
     budget = data["budget"]
     art = data["art"]
     shots: list[Shot] = []
@@ -129,7 +144,7 @@ def load(root: Path) -> tuple[dict, list[str], list[Shot]]:
                 raise MediaError(f"video {shot_id} needs a posterAt second inside its length")
         if raw["source"] == "mac-render" and not raw.get("render"):
             raise MediaError(f"shot {shot_id} comes from a Mac render and needs its render file name")
-        shots.append(Shot(shot_id, raw["slot"], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
+        shots.append(Shot(shot_id, raw["slot"], tools[raw["slot"]], raw["kind"], art["width"], art["height"], alt, caption, seconds, crop))
     return budget, slots, shots
 
 
@@ -238,45 +253,52 @@ def check_files(root: Path, budget: dict, shot: Shot) -> list[str]:
 
 def figure(shot: Shot) -> str:
     alt, caption = html.escape(shot.alt), html.escape(shot.caption, quote=False)
+    tool = f"<strong>{html.escape(shot.tool, quote=False)}</strong>"
     if shot.kind == "picture":
         return (
             '<figure class="shot">\n'
             f'  <img src="{MEDIA_URL}{shot.id}.jpg" width="{shot.width}" height="{shot.height}" alt="{alt}" loading="lazy" decoding="async">\n'
-            + (f"  <figcaption>{caption}</figcaption>\n" if caption else "")
-            + "</figure>"
+            f"  <figcaption>{tool}" + (f" {caption}" if caption else "") + "</figcaption>\n"
+            "</figure>"
         )
     return (
         '<figure class="shot">\n'
         f'  <video controls muted playsinline preload="none" poster="{MEDIA_URL}{shot.id}{POSTER_SUFFIX}" width="{shot.width}" height="{shot.height}" aria-label="{alt}" aria-describedby="{shot.id}-text">\n'
         f'    <source src="{MEDIA_URL}{shot.id}.mp4" type="video/mp4">\n'
         "  </video>\n"
-        f'  <figcaption id="{shot.id}-text">{caption}</figcaption>\n'
+        f'  <figcaption>{tool} <span id="{shot.id}-text">{caption}</span></figcaption>\n'
         "</figure>"
     )
 
 
-def block_pattern(slot: str) -> re.Pattern[str]:
-    return re.compile(
-        rf"^(?P<indent>[ \t]*)<!-- media:{re.escape(slot)}: .*?-->\n(?P<body>.*?)^[ \t]*<!-- /media:{re.escape(slot)} -->$",
-        re.MULTILINE | re.DOTALL,
-    )
+BLOCK = re.compile(
+    rf"^(?P<indent>[ \t]*)<!-- media:{GALLERY}: .*?-->\n(?P<body>.*?)^[ \t]*<!-- /media:{GALLERY} -->$",
+    re.MULTILINE | re.DOTALL,
+)
+# A tool card, from its <li class="card..."> line to the </li> at the same indent.
+CARD_ITEM = re.compile(r'^(?P<indent>[ \t]*)<li class="card[^"]*">\n.*?^(?P=indent)</li>$', re.MULTILINE | re.DOTALL)
+
+
+def cards_with_media(page: str) -> list[str]:
+    """The name of each tool card that holds a file of site/media/ (#757): the cards stay clean."""
+    names = []
+    for card in CARD_ITEM.finditer(page):
+        if MEDIA_URL in card.group(0):
+            title = re.search(r"<h3>(.*?)</h3>", card.group(0))
+            names.append(title.group(1) if title else "untitled")
+    return names
 
 
 def render(page: str, slots: list[str], shots: list[Shot], shown: set[str]) -> str:
-    for slot in slots:
-        pattern = block_pattern(slot)
-        found = pattern.findall(page)
-        if len(found) != 1:
-            raise MediaError(f"{PAGE} needs one media block for the slot {slot}, and has {len(found)}")
-        match = pattern.search(page)
-        indent = match.group("indent")
-        figures = [figure(shot) for shot in shots if shot.slot == slot and shot.id in shown]
-        body = "".join(
-            "".join(f"{indent}{line}\n" for line in item.splitlines()) for item in figures
-        )
-        block = f"{indent}<!-- media:{slot}: {WRITER} -->\n{body}{indent}<!-- /media:{slot} -->"
-        page = page[:match.start()] + block + page[match.end():]
-    return page
+    found = BLOCK.findall(page)
+    if len(found) != 1:
+        raise MediaError(f"{PAGE} needs one media:{GALLERY} block, and has {len(found)}")
+    match = BLOCK.search(page)
+    indent = match.group("indent")
+    figures = [figure(shot) for slot in slots for shot in shots if shot.slot == slot and shot.id in shown]
+    body = "".join("".join(f"{indent}{line}\n" for line in item.splitlines()) for item in figures)
+    block = f"{indent}<!-- media:{GALLERY}: {WRITER} -->\n{body}{indent}<!-- /media:{GALLERY} -->"
+    return page[:match.start()] + block + page[match.end():]
 
 
 def run(root: Path, write: bool) -> list[str]:
@@ -293,11 +315,13 @@ def run(root: Path, write: bool) -> list[str]:
     page_path = root / PAGE
     page = page_path.read_text(encoding="utf-8")
     wanted = render(page, slots, shots, shown)
+    problems += [f"{PAGE}: the {name} card holds a picture or video; the shots belong in the media:{GALLERY} block"
+                 for name in cards_with_media(wanted)]
     if write:
         if wanted != page:
             page_path.write_text(wanted, encoding="utf-8")
     elif wanted != page:
-        problems.append(f"{PAGE}'s media blocks are behind {SHOTS} and {MEDIA}/: run python3 scripts/site_media.py write")
+        problems.append(f"{PAGE}'s media:{GALLERY} block is behind {SHOTS} and {MEDIA}/: run python3 scripts/site_media.py write")
     return problems
 
 

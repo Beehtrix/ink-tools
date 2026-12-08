@@ -391,9 +391,18 @@ main {
   margin-top: var(--space-2xs);
 }
 
-/* A tool's picture or video (#414): written by scripts/site_media.py inside its card. */
+/* The tools' pictures and videos (#414), in their own section after the tool list, never inside a
+   card (#757): scripts/site_media.py writes each figure with its tool's name as the caption's start.
+   Every shot shares the 4:3 art box, so a grid keeps the rows even. */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-m) var(--space-s);
+  align-items: start;
+}
+
 .shot {
-  margin: var(--space-m) 0 0;
+  margin: 0;
 }
 
 .shot img,
@@ -410,6 +419,12 @@ main {
   margin-top: var(--space-2xs);
   color: var(--secondary);
   font-size: var(--text-sm);
+}
+
+.shot figcaption strong {
+  display: block;
+  color: var(--text);
+  font-size: var(--text-md);
 }
 
 .notice {

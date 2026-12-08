@@ -19,15 +19,20 @@ WIDTH, HEIGHT = 720, 540  # the art box (#689)
 CROP = {"left": 0.1, "top": 0.2, "width": 0.5}
 SECONDS = 6
 MARKER = f"written by scripts/site_media.py from {site_media.SHOTS}"
-PAGE = (
+CARD = (
     "<ul>\n"
     "  <li class=\"card\">\n"
-    "    <h3>Pen Tool</h3>\n"
-    "    <p>Draws.</p>\n"
-    f"    <!-- media:pen: {MARKER} -->\n"
-    "    <!-- /media:pen -->\n"
+    "    <h3>Pen</h3>\n"
+    "    <ul class=\"features\"><li><strong>Shapes</strong>: draws.</li></ul>\n"
     "  </li>\n"
     "</ul>\n"
+)
+PAGE = (
+    CARD
+    + "<div class=\"gallery\">\n"
+    f"    <!-- media:gallery: {MARKER} -->\n"
+    "    <!-- /media:gallery -->\n"
+    "</div>\n"
 )
 
 
@@ -63,6 +68,7 @@ class Fixture(unittest.TestCase):
              "steps": [{"inkctl": ["note", "new", site_capture.SHOT_NOTE]}], "record": [{"inkctl": ["lasso", "press", "Insert Image"]}]},
         ]
         self.save()
+        self.write(str(site_media.TOOLS), json.dumps({"tools": [{"name": "Pen"}]}))
         self.write(str(site_media.PAGE), PAGE)
 
     def tearDown(self) -> None:
@@ -100,7 +106,7 @@ class SiteMediaTest(Fixture):
         self.assertEqual(site_media.run(self.root, write=True), [])
         page = self.page()
         self.assertIn(f'<img src="/media/pen-still.jpg" width="{WIDTH}" height="{HEIGHT}" alt="A test page with a clean triangle." loading="lazy" decoding="async">', page)
-        self.assertIn("<figcaption>A held stroke becomes a shape.</figcaption>", page)
+        self.assertIn("<figcaption><strong>Pen</strong> A held stroke becomes a shape.</figcaption>", page)
         self.assertNotIn("<video", page)
         self.assertEqual(site_media.run(self.root, write=False), [])
 
@@ -112,12 +118,12 @@ class SiteMediaTest(Fixture):
         for wanted in (
             '<video controls muted playsinline preload="none" poster="/media/pen-motion-poster.jpg"',
             'aria-describedby="pen-motion-text"',
-            '<figcaption id="pen-motion-text">The word becomes typed text.</figcaption>',
+            '<figcaption><strong>Pen</strong> <span id="pen-motion-text">The word becomes typed text.</span></figcaption>',
         ):
             self.assertIn(wanted, page)
         self.assertNotIn("autoplay", page)
 
-    def test_written_block_keeps_the_card_indent(self) -> None:
+    def test_written_block_keeps_its_indent(self) -> None:
         self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT))
         site_media.run(self.root, write=True)
         self.assertIn("\n    <figure class=\"shot\">\n      <img ", self.page())
@@ -157,6 +163,22 @@ class SiteMediaTest(Fixture):
         with self.assertRaisesRegex(site_media.MediaError, "has 0"):
             site_media.run(self.root, write=False)
 
+    def test_a_shot_inside_a_tool_card_fails(self) -> None:
+        """#757: the cards hold no picture or video; the shots live in the gallery block only."""
+        self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT))
+        site_media.run(self.root, write=True)
+        self.assertEqual(site_media.run(self.root, write=False), [])
+        inside = self.page().replace("  </li>\n</ul>", '    <img src="/media/pen-still.jpg" alt="">\n  </li>\n</ul>', 1)
+        self.write(str(site_media.PAGE), inside)
+        self.assertEqual(site_media.run(self.root, write=False),
+                         [f"{site_media.PAGE}: the Pen card holds a picture or video; the shots belong in the media:gallery block"])
+
+    def test_a_slot_that_names_no_tool_fails(self) -> None:
+        """#757: the caption names the tool, read from docs/tools.json, so a slot must name one."""
+        self.write(str(site_media.TOOLS), json.dumps({"tools": [{"name": "Brush"}]}))
+        with self.assertRaisesRegex(site_media.MediaError, "the slot «pen» names no tool"):
+            site_media.run(self.root, write=False)
+
     def test_shot_without_alt_text_fails(self) -> None:
         self.shots[0]["alt"] = " "
         self.save()
@@ -169,7 +191,7 @@ class SiteMediaTest(Fixture):
         self.save()
         self.media("pen-still.jpg", jpeg(WIDTH, HEIGHT))
         self.assertEqual(site_media.run(self.root, write=True), [])
-        self.assertNotIn("<figcaption>", self.page())
+        self.assertIn("<figcaption><strong>Pen</strong></figcaption>", self.page())
         self.shots[1]["caption"] = ""
         self.save()
         with self.assertRaisesRegex(site_media.MediaError, "a video a caption"):

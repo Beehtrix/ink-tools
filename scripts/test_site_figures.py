@@ -74,13 +74,21 @@ class Page(unittest.TestCase):
     def test_media_written_by_site_media_survives_and_is_stable(self):
         page = self.tmp / "site/index.html"
         text = page.read_text(encoding="utf-8")
-        marker = "<!-- /media:smart-pen -->"
+        marker = "<!-- /media:gallery -->"
         indent = text[:text.index(marker)].rsplit("\n", 1)[1]
         page.write_text(text.replace(indent + marker, f"{indent}  <figure>shot</figure>\n{indent}{marker}"), encoding="utf-8")
         once = site_figures.generate(self.tmp)
         self.assertIn(f"{indent}  <figure>shot</figure>\n", once)
         page.write_text(once, encoding="utf-8")
         self.assertEqual(site_figures.generate(self.tmp), once)
+
+    def test_the_cards_hold_no_media_and_the_gallery_follows_the_tool_list(self):
+        # #757 (D185 A): the pictures and videos leave the cards for one section after the Tools section.
+        page = site_figures.generate(self.tmp)
+        tools, rest = page.split('id="gallery"', 1)
+        self.assertNotIn("media:", tools)
+        self.assertIn("<!-- media:gallery:", rest)
+        self.assertLess(rest.index("<!-- /media:gallery -->"), rest.index('id="developer"'))
 
     def test_an_internal_tool_offers_no_download(self):
         page = site_figures.generate(self.tmp)

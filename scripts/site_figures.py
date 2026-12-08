@@ -15,8 +15,9 @@ The README's sibling: the same sources, in a landing page's form, so no tool fac
 - docs/install.md: every `## Install ...` section, as the page's numbered install guide;
 - site/icons/<icon>.svg: each tool's icon, which scripts/icons.py draws in the plugin icons' style.
 
-Writes four blocks of site/index.html, each between its marker comments. A card keeps the body of
-its `<!-- media:SLOT -->` block, which scripts/site_media.py owns. --check writes nothing: it exits 1
+Writes four blocks of site/index.html, each between its marker comments. The tools block ends the
+Tools section with a section of the tools' pictures and videos, outside the cards (#757, D185 A); it
+keeps the body of its `<!-- media:gallery -->` block, which scripts/site_media.py owns. --check writes nothing: it exits 1
 when the page differs from a fresh generation, so the `site` gate fails on a page that fell behind.
 It also fails on a repeated fact or a narrowed section (#439):
 
@@ -55,6 +56,7 @@ import readme_figures  # noqa: E402
 PAGE = "site/index.html"
 RELEASES = "docs/releases.json"
 SHOTS = "design/site-media/shots.json"
+GALLERY_AFTER = "tools"  # the section the pictures and videos follow (#757)
 from tool_facts import REPOSITORY as REPO  # noqa: E402  the one owner of the name (#659)
 REPO_URL = f"https://github.com/{REPO}"
 SITE_URL = "https://inktools.martonpaulo.com/"
@@ -224,7 +226,7 @@ def download(tool, releases):
             "      </p>"]
 
 
-def card(tool, releases, media, classes="card", broken=None):
+def card(tool, releases, classes="card", broken=None):
     """One tool's card; `broken` is its (reason, issue number) when it fails now (#436)."""
     kind = KIND_LABELS.get(tool["kind"])
     if not kind:
@@ -244,10 +246,16 @@ def card(tool, releases, media, classes="card", broken=None):
         reason, number = broken
         out.append(f'      <p>{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
     out += download(tool, releases)
-    slot = slug(tool["name"])
-    if slot in media:
-        out += [f"      <!-- media:{slot}: {media[slot][0]} -->", *("      " + line for line in media[slot][1]), f"      <!-- /media:{slot} -->"]
     return out + ["    </li>"]
+
+
+def gallery(media):
+    """The section of the tools' pictures and videos, whose figures site_media.py writes (#757)."""
+    note, body = media
+    return ["", '<section class="section" id="gallery" aria-labelledby="gallery-title">',
+            '  <div class="container">', '  <h2 id="gallery-title">See the tools at work</h2>',
+            '  <div class="gallery">', f"    <!-- media:gallery: {note} -->", *("    " + line for line in body),
+            "    <!-- /media:gallery -->", "  </div>", "  </div>", "</section>"]
 
 
 def tools_block(data, releases, media, broken=None):
@@ -262,8 +270,10 @@ def tools_block(data, releases, media, broken=None):
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
         out.append(f'  <ul class="{flow_class(len(tools), "cards")}">')
         for tool in tools:
-            out += card(tool, releases, media, "card", broken.get(tool["name"]))
+            out += card(tool, releases, "card", broken.get(tool["name"]))
         out += ["  </ul>", "  </div>", "</section>"]
+        if section["id"] == GALLERY_AFTER:
+            out += gallery(media)
     return out + [""]
 
 
@@ -325,16 +335,14 @@ def credits_block(credits):
 
 
 def media_blocks(root, page):
-    """{slot: (writer note, body lines)} for every slot of design/site-media/shots.json: the body
-    site_media.py wrote on the page, or an empty one for it to fill."""
-    shots = json.loads((root / SHOTS).read_text(encoding="utf-8"))
-    found = {slot: (f"written by scripts/site_media.py from {SHOTS}", []) for slot in shots["slots"]}
-    pattern = re.compile(r"^(?P<indent>[ \t]*)<!-- media:(?P<slot>[a-z0-9-]+): (?P<note>.*?) -->\n(?P<body>.*?)^[ \t]*<!-- /media:(?P=slot) -->$", re.M | re.S)
-    for match in pattern.finditer(page):
-        indent, slot = match["indent"], match["slot"]
-        if slot in found:  # each line without the marker's indent, which the card writes again
-            found[slot] = (match["note"], [line.removeprefix(indent) for line in match["body"].splitlines()])
-    return found
+    """(writer note, body lines) of the media:gallery block: the figures site_media.py wrote on the
+    page, or an empty body for it to fill."""
+    pattern = re.compile(r"^(?P<indent>[ \t]*)<!-- media:gallery: (?P<note>.*?) -->\n(?P<body>.*?)^[ \t]*<!-- /media:gallery -->$", re.M | re.S)
+    match = pattern.search(page)
+    if not match:
+        return (f"written by scripts/site_media.py from {SHOTS}", [])
+    # each line without the marker's indent, which the section writes again
+    return (match["note"], [line.removeprefix(match["indent"]) for line in match["body"].splitlines()])
 
 
 def replace(page, name, lines, indent):
