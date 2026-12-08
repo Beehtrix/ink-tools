@@ -1,7 +1,9 @@
 /** The My languages file (#502): the shared case table, then reading, writing and creating it. */
 import cases from '../../../registry/languages/cases.json';
 import {
+  MY_LANGUAGE_NAMES,
   MY_LANGUAGES_PATH,
+  languageTag,
   MyLanguagesHost,
   myLanguagesStore,
   ensureMyLanguages,
@@ -107,4 +109,17 @@ test('the store offers every named language by its own name and in its stored fo
   expect(await store.read()).toEqual({ok: true, value: null});
   expect(await store.write(['pt', 'en'])).toEqual({ok: true, value: ['pt-BR', 'en-US']});
   expect(await store.read()).toEqual({ok: true, value: ['pt-BR', 'en-US']});
+});
+
+test('the store shows the platform\'s own name when it is given one, and its table otherwise (#500)', () => {
+  const host = memoryHost({});
+  const tag = languageTag('pt');
+  const store = myLanguagesStore(host, {[tag]: 'Platform name'});
+  expect(store.nameOf('pt')).toBe('Platform name');
+  expect(store.nameOf(tag)).toBe('Platform name');
+  expect(store.offered).toEqual(expect.arrayContaining([{value: tag, label: 'Platform name'}]));
+  // A language the platform did not name keeps the table's name; one outside the registry, its tag.
+  expect(store.offered).toEqual(expect.arrayContaining([{value: 'en-US', label: 'English'}]));
+  expect(store.nameOf('ja-JP')).toBe('ja-JP');
+  expect(store.offered).toHaveLength(Object.keys(MY_LANGUAGE_NAMES).length);
 });

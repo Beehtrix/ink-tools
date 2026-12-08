@@ -6,6 +6,7 @@ import com.inktools.backkey.BackKeyModule;
 import com.inktools.files.Ink2PicFilesPackage;
 import com.inktools.files.Registry;
 import com.inktools.files.SafePaths;
+import com.inktools.languages.LanguagesModule;
 import com.inktools.timer.TickModule;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,8 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
   static final String TICKS_MODULE = "LassoActionsTicks";
   /** The Back key module's name; App.tsx `BACK_MODULE` names the same (#300). */
   static final String BACK_MODULE = "LassoActionsBack";
+  /** The platform language facts module's name; native-modules.json `languages` names the same (#500). */
+  static final String LANGUAGES_MODULE = "LassoActionsLanguages";
 
   /**
    * The retired picture plugin's folders Lookup replaces (#91), which Settings counts so the person can delete them
@@ -47,6 +50,8 @@ public class LookupFilesPackage extends Ink2PicFilesPackage {
     modules.add(new TickModule(context, TICKS_MODULE));
     // sn-adapter's Back key: Back closes the view, never the note behind it (#300).
     modules.add(new BackKeyModule(context, BACK_MODULE));
+    // sn-adapter's language facts: My Languages shows each language by the tablet's own name (#500).
+    modules.add(new LanguagesModule(context, LANGUAGES_MODULE));
     return modules;
   }
 }

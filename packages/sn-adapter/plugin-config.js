@@ -7,7 +7,7 @@
  * mock and type stand-in in `testing/` (#142); the plugins that call it type-check it against the
  * real `sn-plugin-lib`. The Java in `native/` (the dry insert's
  * revert by row id, #213, whether an insert wrote a row, #217, and the timer that ticks with no view
- * open, `timer/TickModule.java`, #283, and the language registry's reader, `languages/`, #500) is compiled by Account Sync's and the Probe's `scripts/native-build.cjs`;
+ * open, `timer/TickModule.java`, #283, and the language registry's reader and the platform's language facts, `languages/`, #500) is compiled by Account Sync's and the Probe's `scripts/native-build.cjs`;
  * its JVM tests in `native-tests/` run in the packages gate (`jvmTests` below, #254).
  */
 const path = require('path');
@@ -28,8 +28,9 @@ exports.jvmTests = {
   prefix: 'sn-adapter',
   files: [
     ...['DryInsertRevert', 'InsertAnswer'].map(name => path.join(exports.nativeSources, `com/inktools/provider/${name}.java`)),
-    // The language registry's Java reader and its generated data (#500).
-    ...['LanguageData', 'Languages'].map(name => path.join(exports.nativeSources, `com/inktools/languages/${name}.java`)),
+    // The language registry's Java reader, its generated data and the platform facts' logic (#500);
+    // IcuPlatform and LanguagesModule need the Android jar, so only the plugin builds compile them.
+    ...['LanguageData', 'Languages', 'LanguageFacts'].map(name => path.join(exports.nativeSources, `com/inktools/languages/${name}.java`)),
   ],
 };
 

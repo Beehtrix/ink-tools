@@ -11,15 +11,34 @@ import {
   useMyLanguagesSection,
   type MyLanguagesDeps,
 } from '@ink-tools/ui-kit';
-import {probeSharedFolder, requestPermission} from '@ink-tools/sn-adapter/official';
+import {languageNames, probeSharedFolder, requestPermission} from '@ink-tools/sn-adapter/official';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import plugin from '../PluginConfig.json';
 import {copy} from './copy';
 import {deviceTextFiles} from './play/kept';
 
+/** sn-adapter's language facts module, as `PuzzlesPackage.java` registers it (#500). */
+export const LANGUAGES_MODULE = 'PuzzlesLanguages';
+
+/**
+ * The tablet's own name of each language (#500); on a failure, logged, ink-core's table names
+ * them, so the screen still lists every language.
+ */
+export function platformLanguageNames(
+  modules?: Record<string, unknown>,
+  log: (line: string) => void = line => console.log(line),
+): Readonly<Record<string, string>> {
+  const names = languageNames(LANGUAGES_MODULE, modules);
+  if (names.ok) {
+    return names.value;
+  }
+  log(`Puzzles: language names: ${names.message}`);
+  return {};
+}
+
 /** The tablet's My Languages file, through the page file module, and the shared folder's probe. */
 export const deviceMyLanguages = (): MyLanguagesDeps => ({
-  ...myLanguagesStore(deviceTextFiles()),
+  ...myLanguagesStore(deviceTextFiles(), platformLanguageNames()),
   check: myLanguagesCheck(probeSharedFolder, permission => requestPermission(permission)),
 });
 
