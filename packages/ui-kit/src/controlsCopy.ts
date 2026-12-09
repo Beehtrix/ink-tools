@@ -53,9 +53,18 @@ export const keptText = (tool: string, size: string, unread: number) =>
   unread ? `${tool} keeps at least ${size} on the tablet; ${unread === 1 ? 'one place was' : `${unread} places were`} not measured.` : `${tool} keeps ${size} on the tablet.`;
 export const FREEABLE_TITLE = 'Space That Can Be Freed';
 export const FREE_LABEL = 'Free';
-/** «a», «a and b», «a, b and c». */
-const listed = (names: readonly string[]) =>
-  names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names.join('');
+/**
+ * «a», «a and b», «a, b and c»; when a name holds « and » itself, «a and b; c; and d», so each name
+ * reads as one item (#765).
+ */
+const listed = (names: readonly string[]) => {
+  if (names.length < 2) {
+    return names.join('');
+  }
+  const joined = names.some(name => name.includes(' and ')) ? '; ' : ', ';
+  const last = joined === '; ' ? '; and ' : ' and ';
+  return `${names.slice(0, -1).join(joined)}${last}${names[names.length - 1]}`;
+};
 /** What Free says of the space it removes, unless a plugin says it in its own words. */
 export const MADE_AGAIN = 'It is made again when needed.';
 /** «1 MB», or «at least 1 MB» while a place that Free empties was not measured. */

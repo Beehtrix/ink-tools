@@ -8,6 +8,7 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {Text} from 'react-native';
 import {sizeText, StorageGroup, useStorageGroup, useStorageSection} from '../src';
 import {partsOf} from '../src/PagedList';
+import {freeSpaceSubtitle} from '../src/controlsCopy';
 import type {ConfirmAsk, StorageFree, StorageGroupProps, StorageMeasure, StorageSection, StorageShownItem} from '../src';
 
 const yes: ConfirmAsk = async () => ({ok: true, value: true});
@@ -195,4 +196,13 @@ test("a Storage section's page rows show their places' total, and say so when on
     ['freed', '3 KB'],
     ['kept', 'Not measured; the reason is in the log'],
   ]);
+});
+
+test('a kept list whose names hold «and» separates them with semicolons, so each reads as one item (#765)', () => {
+  expect(freeSpaceSubtitle('1 KB', ['settings and sign-ins', 'sync state', 'shared files'])).toBe(
+    '1 KB. It is made again when needed. Keeps settings and sign-ins; sync state; and shared files.',
+  );
+  expect(freeSpaceSubtitle('1 KB', ['settings', 'sync state', 'shared files'])).toBe(
+    '1 KB. It is made again when needed. Keeps settings, sync state and shared files.',
+  );
 });
