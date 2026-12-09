@@ -279,6 +279,25 @@ describe('SplitSettings sections that grow (#715)', () => {
     forgetOpenSections();
     expect(marks(grown('second'))).toBe(false);
   });
+
+  it('marks an open sub-page that grows, and not the section around its row (#715)', () => {
+    const withPages = (grows: boolean): SettingsSection[] => [
+      {...SECTIONS[0], pages: [{key: 'list', label: 'Sample list', grows, content: <Text style={shared.text}>List body</Text>}]},
+    ];
+    const marked = (grows: boolean) => {
+      forgetOpenSections();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(<SplitSettings title="Sample Tool" sections={withPages(grows)} onClose={jest.fn()} />);
+      });
+      const before = tree.root.findAll(node => node.props.nativeID === GROWS_ID).length;
+      press(tree, 'Sample list');
+      expect(texts(tree)).toContain('List body');
+      return [before > 0, tree.root.findAll(node => node.props.nativeID === GROWS_ID).length > 0];
+    };
+    expect(marked(true)).toEqual([false, true]);
+    expect(marked(false)).toEqual([false, false]);
+  });
 });
 
 describe('SplitSettings with a section open first (#710)', () => {

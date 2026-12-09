@@ -111,8 +111,9 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   sections in the left pane, or into sub-pages a row opens ([#738](https://github.com/martonpaulo/ink-tools/issues/738)), each named by what it holds, and
   a row whose page has one value shows it, never into pages of a pager. The renders fail a
   `SplitSettings` page that shows a `Pager`, in each window they run in (`RENDER_WINDOW`); a page
-  that still pages waits in `renders/known-breaks.json` under its window. A section that holds a
-  list the person grows, such as Account Sync's ICS feeds, sets `grows` and may page (owner, 2026-12-03,
+  that still pages waits in `renders/known-breaks.json` under its window. A section or sub-page that
+  holds only a list the person grows, such as Account Sync's ICS feeds, sets `grows` and may page; a
+  list beside other rows moves to a sub-page of its own (owner, 2026-12-03,
   [#715](https://github.com/martonpaulo/ink-tools/issues/715)).
 - A Settings page never repeats its title: when the title bar names the page, such as «Style», no
   section caption under it says the same, such as «Styles», as the tablet's own Settings shows. A

@@ -1,8 +1,7 @@
 /** Bridge's opt-in switches over the sync-core Settings rules (#40). */
 import React from 'react';
-import {StyleSheet, Text} from 'react-native';
+import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {metrics} from '@ink-tools/ui-kit';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {
   addIcsFeed,
@@ -14,11 +13,21 @@ import {
   setTodoIntervals,
 } from '@ink-tools/sync-core/settings';
 import {allSections} from '@ink-tools/ui-kit/splitSettingsTest';
-import {defaultCalendarChoices, intervalRows, intervalText, settingsSections, tabletOnlyNotice, type SettingsFormProps} from '../src/SettingsForm';
+import {calendarPages, defaultCalendarChoices, intervalRows, intervalText, settingsSections, tabletOnlyNotice, type SettingsFormProps} from '../src/SettingsForm';
 import {copy, format} from '../src/copy';
 
 /** Every section's rows at once, as the two panes show them one at a time (#705). */
 const SettingsForm = (props: SettingsFormProps) => allSections(settingsSections(props));
+
+/** One page of the Calendar section, as its row opens it (#715); `close` is the page's return. */
+function renderPage(key: 'defaultCalendar' | 'icsFeeds', settings: BridgeSettings, onChange = jest.fn(), row?: Parameters<typeof calendarPages>[2], close = jest.fn()) {
+  const page = calendarPages(settings, onChange, row).pages?.find(p => p.key === key);
+  let tree!: ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<>{typeof page?.content === 'function' ? page.content(close) : page?.content}</>);
+  });
+  return {tree, onChange, close};
+}
 
 function render(settings: BridgeSettings, onChange = jest.fn()) {
   let tree!: ReactTestRenderer;
@@ -114,7 +123,7 @@ describe('SettingsForm (#40)', () => {
     expect(state(render(off).tree, 'Todoist').disabled).toBe(true);
   });
 
-  it('gives each module a section of its name, and draws the ICS feeds under Calendar as a caption in the context grey (#275, #274, #30, #705)', () => {
+  it('gives each module a section of its name, with no caption on its rows (#275, #274, #30, #705, #715)', () => {
     expect(settingsSections({settings: defaultSettings(), onChange: () => {}}).map(section => section.label)).toEqual([
       'To-Do',
       'Calendar',
@@ -125,13 +134,8 @@ describe('SettingsForm (#40)', () => {
     const headings = tree.root.findAll(
       n => n.type === Text && n.props.accessibilityRole === 'header',
     );
-    // Storage's own caption is the section's bar title (#705).
-    expect(headings.map(h => h.props.children)).toEqual(['ICS Feeds']);
-    for (const heading of headings) {
-      expect(StyleSheet.flatten(heading.props.style)).toEqual(
-        expect.objectContaining({color: metrics.context}),
-      );
-    }
+    // Storage's own caption is the section's bar title (#705); the ICS feeds are a page (#715).
+    expect(headings.map(h => h.props.children)).toEqual([]);
   });
 
   it('never repeats a group caption as the title of a row under it (device round 6, #411)', () => {
@@ -198,9 +202,10 @@ describe('the ICS feeds field (#30)', () => {
     )[0];
   const texts = (tree: ReactTestRenderer) =>
     tree.root.findAllByType(Text).map(node => node.props.children);
+  const renderFeeds = (settings: BridgeSettings, onChange = jest.fn()) => renderPage('icsFeeds', settings, onChange);
 
   it('adds a webcal address through the sync-core rule, and empties the field', () => {
-    const {tree, onChange} = render(ICS_ON);
+    const {tree, onChange} = renderFeeds(ICS_ON);
     expect(button(tree, copy['ics.add']).props.disabled).toBe(true);
     act(() =>
       field(tree).props.onChangeText(' webcal://feeds.example.com/a.ics '),
@@ -214,7 +219,7 @@ describe('the ICS feeds field (#30)', () => {
   });
 
   it('says why a wrong address is refused, and adds nothing', () => {
-    const {tree, onChange} = render(ICS_ON);
+    const {tree, onChange} = renderFeeds(ICS_ON);
     act(() => field(tree).props.onChangeText('ftp://feeds.example.com/a.ics'));
     act(() => button(tree, copy['ics.add']).props.onPress());
     expect(onChange).not.toHaveBeenCalled();
@@ -224,7 +229,7 @@ describe('the ICS feeds field (#30)', () => {
 
   it('names a feed by its place and host only, and removes it', () => {
     const one = addIcsFeed(ICS_ON, SECRET);
-    const {tree, onChange} = render(one);
+    const {tree, onChange} = renderFeeds(one);
     const name = 'ICS 1 (feeds.example.com)';
     expect(texts(tree)).toContain(name);
     // The private path never shows (#30).
@@ -235,7 +240,7 @@ describe('the ICS feeds field (#30)', () => {
 
   it('acts only while Calendar and ICS are on, and says so', () => {
     const off = setProvider(ICS_ON, 'ics', false);
-    const {tree} = render({...off, icsFeeds: [SECRET]});
+    const {tree} = renderFeeds({...off, icsFeeds: [SECRET]});
     expect(field(tree).props.editable).toBe(false);
     expect(button(tree, copy['ics.add']).props.disabled).toBe(true);
     expect(
@@ -252,7 +257,7 @@ describe('the ICS feeds field (#30)', () => {
       {length: MAX_ICS_FEEDS},
       (_, i) => `https://feeds.example.com/${i}.ics`,
     );
-    const {tree} = render({...ICS_ON, icsFeeds});
+    const {tree} = renderFeeds({...ICS_ON, icsFeeds});
     expect(button(tree, copy['ics.add']).props.disabled).toBe(true);
     expect(texts(tree)).toContain(
       format('ics.full', {max: String(MAX_ICS_FEEDS)}),
@@ -260,7 +265,7 @@ describe('the ICS feeds field (#30)', () => {
   });
 
   it('keeps the size rules with feeds listed', () => {
-    expect(screenBreaks(render(addIcsFeed(ICS_ON, SECRET)).tree.root)).toEqual(
+    expect(screenBreaks(renderFeeds(addIcsFeed(ICS_ON, SECRET)).tree.root)).toEqual(
       [],
     );
   });
@@ -355,21 +360,34 @@ describe('the calendar for new tablet events (#29)', () => {
     });
   });
 
-  it('shows only while Calendar is on, and a press saves the choice through the settings rules', () => {
-    const onChange = jest.fn();
-    let tree!: ReactTestRenderer;
-    act(() => {
-      tree = renderer.create(<SettingsForm settings={calendarOn} onChange={onChange} modules={[ran([work])]} />);
-    });
+  it('is a page only while Calendar is on, and a press saves the choice and returns to the section', () => {
+    const {tree, onChange, close} = renderPage('defaultCalendar', calendarOn, jest.fn(), ran([work]));
     act(() => radio(tree, 'Work (Google)').props.onPress());
     expect(onChange).toHaveBeenLastCalledWith({...calendarOn, defaultCalendarId: 'g1'});
-    act(() => {
-      tree.update(<SettingsForm settings={{...calendarOn, defaultCalendarId: 'g1'}} onChange={onChange} modules={[ran([work])]} />);
-    });
-    act(() => radio(tree, copy['defaultCalendar.none']).props.onPress());
+    expect(close).toHaveBeenCalledTimes(1);
+    const chosen = renderPage('defaultCalendar', {...calendarOn, defaultCalendarId: 'g1'}, onChange, ran([work]));
+    act(() => radio(chosen.tree, copy['defaultCalendar.none']).props.onPress());
     expect(onChange).toHaveBeenLastCalledWith(calendarOn);
-    const off = render(defaultSettings()).tree;
-    expect(radio(off, copy['defaultCalendar.none'])).toBeUndefined();
+    expect(calendarPages(defaultSettings(), jest.fn()).pages?.map(page => page.key)).toEqual(['icsFeeds']);
+    // The section's own rows hold no choice (#715).
+    expect(radio(render(calendarOn).tree, copy['defaultCalendar.none'])).toBeUndefined();
+  });
+
+  // On the Nomad the choices and the feeds under Calendar's own rows paged (device round, #715).
+  it('opens the choice and the ICS feeds as pages that grow, each showing its value on its row (#715)', () => {
+    const pages = calendarPages({...calendarOn, defaultCalendarId: 'g1'}, jest.fn(), ran([work])).pages ?? [];
+    expect(pages.map(page => [page.label, page.value, page.grows])).toEqual([
+      [copy['defaultCalendar.title'], 'Work (Google)', true],
+      [copy['ics.caption'], copy['ics.offValue'], true],
+    ]);
+    const icsOn = setProvider(calendarOn, 'ics', true);
+    expect(calendarPages(icsOn, jest.fn()).pages?.[1].value).toBe(copy['ics.none']);
+    const feeds = addIcsFeed(addIcsFeed(icsOn, 'https://feeds.example.com/a.ics'), 'https://feeds.example.com/b.ics');
+    expect(calendarPages(feeds, jest.fn()).pages?.[1].value).toBe('2 feeds');
+    expect(calendarPages(addIcsFeed(icsOn, 'https://feeds.example.com/a.ics'), jest.fn()).pages?.[1].value).toBe('1 feed');
+    // The page's controls are off with Calendar or ICS off, so the row says so (interface rule 16).
+    expect(calendarPages(setModule(feeds, 'calendar', false), jest.fn()).pages?.[0].value).toBe(copy['ics.offValue']);
+    expect(settingsSections({settings: calendarOn, onChange: jest.fn()}).find(section => section.key === 'calendar')?.grows).toBeFalsy();
   });
 });
 

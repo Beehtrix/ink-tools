@@ -41,6 +41,8 @@ export type SettingsSubPage = {
   fixed?: React.ReactNode;
   /** The page's current value, under its row's label, so it shows without opening the page (#738). */
   value?: string;
+  /** The page holds a list the person grows, as a section's `grows`, so it may page (#715). */
+  grows?: boolean;
 };
 
 export type SettingsSection = {
@@ -50,8 +52,9 @@ export type SettingsSection = {
   /** What stays above the section's pages on every page, such as a live preview and its state (#705). */
   fixed?: React.ReactNode;
   /**
-   * The section holds a list the person grows, such as Account Sync's ICS feeds, so it may page:
-   * the renders leave it out of the rule that a Settings page fits one screen (#715).
+   * The section holds only a list the person grows, so it may page: the renders leave it out of the
+   * rule that a Settings page fits one screen (#715). A list beside other rows goes on a sub-page
+   * of its own that grows, as Account Sync's ICS feeds do.
    */
   grows?: boolean;
   /** Pages the section's rows open, listed after its `content` (#738). */
@@ -111,6 +114,16 @@ export const SETTINGS_ID = 'split-settings';
 /** The `nativeID` around a section that grows (`SettingsSection.grows`), which may page (#715). */
 export const GROWS_ID = 'settings-grows';
 
+/** Marks a page that grows (#715), which the renders let page. */
+const Grows = ({grows, children}: {grows?: boolean; children: React.ReactNode}): React.JSX.Element =>
+  grows ? (
+    <View nativeID={GROWS_ID} style={styles.grows}>
+      {children}
+    </View>
+  ) : (
+    <>{children}</>
+  );
+
 /** A section's rows, one page after another, marked when the section grows (#715). */
 function SectionPages({
   section,
@@ -135,13 +148,7 @@ function SectionPages({
       {section?.after}
     </PagedColumn>
   );
-  return section?.grows ? (
-    <View nativeID={GROWS_ID} style={styles.grows}>
-      {column}
-    </View>
-  ) : (
-    column
-  );
+  return <Grows grows={section?.grows}>{column}</Grows>;
 }
 
 /**
@@ -206,9 +213,11 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
   const pageBody = sub ? (
     <>
       {sub.fixed}
-      <PagedColumn key={`${shownKey}/${sub.key}`}>
-        {typeof sub.content === 'function' ? sub.content(closeSub) : sub.content}
-      </PagedColumn>
+      <Grows grows={sub.grows}>
+        <PagedColumn key={`${shownKey}/${sub.key}`}>
+          {typeof sub.content === 'function' ? sub.content(closeSub) : sub.content}
+        </PagedColumn>
+      </Grows>
     </>
   ) : (
     <>

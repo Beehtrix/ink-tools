@@ -5,9 +5,9 @@
  * edge; «Send Tablet-Only Items» says once how many items it concerns; a module that is off offers
  * «Remove What Account Sync Wrote» as a row action, asked once more (#89). Every control is a ui-kit
  * row, whose switch a screen reader hears as checked or not (#274). A destructive action asks in
- * the host's own confirm dialog (#273, #296). The Calendar module's ICS feed
- * addresses follow its group (#30). The To-Do section ends with the automatic sync's two
- * intervals and their Restore Default Intervals (#764). A provider stays disabled while its module
+ * the host's own confirm dialog (#273, #296). The Calendar module's new-event calendar and ICS
+ * feed addresses are pages of its section (#29, #30, #715). The To-Do section ends with the
+ * automatic sync's two intervals and their Restore Default Intervals (#764). A provider stays disabled while its module
  * is off, and every change goes through the sync-core rules.
  */
 import React from 'react';
@@ -119,8 +119,9 @@ export function settingsSections({
         </RowGroup>
       )};
     }
-    // The calendar section holds the ICS feeds and the calendars, lists the person grows (#715).
-    return {key: module, label: name, grows: module === 'calendar', ...(module === 'todo' ? intervalRows(settings, onChange) : {}), content: (
+    // The calendars and the ICS feeds are lists the person grows, so each opens as a page (#715).
+    const pages = module === 'todo' ? intervalRows(settings, onChange) : module === 'calendar' ? calendarPages(settings, onChange, row) : {};
+    return {key: module, label: name, ...pages, content: (
       <>
         <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
           {/* The module's state in its own row, a running pass's count too (#774). */}
@@ -168,22 +169,6 @@ export function settingsSections({
             />
           )}
         </RowGroup>
-        {module === 'calendar' && on && (
-          <ChoiceList
-            title={copy['defaultCalendar.title']}
-            choices={defaultCalendarChoices(settings, row)}
-            value={settings.defaultCalendarId ?? ''}
-            onChange={id => onChange(setDefaultCalendar(settings, id || undefined))}
-            note={defaultCalendarNote(row)}
-          />
-        )}
-        {module === 'calendar' && (
-          <IcsFeeds
-            settings={settings}
-            onChange={onChange}
-            enabled={on && settings.providers.ics}
-          />
-        )}
       </>
     )};
   });
@@ -277,6 +262,54 @@ export function intervalRows(
       </RowGroup>
     ),
   };
+}
+
+/**
+ * The Calendar section's pages (#715): «Calendar for New Tablet Events» while Calendar is on, whose
+ * pick saves and returns to the section, and «ICS Feeds». Both are lists the person grows, so each
+ * page may page, and the section's own rows always fit one screen.
+ */
+export function calendarPages(
+  settings: BridgeSettings,
+  onChange: (next: BridgeSettings) => void,
+  row?: ModuleRow,
+): Pick<SettingsSection, 'pages'> {
+  const on = settings.modules.calendar;
+  const choices = defaultCalendarChoices(settings, row);
+  const value = settings.defaultCalendarId ?? '';
+  const feeds = settings.icsFeeds.length;
+  const pages: SettingsSubPage[] = [
+    ...(on
+      ? [{
+          key: 'defaultCalendar',
+          label: copy['defaultCalendar.title'],
+          value: choices.find(choice => choice.value === value)?.label,
+          grows: true,
+          content: (close: () => void) => (
+            <ChoiceList
+              title={copy['defaultCalendar.title']}
+              captioned={false}
+              choices={choices}
+              value={value}
+              onChange={id => {
+                onChange(setDefaultCalendar(settings, id || undefined));
+                close();
+              }}
+              note={defaultCalendarNote(row)}
+            />
+          ),
+        }]
+      : []),
+    {
+      key: 'icsFeeds',
+      label: copy['ics.caption'],
+      // A page whose controls are all off says so on its row, not only after a tap (interface rule 16).
+      value: !(on && settings.providers.ics) ? copy['ics.offValue'] : feeds ? plural('ics.count', feeds) : copy['ics.none'],
+      grows: true,
+      content: <IcsFeeds settings={settings} onChange={onChange} enabled={on && settings.providers.ics} />,
+    },
+  ];
+  return {pages};
 }
 
 /** The calendars the last pass listed from a service that accepts writes, by `ModuleRun.calendars`. */

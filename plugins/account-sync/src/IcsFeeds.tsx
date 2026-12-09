@@ -48,7 +48,8 @@ export function IcsFeeds({
     ? format('ics.full', {max: String(MAX_ICS_FEEDS)})
     : undefined;
   return (
-    <RowGroup caption={copy['ics.caption']} note={why}>
+    // The page's bar already says «ICS Feeds», so the group has no caption (#715).
+    <RowGroup note={why}>
       {settings.icsFeeds.length === 0 ? (
         <ListRow title={copy['ics.empty']} />
       ) : (

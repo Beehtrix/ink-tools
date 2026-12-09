@@ -141,9 +141,9 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Google | off | Account Sync › Calendar › Google | `providers.google` |
 | Calendar › iCloud | off | Account Sync › Calendar › iCloud | `providers.icloud` |
 | Calendar › ICS | off | Account Sync › Calendar › ICS | `providers.ics` |
-| Calendar › ICS feeds | none, at most 20 | Account Sync › ICS feeds › Add feed, Remove | `icsFeeds` |
+| Calendar › ICS feeds | none, at most 20 | Account Sync › Calendar › ICS Feeds › Add Feed, Remove | `icsFeeds` |
 | Calendar › Send tablet-only items | always on outside Test Mode; off in Test Mode | Account Sync › Developer Tools › Send Tablet-Only Events, shown in Test Mode | `sendTabletOnly.calendar` |
-| Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar for new tablet events | `defaultCalendarId` |
+| Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar › Calendar for New Tablet Events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
 | Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
 | Connect by QR Code | Todoist connects from the phone, through a QR code on the tablet | Import & Export › Settings › Connect an Account › Todoist ([#770](https://github.com/martonpaulo/ink-tools/issues/770)); a pasted token still works | - |

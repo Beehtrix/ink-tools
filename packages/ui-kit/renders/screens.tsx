@@ -362,6 +362,19 @@ const OWNER_RUNS = {
   todo: {module: 'todo' as const, at: OWNER_AT, counts: {added: 0, changed: 0, removed: 0}, errors: [], warnings: [], keptLocal: 233},
   calendar: {module: 'calendar' as const, at: OWNER_AT, counts: {added: 0, changed: 0, removed: 1}, errors: [], warnings: [], keptLocal: 0},
 };
+/** The owner's runs with the calendars a pass listed, for the new-event calendar page (#29, #715). */
+const OWNER_CALENDARS = {
+  ...OWNER_RUNS,
+  calendar: {
+    ...OWNER_RUNS.calendar,
+    calendars: [
+      {calendarId: 'g1', name: 'Work', provider: 'google' as const},
+      {calendarId: 'g2', name: 'Family', provider: 'google' as const},
+      {calendarId: 'g3', name: 'Holidays', provider: 'google' as const},
+      {calendarId: 'i1', name: 'Home', provider: 'icloud' as const},
+    ],
+  },
+};
 const SENDING = {module: 'calendar' as const, action: 'send' as const, provider: 'google' as const, done: 12, total: 40};
 /** «Remove What Account Sync Wrote» for the To-Do, part way (#685). */
 const REMOVING = {module: 'todo' as const, action: 'remove' as const, done: 120, total: 742};
@@ -990,6 +1003,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-owner', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS)},
   // One render per section of the two panes (#705).
   {name: 'account-sync-owner-calendar', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.calendar'])},
+  // The new-event calendar and the ICS feeds open as pages of Calendar (#715).
+  {name: 'account-sync-owner-calendar-choice', render: () => accountSync(OWNER, OWNER_CALENDARS, OWNER_SIGN_INS, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['defaultCalendar.title']])},
   {name: 'account-sync-owner-digest', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['module.digest'])},
   {name: 'account-sync-owner-storage', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, accountSyncCopy['settings.storage'])},
   {name: 'account-sync-settings', render: () => accountSync(accountSyncDefaults())},
@@ -1007,7 +1022,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
-  {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, accountSyncCopy['module.calendar'])},
+  {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
   {name: 'account-sync-loading', render: () => settingsAt(<AccountSyncSettings state={{kind: 'loading'}} sections={() => accountSyncSections({settings: accountSyncDefaults(), onChange: noop, loading: true})} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
