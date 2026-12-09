@@ -1,7 +1,8 @@
 /** The Calendar and To-Do stores over an in-memory content provider (#28, #29, #44). */
 import type {Row} from '@ink-tools/sn-adapter';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
-import {removeCalendarRows, removeImportedTasks} from '@ink-tools/sync-core';
+import {fingerprint, removeCalendarRows, removeImportedTasks, scopedProvider, scopedStore, syncTasks} from '@ink-tools/sync-core';
+import type {TaskProvider} from '@ink-tools/sync-core';
 import {
   ContentRows,
   createDeviceCalendar,
@@ -510,6 +511,41 @@ describe('the To-Do store', () => {
     };
     const tasks = createDeviceTasks(rows, () => NOW);
     await expect(tasks.create(open('x'), habits)).rejects.toThrow('refused');
+  });
+
+  test('a device round whose subprojects Todoist deleted with their tasks: one pass removes every row and list, with no error (#676)', async () => {
+    const row = (id: string, listId: string) => ({id, taskId: `t${id}`, taskListId: listId, title: `task ${id}`, detail: '', status: 'needsAction', deleted: 0, hasSync: 1});
+    const {tables, rows} = provider({
+      [GROUPS]: [{...list, id: '1', taskListId: 'g0', title: 'Round'}, {...list, id: '2', taskListId: 'gA', title: 'Round ❯ A'}, {...list, id: '3', taskListId: 'gB', title: 'Round ❯ B'}],
+      [TASKS]: [row('1', 'gA'), row('2', 'gA'), row('3', 'gB')],
+    });
+    const none = async () => {};
+    const service: TaskProvider = {
+      list: async () => [],
+      get: async () => null,
+      create: async () => Promise.reject(new Error('nothing is sent')),
+      update: async () => null,
+      remove: none,
+      lists: async () => [{remoteId: 'p0', name: 'Round', own: 'Round', inbox: false}],
+      createList: async () => Promise.reject(new Error('no list is made')),
+      renameList: none,
+      archiveList: none,
+      move: none,
+    };
+    const links = ['1', '2', '3'].map(id => ({
+      remoteId: `s${id}`,
+      localId: `t${id}`,
+      fingerprint: fingerprint({title: `task ${id}`, detail: '', due: null, completed: false}),
+      origin: 'service' as const,
+      list: id === '3' ? 'Round ❯ B' : 'Round ❯ A',
+    }));
+    const lists = [{remoteId: 'p0', localId: 'g0', name: 'Round'}, {remoteId: 'pA', localId: 'gA', name: 'Round ❯ A'}, {remoteId: 'pB', localId: 'gB', name: 'Round ❯ B'}];
+    const store = createDeviceTasks(rows, () => NOW);
+    const out = await syncTasks(scopedProvider(service, 'Round'), scopedStore(store, 'Round'), links, {sendTabletOnly: false}, lists);
+    expect(out.errors).toEqual([]);
+    expect(out.counts.removedLocal).toBe(5);
+    expect(tables[TASKS].map(r => [r.id, r.deleted, r.taskListId])).toEqual([['1', 1, null], ['2', 1, null], ['3', 1, null]]);
+    expect(tables[GROUPS].map(g => [g.taskListId, g.deleted])).toEqual([['g0', 0], ['gA', 1], ['gB', 1]]);
   });
 
   test('a removed list files its open and completed tasks under no list first, and leaves deleted ones (#676)', async () => {

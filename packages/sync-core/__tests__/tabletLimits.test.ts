@@ -3,7 +3,7 @@
  * the shape it uploads: the text limit, a new id per pull, a removed list's tasks, a purged row.
  */
 import type {DeviceList, DeviceTask, DeviceTaskStore, ListLink, RemoteList, RemoteTask, TaskContent, TaskLink, TaskProvider} from '../src';
-import {codePoints, cutText, fingerprint, graphemes, noteLine, scopedStore, syncTasks, tabletDetail, tabletProvider, utf16Units} from '../src';
+import {codePoints, cutText, fingerprint, graphemes, noteLine, scopedProvider, scopedStore, syncTasks, tabletDetail, tabletProvider, utf16Units} from '../src';
 
 /** The limit is the store's to give; any number serves the rules, so none here is the device's. */
 const MAX = 20;
@@ -242,6 +242,40 @@ describe('a list the service removed (#676)', () => {
   const WORK: RemoteList = {remoteId: 'p2', name: 'Work', own: 'Work', inbox: false};
   const KITCHEN: RemoteList = {remoteId: 'p3', name: 'Home ❯ Kitchen', own: 'Kitchen', parent: 'Home', inbox: false};
   const G = (localId: string, name: string): DeviceList => ({localId, name, deleted: false, modified: 1});
+
+  test("a device round's subprojects deleted at once with their tasks: every task and list leaves in one pass, with no error", async () => {
+    // The round's store reads only the project's lists, and a removed list's tasks leave them for no list.
+    const ROUND: RemoteList = {remoteId: 'p0', name: 'Round', own: 'Round', inbox: false};
+    const remote = [r('kept', '', {title: 'kept', list: {name: 'Round', inbox: false}}), r('moved', '', {title: 'moved', list: {name: 'Round', inbox: false}})];
+    const subtask = (i: number, list: string) => d(`l${i}`, '', {title: `t${i}`, list});
+    const device = [d('l0', '', {title: 'kept', list: 'Round'}), subtask(1, 'Round ❯ A'), subtask(2, 'Round ❯ A'), subtask(3, 'Round ❯ B'), d('l4', '', {title: 'moved', list: 'Round ❯ B'})];
+    const w = world(remote, device, {lists: [ROUND], deviceLists: [G('g0', 'Round'), G('gA', 'Round ❯ A'), G('gB', 'Round ❯ B')]});
+    const links = [
+      link('kept', 'l0', c('kept'), {list: 'Round'}),
+      ...[1, 2].map(i => link(`s${i}`, `l${i}`, c(`t${i}`), {list: 'Round ❯ A'})),
+      link('s3', 'l3', c('t3'), {list: 'Round ❯ B'}),
+      link('moved', 'l4', c('moved'), {list: 'Round ❯ B'}),
+    ];
+    const lists: ListLink[] = [
+      {remoteId: 'p0', localId: 'g0', name: 'Round'},
+      {remoteId: 'pA', localId: 'gA', name: 'Round ❯ A'},
+      {remoteId: 'pB', localId: 'gB', name: 'Round ❯ B'},
+    ];
+    const out = await syncTasks(scopedProvider(w.provider, 'Round'), scopedStore(w.store, 'Round'), links, PULL, lists);
+    expect(out.errors).toEqual([]);
+    expect(device.map(t => [t.localId, t.deleted, t.list])).toEqual([
+      ['l0', false, 'Round'],
+      ['l1', true, null],
+      ['l2', true, null],
+      ['l3', true, null],
+      ['l4', false, 'Round'],
+    ]);
+    expect(out.counts).toMatchObject({removedLocal: 5, updatedLocal: 1});
+    expect(out.links.map(l => [l.localId, l.list])).toEqual([
+      ['l0', 'Round'],
+      ['l4', 'Round'],
+    ]);
+  });
 
   test('takes its tasks with it in the same pass: moved, deleted, tablet-only and completed, subprojects too', async () => {
     // The service deleted «Home» and its subproject «Kitchen»: `moved` went to «Work» first, `gone` with them.

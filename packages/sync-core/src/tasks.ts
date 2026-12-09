@@ -477,6 +477,22 @@ async function syncLinked(
   // An open task absent from the list is either completed or deleted; `get` tells which.
   const remote = remotes.get(link.remoteId) ?? (await provider.get(link.remoteId));
 
+  // A task of a list the service removed this pass was filed under no list, so a read limited to some
+  // lists may miss it: it is reached by its own id, removed with its service task or moved where the
+  // service holds it now (#676).
+  if (!device && lists && typeof link.list === 'string' && lists.removed.has(link.list)) {
+    if (!remote) {
+      await store.remove(link.localId);
+      result.counts.removedLocal++;
+      return null;
+    }
+    const there = listNameOf(remote.list);
+    if (there !== null) {
+      await store.move!(link.localId, there);
+      result.counts.updatedLocal++;
+    }
+    return {...link, list: there};
+  }
   // A row missing from a read of part of the table, or never held by a whole read, is not a delete:
   // an empty or failed read must never remove real service tasks, so fail closed and keep the link
   // (#69). A row a whole read held before and misses now was purged on the tablet: a delete (#676).
