@@ -63,20 +63,20 @@ Settings live in the private folder's `settings.json`, version 2.
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
-| Word Lookup | on | Lasso Actions › Modules › Lookup | `modules.lookup` |
-| Word Lookup › Insert Sticker | on | Lasso Actions › Lookup › Insert Sticker | `lookup.illustration` |
-| Word Lookup › Choose Image | on | Lasso Actions › Lookup › Choose Image | `lookup.choose` |
-| Word Lookup › Insert Definition | off | Lasso Actions › Lookup › Insert Definition | `lookup.definition` |
-| Word Lookup › Insert Summary | on | Lasso Actions › Lookup › Insert Summary | `lookup.summary` |
-| Word Lookup › Translate Español → Português | on | Lasso Actions › Lookup: Translation › Translate Español → Português | `lookup.directions.es-ES>pt-BR` |
-| Word Lookup › Translate Português → Español | off | Lasso Actions › Lookup: Translation › Translate Português → Español | `lookup.directions.pt-BR>es-ES` |
-| Word Lookup › Translate 中文 → Português | on | Lasso Actions › Lookup: Translation › Translate 中文 → Português | `lookup.directions.zh-CN>pt-BR` |
-| Word Lookup › Translate Português → 中文 | on | Lasso Actions › Lookup: Translation › Translate Português → 中文 | `lookup.directions.pt-BR>zh-CN` |
-| Word Lookup › Language pairs | PT↔ES and PT↔ZH | fixed: no English pair for now | - |
-| Word Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Lookup: Images › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
-| Word Lookup › Data Saver | off | Lasso Actions › Lookup: Images › Data Saver | `lookup.dataSaver` |
-| Word Lookup › Picture size | 200 px, below the word | fixed: the owner's one small size | - |
-| Word Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
+| Lookup | on | Lasso Actions › Modules › Lookup | `modules.lookup` |
+| Lookup › Insert Sticker | on | Lasso Actions › Lookup › Insert Sticker | `lookup.illustration` |
+| Lookup › Choose Image | on | Lasso Actions › Lookup › Choose Image | `lookup.choose` |
+| Lookup › Insert Definition | off | Lasso Actions › Lookup › Insert Definition | `lookup.definition` |
+| Lookup › Insert Summary | on | Lasso Actions › Lookup › Insert Summary | `lookup.summary` |
+| Lookup › Translate Español → Português | on | Lasso Actions › Lookup: Translation › Translate Español → Português | `lookup.directions.es-ES>pt-BR` |
+| Lookup › Translate Português → Español | off | Lasso Actions › Lookup: Translation › Translate Português → Español | `lookup.directions.pt-BR>es-ES` |
+| Lookup › Translate 中文 → Português | on | Lasso Actions › Lookup: Translation › Translate 中文 → Português | `lookup.directions.zh-CN>pt-BR` |
+| Lookup › Translate Português → 中文 | on | Lasso Actions › Lookup: Translation › Translate Português → 中文 | `lookup.directions.pt-BR>zh-CN` |
+| Lookup › Language pairs | PT↔ES and PT↔ZH | fixed: no English pair for now | - |
+| Lookup › Picture sources | Openclipart, Wikimedia Commons, Wikidata and OpenMoji all on | Lasso Actions › Lookup: Images › *source*; the last one on stays on, as a search with no source finds nothing | `lookup.sourcesOff` |
+| Lookup › Data Saver | off | Lasso Actions › Lookup: Images › Data Saver | `lookup.dataSaver` |
+| Lookup › Picture size | 200 px, below the word | fixed: the owner's one small size | - |
+| Lookup › Saved pictures folder | the plugin's private folder | fixed: it is not synced, and each synced file slows every sync | - |
 | Headings | on | Lasso Actions › Modules › Headings | `modules.headings` |
 | Headings › Heading Size | Own Size | Lasso Actions › Heading Size | `headings.size` |
 | Collection | left out of the default build ([#671](https://github.com/martonpaulo/ink-tools/issues/671)); in the build that has it, on | fixed: a build flag brings it back; then Lasso Actions › Modules › Collection | `modules.collection` |

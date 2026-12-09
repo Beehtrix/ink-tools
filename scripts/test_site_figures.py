@@ -60,6 +60,18 @@ class Page(unittest.TestCase):
         page = site_figures.generate(self.tmp)
         self.assertIn('<span class="badge status-planned">Planned</span>', page)
 
+    def test_a_feature_status_change_reaches_the_page_with_its_issue(self):
+        # #781: one feature's status in docs/tools.json changes its line on the page.
+        data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
+        feature = data["tools"][0]["features"][0]
+        feature.update(status="In progress", issue=901)
+        (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
+        page = site_figures.generate(self.tmp)
+        line = page[page.index(f"<strong>{feature['name']}</strong>"):]
+        line = line[:line.index("</li>")]
+        self.assertIn('<span class="badge status-in-progress">In progress</span>', line)
+        self.assertIn("issues/901", line)
+
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
         # #436: the README showed Broken with its reason and issue; the page kept the typed status.
         facts = self.tmp / "docs/tool-facts.json"

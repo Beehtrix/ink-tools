@@ -10,7 +10,7 @@ can change it, with the path to the control, or why it is fixed. This check read
 - `missing-file`: there is no `docs/feature-defaults.md`;
 - `missing-tool`: a tool of `docs/tools.json` has no `## <name>` section;
 - `unknown-tool`: a section names no tool of `docs/tools.json`;
-- `missing-feature`: a feature `docs/tools.json` lists, not planned, has no row whose «Feature»
+- `missing-feature`: a feature `docs/tools.json` lists, not Planned or In progress, has no row whose «Feature»
   cell is its name, or starts with its name and ` › ` for one of its settings;
 - `empty-tool`: a section has no row;
 - `bad-row`: a row has not four cells, or an empty feature or default;
@@ -79,7 +79,7 @@ def check(root: Path) -> list[tuple[str, str, str]]:
             continue
         named = {row[0].split(" › ")[0] for row in rows if row}
         for feature in tool.get("features", []):
-            if not feature.get("planned") and feature["name"] not in named:
+            if feature.get("status") not in ("Planned", "In progress") and feature["name"] not in named:
                 problems.append(("missing-feature", f"{tool['name']} › {feature['name']}", f"a feature of {TOOLS} with no row"))
     for name, rows in found.items():
         if not rows:

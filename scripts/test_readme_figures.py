@@ -18,7 +18,7 @@ SCRIPT = ROOT / "scripts/readme_figures.py"
 
 def copy_inputs(target):
     """A throwaway root holding only what the generator reads, and the README it writes into."""
-    for rel in ("AGENTS.md", "README.md", "docs/tools.json", "docs/tool-facts.json", "docs/architecture.md", "registry/items",
+    for rel in ("AGENTS.md", "README.md", "docs/product.md", "site/index.html", "docs/tools.json", "docs/tool-facts.json", "docs/architecture.md", "registry/items",
                 "design/icons/readme", "design/icons/apps"):
         source, dest = ROOT / rel, target / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -132,6 +132,46 @@ class Pieces(unittest.TestCase):
         self.assertIn("| A | Collection: gathers selections. | `LASSO_COLLECTION=1` | "
                       "[#671](https://github.com/martonpaulo/ink-tools/issues/671) |", section)
         self.assertNotIn("Lookup", section)
+
+    def test_each_feature_shows_its_own_status_and_a_planned_one_its_issue(self):
+        # #781: a reader tells a working feature from a planned one, and finds the planned one's issue.
+        tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "plugin", "link": "x",
+                "features": [{"name": "Lookup", "text": "looks up."},
+                             {"name": "Gestures", "text": "taps.", "status": "Planned", "issue": 270}]}
+        data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
+        table = readme_figures.readme_block(data, ["🟡 Beta", "⚪ Planned"])
+        self.assertIn("<sub><sup>🟡</sup></sub>&nbsp;<b>Lookup</b>: looks up.</li>", table)
+        self.assertIn('<sub><sup>⚪</sup></sub>&nbsp;<b>Gestures</b>: taps. (planned, '
+                      '<a href="https://github.com/martonpaulo/ink-tools/issues/270">#270</a>)</li>', table)
+
+    def test_a_feature_status_and_its_issue_must_agree(self):
+        def problems(feature):
+            tool = {"name": "A", "status": "Beta", "icon": "", "features": [feature]}
+            return [p for p in readme_figures.data_problems(Path(tempfile.gettempdir()), {"tools": [tool]}) if "›" in p]
+        self.assertEqual(problems({"name": "F", "status": "Planned", "issue": 1}), [])
+        self.assertEqual(problems({"name": "F"}), [])
+        self.assertIn("names its open issue", problems({"name": "F", "status": "In progress"})[0])
+        self.assertIn("names no open issue", problems({"name": "F", "issue": 1})[0])
+        self.assertIn("`planned` is gone", problems({"name": "F", "status": "Planned", "issue": 1, "planned": True})[0])
+
+    def test_a_former_display_name_on_a_public_page_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "docs").mkdir()
+            (root / "docs/product.md").write_text(
+                "## Display names\n\n`a` is Lasso Actions (formerly Word Lookup), `b` Import & Export "
+                "(formerly Device Transfer, then Device Link, [#1](x)).\n\n## Next\n\nformerly Kept Name\n",
+                encoding="utf-8")
+            self.assertEqual(readme_figures.old_names((root / "docs/product.md").read_text(encoding="utf-8")),
+                             ["Device Link", "Device Transfer", "Word Lookup"])
+            found = readme_figures.old_name_problems(root, {"README.md": "the Lookup module, Device Link plugin",
+                                                            "site/index.html": "Kept Name"})
+            self.assertEqual(len(found), 1)
+            self.assertIn("«Device Link»", found[0])
+
+    def test_the_repository_pages_show_no_former_name(self):
+        pages = {rel: (ROOT / rel).read_text(encoding="utf-8") for rel in readme_figures.PUBLIC_PAGES}
+        self.assertEqual(readme_figures.old_name_problems(ROOT, pages), [])
 
     def test_an_unknown_status_stops_the_generation(self):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],

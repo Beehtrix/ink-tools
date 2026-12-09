@@ -159,6 +159,27 @@ def plain(text):
 # ---------------------------------------------------------------- README block
 
 
+# A feature with one of these statuses is not in a build yet: it names its open issue (#781).
+UNSHIPPED = ("Planned", "In progress")
+
+
+def feature_status(tool, feature):
+    """A feature's status: its own `status`, else its tool's (#781)."""
+    return feature.get("status", tool["status"])
+
+
+def feature_note(tool, feature, link):
+    """« (planned, #N)» after a feature whose status differs from its tool's; `link(number)` writes the issue link."""
+    status = feature_status(tool, feature)
+    if status == tool["status"] or "issue" not in feature:
+        return ""
+    return f" ({status.lower()}, {link(feature['issue'])})"
+
+
+def issue_link(number):
+    return f'<a href="{ISSUES}{number}">#{number}</a>'
+
+
 def shown(tool):
     """A tool's features a person can install today: a `hidden` one is left out of the default build (#671)."""
     return [f for f in tool["features"] if not f.get("hidden")]
@@ -191,8 +212,10 @@ def readme_block(data, values, broken=None):
             out += [section["intro"], ""]
         out += ["<table>", "  <tr><th>Name</th><th>What it does</th></tr>"]
         for tool in (t for t in data["tools"] if t["section"] == section["id"]):
-            if tool["status"] not in dots:
-                raise SystemExit(f"docs/tools.json: {tool['name']}: status {tool['status']!r} is not one of {', '.join(dots)}")
+            for where, value in [(tool["name"], tool["status"])] + [
+                    (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in shown(tool)]:
+                if value not in dots:
+                    raise SystemExit(f"docs/tools.json: {where}: status {value!r} is not one of {', '.join(dots)}")
             icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
                     if tool.get("icon") else "")
             note = f"<br><sub>{code(tool['note'])}</sub>" if tool.get("note") else ""
@@ -207,7 +230,8 @@ def readme_block(data, values, broken=None):
             name = (f'<td align="center"><br>{icon}<sub><sup>{dots[status]}</sup></sub>&nbsp;'
                     f'<b>{esc(tool["name"])}</b><br><a href="{esc(tool["link"])}">{esc(tool["kind"])}</a>{note}<br><br></td>')
             items = "".join(
-                f"<li><b>{esc(f['name'])}</b>: {code(f['text'])}{' (planned)' if f.get('planned') else ''}</li>"
+                f"<li><sub><sup>{dots[feature_status(tool, f)]}</sup></sub>&nbsp;<b>{esc(f['name'])}</b>: {code(f['text'])}"
+                f"{feature_note(tool, f, issue_link)}</li>"
                 for f in shown(tool))
             out.append(f"  <tr>{name}<td><br><ul>{items}</ul><br></td></tr>")
         out += ["</table>", ""]
@@ -415,6 +439,19 @@ def data_problems(root, data):
         if tool.get("status") == BROKEN:
             problems.append(f"docs/tools.json: {tool['name']}: Broken comes from the firmware watch or a regression "
                             "issue, never by hand; set the status the tool had before it broke")
+        for f in tool.get("features", []):
+            # Only a feature's own status asks for an issue: a feature that follows its tool's status is
+            # covered by the tool's row (#781).
+            status, where = f.get("status"), f"docs/tools.json: {tool['name']} › {f['name']}"
+            if status == BROKEN:
+                problems.append(f"{where}: Broken comes from the firmware watch or a regression issue, never by hand")
+            elif status in UNSHIPPED and not isinstance(f.get("issue"), int):
+                problems.append(f"{where}: status {status} names its open issue in `issue`")
+            elif status not in UNSHIPPED and "issue" in f:
+                problems.append(f"{where}: status {status or tool['status']} names no open issue; "
+                                "drop `issue` or set Planned or In progress")
+            if "planned" in f:
+                problems.append(f"{where}: `planned` is gone; set `status` to Planned and name its `issue` (#781)")
         icon = tool.get("icon")
         if not icon or not (root / icon).is_file():
             problems.append(f"docs/tools.json: {tool['name']}: no icon file ({icon or 'no icon'}); draw it with scripts/icons.py")
@@ -425,6 +462,24 @@ def data_problems(root, data):
         problems += [f"docs/tools.json: {tool['name']}: «{x}» joins a list with «·»; give each item its own line"
                      for x in texts if "\u00b7" in x]
     return problems
+
+
+# «formerly Word Lookup», «formerly Device Transfer, then Device Link» in docs/product.md › Display names.
+FORMERLY = re.compile(r"formerly ([A-Z][\w&]*(?: [A-Z&][\w&]*)*)(?:, then ([A-Z][\w&]*(?: [A-Z&][\w&]*)*))?")
+PUBLIC_PAGES = ("README.md", "site/index.html")
+
+
+def old_names(product):
+    """Every former display name docs/product.md › Display names records (#781)."""
+    section = product.split("## Display names", 1)[-1].split("\n## ", 1)[0]
+    return sorted({name for match in FORMERLY.finditer(section) for name in match.groups() if name})
+
+
+def old_name_problems(root, pages):
+    """A former display name on a public page (#781); `pages` maps each page to its text."""
+    names = old_names((root / "docs/product.md").read_text(encoding="utf-8"))
+    return [f"{page}: shows the former name «{name}»; use the current one of docs/product.md › Display names"
+            for page, text in pages.items() for name in names if re.search(rf"\b{re.escape(name)}\b", text)]
 
 
 RELEASE_QUERY = re.compile(r"/releases\?q=([a-z0-9-]+)")
@@ -478,6 +533,13 @@ def generate(root):
     readme = with_block(readme, hidden_block(data["tools"]), HIDDEN_START, HIDDEN_END)
     readme = with_block(readme, map_block(data, registry_tools), MAP_START, MAP_END)
     readme = with_block(readme, levels_block(levels, rule, counts), LEVELS_START, LEVELS_END)
+    pages = {"README.md": readme}
+    site = root / PUBLIC_PAGES[1]
+    if site.is_file():
+        pages[PUBLIC_PAGES[1]] = site.read_text(encoding="utf-8")
+    problems = old_name_problems(root, pages)
+    if problems:
+        raise SystemExit("\n".join(problems))
     return {"README.md": readme}
 
 

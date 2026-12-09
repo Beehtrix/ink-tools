@@ -226,14 +226,24 @@ def download(tool, releases):
             "      </p>"]
 
 
+def feature_badge(tool, feature):
+    """A feature whose status differs from its card's badge shows its own, with its issue (#781)."""
+    status = readme_figures.feature_status(tool, feature)
+    if status == tool["status"]:
+        return ""
+    number = feature.get("issue")
+    issue = f' (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)' if number else ""
+    return f' <span class="badge status-{slug(status)}">{esc(status)}</span>{issue}'
+
+
 def card(tool, releases, classes="card", broken=None):
     """One tool's card; `broken` is its (reason, issue number) when it fails now (#436)."""
     kind = KIND_LABELS.get(tool["kind"])
     if not kind:
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
     status = readme_figures.BROKEN if broken else tool["status"]
-    items = "".join(f"<li><strong>{esc(f['name'])}</strong>: {inline(f['text'])}"
-                    f"{' <em>(planned)</em>' if f.get('planned') else ''}</li>" for f in readme_figures.shown(tool))
+    items = "".join(f"<li><strong>{esc(f['name'])}</strong>: {inline(f['text'])}{feature_badge(tool, f)}</li>"
+                    for f in readme_figures.shown(tool))
     out = [f'    <li class="{classes}">',
            '      <p class="card-head">',
            f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',

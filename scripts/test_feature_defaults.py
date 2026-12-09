@@ -10,7 +10,7 @@ import feature_defaults  # noqa: E402
 
 TOOLS = {
     "tools": [
-        {"name": "Pen", "features": [{"name": "Shapes"}, {"name": "Gestures", "planned": True}]},
+        {"name": "Pen", "features": [{"name": "Shapes"}, {"name": "Gestures", "status": "Planned", "issue": 1}]},
         {"name": "Games"},
     ]
 }
