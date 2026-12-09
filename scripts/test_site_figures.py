@@ -81,6 +81,11 @@ class Page(unittest.TestCase):
         card = page[page.index('<li class="card tool">'):]
         card = card[:card.index("    </li>")]
         self.assertLess(card.index('class="tool-side"'), card.index('class="features"'))
+        # The left column reads icon, name, one kind-and-status line, then the download (#781).
+        order = ["<img ", "<h3>", 'class="tool-meta"', 'class="download"']
+        self.assertEqual([card.index(part) for part in order], sorted(card.index(part) for part in order))
+        meta = card[card.index('class="tool-meta"'):card.index("</p>", card.index('class="tool-meta"'))]
+        self.assertLess(meta.index('class="kind"'), meta.index('class="badge'))
 
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
         # #436: the README showed Broken with its reason and issue; the page kept the typed status.

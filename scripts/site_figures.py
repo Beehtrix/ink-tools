@@ -243,12 +243,12 @@ def card(tool, releases, classes="card", broken=None):
                     for f in tool["features"])
     out = [f'    <li class="{classes}">',
            '      <div class="tool-side">',
-           '      <p class="card-head">',
-           f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
+           f'      <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
+           f"      <h3>{esc(tool['name'])}</h3>",
+           '      <p class="tool-meta">',
            f'        <span class="kind">{kind}</span>',
            f'        <span class="badge status-{slug(status)}">{esc(status)}</span>',
-           "      </p>",
-           f"      <h3>{esc(tool['name'])}</h3>"]
+           "      </p>"]
     if broken:
         reason, number = broken
         out.append(f'      <p>{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
