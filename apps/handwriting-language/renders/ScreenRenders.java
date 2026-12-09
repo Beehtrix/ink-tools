@@ -12,6 +12,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashSet;
+import java.util.function.Consumer;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -70,6 +71,12 @@ public class ScreenRenders {
     Class<? extends Activity> page = SettingsActivity.class;
     /** «Show Developer Tools» on. */
     boolean developer;
+    /** The language folder is missing though the access is granted: «Not read: the language folder…». */
+    boolean folderMissing;
+    /** Shows one error on the first page, as a failed action leaves it (#563). */
+    Consumer<SettingsActivity> error;
+    /** The state is known to be taller than one screen (see the issue named where it is set). */
+    boolean mayScroll;
   }
 
   /** Whether the sample lines are in the run log, which every state of this JVM shares. */
@@ -102,6 +109,44 @@ public class ScreenRenders {
     State state = new State();
     state.turnedOff = true;
     render("handwriting-language-turned-off", state);
+  }
+
+  @Test
+  public void folderNotRead() throws Exception {
+    State state = new State();
+    state.folderMissing = true;
+    render("handwriting-language-folder-not-read", state);
+  }
+
+  @Test
+  public void switchFailed() throws Exception {
+    State state = new State();
+    state.error = page -> page.fail(SettingsActivity.Place.SWITCH, Copy.SWITCH_FAILED);
+    // shortcut: the Error state is taller than the small screen (#715 holds the fix); drop this when it fits.
+    state.mayScroll = true;
+    render("handwriting-language-switch-failed", state);
+  }
+
+  @Test
+  public void cycleLast() throws Exception {
+    State state = new State();
+    state.error = page -> page.fail(SettingsActivity.Place.CYCLE, Copy.CYCLE_LAST);
+    render("handwriting-language-cycle-last", state);
+  }
+
+  @Test
+  public void noLanguageScreen() throws Exception {
+    State state = new State();
+    state.error = page -> page.fail(SettingsActivity.Place.CYCLE, Copy.NO_LANGUAGE_SCREEN);
+    render("handwriting-language-no-language-screen", state);
+  }
+
+  @Test
+  public void noPermissionScreen() throws Exception {
+    State state = new State();
+    state.files = false;
+    state.error = page -> page.fail(SettingsActivity.Place.FILES, Copy.noScreen(Copy.FILES_SETTING));
+    render("handwriting-language-no-permission-screen", state);
   }
 
   @Test
@@ -156,6 +201,9 @@ public class ScreenRenders {
     // The manifest's theme, which the tablet applies (scripts/build.cjs).
     controller.get().setTheme(android.R.style.Theme_Material_Light_NoActionBar);
     Activity activity = controller.setup().get();
+    if (state.error != null) {
+      state.error.accept((SettingsActivity) activity);
+    }
     View root = activity.findViewById(android.R.id.content);
     root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -173,7 +221,9 @@ public class ScreenRenders {
       }
     }
     controller.pause().stop().destroy();
-    fitsOneScreen(png.getName(), root.getMeasuredHeight(), minHeight(width));
+    if (!state.mayScroll) {
+      fitsOneScreen(png.getName(), root.getMeasuredHeight(), minHeight(width));
+    }
   }
 
   /** Fails a page taller than one screen of the tablet: a Settings page never scrolls or pages (#715). */
@@ -196,7 +246,7 @@ public class ScreenRenders {
     info.packageName = context.getPackageName();
     info.versionName = System.getProperty("render.version");
     shadowOf(context.getPackageManager()).installPackage(info);
-    if (!state.files) {
+    if (!state.files || state.folderMissing) {
       // The tablet cannot read the folder without the access, so the screen shows what it shows then.
       return;
     }

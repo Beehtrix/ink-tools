@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
@@ -32,7 +31,8 @@ import java.util.Set;
  */
 public final class SettingsActivity extends Activity {
   /** Where an error shows: beside the control whose action failed (#275), each block its own, so a failure shows once (#489). */
-  private enum Place { SWITCH, FILES, CYCLE }
+  /** Package-private so a render can show each error (#563). */
+  enum Place { SWITCH, FILES, CYCLE }
 
   private LinearLayout page;
   private String error;
@@ -187,7 +187,7 @@ public final class SettingsActivity extends Activity {
   /** The Needs state of a missing permission: what is missing, why, and the one fix, a button to its system screen (#494, #258). */
   private void missing(Place place, String what, String why, String open, String setting, String action) {
     Intent screen = new Intent(action, Uri.parse("package:" + getPackageName()));
-    bold(what);
+    heading(what);
     add(Ink.text(this, why, Ink.Role.HINT));
     Button button = Ink.button(this, open, true, true);
     button.setOnClickListener(view -> {
@@ -206,7 +206,7 @@ public final class SettingsActivity extends Activity {
     if (error == null || errorPlace != Place.SWITCH) {
       return;
     }
-    bold(Copy.SWITCH_FAILED);
+    heading(Copy.SWITCH_FAILED);
     String reason = Copy.reason(error);
     String next = Copy.next(error);
     if (!reason.equals(Copy.SWITCH_FAILED)) {
@@ -226,27 +226,27 @@ public final class SettingsActivity extends Activity {
     addButton(close);
   }
 
-  private void fail(Place place, String message) {
+  /** Shows `message` as the error of `place`; package-private so a render can show each one (#563). */
+  void fail(Place place, String message) {
     error = message;
     errorPlace = place;
     render();
   }
 
-  /** The last error, in bold ink, when it belongs here, under its own heading when it has one. */
+  /** The last error, in ink, when it belongs here, under its own heading when it has one. */
   private void errorAt(Place place, String heading) {
     if (error == null || errorPlace != place) {
       return;
     }
     if (heading != null) {
-      bold(heading);
+      heading(heading);
     }
-    bold(error);
+    heading(error);
   }
 
-  private void bold(String value) {
-    TextView view = Ink.text(this, value, Ink.Role.ROW_TITLE);
-    view.setTypeface(Typeface.DEFAULT_BOLD);
-    add(view);
+  /** A heading line in the row-title role, regular weight as every ui-kit text role is (#563). */
+  private void heading(String value) {
+    add(Ink.text(this, value, Ink.Role.ROW_TITLE));
   }
 
   /** A full-width view, one spacing step under the one before. */

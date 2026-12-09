@@ -409,7 +409,7 @@ final class Ink {
 
   /**
    * Rows that belong together, as the native screens group them (owner, #275; ui-kit `RowGroup`,
-   * #272): the caption in ink at the bottom of its native box, then its rows with the light dotted
+   * #272): the caption in the context grey at the bottom of its native box, then its rows with the light dotted
    * line between two of them and the solid line after the last, none under the caption; the note
    * that explains the group sits under the last row, above the solid line (null for none). The
    * caption's box is the space above it; a group with no caption (null) starts right after the one above.

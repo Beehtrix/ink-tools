@@ -23,7 +23,7 @@ final class Copy {
   static final String TURNED_OFF = "Turned off in this version";
   static final String FOLDER_NOT_READ = "Not read: the language folder could not be read.";
   static final String UNKNOWN = "Unknown: the language folder holds more than one language.";
-  /** The Needs state of each missing permission: what is missing (bold) and why, in the hint style (ui-kit `Needs`, #258). */
+  /** The Needs state of each missing permission: what is missing (row-title role) and why, in the hint style (ui-kit `Needs`, #258). */
   static final String NEEDS_FILES_WHAT = "All-files access is off.";
   static final String NEEDS_FILES_WHY = "Without it the language cannot be read or switched.";
   static final String CYCLE_SECTION = "Languages in the Cycle";
