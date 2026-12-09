@@ -847,6 +847,61 @@ describe('the To-Do store', () => {
 });
 
 describe('removing what Account Sync wrote (#685)', () => {
+  /**
+   * The provider's rows, each counting the reads of its `field`. A scan of the table per item reads
+   * it items × rows times: 705 tasks in 2,000 rows took 17 s on the tablet before the first update.
+   */
+  const countingReads = (rows: ContentRows, field: string) => {
+    let reads = 0;
+    const query = rows.query;
+    rows.query = async (uri, where) =>
+      (await query(uri, where)).map(r => {
+        const {[field]: value, ...rest} = r;
+        return Object.defineProperty(rest, field, {
+          enumerable: true,
+          get: () => {
+            reads++;
+            return value;
+          },
+        });
+      });
+    return () => reads;
+  };
+
+  test('705 tasks in a table of 2,000 are matched to their rows in one pass, not one table scan per task', async () => {
+    const table: Row[] = [];
+    for (let i = 0; i < 2000; i++) {
+      const ours = i < 705;
+      table.push({
+        id: i + 1,
+        taskId: ours ? serviceTaskId(`r${i}`) : `own${i}`,
+        taskListId: null,
+        title: `task ${i}`,
+        detail: 'd'.repeat(1800),
+        status: 'needsAction',
+        lastModified: NOW,
+        deleted: 0,
+        hasSync: 0,
+      });
+    }
+    const {rows} = provider({[TASKS]: table});
+    const reads = countingReads(rows, 'taskId');
+    const out = await removeImportedTasks(createDeviceTasks(rows, () => NOW), []);
+    expect(out).toMatchObject({removed: 705, errors: []});
+    expect(reads()).toBeLessThan(10 * table.length);
+  });
+
+  test('705 Calendar events are matched to their rows in one pass, not one scan per event', async () => {
+    const {rows} = provider();
+    const cal = createDeviceCalendar(rows, () => NOW);
+    for (let i = 0; i < 705; i++) {
+      await cal.create({...event, eventId: `g${i}`});
+    }
+    const reads = countingReads(rows, 'calendarId');
+    expect(await removeCalendarRows(cal)).toEqual({removed: 705, errors: []});
+    expect(reads()).toBeLessThan(10 * 705);
+  });
+
   /** The provider with a count of the reads of one table. */
   const counted = (start: Record<string, Row[]>, uri: string) => {
     const p = provider(start);

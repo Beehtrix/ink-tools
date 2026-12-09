@@ -350,10 +350,23 @@ export function createDeviceCalendar(
     // One read of our rows for the whole removal, not one per event, and one update per
     // `updateIdsPerCall` rows, not one per row (#685).
     async removeAll(events, removed) {
-      const live = (await ours()).filter(r => !cancelled(r));
+      // Our live rows by their link, in one pass: a scan of them per event grows with the square of
+      // the rows, as the To-Do's did (#685). `ours()` reads only rows of the write tag, as `isRowOf` asks.
+      const byLink = new Map<string, Row[]>();
+      for (const r of await ours()) {
+        if (!cancelled(r)) {
+          const link = text(r[col('calendarId')]);
+          const same = byLink.get(link);
+          if (same) {
+            same.push(r);
+          } else {
+            byLink.set(link, [r]);
+          }
+        }
+      }
       const doomed: Doomed<CalendarEvent>[] = [];
       for (const e of events) {
-        const all = live.filter(r => isRowOf(r, e.calendarId, e.eventId));
+        const all = byLink.get(calendarLink(d, {calendarId: e.calendarId, eventId: e.eventId})) ?? [];
         if (!all.length) {
           removed(e, new Error(`event ${e.eventId} has 0 tablet rows`));
           continue;
@@ -444,15 +457,31 @@ export function createDeviceTasks(
   const col = (field: string) => column(d.todo, 'tasks', field);
   const rowId = col('rowId');
   /**
-   * The row whose task id is `localId`, as `rowToTodoTask` reads it, from `table`. Two rows may share
-   * the id, a deleted copy beside the live one; the live one stands for the task (#423).
+   * Each row of `table` by its task id, as `rowToTodoTask` reads it, in one pass. Two rows may share
+   * the id, a deleted copy beside the live one; the live one stands for the task (#423). A removal
+   * looks every task up here: a scan of the table per task read 705 × 2,000 rows and took 17 s on
+   * the tablet (#685).
    */
-  const rowOf = (table: Row[], localId: string): Row | undefined => {
-    const hits = table.filter(r => rowToTodoTask(d, r).localId === localId);
-    return hits.find(r => !rowToTodoTask(d, r).deleted) ?? hits[0];
+  const rowsByTask = (table: Row[]): Map<string, Row> => {
+    const byTask = new Map<string, Row>();
+    const live = new Set<string>();
+    for (const r of table) {
+      const {localId, deleted} = rowToTodoTask(d, r);
+      if (live.has(localId)) {
+        continue;
+      }
+      // The first live row of an id, else its first row.
+      if (!deleted) {
+        live.add(localId);
+        byTask.set(localId, r);
+      } else if (!byTask.has(localId)) {
+        byTask.set(localId, r);
+      }
+    }
+    return byTask;
   };
   const find = async (localId: string) => {
-    const row = rowOf(await rows.query(tasks, {}), localId);
+    const row = rowsByTask(await rows.query(tasks, {})).get(localId);
     if (!row) {
       throw new Error(`the tablet has no task ${localId}`);
     }
@@ -815,13 +844,13 @@ export function createDeviceTasks(
     async remove(localId) {
       await softDelete(await find(localId), localId);
     },
-    // One read of the table for the whole removal, not one per task, and one soft delete per
-    // `updateIdsPerCall` tasks, not one per task (#685).
+    // One read and one pass over the table for the whole removal, not one per task, and one soft
+    // delete per `updateIdsPerCall` tasks, not one per task (#685).
     async removeAll(localIds, removed) {
-      const table = await rows.query(tasks, {});
+      const byTask = rowsByTask(await rows.query(tasks, {}));
       const doomed: Doomed<string>[] = [];
       for (const localId of localIds) {
-        const row = rowOf(table, localId);
+        const row = byTask.get(localId);
         if (!row) {
           removed(localId, new Error(`the tablet has no task ${localId}`));
           continue;
