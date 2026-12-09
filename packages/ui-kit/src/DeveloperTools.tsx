@@ -11,7 +11,7 @@ import {CodeBlock} from './CodeBlock';
 import {ABOUT_TEXT, DEVELOPER_TEXT} from './controlsCopy';
 import {ReportBugRow} from './ReportBugRow';
 import {ActionRow, RowGroup, SwitchRow} from './SettingRows';
-import type {SettingsSection} from './SplitSettings';
+import type {SettingsSection, SettingsSubPage} from './SplitSettings';
 
 export type DeveloperToolsState = {show: boolean; detailed: boolean};
 
@@ -34,6 +34,11 @@ export type DeveloperToolsProps = {
   tools: DeveloperToolsPort;
   /** The plugin's own test rows, the extension point: shown in their own group of the section. */
   rows?: React.ReactNode;
+  /**
+   * The plugin's own test pages, each a row of the section that opens it, before Logs, for options
+   * too many to fit the section's one screen, such as Account Sync's Test Mode (#768).
+   */
+  pages?: SettingsSubPage[];
   /**
    * Whether the plugin's calls go through plugin-files' `logged`, whose answers Detailed Logs
    * widens; without it the switch would change nothing, so it does not show.
@@ -61,7 +66,7 @@ function LogsPage({tools}: {tools: DeveloperToolsPort}): React.JSX.Element {
  * The sections that end a plugin's Settings: About, and Developer Tools while its switch is on. Put
  * them last: `[...ownSections, ...useDeveloperTools({config, tools})]`.
  */
-export function useDeveloperTools({config, tools, rows, detailedLogs = false, onTurnOff, log = console.log}: DeveloperToolsProps): SettingsSection[] {
+export function useDeveloperTools({config, tools, rows, pages = [], detailedLogs = false, onTurnOff, log = console.log}: DeveloperToolsProps): SettingsSection[] {
   const [state, setState] = useState<DeveloperToolsState | null>(null);
   const [notSaved, setNotSaved] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
@@ -161,6 +166,7 @@ export function useDeveloperTools({config, tools, rows, detailedLogs = false, on
       </>
     ),
     pages: [
+      ...pages,
       {
         key: LOGS_KEY,
         label: DEVELOPER_TEXT.logs,

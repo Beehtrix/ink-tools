@@ -11,6 +11,7 @@ import {
   setProvider,
   setDefaultCalendar,
   setSendTabletOnly,
+  setTestMode,
   setTitleMarks,
   forgetEarlierTitleMarks,
   MAX_EARLIER_TITLE_MARKS,
@@ -65,10 +66,10 @@ test('the plan runs only opted-in modules the probe proved, and reports the bloc
     modules: ['calendar'],
     providers: ['google'],
     blocked: ['todo'],
-    sendTabletOnly: {todo: false, calendar: false},
+    sendTabletOnly: {todo: true, calendar: true},
   });
   // no probe answer at all: nothing runs
-  expect(activePlan(s, {})).toEqual({modules: [], providers: [], blocked: ['todo', 'calendar'], sendTabletOnly: {todo: false, calendar: false}});
+  expect(activePlan(s, {})).toEqual({modules: [], providers: [], blocked: ['todo', 'calendar'], sendTabletOnly: {todo: true, calendar: true}});
 });
 
 test('the plan blocks a module whose reads pass but whose writes are refused (#67)', () => {
@@ -77,7 +78,42 @@ test('the plan blocks a module whose reads pass but whose writes are refused (#6
     modules: ['todo'],
     providers: [],
     blocked: ['calendar'],
-    sendTabletOnly: {todo: false, calendar: false},
+    sendTabletOnly: {todo: true, calendar: true},
+  });
+});
+
+describe('Test Mode (#768)', () => {
+  const proved = {available: true, canWrite: true};
+  const both = setModule(setModule(defaultSettings(), 'calendar', true), 'todo', true);
+
+  test('outside Test Mode both modules always send tablet-only items, whatever the stored switches say', () => {
+    expect(activePlan(both, {calendar: proved, todo: proved}).sendTabletOnly).toEqual({todo: true, calendar: true});
+  });
+
+  test("inside Test Mode each module sends them only as Test Mode's own switch says", () => {
+    const test = setSendTabletOnly(setTestMode(both, true), 'calendar', true);
+    expect(activePlan(test, {calendar: proved, todo: proved}).sendTabletOnly).toEqual({todo: false, calendar: true});
+  });
+
+  test('on writes the key, off leaves none, and both round-trip', () => {
+    const on = setTestMode(defaultSettings(), true);
+    expect(on.testMode).toBe(true);
+    expect(parseSettings(serializeSettings(on))).toEqual(on);
+    const off = setTestMode(on, false);
+    expect('testMode' in off).toBe(false);
+    expect(parseSettings(serializeSettings(off))).toEqual(defaultSettings());
+  });
+
+  test("a round's project of #423 left in the file reads as Test Mode on, and the old key is dropped", () => {
+    const read = parseSettings(JSON.stringify({schema: 1, modules: {}, providers: {}, todoistProject: 'teste ink-tools'}));
+    expect(read.testMode).toBe(true);
+    expect('todoistProject' in read).toBe(false);
+    expect(parseSettings(JSON.stringify({schema: 1, modules: {}, providers: {}, testMode: false, todoistProject: 'x'})).testMode).toBeUndefined();
+  });
+
+  test('a wrong type throws, never reads as off', () => {
+    expect(() => parseSettings(JSON.stringify({schema: 1, modules: {}, providers: {}, testMode: 'yes'}))).toThrow('settings: testMode is not a boolean');
+    expect(() => parseSettings(JSON.stringify({schema: 1, modules: {}, providers: {}, todoistProject: ' '}))).toThrow('settings: todoistProject is not a project name');
   });
 });
 

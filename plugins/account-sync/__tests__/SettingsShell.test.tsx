@@ -153,6 +153,17 @@ describe('SettingsShell (#93)', () => {
       expect(onRemove).toHaveBeenCalledTimes(1);
     });
 
+    it('in Test Mode, Calendar says why it does not remove and its button does not act; To-Do names the test project (#768)', async () => {
+      const onRemove = jest.fn();
+      const ask = jest.fn(async (_q: string, _a: string, _c: string) => ok(true));
+      const test = {...defaultSettings(), testMode: true as const};
+      const calendar = render(READY, () => {}, offModule(onRemove), test, ask);
+      expect(allTexts(calendar)).toContain(copy['remove.testOff']);
+      expect(control(calendar, copy['remove.yes']).props.disabled).toBe(true);
+      const todo = render(READY, () => {}, [{id: 'todo', name: 'To-Do', status: {state: 'off'}, onRemoveWritten: onRemove}], test, ask);
+      expect(allTexts(todo)).toContain('In Test Mode, this removes only the tasks in «teste ink-tools».');
+    });
+
     it('cancels without removing anything', async () => {
       const onRemove = jest.fn();
       const tree = render(READY, () => {}, offModule(onRemove));

@@ -43,10 +43,13 @@ export interface PassTracker {
   failures(): Failure[];
   /** Ends the timing and returns the log line: each step's time and items, in the order they ran. */
   finish(): string;
+  /** The whole pass's time as `finish` measured it, for Test Mode's Last Sync (#768); 0 before it. */
+  total(): number;
 }
 
 export function createPassTracker(now: () => number, publish: (step: SyncStep) => void): PassTracker {
   const started = now();
+  let total = 0;
   const order: string[] = [];
   const ms = new Map<string, number>();
   const items = new Map<string, number>();
@@ -98,8 +101,10 @@ export function createPassTracker(now: () => number, publish: (step: SyncStep) =
           const n = items.get(key);
           return `${key} ${ms.get(key)} ms${n ? `, ${n} item${n === 1 ? '' : 's'}` : ''}`;
         });
-      return `[Bridge] timing: ${[...parts, `total ${now() - started} ms`].join('; ')}`;
+      total = now() - started;
+      return `[Bridge] timing: ${[...parts, `total ${total} ms`].join('; ')}`;
     },
+    total: () => total,
   };
 }
 

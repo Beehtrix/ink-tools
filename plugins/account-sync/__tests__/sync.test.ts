@@ -340,7 +340,7 @@ test('each pass first moves in the sign-in drop files, before it reads a secret 
   );
 });
 
-test('the pass counts the tablet-only tasks it kept and keeps the first-link time', async () => {
+test('outside Test Mode the first pass keeps no tablet-only task on the tablet, and keeps the first-link time (#768)', async () => {
   const tasks = [
     {
       localId: 'l1',
@@ -372,7 +372,7 @@ test('the pass counts the tablet-only tasks it kept and keeps the first-link tim
   });
   const runner = createSyncRunner(d);
   const done = await runner.syncNow();
-  expect(done.runs.todo?.keptLocal).toBe(2);
+  expect(done.runs.todo?.keptLocal).toBe(0);
   expect(saved.at(-1)?.firstLinked).toEqual({calendar: NOW, todo: NOW});
 });
 

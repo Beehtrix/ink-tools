@@ -1,5 +1,6 @@
-/** A device round's one Todoist project (#423, owner D176 A): the sync and the removal reach nothing else. */
+/** Test Mode's one Todoist project (#768, before it #423's round): the sync and the removal reach nothing else. */
 import {
+  CalendarProvider,
   DeviceList,
   DeviceTask,
   DeviceTaskStore,
@@ -7,8 +8,16 @@ import {
   RemoteTask,
   TaskContent,
   TaskProvider,
+  TEST_FILL_TASKS,
+  TEST_OBJECT_NAME,
+  TestProjectFull,
+  TestProjectMissing,
+  TODOIST_PROJECT_TASKS_MAX,
+  clearTestProject,
+  fillTestProject,
   inProject,
   removeImportedTasks,
+  scopedCalendarProvider,
   scopedProvider,
   scopedStore,
   syncTasks,
@@ -124,4 +133,80 @@ test('a scoped removal takes only the project rows Account Sync wrote, never a r
   expect(out.removed).toBe(2);
   expect(w.log.sort()).toEqual(['remove local inktoolsrt-r1', 'remove local inktoolsrt-r2']);
   expect(w.device.find(t => t.localId === 'inktoolsrt-old')!.deleted).toBe(false);
+});
+
+describe('Test Mode (#768)', () => {
+  test('a scoped pass with no test project on the service fails before it reads or writes anything', async () => {
+    const w = world();
+    w.provider.lists = async () => [INBOX, OWN];
+    await expect(scopedProvider(w.provider, ROUND).list()).rejects.toBeInstanceOf(TestProjectMissing);
+    await expect(syncTasks(scopedProvider(w.provider, ROUND), scopedStore(w.store, ROUND), [], {sendTabletOnly: true}, [])).rejects.toThrow(
+      /not in Todoist; Fill Test Project makes it/,
+    );
+    expect(w.log).toEqual([]);
+  });
+
+  test('a subproject of the test name alone is not the test project', async () => {
+    const w = world();
+    w.provider.lists = async () => [INBOX, SUB, OWN];
+    await expect(scopedProvider(w.provider, ROUND).list()).rejects.toBeInstanceOf(TestProjectMissing);
+  });
+
+  test('Fill adds numbered tasks to the project itself, after the ones it holds', async () => {
+    const w = world();
+    const made: string[] = [];
+    w.provider.create = async (x, listId) => {
+      made.push(`${x.title} in ${listId}`);
+      return {...x, remoteId: 'new', modified: 1};
+    };
+    const out = await fillTestProject(w.provider, ROUND, 2, n => `Test task ${n}`);
+    expect(out).toEqual({done: 2, errors: []});
+    expect(made).toEqual(['Test task 2 in p1', 'Test task 3 in p1']);
+  });
+
+  test('Fill makes the test project first when the service has none', async () => {
+    const w = world();
+    w.provider.lists = async () => [INBOX, OWN];
+    const out = await fillTestProject(w.provider, ROUND, 1, n => `Test task ${n}`);
+    expect(out.done).toBe(1);
+    expect(w.log).toEqual([`create project ${ROUND}`, 'create remote Test task 1']);
+  });
+
+  test("Fill refuses past Todoist's tasks per project and writes nothing", async () => {
+    const w = world();
+    const fill = fillTestProject(w.provider, ROUND, TEST_FILL_TASKS, n => `Test task ${n}`, TEST_FILL_TASKS);
+    await expect(fill).rejects.toBeInstanceOf(TestProjectFull);
+    await expect(fill).rejects.toThrow(`the test project holds 1 tasks, and ${TEST_FILL_TASKS} more would pass Todoist's ${TEST_FILL_TASKS} per project`);
+    expect(w.log).toEqual([]);
+  });
+
+  test("Fill up to Todoist's limit is allowed: 1 held and 299 more is 300", async () => {
+    const w = world();
+    const out = await fillTestProject(w.provider, ROUND, TODOIST_PROJECT_TASKS_MAX - 1, n => `t${n}`);
+    expect(out.done).toBe(TODOIST_PROJECT_TASKS_MAX - 1);
+  });
+
+  test('Clear removes the tasks of the project and its subprojects, and no other', async () => {
+    const w = world();
+    const out = await clearTestProject(w.provider, ROUND);
+    expect(out).toEqual({done: 2, errors: []});
+    expect(w.log.sort()).toEqual(['remove remote r1', 'remove remote r2']);
+  });
+
+  test('Calendar in Test Mode lists only the calendars of the test name', async () => {
+    const provider: CalendarProvider = {
+      listCalendars: async () => [
+        {calendarId: 'own', name: 'Home'},
+        {calendarId: 'test', name: TEST_OBJECT_NAME},
+      ],
+      listEvents: async () => [],
+    };
+    expect(await scopedCalendarProvider(provider, TEST_OBJECT_NAME).listCalendars()).toEqual([{calendarId: 'test', name: TEST_OBJECT_NAME}]);
+  });
+
+  test('the test name and the limits come from services.json', () => {
+    expect(TEST_OBJECT_NAME).toBe('teste ink-tools');
+    expect(TODOIST_PROJECT_TASKS_MAX).toBe(300);
+    expect(TEST_FILL_TASKS).toBe(20);
+  });
 });

@@ -67,8 +67,8 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   and a removal sends its rows as lists of row ids, `updateIdsPerCall` to one `updateIn` call ([#685](https://github.com/martonpaulo/ink-tools/issues/685));
   a Calendar event is removed by `status='cancelled'`, never a delete, which that provider ignores. The Google OAuth client is its own file,
   `google-client.secret`, from `inkctl secret set google-client` ([#200](https://github.com/martonpaulo/ink-tools/issues/200)); iCloud reads the `icloud` sign-in, `<Apple ID>:<app-specific password>`, finds its calendars by CalDAV discovery from `services.json`'s `icloudCalDav` each pass and gets the CalDAV writer; ICS reads the `icsFeeds` addresses in `settings.json`, read-only ([#30](https://github.com/martonpaulo/ink-tools/issues/30)); Settings adds and removes them under Calendar (`src/IcsFeeds.tsx`), each row named by its place and the calendar name the feed gave at the last pass, else its host (`icsFeedLabel`), while the tablet calendar keeps `icsFeedName` ([#433](https://github.com/martonpaulo/ink-tools/issues/433)). Not yet run on the tablet.
-  A module's first pass only pulls: tablet-only items stay local unless its «Send Tablet-Only Items»
-  switch is on ([#207](https://github.com/martonpaulo/ink-tools/issues/207), an assumption the owner may override).
+  Outside Test Mode, To-Do and Calendar always send the items made on the tablet (owner, 2026-12-09,
+  [#768](https://github.com/martonpaulo/ink-tools/issues/768)); inside it, each module's «Send Tablet-Only Items» switch decides (sync-core's `sendsTabletOnly`).
   An event made on the tablet goes to Settings' «Calendar for New Tablet Events», `defaultCalendarId` in
   `settings.json`, chosen among the Google and iCloud calendars the last pass listed (`ModuleRun.calendars`);
   with none chosen it stays on the tablet and is reported ([#29](https://github.com/martonpaulo/ink-tools/issues/29)).
@@ -77,12 +77,15 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `task` and the To-Do tasks made from the service, proved by their link or, after a restart, by
   their `inktoolsrt` id (`fromService`). The Calendar's sync time then moves past the removal, so
   the next pass never sends a cancelled row to the service as a delete.
-  A device round limits the To-Do to one Todoist project (owner D176 A, [#423](https://github.com/martonpaulo/ink-tools/issues/423)):
-  `inkctl plugin action account-sync settings --set todoistProject=… --set modules.todo=true --set providers.todoist=true`
-  makes the sync and the removal see only that project, its subprojects and their tablet lists
-  (sync-core's `scope.ts`, no repair), and `--restore` puts every switch back; the answer's `now` is the read-back.
+  **Test Mode** ([#768](https://github.com/martonpaulo/ink-tools/issues/768), replacing D176 A of [#423](https://github.com/martonpaulo/ink-tools/issues/423)): a page of the Developer Tools (`src/TestMode.tsx`),
+  `testMode` in `settings.json`. While on, To-Do sees only the Todoist project `testObjectName` (sync-core's
+  `services.json`) and its lists, Calendar only the calendars of that name (`scope.ts`, no repair); a pass with no
+  such project fails before any write. The page holds both «Send Tablet-Only Items», Fill and Clear Test Project, Forget
+  Sync State and Last Sync; a banner shows over every page, and the Calendar removal is refused. A device round sets the
+  switch with `inkctl plugin action account-sync settings --set testMode=true`; `--restore` puts it back (an old round
+  file's `todoistProject` too), and the Settings switch writes `settings.json` as read from disk.
 - **Sync state on disk** ([#765](https://github.com/martonpaulo/ink-tools/issues/765)): `src/syncState.ts` keeps, per mode (normal, and
-  Test Mode while `todoistProject` is set), `sync-state.<mode>.json` (links, the deleted record, the
+  Test Mode while `testMode` is on), `sync-state.<mode>.json` (links, the deleted record, the
   Todoist writes not confirmed yet, the Calendar's times) and `sync-cache.<mode>.json` (Todoist's
   items and sync token, at most `SYNC_CACHE_MAX_BYTES`) in the private folder, through plugin-files'
   durable store: each write goes to `<file>.tmp`, then `moveFile` over the file. The runner reads

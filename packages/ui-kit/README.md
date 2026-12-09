@@ -97,7 +97,9 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   - A passing result is the native toast ([#775](https://github.com/martonpaulo/ink-tools/issues/775)); a preview sits in the shared `PreviewFrame`
     ([#776](https://github.com/martonpaulo/ink-tools/issues/776)); a small choice opens `ToolPopup`, anchored to its row, never a sub-page
     ([#777](https://github.com/martonpaulo/ink-tools/issues/777)).
-  - A test-only option lives in Developer Tools ([#766](https://github.com/martonpaulo/ink-tools/issues/766)), never in normal Settings.
+  - A test-only option lives in Developer Tools ([#766](https://github.com/martonpaulo/ink-tools/issues/766)), never in normal Settings. A mode
+    that changes what the plugin does, such as Account Sync's Test Mode, says so in `SplitSettings`'
+    `banner`, one line under the title bar of every page ([#768](https://github.com/martonpaulo/ink-tools/issues/768)).
   - Each module declares its requirements; shared checkers run on Settings open, before each sync
     and on a system change. A need people already know shows only when it fails, in the module's
     status line; a need they would not know gets its own row with its action and a ready state

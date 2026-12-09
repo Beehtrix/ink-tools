@@ -79,7 +79,8 @@ import {settingsSections as accountSyncSections} from '../../../plugins/account-
 import {lastErrorLine as accountSyncLastError, progressOf as accountSyncProgress, stepLine as accountSyncStep, stepWords as accountSyncStepWords} from '../../../plugins/account-sync/src/statusText';
 import {moduleRows as accountSyncRows} from '../../../plugins/account-sync/App';
 import type {BridgeSettings as AccountSyncSettingsValue} from '@ink-tools/sync-core/settings';
-import {accountName, addIcsFeed, defaultSettings as accountSyncDefaults, setIcsNames, setModule as accountSyncModule, setProvider as accountSyncProvider} from '@ink-tools/sync-core/settings';
+import {accountName, addIcsFeed, defaultSettings as accountSyncDefaults, setIcsNames, setModule as accountSyncModule, setProvider as accountSyncProvider, setTestMode as accountSyncTestMode} from '@ink-tools/sync-core/settings';
+import {useTestMode as useAccountSyncTestMode} from '../../../plugins/account-sync/src/TestMode';
 import {Editor as ImageEditor} from '../../../plugins/image-editing/src/EditorView';
 import type {EditorState as ImageEditorState} from '../../../plugins/image-editing/src/editor';
 import {defaultSettings as imageEditingSettings} from '../../../plugins/image-editing/src/edits';
@@ -754,17 +755,31 @@ const DEVELOPER_ON = developerTools(true);
 const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF, lastPass}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass}) {
   const titles = useAccountSyncTitles(marks, noop);
-  const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer});
+  const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
+  // Test Mode's rows and banner (#768), with a runner that does nothing.
+  const testMode = useAccountSyncTestMode({settings, update: async () => {}, sync: ACCOUNT_SYNC_TEST_RUNNER, lastPass, modules, log: noop});
+  const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer, pages: [testMode.page]});
   return (
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, developer: developerSections})}
+      banner={testMode.banner}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules, onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, developer: developerSections})}
       onClose={noop}
     />
   );
 }
+type AccountSyncLastPass = NonNullable<Parameters<typeof useAccountSyncTestMode>[0]['lastPass']>;
+const ACCOUNT_SYNC_TEST_RUNNER = {testProject: async () => ({done: 0, errors: []}), forgetState: async () => 'test' as const};
+/** One synthetic Test Mode pass (#768): 20 tasks pulled, one failed, in 4.2 s and 6 requests. */
+const ACCOUNT_SYNC_TEST_PASS: AccountSyncLastPass = {
+  mode: 'test',
+  ms: 4200,
+  todoistRequests: 6,
+  runs: [{module: 'todo', at: OWNER_AT, counts: {added: 20, changed: 0, removed: 0}, errors: ['create Test task 21: refused'], warnings: [], keptLocal: 2}],
+};
+const ACCOUNT_SYNC_TEST_MODE = accountSyncTestMode(SIGNED_IN, true);
 type AccountSyncSync = typeof SYNC & {running: boolean; progress?: {label: string; step: string; done: number; total?: number}; lastProblem?: string; removal?: 'running'};
 const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string | string[], marks: TitleMarks = DEFAULT_TITLE_MARKS) =>
   settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} />, section);
@@ -1051,6 +1066,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-developer-tools', render: () => smartPen(DEVELOPER_SECTION, DEVELOPER_ON)},
   {name: 'smart-pen-developer-logs', render: () => smartPen(DEVELOPER_LOGS, DEVELOPER_ON)},
   {name: 'account-sync-developer-tools', render: () => settingsAt(<AccountSyncScreen settings={accountSyncDefaults()} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, DEVELOPER_SECTION)},
+  // Test Mode on (#768): its page, opened from the Developer Tools, with the last pass, and the banner over another page.
+  {name: 'account-sync-test-mode', render: () => settingsAt(<AccountSyncScreen settings={ACCOUNT_SYNC_TEST_MODE} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} lastPass={ACCOUNT_SYNC_TEST_PASS} />, [DEVELOPER_TEXT.section, accountSyncCopy['test.mode']])},
+  {name: 'account-sync-test-mode-banner', render: () => settingsAt(<AccountSyncScreen settings={ACCOUNT_SYNC_TEST_MODE} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, accountSyncCopy['module.todo'])},
   {name: 'puzzles-developer-tools', render: () => puzzles('granted', PUZZLES_GAMES, [puzzlesCopy.settings, DEVELOPER_TEXT.section], PUZZLES_SPACE, DEVELOPER_ON)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
   {name: 'device-link-settings-no-device', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},

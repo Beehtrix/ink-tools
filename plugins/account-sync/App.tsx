@@ -36,6 +36,7 @@ import {copy, format} from './src/copy';
 import {lastErrorLine, progressOf} from './src/statusText';
 import {settingsSections} from './src/SettingsForm';
 import {useTitlesSection} from './src/TitlesPage';
+import {useTestMode} from './src/TestMode';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore, importSecretDrops, signOutOf, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
@@ -333,11 +334,30 @@ export default function App({
       change(setTitleMarks(settings, marks));
     }
   });
-  // About and the Developer Tools behind its switch, last (#766); Test Mode joins it with #768.
-  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: line => log(`[Bridge] ${line}`)});
+  const modules = settings ? moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect) : [];
+  // A test-only change is made to the settings as they are on disk, so the switch never writes over
+  // what an inkctl round set meanwhile, nor a round's restore over it (#768).
+  const update = async (apply: (s: BridgeSettings) => BridgeSettings) => {
+    const fresh = await loadSettings(folder);
+    if (!fresh.ok) {
+      setSaveProblem(format('settings.saveError', {reason: fresh.message}));
+      return;
+    }
+    await change(apply(fresh.value));
+  };
+  const testMode = useTestMode({settings, update, sync, lastPass: synced.lastPass, modules, log});
+  // About and the Developer Tools behind its switch, last (#766), with Test Mode's page (#768).
+  const developerSections = useDeveloperTools({
+    config: plugin,
+    tools: developer,
+    pages: [testMode.page],
+    onTurnOff: testMode.turnOff,
+    log: line => log(`[Bridge] ${line}`),
+  });
   return (
     <SettingsShell
       state={state}
+      banner={testMode.banner}
       // A refused «Todoist Titles» edit asks first (#681).
       onClose={() => titles.leave(exit)}
       sections={onConnect =>
@@ -345,7 +365,7 @@ export default function App({
           ? settingsSections({
               settings,
               onChange: change,
-              modules: moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect),
+              modules,
               onConnect,
               helperMissing,
               titles,

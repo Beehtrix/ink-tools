@@ -35,6 +35,16 @@ export interface TodoistOptions {
   newId?: () => string;
 }
 
+/** Where every Todoist request goes (`services.json`). */
+export const TODOIST_API: string = services.todoistApi;
+
+/**
+ * The requests Todoist allows one user in 15 minutes (API v1 › Limits:
+ * https://developer.todoist.com/api/v1/#tag/Limits), which Test Mode's Last Sync measures a pass
+ * against (#768).
+ */
+export const TODOIST_REQUESTS_PER_15_MINUTES: number = services.todoistRequestsPer15Minutes;
+
 /** The title marks now, and the sets titles were written with before a change (#681). */
 export interface TitleSettings {
   marks: TitleMarks;

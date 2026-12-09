@@ -54,9 +54,9 @@ test('fields the code does not know are dropped, never kept as state', () => {
   expect(decoded.links[0]).not.toHaveProperty('token');
 });
 
-test('each mode keeps its own state: Test Mode while a round names its project', () => {
+test('each mode keeps its own state: test while Test Mode is on (#768)', () => {
   expect(syncMode({})).toBe('normal');
-  expect(syncMode({todoistProject: 'teste ink-tools'})).toBe('test');
+  expect(syncMode({testMode: true})).toBe('test');
 });
 
 describe('the Todoist cache file', () => {

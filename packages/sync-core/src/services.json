@@ -25,5 +25,8 @@
   "testObjectName": "teste ink-tools",
   "todoistNameMax": 500,
   "todoistListFullTag": "MAX_ITEMS_LIMIT_REACHED",
-  "todoistCommandsMax": 100
+  "todoistCommandsMax": 100,
+  "todoistProjectTasksMax": 300,
+  "todoistRequestsPer15Minutes": 1000,
+  "testFillTasks": 20
 }

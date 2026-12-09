@@ -61,7 +61,7 @@ const flush = async () => {
 
 function runner(answer: SyncSnapshot = DONE) {
   const syncNow = jest.fn(async () => answer);
-  const r: SyncRunner = {syncNow, snapshot: () => DONE, subscribe: () => () => {}, removeWritten: jest.fn()};
+  const r: SyncRunner = {syncNow, snapshot: () => DONE, subscribe: () => () => {}, removeWritten: jest.fn(), testProject: jest.fn(), forgetState: jest.fn()};
   return {r, syncNow};
 }
 

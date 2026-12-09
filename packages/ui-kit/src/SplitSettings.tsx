@@ -17,7 +17,7 @@
  * list, else it closes, so a plugin that uses this view does not call `useBackKey` itself.
  */
 import React, {useRef, useState} from 'react';
-import {StyleSheet, useWindowDimensions, View} from 'react-native';
+import {StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {useBackKey} from './backKey';
 import {ListRow} from './ListRow';
 import {Chevron} from './marks';
@@ -74,6 +74,11 @@ export type SplitSettingsProps = {
    * (#675). A footer that grows shortens the panes, and their pages split again.
    */
   footer?: React.ReactNode;
+  /**
+   * One line under the title bar of every layout while a mode changes what the plugin does, such as
+   * Account Sync's Test Mode (#768), so no page of the Settings hides it.
+   */
+  banner?: string;
   /**
    * The section open first, over the one last open, such as Device Link's devices after a send found
    * no receiver (#710); on the Nomad it opens as its own page.
@@ -153,7 +158,19 @@ export function forgetOpenSections(): void {
   lastOpen.clear();
 }
 
-export function SplitSettings({title, sections, onClose, action, footer, initial, onBack}: SplitSettingsProps): React.JSX.Element {
+/** The `nativeID` of the banner line, which tests and the renders find it by. */
+export const BANNER_ID = 'settings-banner';
+
+/** `SplitSettings`' banner: its line over a solid rule, as the title bar ends with one. */
+function Banner({text}: {text?: string}): React.JSX.Element | null {
+  return text ? (
+    <View nativeID={BANNER_ID} accessibilityRole="summary" style={styles.banner}>
+      <Text style={shared.text}>{text}</Text>
+    </View>
+  ) : null;
+}
+
+export function SplitSettings({title, sections, onClose, action, footer, banner, initial, onBack}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
   const remembered = lastOpen.get(title);
@@ -212,6 +229,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
           onBack={sub ? closeSub : onBack}
           action={action}
         />
+        <Banner text={banner} />
         <View style={styles.panes}>
           <View nativeID={SECTIONS_PANE_ID} style={styles.left}>
             <NavList
@@ -237,6 +255,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
           onBack={sub ? closeSub : () => setOpenKey(undefined)}
           action={action}
         />
+        <Banner text={banner} />
         {pageBody}
         {footer}
       </View>
@@ -245,6 +264,7 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
   return (
     <View nativeID={SETTINGS_ID} style={shared.screen}>
       <TitleBar title={title} onClose={onClose} onBack={onBack} action={action} />
+      <Banner text={banner} />
       <PagedColumn>
         <RowGroup>
           {sections.map(section => (
@@ -264,6 +284,12 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
 
 const styles = StyleSheet.create({
   panes: {flex: 1, flexDirection: 'row'},
+  // Its text starts where its rule does, as a row's text starts where the row's line does.
+  banner: {
+    paddingVertical: metrics.rowPadding,
+    borderBottomWidth: metrics.separator,
+    borderColor: metrics.ink,
+  },
   grows: {flex: 1},
   // Under the bar's pane title, the divider where the pane title's part of the bar ends.
   // A column of its own, so the size rules never count its rows as one row of buttons (#705).

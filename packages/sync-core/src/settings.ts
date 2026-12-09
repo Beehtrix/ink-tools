@@ -28,7 +28,10 @@ export interface BridgeSettings {
   schema: 1;
   modules: Record<ModuleId, boolean>;
   providers: Record<ProviderId, boolean>;
-  /** «Send tablet-only items», off by default: off, items the tablet held before the first link stay local. */
+  /**
+   * «Send Tablet-Only Items», Test Mode's own switches (#768): off, items the tablet held before the
+   * first link stay local. Outside Test Mode a module always sends them (`sendsTabletOnly`).
+   */
   sendTabletOnly: Record<TwoWayModule, boolean>;
   /** Epoch ms of each module's first pass, kept as the record of the first link. */
   firstLinked: Partial<Record<TwoWayModule, number>>;
@@ -43,11 +46,11 @@ export interface BridgeSettings {
    */
   defaultCalendarId?: string;
   /**
-   * A device round's limit on the To-Do module (owner D176 A, #423): only this Todoist project, its
-   * subprojects and the tablet lists of their names sync or are removed, so a round never touches
-   * the person's own tasks. Set and restored only by the round's `settings` action; no Settings row.
+   * Test Mode (#768), a row of the Developer Tools that the round's `settings` action also sets:
+   * To-Do syncs only the test project and Calendar only the test calendars (`scope.ts`), each mode
+   * with its own state (#765). Absent is off; the key is written only while it is on.
    */
-  todoistProject?: string;
+  testMode?: true;
   /**
    * The account each connected service is signed in to, as its row shows it (#433): read from the
    * service at a sync pass, kept only here, never logged. iCloud's comes from its sign-in instead.
@@ -210,12 +213,14 @@ export function parseSettings(raw: string): BridgeSettings {
     if (typeof v.defaultCalendarId !== 'string' || v.defaultCalendarId === '') throw new Error('settings: defaultCalendarId is not a calendar id');
     out.defaultCalendarId = v.defaultCalendarId;
   }
-  // A device round's (#423): absent is the whole account; a wrong type throws.
-  const scope = (value as {todoistProject?: unknown}).todoistProject;
-  if (scope !== undefined) {
-    if (typeof scope !== 'string' || !scope.trim()) throw new Error('settings: todoistProject is not a project name');
-    out.todoistProject = scope;
+  // Test Mode (#768): absent is off; a wrong type throws. A round's `todoistProject` of #423, the
+  // test scope before Test Mode, reads as Test Mode on, so a round left open stays scoped.
+  const test = value as {testMode?: unknown; todoistProject?: unknown};
+  if (test.testMode !== undefined && typeof test.testMode !== 'boolean') throw new Error('settings: testMode is not a boolean');
+  if (test.todoistProject !== undefined && (typeof test.todoistProject !== 'string' || !test.todoistProject.trim())) {
+    throw new Error('settings: todoistProject is not a project name');
   }
+  if (test.testMode === true || (test.testMode === undefined && test.todoistProject !== undefined)) out.testMode = true;
   if (v.accounts !== undefined) out.accounts = parseAccounts(v.accounts, out.icsFeeds);
   // Came after schema 1 shipped (#681): absent is #680's set; a wrong or ambiguous set throws.
   const titles = value as {titleMarks?: unknown; earlierTitleMarks?: unknown};
@@ -358,6 +363,13 @@ export function setModule(s: BridgeSettings, id: ModuleId, on: boolean): BridgeS
   return {...s, modules: {...s.modules, [id]: on}};
 }
 
+/** Turns Test Mode on or off (#768); off leaves no key, as before it existed. */
+export function setTestMode(s: BridgeSettings, on: boolean): BridgeSettings {
+  const next: BridgeSettings = {...s, testMode: true};
+  if (!on) delete next.testMode;
+  return next;
+}
+
 export function setSendTabletOnly(s: BridgeSettings, id: TwoWayModule, on: boolean): BridgeSettings {
   return {...s, sendTabletOnly: {...s.sendTabletOnly, [id]: on}};
 }
@@ -417,8 +429,16 @@ export interface ActivePlan {
   providers: ProviderId[];
   /** Modules the user turned on that the probe turned off, with no write attempted. */
   blocked: ModuleId[];
-  /** Each two-way module's «Send tablet-only items» switch. */
+  /** Whether each two-way module sends the items only the tablet holds (`sendsTabletOnly`). */
   sendTabletOnly: Record<TwoWayModule, boolean>;
+}
+
+/**
+ * Whether each two-way module sends tablet-only items (owner, 2026-12-09, #768): always outside
+ * Test Mode, and as Test Mode's «Send Tablet-Only Items» switches say inside it.
+ */
+export function sendsTabletOnly(s: BridgeSettings): Record<TwoWayModule, boolean> {
+  return s.testMode ? {...s.sendTabletOnly} : {todo: true, calendar: true};
 }
 
 /** The modules and providers that may run: opted in AND the device probe passed. */
@@ -432,5 +452,5 @@ export function activePlan(s: BridgeSettings, available: ModuleAvailability): Ac
     (proof?.available === true && proof.canWrite === true ? modules : blocked).push(m);
   }
   const providers = modules.flatMap(m => MODULE_PROVIDERS[m].filter(p => s.providers[p]));
-  return {modules, providers, blocked, sendTabletOnly: {...s.sendTabletOnly}};
+  return {modules, providers, blocked, sendTabletOnly: sendsTabletOnly(s)};
 }

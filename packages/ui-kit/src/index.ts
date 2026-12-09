@@ -35,7 +35,7 @@ export type {OptionCardProps, OptionGridProps} from './OptionCard';
 export {STATUS_LINE_ID, StatusLine} from './StatusLine';
 export type {StatusLineProps} from './StatusLine';
 export type {NavItem, NavListProps} from './NavList';
-export {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
+export {BANNER_ID, forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SettingsSubPage, SplitSettingsProps} from './SplitSettings';
 export {ListRow} from './ListRow';
 export {ADD_LANGUAGE_TEXT, movedUp, myLanguagesCheck, MY_LANGUAGES_TEXT, useMyLanguagesSection} from './MyLanguages';

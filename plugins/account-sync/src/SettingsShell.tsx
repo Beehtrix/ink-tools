@@ -86,8 +86,11 @@ export function SettingsShell({
   state,
   sections,
   onClose,
+  banner,
 }: {
   state: ShellState;
+  /** The line under the title bar while Test Mode is on (#768). */
+  banner?: string;
   /**
    * The Settings' sections (#705): one per module, «Todoist Titles» (#681) and Storage; each gets
    * the «Connect» handler. While the settings load the module sections hold only their switches,
@@ -135,6 +138,7 @@ export function SettingsShell({
       title={copy.title}
       sections={sections?.(setConnecting) ?? []}
       onClose={onClose}
+      banner={banner}
       action={
         sync &&
         (sync.running

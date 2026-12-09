@@ -113,7 +113,7 @@ test('a cache that does not read is removed and Todoist is read in full; the lin
 });
 
 test('Test Mode keeps its own files, so a device round never mixes its links with the person\'s', async () => {
-  const w = world(todoSettings({todoistProject: 'Inbox'}));
+  const w = world(todoSettings({testMode: true}));
   await w.host().syncNow();
   expect([...w.disk.files.keys()].sort()).toEqual([`${DIR}/${CACHE_FILE_PREFIX}test.json`, `${DIR}/${STATE_FILE_PREFIX}test.json`]);
 });

@@ -55,8 +55,15 @@ import {
   removeCalendarRows,
   removeImportedTasks,
   runBridgeSync,
+  scopedCalendarProvider,
   scopedProvider,
   scopedStore,
+  clearTestProject,
+  fillTestProject,
+  TEST_FILL_TASKS,
+  TEST_OBJECT_NAME,
+  TestProjectResult,
+  TODOIST_API,
   SecretStore,
   setAccount,
   setIcsNames,
@@ -277,8 +284,11 @@ export async function buildModules(
   todoist?: TodoistCache,
   /** The title marks Settings chose and the earlier sets titles may still carry (#681). */
   titles?: TitleSettings,
-  /** A device round's one Todoist project (`BridgeSettings.todoistProject`, #423); absent is the whole account. */
-  todoistProject?: string,
+  /**
+   * Test Mode's object (`TEST_OBJECT_NAME`, #768): To-Do sees only that Todoist project and Calendar
+   * only the calendars of that name; absent is the whole account.
+   */
+  testObject?: string,
   /** The mode's Todoist writes not confirmed yet (#765); absent, one in memory. */
   outbox?: Outbox,
 ): Promise<BridgeModules> {
@@ -307,9 +317,15 @@ export async function buildModules(
   // A failed call is kept at the step sync-core reports, for the view's last error (#675).
   const watch = <T extends object>(target: T): T => (tracker ? watched(target, tracker) : target);
   if (sources.length) {
+    // In Test Mode no repair either: it rewrites rows of every calendar (#768).
+    const testCalendar = {...stores.calendar, repair: undefined};
     modules.calendar = {
-      sources: sources.map(s => ({...s, provider: watch(s.provider), writer: s.writer && watch(s.writer)})),
-      store: watch(stores.calendar),
+      sources: sources.map(s => ({
+        ...s,
+        provider: watch(testObject ? scopedCalendarProvider(s.provider, testObject) : s.provider),
+        writer: s.writer && watch(s.writer),
+      })),
+      store: watch(testObject ? testCalendar : stores.calendar),
       progress: tracker?.sink,
       window: calendarWindow(device.now()),
       // Settings' calendar for new tablet events (#29); absent, such an event is only reported.
@@ -351,8 +367,8 @@ export async function buildModules(
       provider = {list: no, get: no, create: no, update: no, remove: no};
     }
     if (provider) {
-      const [todoProvider, todoStore] = todoistProject
-        ? [scopedProvider(provider, todoistProject), scopedStore(stores.tasks, todoistProject)]
+      const [todoProvider, todoStore] = testObject
+        ? [scopedProvider(provider, testObject), scopedStore(stores.tasks, testObject)]
         : [provider, stores.tasks];
       modules.todo = {provider: watch(todoProvider), store: watch(todoStore), progress: tracker?.sink, outbox};
     }
@@ -376,6 +392,36 @@ export interface SyncSnapshot {
    * count in `step` (#685); absent otherwise.
    */
   removal?: {state: 'waiting' | 'running'; module: TwoWayModule};
+  /** The last pass that ran a module, for Test Mode's Last Sync (#768). */
+  lastPass?: LastPass;
+}
+
+/** Test Mode's two actions on the test project (#768). */
+export type TestProjectAction = 'fill' | 'clear';
+
+/** What one pass did: each module's run, its time, and the Todoist requests it sent (#768). */
+export interface LastPass {
+  mode: SyncMode;
+  ms: number;
+  todoistRequests: number;
+  runs: ModuleRun[];
+}
+
+/** The test object a pass in these settings is limited to (#768); absent outside Test Mode. */
+export const testObjectOf = (settings: BridgeSettings): string | undefined => (settings.testMode ? TEST_OBJECT_NAME : undefined);
+
+/** `fetch` that counts the requests sent to Todoist, every try of each (#768). */
+export function countingTodoist(fetch: Fetch): {fetch: Fetch; count: () => number} {
+  let count = 0;
+  return {
+    fetch: (url, init) => {
+      if (url.startsWith(TODOIST_API)) {
+        count++;
+      }
+      return fetch(url, init);
+    },
+    count: () => count,
+  };
 }
 
 export interface PassOptions {
@@ -407,6 +453,16 @@ export interface SyncRunner {
    * meanwhile waits for it, so no pass reads a half-removed module.
    */
   removeWritten(module: TwoWayModule): Promise<CleanupResult>;
+  /**
+   * Test Mode's «Fill Test Project» and «Clear Test Project» (#768), run between passes as a removal
+   * is: only while Test Mode is on, and only inside the test project. Throws why it did not run.
+   */
+  testProject(action: TestProjectAction): Promise<TestProjectResult>;
+  /**
+   * «Forget Sync State» (#768): removes the state and cache files of the mode on now, between
+   * passes, so the next pass reads in full and links rows again by the ids they carry.
+   */
+  forgetState(): Promise<SyncMode>;
   snapshot(): SyncSnapshot;
   subscribe(listener: (s: SyncSnapshot) => void): () => void;
 }
@@ -643,11 +699,14 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     }
     const runs = {...current.runs};
     let lastError = current.lastError;
+    let lastPass = current.lastPass;
     if (plan.modules.length) {
       const accounts = noAccountReads();
       const titles: TitleSettings = {marks: titleMarksOf(settings.value), earlier: settings.value.earlierTitleMarks};
+      // The pass's own count of Todoist requests, for Test Mode's Last Sync (#768).
+      const counted = countingTodoist(device.fetch);
       const modules = await buildModules(
-        device,
+        {...device, fetch: counted.fetch},
         plan.providers,
         settings.value.icsFeeds,
         settings.value.defaultCalendarId,
@@ -655,11 +714,11 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         tracker,
         kept.cache,
         titles,
-        settings.value.todoistProject,
+        testObjectOf(settings.value),
         kept.outbox,
       );
-      if (settings.value.todoistProject && plan.modules.includes('todo')) {
-        log(`[Bridge] sync todo: only the project «${settings.value.todoistProject}» and its lists, a device round's setting`);
+      if (mode === 'test') {
+        log(`[Bridge] sync: Test Mode: only the Todoist project and the calendars named «${TEST_OBJECT_NAME}»`);
       }
       const done = await runBridgeSync(plan, modules, kept.state, device.now);
       kept.state = done.state;
@@ -670,6 +729,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       const rewrote = todo && !todo.notRun && !todo.errors.length ? titles.earlier ?? [] : [];
       await keepSettings(device, kept.state, accounts, movedIn, log, rewrote);
       log(tracker.finish());
+      lastPass = {mode, ms: tracker.total(), todoistRequests: counted.count(), runs: Object.values(done.runs) as ModuleRun[]};
       for (const [id, r] of Object.entries(done.runs) as [
         ModuleId,
         ModuleRun,
@@ -682,7 +742,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       // forget the replaced account's name now, so its row never names the account signed out of.
       await keepSettings(device, kept.state, noAccountReads(), movedIn, log);
     }
-    return {running: false, runs, probe, lastError};
+    return {running: false, runs, probe, lastError, lastPass};
   };
 
   /**
@@ -693,17 +753,30 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
    * tablet-made row with no link yet, is older than the new sync time and is not sent; upgrade by
    * keeping each removed row's key out of the push instead, if a device round shows such rows.
    */
+  /** The saved settings, read now; a throw names why they did not load. */
+  const settingsNow = async (): Promise<BridgeSettings> => {
+    const loaded = await device.loadSettings();
+    if (!loaded.ok) {
+      throw new Error(`the settings did not load: ${loaded.message}`);
+    }
+    return loaded.value;
+  };
+
   const remove = async (module: TwoWayModule, progress: RemovalProgress): Promise<CleanupResult> => {
     const stores = device.stores;
     if (!stores) {
       return {removed: 0, errors: ['the Calendar and To-Do are not reachable in this build']};
     }
-    // A device round's project limits the removal as it limits the sync (#423), in its own mode's state.
-    const loaded = await device.loadSettings();
-    if (!loaded.ok) {
-      return {removed: 0, errors: [`the settings did not load: ${loaded.message}`]};
+    // Test Mode limits the removal as it limits the sync (#768), in its own mode's state. Settings
+    // that do not load throw, which `removeWritten` answers as the removal's error.
+    const settings = await settingsNow();
+    const mode = syncMode(settings);
+    const project = testObjectOf(settings);
+    // shortcut: a Calendar row keeps no mark of the test calendar it came from once that calendar is
+    // gone, so Test Mode removes no Calendar row; upgrade by keeping each test row's key in the state.
+    if (module === 'calendar' && project) {
+      return {removed: 0, errors: ['Test Mode is on: turn it off to remove the Calendar rows']};
     }
-    const mode = syncMode(loaded.value);
     const kept = await modeState(mode);
     if ('problem' in kept) {
       return {removed: 0, errors: [kept.problem]};
@@ -714,9 +787,8 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       await keep(mode, kept);
       return result;
     }
-    const project = loaded.value.todoistProject;
     if (project) {
-      log(`[Bridge] remove todo: only the project «${project}» and its lists, a device round's setting`);
+      log(`[Bridge] remove todo: Test Mode: only the project «${project}» and its lists`);
     }
     const tasks = project ? scopedStore(stores.tasks, project) : stores.tasks;
     const {links, ...result} = await removeImportedTasks(tasks, kept.state.links, progress);
@@ -725,7 +797,84 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     return result;
   };
 
+  /**
+   * Runs `work` between passes (#768): after the pass or removal that runs, and a pass asked for
+   * meanwhile waits for it, as a removal does, so no pass reads the mode's state while it changes.
+   */
+  const between = <T>(work: () => Promise<T>): Promise<T> => {
+    const done = (pass ?? Promise.resolve(current)).then(() => {
+      removing = true;
+      return work();
+    });
+    const mine: Promise<SyncSnapshot> = done.then(
+      () => current,
+      () => current,
+    ).then(next => {
+      removing = false;
+      if (pass === mine) {
+        pass = null;
+      }
+      return next;
+    });
+    pass = mine;
+    return done;
+  };
+
+  /** Fill or Clear the test project through the test mode's own cache and outbox (#768). */
+  const testProject = async (action: TestProjectAction): Promise<TestProjectResult> => {
+    const settings = await settingsNow();
+    if (!settings.testMode) {
+      throw new Error('Test Mode is off');
+    }
+    const token = await device.secrets.read('todoist');
+    if (token === null) {
+      throw new Error(SIGNED_OUT);
+    }
+    const kept = await modeState('test');
+    if ('problem' in kept) {
+      throw new Error(kept.problem);
+    }
+    const titles: TitleSettings = {marks: titleMarksOf(settings), earlier: settings.earlierTitleMarks};
+    const provider = createTodoistProvider({token, fetch: device.fetch, cache: kept.cache, titles, outbox: kept.outbox});
+    try {
+      return action === 'fill'
+        ? await fillTestProject(provider, TEST_OBJECT_NAME, TEST_FILL_TASKS)
+        : await clearTestProject(provider, TEST_OBJECT_NAME);
+    } finally {
+      await keep('test', kept);
+    }
+  };
+
+  /** Removes the mode's two files and forgets it in memory, so the next pass reads it in full (#768). */
+  const forget = async (): Promise<SyncMode> => {
+    const mode = syncMode(await settingsNow());
+    if (files) {
+      await files.state(mode).clear();
+      await files.cache(mode).clear();
+    }
+    modes.delete(mode);
+    return mode;
+  };
+
   const runner: SyncRunner = {
+    testProject(action) {
+      return between(() => testProject(action)).then(
+        result => {
+          log(`[Bridge] test project: ${action}: ${result.done} done${result.errors.map(e => `; ${e}`).join('')}`);
+          return result;
+        },
+        e => {
+          log(`[Bridge] test project: ${action}: not run: ${(e as Error).message}`);
+          throw e;
+        },
+      );
+    },
+    forgetState() {
+      return between(forget).then(mode => {
+        log(`[Bridge] sync: the ${mode} sync state was forgotten; the next pass reads in full`);
+        return mode;
+      });
+    },
     removeWritten(module) {
       // A removal pressed during a sync pass waits for it, and the view says so (#685); one pressed
       // during another removal waits too, and that removal's count stays on screen.

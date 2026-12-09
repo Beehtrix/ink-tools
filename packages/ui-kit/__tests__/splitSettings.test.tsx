@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestInstance, ReactTestRenderer} from 'react-test-renderer';
 import {BackHandler, Dimensions, Text} from 'react-native';
-import {forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
+import {BANNER_ID, forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
 import {BACK_LABEL} from '../src/controlsCopy';
 import {CLOSE_TEXT} from '../src/problem';
 import {screenBreaks} from '../src/screenBreaks';
@@ -161,6 +161,30 @@ describe('SplitSettings on a narrow window (#668)', () => {
     expect(screenBreaks(tree.root)).toEqual([]);
     press(tree, 'First sample');
     expect(screenBreaks(tree.root)).toEqual([]);
+  });
+});
+
+describe('SplitSettings with a banner (#768)', () => {
+  it.each([
+    ['two panes', MANTA, undefined],
+    ['the list', NOMAD, undefined],
+    ['a section page', NOMAD, 'Second sample'],
+  ])('shows the banner once, under the title bar, on %s, and no banner when none is given', (_layout, size, open) => {
+    windowOf(size);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={SECTIONS} onClose={jest.fn()} banner="Sample mode is on." />);
+    });
+    if (open) {
+      press(tree, open);
+    }
+    const banners = tree.root.findAll(node => node.props.nativeID === BANNER_ID && typeof node.type === 'string');
+    expect(banners).toHaveLength(1);
+    expect(texts(tree)).toContain('Sample mode is on.');
+    act(() => {
+      tree.update(<SplitSettings title="Sample Tool" sections={SECTIONS} onClose={jest.fn()} />);
+    });
+    expect(tree.root.findAll(node => node.props.nativeID === BANNER_ID)).toHaveLength(0);
   });
 });
 

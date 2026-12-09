@@ -1,4 +1,4 @@
-import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, CLEAR_LABEL, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
@@ -171,6 +171,53 @@ export const copy = {
   /** What the switch does while no pass has counted the items yet, or none is left (#411). */
   'sendTabletOnly.about': 'Turn this on to send {items} that exist only on the tablet to {providers}.',
   'sendTabletOnly.aboutOn': 'Sends {items} that exist only on the tablet to {providers} at each sync.',
+  /** Test Mode's rows in the Developer Tools (#768); `{name}` is the test project and calendar name. */
+  'test.mode': 'Test Mode',
+  /** The Test Mode row's value in the Developer Tools. */
+  'test.page.on': 'On',
+  'test.page.off': 'Off',
+  'test.mode.about': 'Turn this on to sync only «{name}» in Todoist and Calendar. Your own tasks and events are then not read.',
+  'test.mode.aboutOn': 'To-Do and Calendar sync only «{name}». Your own tasks and events are not read.',
+  'test.banner': 'Test Mode is on. Only «{name}» syncs. Turn it off in Developer Tools.',
+  'test.send.todo': 'Send Tablet-Only Tasks',
+  'test.send.calendar': 'Send Tablet-Only Events',
+  /** A send switch whose module is off; `{switch}` is that module's own switch, «Sync Calendar». */
+  'test.send.off': 'Turn on {switch} to use this.',
+  /** Under Fill, Clear or Forget while it waits for a sync that runs, then runs. */
+  'test.running': 'Starts when the current sync ends, then runs.',
+  'test.fill': 'Fill Test Project',
+  'test.fill.about': 'Adds {tasks} to «{name}» in Todoist, and makes the project if it is missing.',
+  'test.fill.button': 'Fill',
+  'test.fill.done': 'Added {tasks}. The next sync brings them to the tablet.',
+  'test.fill.partial': 'Added {tasks}; {failed} failed. Logs shows why.',
+  'test.clear': 'Clear Test Project',
+  'test.clear.about': 'Deletes every task in «{name}» in Todoist. No other task changes.',
+  'test.clear.button': CLEAR_LABEL,
+  'test.clear.confirm':
+    'Delete every task in «{name}» in Todoist? The next sync also removes them from the tablet. This cannot be undone.',
+  'test.clear.yes': 'Delete Tasks',
+  'test.clear.done': 'Deleted {tasks}. The next sync removes them from the tablet.',
+  'test.clear.partial': 'Deleted {tasks}; {failed} failed. Logs shows why.',
+  'test.forget': 'Forget Sync State',
+  /** `{mode}` is `test.in.test` or `test.in.normal`: which sync state Forget acts on. */
+  'test.forget.about': 'Forgets what Account Sync linked {mode}. The next sync reads everything again and makes no duplicates.',
+  'test.forget.button': 'Forget',
+  'test.forget.confirm': 'Forget what Account Sync linked {mode}? The next sync reads everything again.',
+  'test.forget.yes': 'Forget Sync State',
+  'test.forget.done': 'Forgotten. The next sync reads everything again.',
+  'test.in.test': 'in Test Mode',
+  'test.in.normal': 'for your own accounts',
+  /** A Fill, Clear or Forget that did not run or did not finish; the log keeps each reason. */
+  'test.failed': '{action} did not run: {reason}.',
+  'test.last': 'Last Sync',
+  'test.last.none': 'No sync since Account Sync started.',
+  'test.last.test': 'Test Mode',
+  'test.last.normal': 'Your own accounts',
+  'test.last.value':
+    '{mode}, {time}: {added} added, {changed} changed, {removed} removed, {failed} failed. It took {seconds} s and used {requests} of the {limit} Todoist requests allowed per 15 minutes.',
+  /** «Remove What Account Sync Wrote» in Test Mode (#768): To-Do removes only the test project's tasks. */
+  'remove.aboutTest': 'In Test Mode, this removes only the tasks in «{name}».',
+  'remove.testOff': 'Turn off Test Mode to remove these rows.',
   'items.task': 'tasks',
   'items.event': 'events',
   'item.task.one': '{count} task',

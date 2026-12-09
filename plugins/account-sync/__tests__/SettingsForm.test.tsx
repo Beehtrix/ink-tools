@@ -313,13 +313,14 @@ describe('the tablet-only notice, said once at its own setting (#411)', () => {
     expect(tabletOnlyNotice('todo', sending, ran('todo', 1))).toBe('1 task goes to Todoist at the next sync.');
   });
 
-  it('shows the count only under «Send Tablet-Only Items», not in the module status', () => {
+  it('shows no count and no «Send Tablet-Only Items» on the module page: both live in Test Mode (#768)', () => {
     let tree!: ReactTestRenderer;
     act(() => {
       tree = renderer.create(<SettingsForm settings={todoOn} onChange={() => {}} modules={[ran('todo', 233)]} />);
     });
     const shown = tree.root.findAllByType(Text).map(n => n.props.children).filter(t => typeof t === 'string');
-    expect(shown.filter(t => (t as string).includes('233'))).toHaveLength(1);
+    expect(shown.filter(t => (t as string).includes('233'))).toHaveLength(0);
+    expect(shown).not.toContain(copy['sendTabletOnly.button']);
   });
 });
 

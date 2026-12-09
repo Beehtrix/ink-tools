@@ -12,6 +12,7 @@ import {
   setModule,
   setProvider,
   setSendTabletOnly,
+  setTestMode,
   type BridgeSettings,
   type TwoWayModule,
 } from '@ink-tools/sync-core/settings';
@@ -64,10 +65,11 @@ export function syncAction(runner: SyncRunner, now: () => number = Date.now): Ac
 
 /**
  * The settings a device round sets by command (#29), as the Settings view would: the calendar that
- * receives an event made on the tablet, each module's «Send Tablet-Only Items», the To-Do switches
- * and the one Todoist project a round syncs (`todoistProject`, no Settings row, #423). `set` keeps the
- * values it replaces in `ROUND_FILE`, beside `settings.json` in the private folder, and `restore`
- * puts them back and removes the file. No value is logged or answered: a calendar id names a
+ * receives an event made on the tablet, the To-Do switches, and Test Mode with its «Send Tablet-Only
+ * Items» switches, the same Test Mode as the Developer Tools row (#768). `set` keeps the values it
+ * replaces in `ROUND_FILE`, beside `settings.json` in the private folder, and `restore` puts them
+ * back and removes the file; the Settings switch never writes that file, so a restore after it puts
+ * back the value from before the round. No value is logged or answered: a calendar id names a
  * person's calendar.
  */
 // In the order they are applied: the module before its provider, which needs it on.
@@ -75,7 +77,7 @@ export const ROUND_SETTINGS = [
   'defaultCalendarId',
   'sendTabletOnly.calendar',
   'sendTabletOnly.todo',
-  'todoistProject',
+  'testMode',
   'modules.todo',
   'providers.todoist',
 ] as const;
@@ -97,8 +99,8 @@ function valueOf(settings: BridgeSettings, key: RoundSetting): RoundValue {
   switch (key) {
     case 'defaultCalendarId':
       return settings.defaultCalendarId ?? null;
-    case 'todoistProject':
-      return settings.todoistProject ?? null;
+    case 'testMode':
+      return settings.testMode === true;
     case 'modules.todo':
       return settings.modules.todo;
     case 'providers.todoist':
@@ -128,18 +130,11 @@ function withValue(settings: BridgeSettings, key: RoundSetting, value: unknown):
     }
     return setDefaultCalendar(settings, value === null ? undefined : value.trim());
   }
-  if (key === 'todoistProject') {
-    if (value !== null && (typeof value !== 'string' || !value.trim())) {
-      throw new ActionRefused('todoistProject must be a project name or null');
-    }
-    const next = {...settings, todoistProject: value === null ? undefined : value.trim()};
-    if (value === null) {
-      delete next.todoistProject;
-    }
-    return next;
-  }
   if (typeof value !== 'boolean') {
     throw new ActionRefused(`${key} must be true or false`);
+  }
+  if (key === 'testMode') {
+    return setTestMode(settings, value);
   }
   if (key === 'modules.todo') {
     return setModule(settings, 'todo', value);
@@ -167,7 +162,17 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
   const save = async (settings: BridgeSettings) => unwrap(await saveSettings(folder, settings, files), 'the settings were not saved');
   const readRound = async (path: string): Promise<RoundValues | null> => {
     const text = unwrap(await callFiles(f => f.readText(path), files), `${ROUND_FILE} did not read`);
-    return text === null ? null : (JSON.parse(text) as RoundValues);
+    if (text === null) {
+      return null;
+    }
+    const values = JSON.parse(text) as RoundValues & {todoistProject?: string | null};
+    // A round file written before Test Mode (#423) keeps the project from before the round: a name
+    // was Test Mode on, none was off (#768).
+    if (values.todoistProject !== undefined && values.testMode === undefined) {
+      values.testMode = values.todoistProject !== null;
+    }
+    delete values.todoistProject;
+    return values;
   };
   return async (args): Promise<ActionResult> => {
     const path = await roundPath();

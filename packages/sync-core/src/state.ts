@@ -5,8 +5,7 @@
  * plugin-files' durable store; this file owns its shape, its version and the check that refuses a
  * malformed file, so a bad file stops the sync instead of deleting or sending tasks.
  *
- * Each mode keeps its own state, so a device round's Test Mode never mixes its links with the
- * person's own (#768 makes Test Mode a switch; today a round's `todoistProject` sets it).
+ * Each mode keeps its own state, so Test Mode (#768) never mixes its links with the person's own.
  */
 import type {CalendarEvent} from './calendar';
 import type {OutboxEntry} from './outbox';
@@ -17,8 +16,8 @@ import type {ListLink, TaskLink} from './tasks';
 export type SyncMode = 'normal' | 'test';
 export const SYNC_MODES: readonly SyncMode[] = ['normal', 'test'];
 
-/** The mode a pass runs in: Test Mode while a device round's project is set. */
-export const syncMode = (settings: Pick<BridgeSettings, 'todoistProject'>): SyncMode => (settings.todoistProject ? 'test' : 'normal');
+/** The mode a pass runs in: `test` while Test Mode is on (#768). */
+export const syncMode = (settings: Pick<BridgeSettings, 'testMode'>): SyncMode => (settings.testMode ? 'test' : 'normal');
 
 /** The state file's schema version; a missing file is the in-memory start, migrated to it. */
 export const SYNC_STATE_VERSION = 1;

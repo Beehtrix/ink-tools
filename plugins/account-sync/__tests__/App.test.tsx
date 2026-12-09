@@ -4,9 +4,9 @@ import {NativeModules, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
-import {CLOSE_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
-import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
-import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
+import {BANNER_ID, CLOSE_TEXT, DEVELOPER_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
+import {findInSections, mockMantaWindow, openSection, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
 import {fail, FOREGROUND_PATH, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import App from '../App';
 import {copy} from '../src/copy';
@@ -142,6 +142,8 @@ function fakeRunner() {
       return () => listeners.delete(l);
     },
     removeWritten: jest.fn(async () => ({removed: 3, errors: []})),
+    testProject: jest.fn(async () => ({done: 20, errors: []})),
+    forgetState: jest.fn(async () => 'test' as const),
   };
   return {runner, publish};
 }
@@ -500,4 +502,79 @@ test('About holds the Developer Tools switch, and the section shows only while i
     tree = renderer.create(<App folder={folder as never} developer={tools} />);
   });
   await expectDeveloperToolsSwitch(tree, tools);
+});
+
+describe('Test Mode in the Developer Tools (#768)', () => {
+  const stored = () => JSON.parse(files[`${DIR}/settings.json`]);
+  async function open(tools = memoryDeveloperTools({show: true, detailed: false})) {
+    files[`${DIR}/settings.json`] = JSON.stringify({...defaultSettings(), modules: {todo: true, calendar: true, digest: false}});
+    const {runner} = fakeRunner();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App folder={folder as never} developer={tools} sync={runner} />);
+    });
+    openSection(tree, DEVELOPER_TEXT.section);
+    await act(async () => {});
+    // Test Mode is its own page, a row of the Developer Tools with its state as the value.
+    await pressNamed(tree, `${copy['test.mode']}, ${copy['test.page.off']}`);
+    return {tree, runner, tools};
+  }
+  // The open page's texts only: `texts` opens every section, which closes a sub-page.
+  const onPage = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(node => [node.props.children].flat().join(''));
+  const banner = (tree: ReactTestRenderer) => tree.root.findAll(node => node.props.nativeID === BANNER_ID && typeof node.type === 'string');
+
+  test('the switch turns Test Mode on: its rows and the banner show, and no module page has «Send Tablet-Only Items»', async () => {
+    const {tree} = await open();
+    expect(onPage(tree)).toContain(copy['test.forget']);
+    expect(onPage(tree)).not.toContain(copy['test.fill']);
+    expect(banner(tree)).toHaveLength(0);
+    await pressNamed(tree, copy['test.mode']);
+    expect(stored().testMode).toBe(true);
+    for (const row of ['test.send.todo', 'test.send.calendar', 'test.fill', 'test.clear', 'test.forget', 'test.last'] as const) {
+      expect(onPage(tree)).toContain(copy[row]);
+    }
+    expect(banner(tree)).toHaveLength(1);
+    await pressNamed(tree, copy['test.send.todo']);
+    expect(stored().sendTabletOnly.todo).toBe(true);
+    expect(textsOfAllSections(tree).join('\n')).not.toContain(copy['sendTabletOnly.button']);
+  });
+
+  test('the switch writes over no value a round set on disk after Settings opened', async () => {
+    const {tree} = await open();
+    files[`${DIR}/settings.json`] = JSON.stringify({...stored(), defaultCalendarId: 'round-calendar'});
+    await pressNamed(tree, copy['test.mode']);
+    expect(stored()).toMatchObject({testMode: true, defaultCalendarId: 'round-calendar'});
+  });
+
+  test('Fill says it runs while it waits, and a second press adds nothing more', async () => {
+    const {tree, runner} = await open();
+    let finish!: (result: {done: number; errors: string[]}) => void;
+    (runner.testProject as jest.Mock).mockImplementationOnce(() => new Promise(resolve => (finish = resolve)));
+    await pressNamed(tree, copy['test.mode']);
+    await pressNamed(tree, copy['test.fill']);
+    expect(onPage(tree)).toContain(copy['test.running']);
+    await pressNamed(tree, copy['test.fill']);
+    expect(runner.testProject).toHaveBeenCalledTimes(1);
+    await act(async () => finish({done: 18, errors: ['a', 'b']}));
+    expect(onPage(tree)).toContain('Added 18 tasks; 2 failed. Logs shows why.');
+  });
+
+  test('a send switch whose module is off says which switch to turn on', async () => {
+    const {tree} = await open();
+    files[`${DIR}/settings.json`] = JSON.stringify({...stored(), modules: {todo: true, calendar: false, digest: false}});
+    await pressNamed(tree, copy['test.mode']);
+    expect(onPage(tree)).toContain('Turn on Sync Calendar to use this.');
+  });
+
+  test('Fill says what it added; «Turn Off Developer Tools» turns Test Mode off too', async () => {
+    const {tree, runner} = await open();
+    await pressNamed(tree, copy['test.mode']);
+    await pressNamed(tree, copy['test.fill']);
+    expect(runner.testProject).toHaveBeenCalledWith('fill');
+    expect(onPage(tree)).toContain('Added 20 tasks. The next sync brings them to the tablet.');
+    openSection(tree, DEVELOPER_TEXT.section);
+    await pressNamed(tree, DEVELOPER_TEXT.turnOff);
+    expect(stored().testMode).toBeUndefined();
+    expect(banner(tree)).toHaveLength(0);
+  });
 });

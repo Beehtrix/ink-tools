@@ -152,3 +152,16 @@ test('an empty log says so, with no empty box', async () => {
   await pressNamed(tree, `${DEVELOPER_TEXT.logs}, ${DEVELOPER_TEXT.logsEmpty}`);
   expect(texts(tree)).toContain(DEVELOPER_TEXT.logsEmpty);
 });
+
+test("a plugin's own page is a row of the section, before Logs, and opens its rows (#768)", async () => {
+  const tools = memoryDeveloperTools({show: true, detailed: false});
+  const content = <SwitchRow title="Sample Option" value={false} onChange={() => {}} />;
+  const tree = await mount({tools, pages: [{key: 'sample', label: 'Sample Mode', value: 'Off', content}]});
+  openSection(tree, DEVELOPER_TEXT.section);
+  const shown = texts(tree);
+  expect(shown.indexOf('Sample Mode')).toBeGreaterThan(-1);
+  expect(shown.indexOf('Sample Mode')).toBeLessThan(shown.indexOf(DEVELOPER_TEXT.logs));
+  expect(shown).not.toContain('Sample Option');
+  await pressNamed(tree, 'Sample Mode, Off');
+  expect(texts(tree)).toContain('Sample Option');
+});

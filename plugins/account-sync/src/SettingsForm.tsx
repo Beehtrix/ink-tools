@@ -25,22 +25,18 @@ import {
   setDefaultCalendar,
   setModule,
   setProvider,
-  setSendTabletOnly,
   setTodoIntervals,
   TODO_INTERVAL_STEPS,
   todoIntervalsOf,
   TodoIntervals,
-  TWO_WAY_MODULES,
   TwoWayModule,
 } from '@ink-tools/sync-core/settings';
+import {TEST_OBJECT_NAME} from '@ink-tools/sync-core';
 import {copy, format, joinNames, plural} from './copy';
 import {IcsFeeds} from './IcsFeeds';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import type {Ask, Connect, ModuleRow, ProviderSignIn} from './SettingsShell';
 import {statusLine} from './statusText';
-
-const twoWay = (m: string): m is TwoWayModule =>
-  (TWO_WAY_MODULES as string[]).includes(m);
 
 const providerNames = (module: ModuleId) =>
   joinNames(MODULE_PROVIDERS[module].map(p => copy[`provider.${p}`]));
@@ -162,19 +158,14 @@ export function settingsSections({
               ),
             ];
           })}
-          {twoWay(module) && (
-            <SwitchRow
-              title={copy['sendTabletOnly.button']}
-              subtitle={tabletOnlyNotice(module, settings, row)}
-              value={settings.sendTabletOnly[module]}
-              disabled={!on}
-              onChange={next =>
-                onChange(setSendTabletOnly(settings, module, next))
-              }
-            />
-          )}
+          {/* «Send Tablet-Only Items» lives in Test Mode (#768): outside it a module always sends them. */}
           {!on && row?.onRemoveWritten && (
-            <RemoveRow module={name} onConfirm={row.onRemoveWritten} ask={ask} />
+            <RemoveRow
+              module={name}
+              onConfirm={row.onRemoveWritten}
+              ask={ask}
+              test={settings.testMode ? (module === 'calendar' ? 'refused' : 'scoped') : undefined}
+            />
           )}
         </RowGroup>
         {module === 'calendar' && on && (
@@ -434,15 +425,28 @@ function RemoveRow({
   module,
   onConfirm,
   ask,
+  test,
 }: {
   module: string;
   onConfirm: () => void;
   ask: Ask;
+  /**
+   * In Test Mode (#768) To-Do removes only the test project's tasks, and the runner refuses the
+   * Calendar removal, so its row shows why and does not act.
+   */
+  test?: 'scoped' | 'refused';
 }): React.JSX.Element {
   return (
     <ConfirmedRow
       title={copy['remove.title']}
-      subtitle={copy['remove.about']}
+      subtitle={
+        test === 'refused'
+          ? copy['remove.testOff']
+          : test === 'scoped'
+          ? format('remove.aboutTest', {name: TEST_OBJECT_NAME})
+          : copy['remove.about']
+      }
+      disabled={test === 'refused'}
       label={copy['remove.yes']}
       question={format('remove.confirm', {module})}
       yes={copy['remove.yes']}

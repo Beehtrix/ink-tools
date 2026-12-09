@@ -5,6 +5,7 @@ import {
   parseSettings,
   serializeSettings,
   setDefaultCalendar,
+  setTestMode,
   type BridgeSettings,
 } from '@ink-tools/sync-core/settings';
 import {ACTION_PATH, readActionFile, ROUND_FILE, settingsAction, syncAction} from '../src/actions';
@@ -128,26 +129,51 @@ describe('settings', () => {
     expect(files.files[`${DIR}/${ROUND_FILE}`]).toBeUndefined();
   });
 
-  test('a round turns the To-Do on for one Todoist project and restore puts the switches back exactly (#423)', async () => {
+  test('a round turns the To-Do on in Test Mode and restore puts the switches back exactly (#768)', async () => {
     const own = {...defaultSettings(), sendTabletOnly: {todo: true, calendar: false}};
     const files = start(own);
     const action = settingsAction(folder, files);
     // The provider is named first: it is still applied after its module, which it needs on.
-    const set = await action({set: {'providers.todoist': true, 'modules.todo': true, todoistProject: 'Round'}});
-    expect(set.keys).toEqual(['todoistProject', 'modules.todo', 'providers.todoist']);
-    expect(set.now).toMatchObject({todoistProject: 'Round', 'modules.todo': true, 'providers.todoist': true, defaultCalendarId: false});
-    expect(stored(files.files).todoistProject).toBe('Round');
+    const set = await action({set: {'providers.todoist': true, 'modules.todo': true, testMode: true}});
+    expect(set.keys).toEqual(['testMode', 'modules.todo', 'providers.todoist']);
+    expect(set.now).toMatchObject({testMode: true, 'modules.todo': true, 'providers.todoist': true, defaultCalendarId: false});
+    expect(stored(files.files).testMode).toBe(true);
+    expect(JSON.parse(files.files[`${DIR}/${ROUND_FILE}`])).toEqual({testMode: false, 'modules.todo': false, 'providers.todoist': false});
     const back = await action({restore: true});
-    expect(back.now).toMatchObject({todoistProject: null, 'modules.todo': false, 'providers.todoist': false, 'sendTabletOnly.todo': true});
+    expect(back.now).toMatchObject({testMode: false, 'modules.todo': false, 'providers.todoist': false, 'sendTabletOnly.todo': true});
     expect(stored(files.files)).toEqual(own);
     expect(files.files[`${DIR}/${ROUND_FILE}`]).toBeUndefined();
+  });
+
+  test('the Settings switch moved during a round: restore puts back the value from before the round, and the switch never touched the file (#768)', async () => {
+    const files = start(defaultSettings());
+    const action = settingsAction(folder, files);
+    await action({set: {testMode: true}});
+    const round = files.files[`${DIR}/${ROUND_FILE}`];
+    // The Developer Tools switch turns Test Mode off and on again: it writes settings.json only.
+    files.files[`${DIR}/settings.json`] = serializeSettings(setTestMode(stored(files.files), false));
+    files.files[`${DIR}/settings.json`] = serializeSettings(setTestMode(stored(files.files), true));
+    expect(files.files[`${DIR}/${ROUND_FILE}`]).toBe(round);
+    await action({restore: true});
+    expect(stored(files.files)).toEqual(defaultSettings());
+  });
+
+  test('a round file written before Test Mode, with its project key, still restores Test Mode off (#423, #768)', async () => {
+    const files = memory({
+      [`${DIR}/settings.json`]: JSON.stringify({...defaultSettings(), todoistProject: 'teste ink-tools'}),
+      [`${DIR}/${ROUND_FILE}`]: JSON.stringify({todoistProject: null, 'modules.todo': false}),
+    });
+    expect(stored(files.files).testMode).toBe(true);
+    const back = await settingsAction(folder, files)({restore: true});
+    expect(back.keys).toEqual(['testMode', 'modules.todo']);
+    expect(stored(files.files)).toEqual(defaultSettings());
   });
 
   test('refuses an unknown setting, a wrong type and a restore with nothing kept, changing nothing', async () => {
     const files = start(defaultSettings());
     const before = {...files.files};
     const action = settingsAction(folder, files);
-    for (const args of [{set: {modules: true}}, {set: {'providers.todoist': true}}, {set: {todoistProject: ' '}}, {set: {'sendTabletOnly.calendar': 'yes'}}, {set: {defaultCalendarId: ' '}}, {set: {}}, {}, {restore: true}]) {
+    for (const args of [{set: {modules: true}}, {set: {'providers.todoist': true}}, {set: {todoistProject: 'Round'}}, {set: {testMode: 'yes'}}, {set: {'sendTabletOnly.calendar': 'yes'}}, {set: {defaultCalendarId: ' '}}, {set: {}}, {}, {restore: true}]) {
       await expect(action(args)).rejects.toBeInstanceOf(ActionRefused);
     }
     expect(files.files).toEqual(before);
