@@ -11,8 +11,8 @@ to the install guide, naming the file the release carries (the `asset=` line of 
 `prerelease-<folder>.yml`). `--check` also holds `docs/install.md`'s File column to that name for
 each tool it lists as released. A permission this script does not know fails, so a new one gets its words
 before a release; a tool that asks for the internet with no `network` entry, or lists one without
-asking for it, fails, so the notes never contradict the code. Internal tools are never released and
-are not checked. Exit 0, or 1 with one line per problem.
+asking for it, fails, so the notes never contradict the code. Developer tools (the Developer tools section of
+`docs/tools.json`, not for people who use the tablet) are not checked. Exit 0, or 1 with one line per problem.
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ INSTALL_DOC = "docs/install.md"
 # The install guide's table: Tool, Stable release, File, Why not yet.
 TOOL, RELEASED, FILE = 0, 1, 2
 ASSET = re.compile(r'asset="build/outputs/([A-Za-z0-9]+)-\$\{TAG#')
-INTERNAL = "Internal"
+DEVELOPER = "developer"  # the section of docs/tools.json for tools not made for people who use the tablet
 # Each permission a plugin may ask for: the words the notes use, and whether it reaches the network.
 PERMISSIONS = {
     "plugin.permission.INTERNET": ("Internet: to reach the services listed below", True),
@@ -111,14 +111,14 @@ def notes(root, folder):
 
 
 def check(root):
-    """Every non-internal plugin's problems, and the install guide's file names."""
+    """Every plugin's problems but a developer tool's, and the install guide's file names."""
     found = []
     folders = {}
     for config_path in sorted(root.glob("plugins/*/PluginConfig.json")):
         config = json.loads(config_path.read_text(encoding="utf-8"))
         folders[config["name"]] = config_path.parent.relative_to(root).as_posix()
         entry = tool_entry(root, config["name"])
-        if entry is not None and entry.get("status") == INTERNAL:
+        if entry is not None and entry.get("section") == DEVELOPER:
             continue
         found += problems_of(config_path.parent.relative_to(root).as_posix(), config, entry)
     return found + guide_problems(root, folders)

@@ -18,7 +18,7 @@ class Notes(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         (self.root / "docs").mkdir()
         (self.root / release_notes.RISK_NOTICE).write_text("**Unofficial.** Use at your own risk.\n")
-        self.tools = [{"name": "Pen", "status": "Beta", "network": []}, {"name": "Probe", "status": "Internal"}]
+        self.tools = [{"name": "Pen", "status": "Beta", "network": []}, {"name": "Probe", "status": "Beta", "section": "developer"}]
         self.plugin("pen", "Pen", [READ])
         self.plugin("probe", "Probe", [NET, "plugin.permission.CAMERA"])
 
@@ -52,13 +52,13 @@ class Notes(unittest.TestCase):
         self.assertEqual(len(release_notes.check(self.root)), 1)
 
     def test_an_unknown_permission_fails(self):
-        self.tools[1]["status"] = "Beta"
+        self.tools[1]["section"] = "tools"
         self.tools[1]["network"] = ["Example"]
         self.save_tools()
         self.assertEqual(release_notes.check(self.root), [
             "plugins/probe: permission plugin.permission.CAMERA has no words in release_notes.py PERMISSIONS"])
 
-    def test_an_internal_tool_is_not_checked(self):
+    def test_a_developer_tool_is_not_checked(self):
         self.save_tools()
         self.assertEqual(release_notes.check(self.root), [])
 
