@@ -17,6 +17,9 @@ export const copy = {
   'status.tried': 'Last tried at {time}.',
   /** The places of the Storage group (#645): the private folder, then the shared folder's. */
   'storage.private': 'Settings and Sign-Ins',
+  /** The links and unsent writes that keep a restart from making a task twice (#765). */
+  'storage.syncState': 'Sync State',
+  'storage.todoistCache': 'Todoist Cache',
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,
   /**

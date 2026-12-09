@@ -38,6 +38,9 @@ import {LASSO_STORAGE, LINK_STORAGE} from './kitScreens';
 const BRIDGE_STORAGE = async () => ({
   items: [
     {label: accountSyncCopy['storage.private'], rebuildable: false, bytes: 6 * 1024},
+    // The sync state, kept, and the Todoist cache, which Free removes (#765).
+    {label: accountSyncCopy['storage.syncState'], rebuildable: false, bytes: 12 * 1024},
+    {label: accountSyncCopy['storage.todoistCache'], rebuildable: true, bytes: 240 * 1024},
     {label: accountSyncCopy['storage.packs'], rebuildable: false, bytes: 0},
     {label: accountSyncCopy['storage.shared'], rebuildable: false, bytes: 1024},
   ],
