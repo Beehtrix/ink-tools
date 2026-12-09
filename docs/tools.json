@@ -94,7 +94,7 @@
       "features": [
         {"name": "To-Do", "text": "sync Todoist and the tablet's To-Do both ways, with projects and subtasks. An edit made on each side is kept, field by field."},
         {"name": "Connect by QR Code", "text": "connect Todoist by scanning a code on the tablet with your phone. Nothing is typed on the tablet."},
-        {"name": "Background To-Do sync", "text": "read Todoist every few minutes with the plugin closed.", "status": "Coming soon", "issue": 764},
+        {"name": "Automatic sync", "text": "read Todoist every 5 minutes with the plugin closed, and every 20 seconds while the tablet's To-Do app is open."},
         {"name": "Calendar", "text": "sync Google and iCloud calendars both ways with the tablet's Calendar, and show any calendar link in it."},
         {"name": "Digest", "text": "sync the Digest both ways with your Telegram «Saved Messages».", "status": "Coming soon", "issue": 42}
       ],
