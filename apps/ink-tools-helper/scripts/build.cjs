@@ -38,8 +38,8 @@ const TABLET_API = String(
 const MIN_API = TABLET_API;
 const TARGET_API = TABLET_API;
 /** The classes with no Android import, which the JVM tests compile. */
-const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch'];
-const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest', 'CallbacksTest'];
+const PURE = ['HostCalls', 'Command', 'Outcome', 'Fields', 'Callbacks', 'Registry', 'InternalFailure', 'Copy', 'Watch', 'Foreground'];
+const TESTS = ['HostCallsTest', 'CommandTest', 'FieldsTest', 'RegistryTest', 'InternalFailureTest', 'WatchTest', 'CallbacksTest', 'ForegroundTest'];
 /**
  * shortcut: without the stable key, a local debug key in .toolchain/, outside Git and unique to each
  * checkout, as the Lingo app does; an APK from another checkout has another key, so the tablet needs
@@ -96,14 +96,18 @@ function javaFiles(folder) {
   return fs.readdirSync(folder).filter(name => name.endsWith('.java')).map(name => path.join(folder, name));
 }
 
-/** The app's one resource, its icon (#260): Customize Sidebar lists every app package with it. */
+/** The app's icon (#260): Customize Sidebar lists every app package with it. */
 const ICON = path.join(root, 'res', 'drawable', 'ic_launcher.xml');
+/** The accessibility service's config (#771): window state events only, no window content. */
+const FOREGROUND_CONFIG = path.join(root, 'res', 'xml', 'foreground_service.xml');
 
 /**
  * The manifest, written from app.json so the versions cannot drift. No launcher entry: the bridge
  * has no screen; it still has an icon, which Customize Sidebar shows (#260). The receiver is
  * exported for the shell and guarded by DUMP, a permission the shell holds and no installed app can get. <queries> makes PluginHost visible on Android 11,
  * and each provider the firmware watch resolves (#293). The boot receiver runs the watch at each boot.
+ * The accessibility service tells plugins which app is in front (#771): only the system can bind
+ * it (BIND_ACCESSIBILITY_SERVICE), and MANAGE_EXTERNAL_STORAGE lets it write the shared folder's file.
  */
 function manifest(file, {versionCode, versionName: name}) {
   fs.writeFileSync(
@@ -115,6 +119,7 @@ function manifest(file, {versionCode, versionName: name}) {
     android:versionName="${name}">
   <uses-sdk android:minSdkVersion="${MIN_API}" android:targetSdkVersion="${TARGET_API}" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+  <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
   <queries>
     <package android:name="${HOST_PACKAGE}" />
 ${WATCHED_PROVIDERS.map(authority => `    <provider android:authorities="${authority}" />`).join('\n')}
@@ -128,6 +133,13 @@ ${WATCHED_PROVIDERS.map(authority => `    <provider android:authorities="${autho
         <action android:name="android.intent.action.BOOT_COMPLETED" />
       </intent-filter>
     </receiver>
+    <service android:name=".ForegroundService" android:label="Ink Tools Helper" android:exported="true"
+        android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+      <intent-filter>
+        <action android:name="android.accessibilityservice.AccessibilityService" />
+      </intent-filter>
+      <meta-data android:name="android.accessibilityservice" android:resource="@xml/foreground_service" />
+    </service>
   </application>
 </manifest>
 `,
@@ -173,7 +185,7 @@ function buildApk() {
   manifest(manifestFile, info);
   const compiled = path.join(work, 'compiled');
   fs.mkdirSync(compiled);
-  run(t.aapt2, ['compile', '-o', compiled, ICON]);
+  run(t.aapt2, ['compile', '-o', compiled, ICON, FOREGROUND_CONFIG]);
   const unsigned = path.join(work, 'unsigned.apk');
   run(t.aapt2, [
     'link', '--manifest', manifestFile, '-I', t.androidJar,

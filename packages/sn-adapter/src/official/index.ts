@@ -13,6 +13,7 @@ export * from './elements';
 export * from './elementValues';
 export * from './file';
 export * from './fileSelector';
+export * from './foreground';
 export * from './headings';
 export * from './hostCopies';
 export * from './image';

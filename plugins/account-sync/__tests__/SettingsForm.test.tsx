@@ -160,6 +160,27 @@ describe('SettingsForm (#40)', () => {
   });
 });
 
+describe('the Ink Tools Helper line (#771)', () => {
+  const shown = (props: Partial<SettingsFormProps>, settings: BridgeSettings) => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SettingsForm settings={settings} onChange={() => {}} {...props} />);
+    });
+    return tree.root.findAllByType(Text).some(node => node.props.children === copy['todo.needsHelper']);
+  };
+  const todoOn = setModule(defaultSettings(), 'todo', true);
+
+  it('shows under an on To-Do when Helper is missing', () => {
+    expect(shown({helperMissing: true}, todoOn)).toBe(true);
+  });
+
+  it('stays away with Helper, with To-Do off, and while the settings load', () => {
+    expect(shown({}, todoOn)).toBe(false);
+    expect(shown({helperMissing: true}, defaultSettings())).toBe(false);
+    expect(shown({helperMissing: true, loading: true}, todoOn)).toBe(false);
+  });
+});
+
 describe('the ICS feeds field (#30)', () => {
   const ICS_ON = setProvider(
     setModule(defaultSettings(), 'calendar', true),

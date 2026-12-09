@@ -31,7 +31,7 @@ const timers = nativeTimers('BridgeTicks');
 // The automatic sync (#28, #44, #370, #764): one pass when PluginHost loads Bridge, then one every
 // Settings' background interval while the host process lives, view or not (docs/supernote.md: every
 // enabled plugin loads into one PluginHost process at its start). Its `foreground` takes the To-Do
-// app's open and close once the tablet's signal is wired (#764's device study).
+// app's open and close from Ink Tools Helper (src/foreground.ts, #771) once #764 wires it.
 startAutoSync(bridgeSync, timers, todoCadence);
 
 // «Sync Now» by command from inkctl, with no screen (#283): `inkctl plugin action account-sync sync`;

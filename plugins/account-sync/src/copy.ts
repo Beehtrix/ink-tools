@@ -13,6 +13,8 @@ export const copy = {
   'about.todo': 'Syncs To-Do with {providers}, both ways.',
   'about.calendar': 'Syncs Calendar with {providers}.',
   'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
+  /** Under the To-Do group when Ink Tools Helper's service is not on (#771). */
+  'todo.needsHelper': 'Syncing more often while To-Do is open needs the Ink Tools Helper app.',
   'status.blocked': 'On, but not running: {reasons}.',
   'status.tried': 'Last tried at {time}.',
   /** The places of the Storage group (#645): the private folder, then the shared folder's. */

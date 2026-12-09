@@ -74,7 +74,8 @@
       "owner": "sn-adapter",
       "readers": [
         "sn-adapter",
-        "picture-search"
+        "picture-search",
+        "ink-tools-helper"
       ],
       "reason": "the SDK has no store shared between plugins; the hidden .data/plugin/ is the folder the plugin file guard lets each plugin with the file permissions write, and Supernote Cloud does not sync it",
       "evidence": {
@@ -91,11 +92,13 @@
       "active": "sn-adapter src/official/storage.ts",
       "issues": [
         270,
-        499
+        499,
+        771
       ],
       "values": {
         "folder": "/storage/emulated/0/.data/plugin/inktools-shared",
         "languagesFile": "my-languages.json",
+        "foregroundFile": "foreground.json",
         "permissions": [
           "plugin.permission.FILE:READ",
           "plugin.permission.FILE:WRITE"

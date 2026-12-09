@@ -76,6 +76,11 @@ export type SettingsFormProps = {
   loading?: boolean;
   /** The Storage group's measure (#645): the private folder's, unless a test passes its own. */
   measureStorage?: StorageMeasure;
+  /**
+   * Ink Tools Helper's service is not on (#771): the To-Do group, while on, says the faster sync
+   * while To-Do is open needs it. Unknown until read, so nothing shows before.
+   */
+  helperMissing?: boolean;
   /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
   titles?: Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks?: SettingsSection};
 };
@@ -89,6 +94,7 @@ export function settingsSections({
   ask = confirm,
   loading = false,
   measureStorage = measureBridgeStorage,
+  helperMissing = false,
   titles,
 }: SettingsFormProps): SettingsSection[] {
   const moduleSections = MODULES.map((module): SettingsSection => {
@@ -111,7 +117,7 @@ export function settingsSections({
     // The calendar section holds the ICS feeds and the calendars, lists the person grows (#715).
     return {key: module, label: name, grows: module === 'calendar', content: (
       <>
-        <RowGroup>
+        <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
           <SwitchRow
             title={format('module.switch', {module: name})}
             subtitle={

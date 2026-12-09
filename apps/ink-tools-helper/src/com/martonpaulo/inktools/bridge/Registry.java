@@ -154,6 +154,16 @@ public final class Registry {
     private PluginhostPermissionStatus() {}
   }
 
+  /** The Ink Tools shared folder in .data/plugin/, where every Ink Tools plugin reads and writes the values the tools share (storage.shared-folder). */
+  public static final class StorageSharedFolder {
+    public static final String FOLDER = "/storage/emulated/0/.data/plugin/inktools-shared";
+    public static final String LANGUAGES_FILE = "my-languages.json";
+    public static final String FOREGROUND_FILE = "foreground.json";
+    public static final List<String> PERMISSIONS = Collections.unmodifiableList(Arrays.asList("plugin.permission.FILE:READ", "plugin.permission.FILE:WRITE"));
+
+    private StorageSharedFolder() {}
+  }
+
   /** The tablet's Android release and its API level (system.android). */
   public static final class SystemAndroid {
     public static final int ANDROID_RELEASE = 11;

@@ -6,7 +6,7 @@ import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {CLOSE_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
-import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
+import {fail, FOREGROUND_PATH, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import App from '../App';
 import {copy} from '../src/copy';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
@@ -352,6 +352,30 @@ test('a sent token that did not read asks to send it again, with the reason in t
   expect(shown).not.toContain('the drop file is empty');
   expect(log).toHaveBeenCalledWith('[Bridge] secrets: todoist not moved in: the drop file is empty');
   expect(screenBreaks(tree.root)).toEqual([]);
+});
+
+describe('Ink Tools Helper and the app in front (#771)', () => {
+  const todoOn = () => {
+    const base = defaultSettings();
+    files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}});
+  };
+  const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
+
+  test('without Helper, the To-Do group says the faster sync needs it, and the log says why', async () => {
+    todoOn();
+    const log = jest.fn();
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} log={log} />);
+    expect(texts(tree)).toContain(copy['todo.needsHelper']);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('[Bridge] foreground: not available: no foreground file'));
+    expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
+  test('with Helper on, no line', async () => {
+    todoOn();
+    files[FOREGROUND_PATH] = JSON.stringify({v: 1, state: 'on', at: 1});
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
+    expect(texts(tree)).not.toContain(copy['todo.needsHelper']);
+  });
 });
 
 test('a sign-out that fails says so in one sentence and logs why (#116)', async () => {

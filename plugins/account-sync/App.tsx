@@ -38,6 +38,8 @@ import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore, importSecretDrops, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
 import {bridgeSync, useSync} from './src/service';
+import {readHelperForeground} from './src/foreground';
+import type {ForegroundState} from '@ink-tools/sn-adapter/official';
 import type {SyncRunner} from './src/sync';
 
 /** The providers of a module that sign in with a secret (#90): ICS takes only a URL. */
@@ -104,9 +106,12 @@ export default function App({
   close = () => closePluginView(),
   secrets,
   importDrops,
+  foreground = readHelperForeground,
   log = console.log,
 }: {
   folder?: Folder;
+  /** Ink Tools Helper's state and the app in front (#771), read once as Settings opens; tests pass a fake. */
+  foreground?: () => Promise<ForegroundState>;
   /**
    * Moves a sign-in sent from the phone in (#714): Import & Export's one-time page writes the drop
    * file, so Settings takes it when it opens, not only at the next sync. Tests pass a fake.
@@ -222,6 +227,25 @@ export default function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Whether Ink Tools Helper tells the app in front (#771): without it, the To-Do group says the
+  // faster sync while To-Do is open needs it. Read once per opening of Settings.
+  const [helperMissing, setHelperMissing] = useState(false);
+  useEffect(() => {
+    let live = true;
+    foreground().then(state => {
+      if (state.status === 'not-available') {
+        log(`[Bridge] foreground: not available: ${state.reason}`);
+      }
+      if (live) {
+        setHelperMissing(state.status === 'not-available');
+      }
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const removeWritten = async (module: TwoWayModule) => {
     setRemoveNotice(null);
@@ -306,6 +330,7 @@ export default function App({
               onChange: change,
               modules: moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect),
               onConnect,
+              helperMissing,
               titles,
             })
           : settingsSections({settings: defaultSettings(), onChange: () => {}, loading: true})

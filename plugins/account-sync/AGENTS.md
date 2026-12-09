@@ -89,6 +89,10 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   A state file that does not read stops the sync with its reason; a cache that does not read is
   removed and Todoist is read in full. Settings › Storage shows «Sync State» (kept) and «Todoist
   Cache», which Free removes.
+- **The app in front** ([#771](https://github.com/martonpaulo/ink-tools/issues/771)): `src/foreground.ts` reads Ink Tools Helper's foreground file
+  through sn-adapter's adapter and `BridgeFiles`, whose roots already hold the shared folder, so no
+  permission is new. Settings reads it once as it opens; without Helper, the To-Do group, while on,
+  says the faster sync needs it, and the pace stays the background one. [#764](https://github.com/martonpaulo/ink-tools/issues/764) wires it to `foreground`.
 - **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
   (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
   each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's

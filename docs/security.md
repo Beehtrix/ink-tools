@@ -12,6 +12,7 @@ each item of the application-security standard is archived in
 - [Android signing keys](#android-signing-keys)
 - [Account Sync sign-in secrets](#account-sync-sign-in-secrets)
 - [Tokens sent from the phone](#tokens-sent-from-the-phone)
+- [The app in front](#the-app-in-front)
 
 ## Dependency audit
 
@@ -135,3 +136,29 @@ its Settings open or a sync starts.
 - **Sign Out.** A personal Todoist token has no revoke call, so Account Sync's Sign Out deletes it
   from the tablet only, and its question says to reset the token in Todoist › Settings ›
   Integrations › Developer to stop it working.
+
+## The app in front
+
+Ink Tools Helper's accessibility service tells plugins which app is in front
+([#771](https://github.com/martonpaulo/ink-tools/issues/771)), so a plugin such as Account Sync can
+sync faster while To-Do is open.
+
+- **What it can see.** An accessibility service may read every window's content and act on the
+  screen; this one asks for neither. Its config (`res/xml/foreground_service.xml`) asks for window
+  state events only, with `canRetrieveWindowContent="false"`, so Android sends it no text and no
+  view tree. Its code reads three fields of each event: the type, the package name and the class
+  name (`ForegroundService.java`; `ForegroundTest` fails on any other read).
+- **What it keeps.** One file, `foreground.json` in the shared folder: the package and class name of
+  the app in front and the time it came in front, overwritten at each change, or `off` when the
+  service is turned off. A name that is not a plain package or class name is skipped, so no other
+  text reaches the file. The `InkToolsBridge` log gets one line per change with the same two names.
+  Every Ink Tools plugin with `FILE:READ` can read the file; so can any app with all-files access.
+  Which app the person has open is a small privacy fact; the file holds no history.
+- **The permissions it adds.** `MANAGE_EXTERNAL_STORAGE`, to write that file, granted over ADB with
+  `appops`, as Handwriting Language's is; with it, Helper could read and write all of shared storage,
+  and it touches only the shared folder. The service itself is turned on in Settings › Accessibility
+  or over ADB, and only the system can bind it (`BIND_ACCESSIBILITY_SERVICE`). No plugin gets a new
+  permission.
+- **Off.** Turning the service off writes `off`, and plugins fall back to their slower defaults;
+  uninstalling Helper while the service is on leaves its last file in place, which plugins read as
+  on until a new Helper replaces it (a `shortcut:` in `foreground.ts`).
