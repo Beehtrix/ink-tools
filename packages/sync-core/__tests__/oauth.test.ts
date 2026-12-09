@@ -233,12 +233,12 @@ test('revoke sends Basic client_id: with no secret, and the token stops working'
   await expect(revokeCredential(server.fetch, TODOIST_CLIENT, credential)).rejects.toBeInstanceOf(UnreachableError);
 });
 
-test('revoke form-urlencodes the URL client id in Basic, so Todoist does not read it as «https» (#770)', async () => {
+test('a Basic revoke Todoist refuses for the URL client id goes by the query route, and the token stops working (#770)', async () => {
   const {server, now} = setUp();
   const credential = await connect(server, now());
   await revokeCredential(server.fetch, TODOIST_CLIENT, credential);
   expect(server.log.revokeAuth[0]).toBe(encodeURIComponent(TODOIST_CLIENT.clientId));
-  expect(server.log.revokeAuth[0]).not.toContain(':');
+  expect(server.log.revoked).toEqual(['access_token', 'query', 'refresh_token']);
   expect(server.live(credential.accessToken)).toBe(false);
 });
 
@@ -249,7 +249,7 @@ test('a revoke Todoist refuses with 403 throws with the status and no token', as
   const failure = await revokeCredential(server.fetch, other, credential).catch((e: Error & {status?: number}) => e);
   expect(failure).toBeInstanceOf(Error);
   expect((failure as {status?: number}).status).toBe(403);
-  expect((failure as Error).message).toBe('Todoist revoke failed with HTTP 403');
+  expect((failure as Error).message).toBe('Todoist revoke failed with HTTP 403, then HTTP 403');
   noSecret((failure as Error).message);
   expect(server.live(credential.accessToken)).toBe(true);
 });

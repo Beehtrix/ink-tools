@@ -89,10 +89,15 @@ Nothing was published for this study.
   metadata document's URL. Sent raw in Basic, its first `:` ends the user-id (RFC 7617), so
   Todoist reads the client as `https` and answers HTTP 403 (Manta, 2026-12-09,
   [#770](https://github.com/martonpaulo/ink-tools/issues/770#issuecomment-7563925806)). Account
-  Sync now form-urlencodes the client id first, as RFC 6749 section 2.3.1 requires. [measured
-  failure; fix not yet checked on the device] Todoist answers HTTP 403 to any token its client does
-  not hold and HTTP 401 to `client_id` in the body with no Basic header. [measured with a made-up
-  token, 2026-12-09]
+  Sync then form-urlencoded the client id, as RFC 6749 section 2.3.1 requires, and Todoist still
+  answered HTTP 403 to the revoke of a live token (Manta, 20:08 UTC, Account Sync built from
+  `a7648855`): Todoist does not decode the Basic user-id, so a URL client id cannot authenticate by
+  Basic. [measured] Todoist answers HTTP 403 to any token its client does not hold, to an unknown
+  client, and on `DELETE /api/v1/access_tokens` alike, and HTTP 401 to `client_id` in the body with
+  no Basic header, so a made-up token cannot tell which client form it accepts. [measured with a
+  made-up token, 2026-12-09] When Basic is refused, Account Sync now revokes through
+  `DELETE /api/v1/access_tokens`, whose query carries the client id whole, with an empty
+  `client_secret`. [documented route; the empty secret not yet checked with a live token]
 - **`resource` parameter.** The authorize page adds `resource=https://todoist.com` to the sign-in
   redirect by itself. [measured] The plan does not need to send it. [inference]
 - **Authorize address.** The guide names `https://app.todoist.com/oauth/authorize`; the server

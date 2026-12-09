@@ -20,6 +20,7 @@ const LIFETIME_S = 3600;
 const REUSE_GRACE_MS = 60 * 1000;
 const MS = 1000;
 const HTTP_OK = 200;
+const HTTP_NO_CONTENT = 204;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_FORBIDDEN = 403;
@@ -107,18 +108,29 @@ export function fakeTodoistOAuth(options: {now: () => number; grant?: string}) {
     if (url === signIn.revoke) {
       const basic = (init.headers.Authorization ?? '').match(/^Basic (.+)$/);
       if (!basic) return answer(HTTP_UNAUTHORIZED, {error: 'Unauthorized'});
-      // RFC 7617: the user-id ends at the first colon; RFC 6749 2.3.1: it is form-urlencoded.
+      // RFC 7617: the user-id ends at the first colon. Todoist does not form-urlencode-decode it
+      // (RFC 6749 2.3.1): a live token's revoke got 403 with the URL client id raw and encoded alike
+      // (Manta, 2026-12-09, #770), so a URL client id never matches here.
       const pair = String.fromCharCode(...fromBase64(basic[1]));
-      const user = pair.slice(0, pair.indexOf(':'));
-      const clientId = decodeURIComponent(user.replace(/\+/g, ' '));
-      log.revokeAuth.push(user);
+      const clientId = pair.slice(0, pair.indexOf(':'));
+      log.revokeAuth.push(clientId);
+      // Each revoke tried, by its hint or route, accepted or not.
+      log.revoked.push(body.token_type_hint);
       // Todoist answers 403 to a token its client does not hold, measured for #770.
       if (clientId !== signIn.clientId) return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
-      log.revoked.push(body.token_type_hint);
       if (!access.delete(body.token) && !refresh.delete(body.token)) return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
       // Revoking the access token ends the grant, as the prototype's API call after it got 401.
       if (body.token_type_hint === 'access_token') revokeAll();
       return answer(HTTP_OK, {});
+    }
+    if (url.startsWith(`${signIn.revokeByQuery}?`) && init.method === 'DELETE') {
+      // shortcut: modelled on the guide, an empty secret taken for a public client; the #770 device check proves it.
+      const query = Object.fromEntries(new URLSearchParams(url.slice(url.indexOf('?') + 1)));
+      log.revoked.push('query');
+      if (query.client_id !== signIn.clientId || query.client_secret !== '') return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
+      if (!access.delete(query.access_token)) return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
+      revokeAll();
+      return answer(HTTP_NO_CONTENT, null);
     }
     return answer(HTTP_NOT_FOUND, {});
   };
@@ -127,7 +139,7 @@ export function fakeTodoistOAuth(options: {now: () => number; grant?: string}) {
   const api =
     <R>(inner: (url: string, init: Init) => Promise<R>) =>
     async (url: string, init: Init): Promise<R | Answer> => {
-      if (url === signIn.token || url === signIn.revoke) return fetch(url, init);
+      if (url === signIn.token || url === signIn.revoke || url.startsWith(`${signIn.revokeByQuery}?`)) return fetch(url, init);
       if (log.offline) throw new TypeError(NETWORK_FAILURE);
       const token = (init.headers.Authorization ?? '').replace(/^Bearer /, '');
       const end = access.get(token);

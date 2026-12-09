@@ -15,6 +15,12 @@ export interface PublicClient {
   authorizeUrl: string;
   tokenUrl: string;
   revokeUrl: string;
+  /**
+   * A second revoke route that names the client in the query, not in HTTP Basic: Todoist's
+   * `DELETE /api/v1/access_tokens`. Tried when the Basic revoke is refused, as a URL client id does
+   * not survive Basic there (#770).
+   */
+  revokeByQueryUrl?: string;
   redirectUri: string;
   /** The scopes asked for. */
   scopes: readonly string[];
@@ -184,10 +190,41 @@ export async function refreshCredential(fetch: HttpFetch, client: PublicClient, 
  */
 const basicClientId = (clientId: string): string => form({id: clientId}).slice('id='.length);
 
+/** The answers of a revoke whose client the service did not accept, or whose token it does not hold. */
+const REFUSED_CLIENT = new Set([401, 403]);
+const NO_SECRET = '';
+
+/**
+ * The client's second revoke route, a DELETE whose query names the client, an empty secret and the
+ * token to end, or
+ * null when it has none. The query keeps a URL client id whole, where HTTP Basic's user-id does not:
+ * Todoist refused the Basic revoke of a live token with 403 with the client id raw (its `:` ends the
+ * user-id) and form-urlencoded alike (Manta, 2026-12-09, #770).
+ * shortcut: that Todoist takes this route with an empty secret is not measured yet; the #770 device
+ * check proves it, and then the Basic route goes.
+ */
+async function revokeByQuery(fetch: HttpFetch, client: PublicClient, credential: OAuthCredential): Promise<{ok: boolean; status: number} | null> {
+  if (!client.revokeByQueryUrl) return null;
+  const url = requireHttps(client.revokeByQueryUrl, `${client.service} revoke URL`);
+  // A public client has no secret: the field is sent empty, as the guide names it.
+  const fields: [string, string][] = [
+    ['client_id', client.clientId],
+    ['client_secret', NO_SECRET],
+    ['access_token', credential.accessToken],
+  ];
+  const query = new URLSearchParams(fields).toString();
+  try {
+    return await fetch(`${url}?${query}`, {method: 'DELETE', headers: {}});
+  } catch (e) {
+    throw new UnreachableError(client.service, e);
+  }
+}
+
 /**
  * Revokes the sign-in at the service: the access token, then the refresh token, each with Basic
  * `client_id:` and an empty secret, the form the prototype proved (docs/research/2026-12-todoist-oauth.md),
- * the client id form-urlencoded. Throws when the access token's revoke fails, so the caller can say so.
+ * the client id form-urlencoded; a revoke refused there goes by the client's query route. Throws when
+ * the access token's revoke fails both ways, so the caller can say so.
  */
 export async function revokeCredential(fetch: HttpFetch, client: PublicClient, credential: OAuthCredential): Promise<void> {
   const url = requireHttps(client.revokeUrl, `${client.service} revoke URL`);
@@ -200,7 +237,13 @@ export async function revokeCredential(fetch: HttpFetch, client: PublicClient, c
     }
   };
   const access = await send(credential.accessToken, 'access_token');
-  if (!access.ok) throw Object.assign(new Error(`${client.service} revoke failed with HTTP ${access.status}`), {status: access.status});
+  if (!access.ok) {
+    const byQuery = REFUSED_CLIENT.has(access.status) ? await revokeByQuery(fetch, client, credential) : null;
+    if (!byQuery?.ok) {
+      const then = byQuery ? `, then HTTP ${byQuery.status}` : '';
+      throw Object.assign(new Error(`${client.service} revoke failed with HTTP ${access.status}${then}`), {status: access.status});
+    }
+  }
   // shortcut: the refresh token's own revoke is not proven yet (the prototype revoked the access token);
   // its answer is ignored, as RFC 7009 lets a server end the whole grant with the access token.
   await send(credential.refreshToken, 'refresh_token').catch(() => undefined);

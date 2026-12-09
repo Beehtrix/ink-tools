@@ -26,6 +26,7 @@ export const TODOIST_CLIENT: PublicClient = {
   authorizeUrl: signIn.authorize,
   tokenUrl: signIn.token,
   revokeUrl: signIn.revoke,
+  revokeByQueryUrl: signIn.revokeByQuery,
   redirectUri: signIn.redirectUri,
   scopes: signIn.scopes,
   required: signIn.required,
