@@ -110,6 +110,7 @@ Settings live in the private folder's `settings.json`.
 | :--- | :--- | :--- | :--- |
 | Send Page | lists the device picked last first | Import & Export › Show First When Sending | `last` |
 | Send Selection | lists the device picked last first | Import & Export › Show First When Sending | - |
+| Send Note | sends the open note's own file, saved first, to the device picked; the last one is listed first | Import & Export › Show First When Sending | - |
 | Send Page › Saved Devices | each receiver that took an item, listed on each send with no search, the last used first; «Other Devices…» searches for the rest ([#670](https://github.com/martonpaulo/ink-tools/issues/670)) | Import & Export › Saved Devices › Remove | `saved` |
 | Send Page › Trusted receivers | each receiver pinned on the first send | Import & Export › Show First When Sending: picking the device again trusts a changed identity | `pins` |
 | Send Page › Own identity | random, made once | fixed: a receiver knows this tablet by it | `fingerprint` |
@@ -145,6 +146,7 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar for new tablet events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
 | Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
+| Connect by QR Code | Todoist connects from the phone, through a QR code on the tablet | Import & Export › Settings › Connect an Account › Todoist ([#770](https://github.com/martonpaulo/ink-tools/issues/770)); a pasted token still works | - |
 | Automatic sync › Background Interval | at plugin start, then every 5 minutes (2, 5, 10, 15, 30 or 60) | Account Sync › To-Do › Background Interval; Restore Default Intervals | `todoIntervals.backgroundMinutes` |
 | Automatic sync › Interval With To-Do Open | a pass when the To-Do app opens, then every 20 seconds (10, 20, 30, 60 or 120), while the To-Do module is on and Ink Tools Helper is installed | Account Sync › To-Do › Interval With To-Do Open; Restore Default Intervals | `todoIntervals.openSeconds` |
 | Automatic sync › After an error | the next pass waits 1, 2, 4… up to 30 minutes, until a pass ends with no error; with no network no pass starts | fixed: the owner's rule ([#764](https://github.com/martonpaulo/ink-tools/issues/764)); «Sync Now» runs a pass at once | - |

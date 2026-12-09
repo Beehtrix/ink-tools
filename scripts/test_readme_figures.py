@@ -132,6 +132,19 @@ class Pieces(unittest.TestCase):
         self.assertIn("A › F: issue 680 is closed", found[0])
         self.assertEqual(readme_figures.closed_issue_problems({"tools": [tool]}, {}), [])
 
+    def test_an_interim_plugin_shows_until_its_merge_issue_closes(self):
+        # #787: the README links the separate plugin's releases; the note must go once its issue closes.
+        interim = {"text": "The picture tools are in P for now", "release": "p", "name": "P", "issue": 717, "network": []}
+        tool = {"name": "A", "status": "Beta", "features": [], "interim": interim}
+        self.assertIn('<a href="https://github.com/martonpaulo/ink-tools/releases?q=p&amp;expanded=true">Download</a>',
+                      readme_figures.interim_line(interim))
+        found = readme_figures.closed_issue_problems({"tools": [tool]}, {"featureIssues": {"717": "closed"}})
+        self.assertEqual(len(found), 1)
+        self.assertIn("`interim` issue 717 is closed", found[0])
+        bad = dict(tool, interim={"text": "x", "release": "p"})
+        self.assertTrue([p for p in readme_figures.data_problems(Path(tempfile.gettempdir()), {"tools": [bad]})
+                         if "`interim`" in p])
+
     def test_a_feature_status_and_its_issue_must_agree(self):
         def problems(feature):
             tool = {"name": "A", "status": "Beta", "icon": "", "features": [feature]}

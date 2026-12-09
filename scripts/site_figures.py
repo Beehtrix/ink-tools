@@ -158,7 +158,8 @@ def fetch(root):
     releases = [rel for page in json.loads(out) for rel in page]
     releases.sort(key=lambda rel: rel.get("published_at") or "", reverse=True)
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    prefixes = sorted({p for p in map(prefix_of, data["tools"]) if p})
+    prefixes = sorted({p for p in map(prefix_of, data["tools"]) if p}
+                      | {t["interim"]["release"] for t in data["tools"] if "interim" in t})
     stars = json.loads(subprocess.run(["gh", "api", f"repos/{REPO}"], capture_output=True, text=True,
                                       check=True).stdout)["stargazers_count"]
     body = {"about": "Written by scripts/site_figures.py fetch from the GitHub releases (#437): for each "
@@ -212,22 +213,46 @@ def release_row(tool, releases):
     return releases.get(prefix_of(tool) or "")
 
 
+def shown_version(version):
+    """The version the meta line shows: a beta's without its pre-release suffix, «0.2.0» for
+    «0.2.0-beta.34», since the Beta pill already says it (#787); the full one stays in the Download
+    link's name and the release notes."""
+    return version.split("-", 1)[0]
+
+
 def version_link(tool, releases):
     """The version in the meta line, linked to its release notes; empty with no release."""
     row = release_row(tool, releases)
     if not row:
         return ""
-    return f'<a class="version" href="{esc(REPO_URL)}/releases/tag/{esc(row["tag"])}" {EXTERNAL}>v{esc(row["version"])}</a>'
+    return f'<a class="version" href="{esc(REPO_URL)}/releases/tag/{esc(row["tag"])}" {EXTERNAL}>v{esc(shown_version(row["version"]))}</a>'
+
+
+def download_url(row):
+    return f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
+
+
+# The page shows no status pill: the action carries the status (owner, #787). Each released status
+# gives its Download button's word and tint; «Coming soon» is the dashed box of a tool with no release.
+DOWNLOAD_WORDS = {"Stable": ("Download", "stable"), "Beta": ("Download Beta", "beta")}
+
+
+def download_button(status, label, url):
+    """A Download link that says its status: «Download» green for Stable, «Download Beta» yellow for
+    Beta; `label`, the tool's name and full version, completes its accessible name and title."""
+    word, tint = DOWNLOAD_WORDS[status]
+    return (f'<a class="button download {tint}" href="{esc(url)}" title="{esc(label)}" {EXTERNAL}>{word}'
+            f'<span class="visually-hidden"> {esc(label)}</span></a>')
 
 
 def download(tool, releases):
-    """The action at the right of a card's header, one shape on every card (#688, #781): Download for a
-    tool with a release (an Internal one too), «Coming soon» for a tool of people who use the tablet
-    with none, the source for a tool that ships as source, and nothing else, so no empty gap."""
+    """The action at the right of a card's header (#688, #781, #787): the Download button of the tool's
+    status for a tool with a release, its full version in the link's name; «Coming soon» for a tool of
+    people who use the tablet with none; the source for a developer tool that ships as source; and
+    nothing else, so no empty gap."""
     row = release_row(tool, releases)
     if row:
-        url = f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
-        return [f'<a class="button secondary" href="{esc(url)}" {EXTERNAL}>Download<span class="visually-hidden"> {esc(tool["name"])}</span></a>']
+        return [download_button(tool["status"], f"{tool['name']} {row['version']}", download_url(row))]
     if tool["section"] == "tools":
         return [f'<span class="chip">{COMING_SOON}</span>']
     link = tool.get("link", "")
@@ -243,25 +268,39 @@ def feature_items(features):
 
 def features_block(tool):
     """The tool's features, always shown (#781): the available ones first, then a grey «Coming» subheading
-    with the planned and in-progress ones. The page has these two states only; the README keeps its six."""
+    with the planned and in-progress ones. The page has these two states only; the README keeps its six.
+    When every feature is coming, the list stands grey with no subheading: the «Coming soon» box already
+    says it (#787)."""
     ready = [f for f in tool["features"] if readme_figures.feature_status(tool, f) not in readme_figures.UNSHIPPED]
     soon = [f for f in tool["features"] if readme_figures.feature_status(tool, f) in readme_figures.UNSHIPPED]
     out = [f'      <ul class="features">{feature_items(ready)}</ul>'] if ready else []
     if soon:
-        out += ['      <h4 class="coming-title">Coming</h4>', f'      <ul class="features coming">{feature_items(soon)}</ul>']
+        out += ['      <h4 class="coming-title">Coming</h4>'] if ready else []
+        out.append(f'      <ul class="features coming">{feature_items(soon)}</ul>')
     return out
 
 
+def interim_note(tool, releases):
+    """The small second download of a tool whose features ship partly as a separate plugin until a merge
+    lands (#787): its `interim` text and the newest release of `interim.release`; nothing without one."""
+    interim = tool.get("interim")
+    row = releases.get(interim["release"]) if interim else None
+    if not row:
+        return []
+    word = DOWNLOAD_WORDS["Stable" if row["stable"] else "Beta"][0]
+    label = f"{interim['name']} {row['version']}"
+    return [f'      <p class="tool-note interim">{esc(interim["text"])} · <a href="{esc(download_url(row))}" '
+            f'title="{esc(label)}" {EXTERNAL}>{word}<span class="visually-hidden"> {esc(label)}</span></a></p>']
+
+
 def card(tool, releases, classes="card", broken=None):
-    """One tool's card; `broken` is its (reason, issue number) when it fails now (#436)."""
+    """One tool's card: the name, the kind and version under it, and the action that carries the status,
+    with no status pill (owner, #787); `broken` is its (reason, issue number) when it fails now (#436)."""
     kind = KIND_LABELS.get(tool["kind"])
     if not kind:
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
-    status = tool["status"]
     version = version_link(tool, releases)
-    meta = [f'<span class="kind">{kind}</span>', f'<span class="badge status-{slug(status)}">{esc(status)}</span>']
-    if version:
-        meta.append(version)
+    meta = [f'<span class="kind">{kind}</span>'] + ([version] if version else [])
     action = download(tool, releases)
     out = [f'    <li class="{classes}">',
            '      <div class="tool-head">',
@@ -276,7 +315,7 @@ def card(tool, releases, classes="card", broken=None):
     if broken:
         reason, number = broken
         out.append(f'      <p class="tool-note">{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
-    return out + features_block(tool) + ["    </li>"]
+    return out + interim_note(tool, releases) + features_block(tool) + ["    </li>"]
 
 
 def gallery(media):
@@ -623,11 +662,27 @@ def copy_problems(name, page):
     return problems
 
 
+DOWNLOAD_LINK = re.compile(r'<a class="button download (\w+)"[^>]*>([^<]*)<')
+PILL = re.compile(r'class="[^"]*\b(?:badge|status-[a-z-]+)\b')
+
+
+def status_problems(name, page):
+    """The action carries the status (owner, #787): no status pill on the page, and each Download button
+    says its status in the word of DOWNLOAD_WORDS for its tint."""
+    words = {tint: word for word, tint in DOWNLOAD_WORDS.values()}
+    problems = [f"{name}: a status pill; the Download button or the «Coming soon» box carries the status (#787)"
+                for _ in PILL.finditer(page)][:1]
+    problems += [f"{name}: a {tint} Download button reads «{text}», not «{words.get(tint)}» (#787)"
+                 for tint, text in DOWNLOAD_LINK.findall(page) if words.get(tint) != text]
+    return problems
+
+
 def page_problems(root):
     css = (root / CSS).read_text(encoding="utf-8")
     problems = width_problems(css) + box_problems(css) + gutter_problems(css) + arrow_problems(css) + version_problems(css)
     problems += install_problems((root / "docs/install.md").read_text(encoding="utf-8"))
     problems += copy_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
+    problems += status_problems(PAGE, (root / PAGE).read_text(encoding="utf-8"))
     for name in PAGES:
         page = (root / name).read_text(encoding="utf-8")
         problems += section_problems(name, page) + repetition_problems(name, page) + subtitle_problems(name, page)

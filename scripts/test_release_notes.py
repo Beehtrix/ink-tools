@@ -67,6 +67,15 @@ class Notes(unittest.TestCase):
         self.save_tools()
         self.assertEqual(release_notes.check(self.root), ["plugins/other: no entry named 'Other' in docs/tools.json"])
 
+    def test_a_plugin_shown_under_a_target_name_or_merged_is_found(self):
+        # #787: the pages show the target product; a plugin matches by its tabletName or as an interim plugin.
+        self.plugin("other", "Other", [READ])
+        self.plugin("merged", "Merged", [READ])
+        self.tools[0]["tabletName"] = "Other"
+        self.tools[0]["interim"] = {"name": "Merged", "network": []}
+        self.save_tools()
+        self.assertEqual(release_notes.check(self.root), [])
+
     def release(self, folder, prefix, file_cell):
         """A prerelease workflow writing `<prefix>-<version>.snplg`, and the guide's row for it."""
         workflows = self.root / ".github" / "workflows"

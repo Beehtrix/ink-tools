@@ -122,7 +122,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - README: the recorded `Display name` is the H1. Links to the live project are allowed. The rest
   follows `bench-project-standards`'s `references/public-surface-style.md`.
 - README Status values: `Stable`, `Beta`, `Coming soon`.
-  How the README shows them, and when a tool is Broken: [`docs/product.md` › README tables](docs/product.md#readme-tables).
+  How the README shows them, how the landing page's Download button carries them with no pill ([#787](https://github.com/martonpaulo/ink-tools/issues/787)), and when a tool is Broken: [`docs/product.md` › README tables](docs/product.md#readme-tables).
 - Every fenced code block you create or materially edit has an explicit language identifier.
 - Never mark an API, a flag or a behaviour `implemented` without running it. Fix or drop a broken script; never ship it documented as working.
 - Every issue or pull request reference in Markdown prose is a link to the issue's URL; code,

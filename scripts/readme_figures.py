@@ -174,8 +174,18 @@ def feature_lines(tool):
     line = lambda f: f"<b>{esc(f['name'])}</b>: {code(f['text'])}"
     out = [line(f) for f in ready]
     if soon:
-        out += ["<i>Coming</i>"] + [line(f) for f in soon]
+        # With every feature coming, the tool's «Coming soon» already says it: no «Coming» line (#787).
+        out += (["<i>Coming</i>"] if ready else []) + [line(f) for f in soon]
     return "<br>".join(out)
+
+
+RELEASES_URL = "https://github.com/martonpaulo/ink-tools/releases?q={}&expanded=true"
+
+
+def interim_line(interim):
+    """A tool's `interim` note (#787): the separate plugin that still holds some of its features until a
+    merge lands, with a link to that plugin's releases, from its release prefix."""
+    return f'{esc(interim["text"])} · <a href="{esc(RELEASES_URL.format(interim["release"]))}">Download</a>'
 
 
 def readme_block(data, values, broken=None):
@@ -196,6 +206,8 @@ def readme_block(data, values, broken=None):
             icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
                     if tool.get("icon") else "")
             note = f"<br><sub>{code(tool['note'])}</sub>" if tool.get("note") else ""
+            if tool.get("interim"):
+                note += f"<br><sub>{interim_line(tool['interim'])}</sub>"
             if tool["name"] in broken:
                 reason, number = broken[tool["name"]]
                 note += f'<br><sub>{BROKEN}: {esc(reason)} (<a href="{ISSUES}{number}">#{number}</a>)</sub>'
@@ -419,6 +431,11 @@ def data_problems(root, data):
                 problems.append(f"{where}: `planned` is gone; set `status` to Coming soon and name its `issue` (#781)")
             if "hidden" in f:
                 problems.append(f"{where}: `hidden` is gone: every feature ships or leaves the code (#741)")
+        interim = tool.get("interim")
+        if interim is not None and (set(interim) != {"text", "release", "name", "issue", "network"}
+                                    or not isinstance(interim.get("issue"), int)):
+            problems.append(f"docs/tools.json: {tool['name']}: `interim` holds text, release, name, the "
+                            "issue whose merge removes it and the plugin's network list (#787)")
         icon = tool.get("icon")
         if not icon or not (root / icon).is_file():
             problems.append(f"docs/tools.json: {tool['name']}: no icon file ({icon or 'no icon'}); draw it with scripts/icons.py")
@@ -439,7 +456,10 @@ def closed_issue_problems(data, facts):
     return [f"docs/tools.json: {tool['name']} › {f['name']}: issue {f['issue']} is closed, so the feature is not "
             "coming; drop `status` and `issue` if it shipped, or remove it (run scripts/tool_facts.py to refresh)"
             for tool in data["tools"] for f in tool.get("features", [])
-            if feature_status(tool, f) in UNSHIPPED and states.get(str(f.get("issue"))) == "closed"]
+            if feature_status(tool, f) in UNSHIPPED and states.get(str(f.get("issue"))) == "closed"] + [
+        f"docs/tools.json: {tool['name']}: `interim` issue {tool['interim']['issue']} is closed, so the merge landed; "
+        "remove `interim` (#787)"
+        for tool in data["tools"] if states.get(str(tool.get("interim", {}).get("issue"))) == "closed"]
 
 
 # «formerly Word Lookup», «formerly Device Transfer, then Device Link» in docs/product.md › Display names.

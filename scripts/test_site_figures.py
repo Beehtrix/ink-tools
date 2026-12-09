@@ -53,12 +53,44 @@ class Page(unittest.TestCase):
     def test_the_committed_page_is_a_fresh_generation(self):
         self.assertEqual(site_figures.generate(self.tmp), (ROOT / "site/index.html").read_text(encoding="utf-8"))
 
-    def test_a_status_change_reaches_the_page(self):
+    def test_a_status_change_reaches_the_download_button(self):
+        # #787: the action carries the status, with no pill: Stable «Download», Beta «Download Beta».
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
-        data["tools"][0]["status"] = "Coming soon"
+        data["tools"][0]["status"] = "Beta"
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
-        self.assertIn('<span class="badge status-coming-soon">Coming soon</span>', page)
+        card = page[page.index(f"<h3>{data['tools'][0]['name']}</h3>"):]
+        card = card[:card.index("    </li>")]
+        self.assertIn('<a class="button download beta"', card)
+        self.assertIn(">Download Beta<", card)
+        self.assertEqual(site_figures.status_problems("p", page), [])
+        self.assertNotIn('class="badge', page)
+
+    def test_the_gate_refuses_a_status_pill_and_a_wrong_download_word(self):
+        self.assertTrue(site_figures.status_problems("p", '<h3>T</h3><span class="badge status-beta">Beta</span>'))
+        self.assertTrue(site_figures.status_problems("p", '<a class="button download beta" href="x">Download<span>'))
+        self.assertEqual(site_figures.status_problems("p", '<a class="button download stable" href="x">Download<span>'), [])
+
+    def test_an_unreleased_tool_shows_only_the_coming_soon_box_and_a_plain_grey_list(self):
+        # #787: «Coming soon» is said once, in the action slot; with every feature coming, no «Coming» heading.
+        page = site_figures.generate(self.tmp)
+        card = page[page.index("<h3>Puzzles</h3>"):]
+        card = card[:card.index("    </li>")]
+        self.assertEqual(card.count("Coming soon"), 1)
+        self.assertIn('<span class="chip">Coming soon</span>', card)
+        self.assertNotIn("coming-title", card)
+        self.assertIn('<ul class="features coming">', card)
+
+    def test_an_interim_plugin_gets_a_second_download_from_the_releases(self):
+        # #787: Lasso Actions links the separate Image Editing plugin's newest release until #717 lands.
+        page = site_figures.generate(self.tmp)
+        releases = json.loads((self.tmp / site_figures.RELEASES).read_text(encoding="utf-8"))["releases"]
+        row = releases["image-editing"]
+        card = page[page.index("<h3>Lasso Actions</h3>"):]
+        card = card[:card.index("    </li>")]
+        self.assertIn(f"releases/download/{row['tag']}/{row['file']}", card)
+        self.assertIn('class="tool-note interim"', card)
+        self.assertNotIn("<h3>Image Editing</h3>", page)
 
     def test_the_page_has_two_feature_states_ready_then_coming_and_no_issue(self):
         # #781: a not-yet feature moves under the «Coming» subheading, after the ready ones, with no dot,
@@ -89,8 +121,9 @@ class Page(unittest.TestCase):
         order = ["<img ", "<h3>", 'class="tool-meta"', 'class="tool-action"']
         self.assertEqual([card.index(part) for part in order], sorted(card.index(part) for part in order))
         meta = card[card.index('class="tool-meta"'):card.index("</p>", card.index('class="tool-meta"'))]
-        self.assertLess(meta.index('class="kind"'), meta.index('class="badge'))
-        self.assertLess(meta.index('class="badge'), meta.index('class="version"'))
+        # The meta line is the kind and the version only; no status pill (#787).
+        self.assertLess(meta.index('class="kind"'), meta.index('class="version"'))
+        self.assertNotIn("badge", card)
 
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
         # #436, #781: a broken tool keeps its status and shows a warning line with its reason and issue.
@@ -100,7 +133,7 @@ class Page(unittest.TestCase):
         facts.write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
         card = page[page.index("<h3>Smart Pen</h3>") - 400:page.index("<h3>Smart Pen</h3>") + 2000]
-        self.assertIn('<span class="badge status-stable">Stable</span>', card)  # the status stays; a warning line shows
+        self.assertIn('<a class="button download stable"', card)  # the status stays; a warning line shows
         self.assertIn('class="tool-note"', card)
         self.assertIn('Pen draws nothing (<a href="https://github.com/martonpaulo/ink-tools/issues/901"', card)
 
@@ -233,13 +266,17 @@ class Layout(unittest.TestCase):
             return {"name": "T", "status": status, "section": section, "link": link or f"https://x/releases?q={prefix}&e=1"}
         self.assertIn("releases/download/a-v1.0.0/A.snplg", "".join(site_figures.download(tool("a"), releases)))
         self.assertIn(">v1.0.0</a>", site_figures.version_link(tool("a"), releases))
-        self.assertIn(">v1.0.0-beta.2</a>", site_figures.version_link(tool("b"), releases))
-        self.assertNotIn("Beta build", "".join(site_figures.download(tool("b"), releases)))
+        # #787: a beta's version drops its pre-release suffix, which the Download Beta button says;
+        # the full version stays in the button's name.
+        self.assertIn(">v1.0.0</a>", site_figures.version_link(tool("b"), releases))
+        self.assertIn("T 1.0.0-beta.2", "".join(site_figures.download(tool("b"), releases)))
+        self.assertIn(">Download Beta<", "".join(site_figures.download(tool("b"), releases)))
+        self.assertIn(">Download<", "".join(site_figures.download(tool("a", status="Stable"), releases)))
         self.assertIn(site_figures.COMING_SOON, "".join(site_figures.download(tool("c"), releases)))
         self.assertEqual(site_figures.version_link(tool("c"), releases), "")
         self.assertEqual(site_figures.download(tool("c", "developer"), releases), [])
         self.assertIn("/tree/main/cli/inkctl/", "".join(site_figures.download(tool("c", "developer", link="cli/inkctl/"), releases)))
-        self.assertIn("releases/download/a-v1.0.0", "".join(site_figures.download(tool("a", "developer", "Internal"), releases)))
+        self.assertIn("releases/download/a-v1.0.0", "".join(site_figures.download(tool("a", "developer", "Stable"), releases)))
 
     def test_the_version_is_quiet_until_hover(self):
         """#758: the version under the button has no underline or arrow at rest, both on hover or focus."""
