@@ -931,9 +931,9 @@ describe('removing what Account Sync wrote (#685)', () => {
   test('a call that changes fewer rows than it names fails only the tasks the table still holds', async () => {
     const {tables, rows} = provider();
     const tasks = createDeviceTasks(rows, () => NOW);
-    const ids: string[] = [];
+    const made: string[] = [];
     for (const r of ['r1', 'r2', 'r3']) {
-      ids.push((await tasks.create({title: `task ${r}`, detail: '', due: null, completed: false}, undefined, r)).localId);
+      made.push((await tasks.create({title: `task ${r}`, detail: '', due: null, completed: false}, undefined, r)).localId);
     }
     // The provider skips the second row, as a row another writer holds would be skipped.
     const skipped = tables[TASKS][1].id;
@@ -941,7 +941,7 @@ describe('removing what Account Sync wrote (#685)', () => {
     rows.updateIn = async (uri, column, ids, row) => updateIn(uri, column, ids.filter(id => id !== skipped), row);
     const out = await removeImportedTasks(tasks, []);
     expect(out.removed).toBe(2);
-    expect(out.errors).toEqual([`remove task r2: remove task ${ids[1]} changed 2 of 3 rows`]);
+    expect(out.errors).toEqual([`remove task r2: remove task ${made[1]} changed 2 of 3 rows`]);
     expect(out.links).toEqual([]);
   });
 
