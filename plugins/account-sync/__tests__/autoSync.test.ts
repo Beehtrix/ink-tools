@@ -28,7 +28,7 @@ function fakeTimers() {
       const end = now + ms;
       for (;;) {
         const due = [...live.values()].filter(t => t.due <= end).sort((a, b) => a.due - b.due)[0];
-        if (!due) break;
+        if (!due) {break;}
         now = due.due;
         due.due += due.ms;
         due.fn();

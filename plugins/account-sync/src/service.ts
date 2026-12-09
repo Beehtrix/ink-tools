@@ -39,7 +39,7 @@ export const bridgeSync: SyncRunner = createSyncRunner(device);
 /** The automatic pass's pace from the saved Settings (#764); an unreadable file throws, keeping the pace. */
 export async function todoCadence(load: SyncDevice['loadSettings'] = device.loadSettings): Promise<Cadence> {
   const read = await load();
-  if (!read.ok) throw new Error(read.message);
+  if (!read.ok) {throw new Error(read.message);}
   return {intervals: todoIntervalsOf(read.value), todoOn: read.value.modules.todo};
 }
 

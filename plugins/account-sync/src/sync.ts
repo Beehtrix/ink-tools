@@ -715,8 +715,8 @@ export function startAutoSync(
   const paceMs = () => (fast() ? known.intervals.openSeconds * SECOND : known.intervals.backgroundMinutes * MINUTE);
   const arm = () => {
     const ms = paceMs();
-    if (stopped || (handle !== undefined && ms === armedMs)) return;
-    if (handle !== undefined) timers.clearInterval(handle);
+    if (stopped || (handle !== undefined && ms === armedMs)) {return;}
+    if (handle !== undefined) {timers.clearInterval(handle);}
     armedMs = ms;
     handle = timers.setInterval(tick, ms);
   };
@@ -738,13 +738,13 @@ export function startAutoSync(
   return {
     stop() {
       stopped = true;
-      if (handle !== undefined) timers.clearInterval(handle);
+      if (handle !== undefined) {timers.clearInterval(handle);}
       handle = undefined;
     },
     foreground(next) {
-      if (stopped || next === open) return;
+      if (stopped || next === open) {return;}
       open = next;
-      if (open && known.todoOn) runner.syncNow();
+      if (open && known.todoOn) {runner.syncNow();}
       arm();
       reread();
     },
