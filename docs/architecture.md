@@ -294,14 +294,17 @@ Older code names stay in npm packages, `pluginKey`, log prefixes, data folders a
     config button and no NOTE buttons, so it appears only in the plugin settings, never in notes.
     (API-confirmed from the first note plugin; to confirm on device via Ink Tools Probe.)
   - **A change made on both sides between two syncs** ([#87](https://github.com/martonpaulo/ink-tools/issues/87), owner D14 A): on both
-    modules the later change wins, and a tie goes to the service. To-Do merges field by field
-    ([#680](https://github.com/martonpaulo/ink-tools/issues/680)): each of title, notes, date and done state comes from the side that changed it, and
-    only a field changed on both sides compares the two `modified` times
-    (`packages/sync-core/src/tasks.ts`); a delete on either side wins, with a warning naming the task. Calendar compares the tablet row's
-    `lastModifiedTime` with the source's change time (Google's `updated`); a source that has none,
-    such as ICS, wins (`pushCalendarEdits` in `packages/sync-core/src/push.ts`). The losing
-    version goes into the module run's warnings, which Settings and the log show: a task's title, an
-    event's title, start and notes (`conflictWarnings`).
+    modules an item is merged field by field against what both sides held after the last pass, kept
+    in the sync state ([#680](https://github.com/martonpaulo/ink-tools/issues/680), [#769](https://github.com/martonpaulo/ink-tools/issues/769)): each field comes from the side that changed it, and
+    only a field changed on both sides to different values compares the two change times, the later
+    winning and a tie going to the service. One rule serves both, `packages/sync-core/src/merge.ts`,
+    and each module names its fields: a task's title, notes, date, done state and list
+    (`tasks.ts`), an event's title, notes and time, its start, end and all-day flag moving as one
+    field (`push.ts`). To-Do reads the two `modified` times, and a delete on either side wins, with a
+    warning naming the task. Calendar compares the tablet row's `lastModifiedTime` with the source's
+    change time (Google's `updated`); a source that has none, such as ICS, wins, and an event hidden
+    on the tablet while the source changed it is decided whole. Each field changed on both sides
+    goes into the module run's warnings, which Settings and the log show, with the value that lost.
   - **Turning a module or a provider off** ([#89](https://github.com/martonpaulo/ink-tools/issues/89), owner D15 A): every row Account Sync wrote
     stays on the tablet, and sync stops updating it. A module that is off offers one
     «Remove what Account Sync wrote» button in Settings, which asks once more before it deletes. It

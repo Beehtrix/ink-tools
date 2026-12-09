@@ -23,6 +23,8 @@ type Item = {
   is_deleted?: boolean;
   due: {date: string} | null;
   priority?: number;
+  /** When the task last changed in Todoist; the fake leaves it unset unless a test gives it. */
+  updated_at?: string;
 };
 type Project = {id: string; name: string; inbox_project?: boolean; is_archived?: boolean};
 type Command = {type: string; uuid: string; temp_id?: string; args: Record<string, unknown>};

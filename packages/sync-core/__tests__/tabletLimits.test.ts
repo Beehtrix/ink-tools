@@ -191,6 +191,34 @@ describe('a pass through the tablet limit (#676)', () => {
     expect(remote[0].detail).toBe('short note');
   });
 
+  test('an edited cut detail still replaces the service detail when the service changed another field (#769)', async () => {
+    const remote = [r('a', LONG, {due: 5000, modified: 99})];
+    const w = world(remote, [d('l1', 'short note', {title: 'a', modified: 9})]);
+    const out = await syncTasks(w.provider, w.store, [link('a', 'l1', c('a', CUT))], PULL);
+    expect(remote[0]).toMatchObject({detail: 'short note', due: 5000});
+    expect(out.warnings).toEqual([]);
+  });
+
+  test('a service edit of a long detail and a tablet edit of the title: the service keeps its whole new detail, the tablet its cut (#769)', async () => {
+    const NEW = 'y'.repeat(MAX * 3);
+    const remote = [r('a', NEW)];
+    const w = world(remote, [d('l1', CUT, {title: 'renamed', modified: 9})]);
+    const out = await syncTasks(w.provider, w.store, [link('a', 'l1', c('a', CUT))], PULL);
+    expect(remote[0]).toMatchObject({title: 'renamed', detail: NEW});
+    expect(w.log).toContain(`update local l1 ${JSON.stringify(`${'y'.repeat(MAX - 1)}…`)}`);
+    expect(out.links[0].fingerprint).toBe(fingerprint(c('renamed', `${'y'.repeat(MAX - 1)}…`)));
+  });
+
+  test('a detail changed on both sides, the service later: its whole detail stays and the log keeps the tablet one (#769)', async () => {
+    const NEW = 'y'.repeat(MAX * 3);
+    const remote = [r('a', NEW, {modified: 99})];
+    const w = world(remote, [d('l1', 'short note', {title: 'a', modified: 9})]);
+    const out = await syncTasks(w.provider, w.store, [link('a', 'l1', c('a', CUT))], PULL);
+    expect(remote[0].detail).toBe(NEW);
+    expect(w.log).toEqual([`update local l1 ${JSON.stringify(`${'y'.repeat(MAX - 1)}…`)}`]);
+    expect(out.warnings).toEqual([`Changed on both sides: kept the service's notes of "a"; the tablet's was "short note"`]);
+  });
+
   test('a row an older build wrote past the limit is cut on the next pass, a tablet write the native sync uploads', async () => {
     const w = world([r('a', LONG)], [d('l1', LONG, {title: 'a'})]);
     const out = await syncTasks(w.provider, w.store, [link('a', 'l1', c('a', LONG))], PULL);

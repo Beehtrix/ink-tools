@@ -119,12 +119,12 @@ test('both sides changed: the later change wins and a tie goes to the service', 
   const tablet = fakes([R('r1', c('remote'), 5)], [D('l1', c('device'), 9)]);
   const won = await syncTasks(tablet.provider, tablet.store, [link('r1', 'l1', base)]);
   expect(tablet.log).toEqual(['update remote device']);
-  // The losing version's title reaches the run's warnings (#87).
-  expect(won.warnings).toEqual([`Changed on both sides: kept the tablet's title; the service's was "remote"`]);
+  // The losing version's title reaches the run's warnings (#87, #769).
+  expect(won.warnings).toEqual([`Changed on both sides: kept the tablet's title of "device"; the service's was "remote"`]);
   const tie = fakes([R('r1', c('remote'), 5)], [D('l1', c('device'), 5)]);
   const lost = await syncTasks(tie.provider, tie.store, [link('r1', 'l1', base)]);
   expect(tie.log).toEqual(['update local remote']);
-  expect(lost.warnings).toEqual([`Changed on both sides: kept the service's title; the tablet's was "device"`]);
+  expect(lost.warnings).toEqual([`Changed on both sides: kept the service's title of "remote"; the tablet's was "device"`]);
 });
 
 describe('field-by-field merge (#680)', () => {
@@ -144,7 +144,7 @@ describe('field-by-field merge (#680)', () => {
     const f = fakes([R('r1', c('a', {due: 2000, detail: 'note'}), 5)], [D('l1', c('a', {due: 3000}), 9)]);
     const out = await syncTasks(f.provider, f.store, [link('r1', 'l1', base)]);
     expect(f.device()).toMatchObject(c('a', {due: 3000, detail: 'note'}));
-    expect(out.warnings).toEqual([`Changed on both sides: kept the tablet's date of "a"`]);
+    expect(out.warnings).toEqual([`Changed on both sides: kept the tablet's date of "a"; the service's was ${new Date(2000).toISOString()}`]);
   });
 
   test('both sides made the same change: nothing is written, the link takes it', async () => {

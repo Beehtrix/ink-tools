@@ -1,4 +1,5 @@
 /** Provider-agnostic two-way task sync. Pure apart from the injected provider and device store. */
+import {conflictLine, mergeFields, MergeField, mergeValue, Side} from './merge';
 import {ProgressSink, startStep} from './progress';
 import {DeletedRows, noDeletedRows, SyncLink} from './state';
 import {codePoints, cutText, listPath, readListPath} from './titles';
@@ -297,13 +298,50 @@ export function withNoteLine(detail: string, link: NoteLink | null): string {
   return own ? `${own}\n${noteLine(link)}` : noteLine(link);
 }
 
+/** The fields the sync compares, in the order a link's fingerprint keeps them. */
+const TASK_KEYS = ['title', 'detail', 'due', 'completed'] as const;
+
 export function content(t: TaskContent): TaskContent {
   return {title: t.title, detail: t.detail, due: t.due, completed: t.completed};
 }
 
 export function fingerprint(t: TaskContent): string {
-  return JSON.stringify([t.title, t.detail, t.due, t.completed]);
+  return JSON.stringify(TASK_KEYS.map(key => t[key]));
 }
+
+/**
+ * The content both sides held at the last pass, read from the link's fingerprint, so a link stored
+ * before the field merge keeps working (#680). An unreadable one is undefined: no field is known, so
+ * every field counts as changed on both sides and the newer change wins, the rule before the merge.
+ */
+function baseContent(fp: string): TaskContent | undefined {
+  try {
+    const parsed: unknown = JSON.parse(fp);
+    if (Array.isArray(parsed) && parsed.length === TASK_KEYS.length) {
+      return Object.fromEntries(TASK_KEYS.map((key, i) => [key, parsed[i]])) as unknown as TaskContent;
+    }
+  } catch {
+    // an older form: no field known
+  }
+  return undefined;
+}
+
+/** The To-Do fields the merge takes one by one (#769), each as the log shows it. */
+const TASK_FIELDS: readonly MergeField<TaskContent>[] = [
+  {name: 'title', keys: ['title'], show: t => JSON.stringify(t.title)},
+  {name: 'notes', keys: ['detail'], show: t => JSON.stringify(t.detail)},
+  {name: 'date', keys: ['due'], show: t => (t.due === null ? 'no date' : new Date(t.due).toISOString())},
+  {name: 'done state', keys: ['completed'], show: t => (t.completed ? 'done' : 'not done')},
+];
+
+/** How a To-Do conflict names each side. */
+const TASK_SIDES: Record<Side, string> = {local: "the tablet's", remote: "the service's"};
+
+/** The list as the log shows it. */
+const showList = (list: string | null) => (list === null ? 'no list' : JSON.stringify(list));
+
+/** True when the tablet changed the task later than the service; a tie is the service's (#680). */
+const tabletNewer = (device: DeviceTask, remote: RemoteTask) => device.modified > remote.modified;
 
 /**
  * Which tablet-only items a pass may send to the account (owner assumption, see docs/decisions.md):
@@ -344,8 +382,9 @@ export interface SyncResult {
  * Run one sync pass. Rules:
  * - a service task missing on the tablet is created there; a tablet task missing on the service is
  *   created there only when `policy` allows it (`maySend`), so a first pass never floods the account;
- * - a linked task is merged field by field: each field from the side that changed it; the same field
- *   changed on both sides takes the later `modified`, a tie the service's (#680);
+ * - a linked task is merged field by field (`merge.ts`), its list too: each field from the side that
+ *   changed it; the same field changed on both sides takes the later `modified`, a tie the
+ *   service's, and the warning keeps the older value (#680, #769);
  * - deleted (soft-delete flag on the tablet, gone on the service) removes it from the other, even
  *   when the other side changed it, with a warning naming the task (#680); a tablet row absent from
  *   the list is a delete only when the store reads the whole table and an earlier read held the row,
@@ -568,26 +607,11 @@ async function syncLinked(
 
   link = await syncMove(provider, store, link, remote, device, result, lists);
 
-  // Field by field (#680): each field comes from the side that changed it; a field changed on both
-  // sides to different values takes the later `modified`, a tie the service's.
-  const base = baseFields(link.fingerprint);
-  const tabletWins = device.modified > remote.modified;
-  const merged = {...content(remote)} as TaskContent;
-  for (const [i, field] of FIELDS.entries()) {
-    const deviceChanged = !same(device[field], base[i]);
-    const remoteChanged = !same(remote[field], base[i]);
-    if (!deviceChanged) continue;
-    if (remoteChanged && !same(device[field], remote[field])) {
-      const [kept, other, lost] = tabletWins ? ["the tablet's", "the service's", remote] : ["the service's", "the tablet's", device];
-      result.warnings.push(
-        field === 'title'
-          ? `Changed on both sides: kept ${kept} title; ${other} was "${lost.title}"`
-          : `Changed on both sides: kept ${kept} ${FIELD_NAMES[field]} of "${remote.title}"`,
-      );
-      if (!tabletWins) continue;
-    }
-    (merged as unknown as Record<string, unknown>)[field] = device[field];
-  }
+  // Field by field (#680, #769): each field comes from the side that changed it; a field changed on
+  // both sides to different values takes the later `modified`, a tie the service's, and the log
+  // keeps the older value.
+  const {merged, conflicts} = mergeFields(TASK_FIELDS, content(device), content(remote), tabletNewer(device, remote), baseContent(link.fingerprint));
+  result.warnings.push(...conflicts.map(c => conflictLine(c, merged.title, TASK_SIDES)));
 
   if (fingerprint(merged) !== fingerprint(remote)) {
     const updated = await provider.update(link.remoteId, merged);
@@ -615,27 +639,6 @@ async function syncLinked(
     return {...link, fingerprint: fingerprint(remote)};
   }
   return fingerprint(remote) === link.fingerprint ? link : {...link, fingerprint: fingerprint(remote)};
-}
-
-const FIELDS = ['title', 'detail', 'due', 'completed'] as const;
-const FIELD_NAMES: Record<(typeof FIELDS)[number], string> = {title: 'title', detail: 'notes', due: 'date', completed: 'done state'};
-/** Equal to no field value, as its JSON `{}` is none of a string, a number, a boolean or null. */
-const UNKNOWN = {};
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/**
- * The fields both sides held at the last pass, read from the link's fingerprint, so a link stored
- * before the field merge keeps working (#680). An unreadable one reads as no field known, so every
- * field counts as changed on both sides and the later change wins, the rule before the merge.
- */
-function baseFields(fp: string): unknown[] {
-  try {
-    const parsed: unknown = JSON.parse(fp);
-    if (Array.isArray(parsed) && parsed.length === FIELDS.length) return parsed;
-  } catch {
-    // fall through
-  }
-  return FIELDS.map(() => UNKNOWN);
 }
 
 /** What the list sync gives the task sync: each service list's id by its tablet name. */
@@ -756,7 +759,8 @@ async function syncLists(
 
 /**
  * A task's list both ways (#680): moved on one side since the last pass, it moves on the other;
- * moved on both, the later change wins, a tie the service's. A link made before #680 has no list
+ * moved on both, the later change wins, a tie the service's, and the log keeps the older list (#769).
+ * A link made before #680 has no list
  * yet: it takes the service's, and moves from the next pass on.
  */
 async function syncMove(
@@ -783,16 +787,24 @@ async function syncMove(
     result.counts.updatedLocal++;
     return {...link, list: there};
   }
-  const tabletMoved = here !== base && (there === base || device.modified > remote.modified);
-  if (tabletMoved) {
+  // The list is one more field of the merge (#769), moved by its own calls.
+  const choice = mergeValue(here, there, tabletNewer(device, remote), {value: base});
+  const logConflict = () => {
+    if (!choice.conflict) return;
+    const lost = showList(choice.from === 'local' ? there : here);
+    result.warnings.push(conflictLine({field: 'list', kept: choice.from, lost}, remote.title, TASK_SIDES));
+  };
+  if (choice.from === 'local') {
     const target = here === null ? lists.inbox : lists.byName.get(here);
     // A list not on the service yet, held back by the tablet-only policy: retried on a later pass.
     if (!target) return link;
     await provider.move!(link.remoteId, target);
     result.counts.updatedRemote++;
+    logConflict();
     return {...link, list: here};
   }
   await store.move!(link.localId, there);
+  logConflict();
   result.counts.updatedLocal++;
   return {...link, list: there};
 }

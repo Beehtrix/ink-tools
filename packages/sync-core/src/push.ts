@@ -1,5 +1,6 @@
 import {CalendarEvent} from './calendar';
 import {bearer, HttpFetch} from './http';
+import {conflictLine, FieldConflict, MergeField, mergeFields, Side} from './merge';
 import services from './services.json';
 import {PULL_ONLY, TabletOnlyPolicy, maySend} from './tasks';
 
@@ -8,9 +9,11 @@ import {PULL_ONLY, TabletOnlyPolicy, maySend} from './tasks';
  * Run the push BEFORE the one-way pull, or the pull overwrites the edit. Writes only to sources
  * that accept them (Google, iCloud); ICS has no writer and is never pushed to.
  *
- * Changed on both sides since the last pull (#87, owner D14 A): the later `modified` wins, as for
- * To-Do; a tie, or a side that does not know its time, goes to the source. The losing version is
- * kept in `conflicts`, which the sync status shows and the log records.
+ * Changed on both sides since the last pull, an event is merged field by field, as To-Do's tasks
+ * (#769): each field from the side that changed it; the same field changed on both sides takes the
+ * later `modified` (#87, owner D14 A), a tie, or a side that does not know its time, the source's.
+ * Each such field is kept in `conflicts` with its older value, which the sync status shows and the
+ * log records.
  */
 
 /** A source that accepts writes. `createEvent` returns the new event's id. */
@@ -36,11 +39,28 @@ export function changedSince(edits: DeviceEdit[], since: number): DeviceEdit[] {
   return edits.filter(({event}) => event.modified === undefined || event.modified > since);
 }
 
-/** An event changed on the tablet and at the source between two syncs; `lost` is the version dropped. */
-export interface Conflict {
-  kept: 'tablet' | 'source';
-  lost: CalendarEvent;
+/**
+ * A field of the event `title` changed on the tablet and at the source between two syncs (#769),
+ * or, as field `version`, the event deleted on one side and changed on the other (#87).
+ */
+export interface Conflict extends FieldConflict {
+  title: string;
 }
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** The Calendar fields the merge takes one by one (#769); the time is one field, so it never mixes two sides' start and end. */
+const EVENT_FIELDS: readonly MergeField<CalendarEvent>[] = [
+  {name: 'title', keys: ['title'], show: e => JSON.stringify(e.title)},
+  {name: 'notes', keys: ['content'], show: e => JSON.stringify(e.content)},
+  {name: 'time', keys: ['start', 'end', 'allDay'], show: e => `${iso(e.start)} to ${iso(e.end)}${e.allDay ? ', all day' : ''}`},
+];
+
+/** A whole event as the log shows it: its title, start and notes (#87). */
+const showEvent = (e: CalendarEvent) => `${JSON.stringify(e.title)} at ${iso(e.start)}${e.content ? `, notes ${JSON.stringify(e.content)}` : ''}`;
+
+/** True when the tablet changed the event later; a tie, or a side that does not know its time, is the source's (#87). */
+const tabletNewer = (tablet: CalendarEvent, source: CalendarEvent) => (tablet.modified ?? 0) > (source.modified ?? Infinity);
 
 export interface PushResult {
   /** `calendarId` is the calendar that received the event; apply the pairs with `applyCreated`. */
@@ -85,12 +105,27 @@ export async function pushCalendarEdits(
       const base = event.eventId ? known.get(key(event)) : undefined;
       const source = event.eventId ? now.get(key(event)) : undefined;
       const tabletChanged = cancelled || !base || !same(base, event);
+      // What the source gets: the tablet's event, or both sides' changes merged.
+      let outgoing = event;
       if (base && source && tabletChanged && !same(base, source)) {
-        const tabletWins = (event.modified ?? 0) > (source.modified ?? Infinity);
-        result.conflicts.push(tabletWins ? {kept: 'tablet', lost: source} : {kept: 'source', lost: event});
-        if (!tabletWins) {
-          result.skipped++; // the pull then writes the source's version over the tablet's
-          continue;
+        const tabletWins = tabletNewer(event, source);
+        if (cancelled) {
+          // A delete against a change: the later side wins the whole event (#87).
+          result.conflicts.push({field: 'version', kept: tabletWins ? 'local' : 'remote', lost: tabletWins ? showEvent(source) : 'deleted', title: source.title});
+          if (!tabletWins) {
+            result.skipped++; // the pull then writes the source's version over the tablet's
+            continue;
+          }
+        } else {
+          // Field by field (#769): a field changed on one side only keeps that change, so a tablet
+          // title and a source time are both kept; the same field changed on both sides is a conflict.
+          const {merged, conflicts} = mergeFields(EVENT_FIELDS, event, source, tabletWins, base);
+          result.conflicts.push(...conflicts.map(c => ({...c, title: merged.title})));
+          if (same(merged, source)) {
+            result.skipped++; // the pull then writes the source's version over the tablet's
+            continue;
+          }
+          outgoing = merged;
         }
       }
       if (!event.eventId) {
@@ -107,10 +142,10 @@ export async function pushCalendarEdits(
       } else if (cancelled) {
         await writer.deleteEvent(event.calendarId, event.eventId);
         result.deleted++;
-      } else if (known.has(key(event)) && same(known.get(key(event))!, event)) {
+      } else if (known.has(key(event)) && same(known.get(key(event))!, outgoing)) {
         result.skipped++;
       } else {
-        await writer.updateEvent(event);
+        await writer.updateEvent(outgoing);
         result.updated++;
       }
     } catch (e) {
@@ -123,18 +158,14 @@ export async function pushCalendarEdits(
   return result;
 }
 
-const SIDE = {tablet: "the tablet's", source: "the source's"} as const;
+const SIDES: Record<Side, string> = {local: "the tablet's", remote: "the source's"};
 
 /**
  * One line per conflict for the module's run record (`calendarRun`'s warnings, #88), so Settings and
- * the log keep the losing version's text: its title, start and notes (#87).
+ * the log keep the older value (#87, #769).
  */
 export function conflictWarnings(conflicts: Conflict[]): string[] {
-  return conflicts.map(({kept, lost}) => {
-    const other = kept === 'tablet' ? 'source' : 'tablet';
-    const notes = lost.content ? `, notes "${lost.content}"` : '';
-    return `Changed on both sides: kept ${SIDE[kept]} version; ${SIDE[other]} was "${lost.title}" at ${new Date(lost.start).toISOString()}${notes}`;
-  });
+  return conflicts.map(c => conflictLine(c, c.title, SIDES));
 }
 
 /** The tablet side of giving a tablet-created row its identity on the service. */

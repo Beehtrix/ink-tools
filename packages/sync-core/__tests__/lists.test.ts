@@ -193,6 +193,44 @@ test('move a task on either side moves it on the other; no list is the Inbox', a
   expect(back.log).toEqual(['move remote r1 Inbox']);
 });
 
+test('a task moved to another list on each side: the later move wins and the log keeps the older list (#769)', async () => {
+  const base = c('Lavar');
+  const casa = P('p1', 'Casa');
+  const obra = P('p2', 'Obra');
+  const lists = () => [pair('p1', 'g1', 'Casa'), pair('p2', 'g2', 'Obra')];
+  const link: TaskLink = {remoteId: 'r1', localId: 'l1', fingerprint: fingerprint(base), list: null};
+  const run = async (tabletAt: number, serviceAt: number) => {
+    const remote = [{...base, remoteId: 'r1', modified: serviceAt, list: obra}];
+    const device = [{...base, localId: 'l1', modified: tabletAt, deleted: false, list: 'Casa'}];
+    const w = world([casa, obra], [G('g1', 'Casa'), G('g2', 'Obra')], remote, device);
+    const out = await syncTasks(w.provider, w.store, [link], PULL, lists());
+    return {log: w.log, out};
+  };
+
+  const tablet = await run(9, 5);
+  expect(tablet.log).toEqual(['move remote r1 Casa']);
+  expect(tablet.out.links[0].list).toBe('Casa');
+  expect(tablet.out.warnings).toEqual([`Changed on both sides: kept the tablet's list of "Lavar"; the service's was "Obra"`]);
+
+  const service = await run(5, 5);
+  expect(service.log).toEqual(['move local l1 Obra']);
+  expect(service.out.links[0].list).toBe('Obra');
+  expect(service.out.warnings).toEqual([`Changed on both sides: kept the service's list of "Lavar"; the tablet's was "Casa"`]);
+});
+
+test('a task moved out of every list on one side and into another on the other: no list is a value the log names (#769)', async () => {
+  const base = c('Lavar');
+  const casa = P('p1', 'Casa');
+  const obra = P('p2', 'Obra');
+  const remote = [{...base, remoteId: 'r1', modified: 9, list: obra}];
+  const device = [{...base, localId: 'l1', modified: 5, deleted: false, list: null}];
+  const w = world([casa, obra], [G('g1', 'Casa'), G('g2', 'Obra')], remote, device);
+  const link: TaskLink = {remoteId: 'r1', localId: 'l1', fingerprint: fingerprint(base), list: 'Casa'};
+  const out = await syncTasks(w.provider, w.store, [link], PULL, [pair('p1', 'g1', 'Casa'), pair('p2', 'g2', 'Obra')]);
+  expect(w.log).toEqual(['move local l1 Obra']);
+  expect(out.warnings).toEqual([`Changed on both sides: kept the service's list of "Lavar"; the tablet's was no list`]);
+});
+
 test('a new tablet task in a list is made in its project in one request, never in the Inbox first (#676); a link made before #680 takes the list with no move', async () => {
   const casa = P('p1', 'Casa');
   const w = world([casa], [G('g1', 'Casa')], [{...c('old'), remoteId: 'r0', modified: 1, list: casa}], [
