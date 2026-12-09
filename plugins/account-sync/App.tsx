@@ -363,13 +363,13 @@ export default function App({
   }, [folder, synced.runs]);
 
   const change = async (next: BridgeSettings) => {
-    const before = settings;
+    const previous = settings;
     setSettings(next);
     const saved = await saveSettings(folder, next);
     setSaveProblem(
       saved.ok
         ? null
-        : {modules: before ? changedModules(before, next) : [], line: format('settings.saveError', {reason: saved.message})},
+        : {modules: previous ? changedModules(previous, next) : [], line: format('settings.saveError', {reason: saved.message})},
     );
   };
 

@@ -30,7 +30,7 @@ const page = (extra: Partial<Measured>): Measured => ({
 });
 
 describe('nativeBreaks (#411)', () => {
-  it("fails a module row taller than its fixed height, and passes one at it (#774)", () => {
+  it('fails a module row taller than its fixed height, and passes one at it (#774)', () => {
     const row = (bottom: number) => page({rows: [{name: MODULE_ROW_ID, box: box(27, 190, 973, bottom)}]});
     expect(nativeBreaks(row(276), NATIVE)).toEqual([]);
     expect(nativeBreaks(row(320), NATIVE)).toEqual(['module row is 130 units, over its fixed height 86']);
