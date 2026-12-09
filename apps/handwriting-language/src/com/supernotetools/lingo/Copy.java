@@ -42,6 +42,33 @@ final class Copy {
   static String noScreen(String setting) {
     return "This tablet did not open the " + setting + " screen, so " + setting + " cannot be turned on from here. Restart the tablet and try again.";
   }
+  /**
+   * The About page and its Developer Tools (#766): ui-kit's words, `ABOUT_TEXT` and `DEVELOPER_TEXT`
+   * of packages/ui-kit/src/controlsCopy.ts, which `DeveloperCopyTest` checks them against.
+   */
+  static final String ABOUT = "About";
+  static final String DEVELOPER_SECTION = "Developer Tools";
+  static final String SHOW_DEVELOPER = "Show Developer Tools";
+  static final String SHOW_DEVELOPER_NOTE = "Adds the Developer Tools section with the logs and their options.";
+  static final String LOGS = "Logs";
+  static final String LOGS_LABEL = "Logs, newest first";
+  static final String LOGS_EMPTY = "No lines yet.";
+  static final String EXPORT_LOGS = "Export Logs";
+  static final String EXPORT_NOTE = "Saves the logs as a text file in the EXPORT folder, which Supernote Cloud uploads.";
+  static final String EXPORT_FAILED = "The logs were not saved. The reason is in the logs.";
+  static final String TURN_OFF = "Turn Off Developer Tools";
+  static final String TURN_OFF_NOTE = "Hides this section and turns its options off.";
+
+  /** The Logs row's value: how many lines the log holds. */
+  static String lineCount(int count) {
+    return count == 1 ? "1 line" : count + " lines";
+  }
+
+  /** Export Logs' note once the file is written: its path. */
+  static String exported(String path) {
+    return "Saved as " + path;
+  }
+
   /** The Error state's first line: what failed (ui-kit `ErrorView`, #258); the reason and what to try follow. */
   static final String SWITCH_FAILED = "The language could not be switched.";
   static final String VERSION = "Version";

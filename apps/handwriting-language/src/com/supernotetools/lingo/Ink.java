@@ -1,5 +1,6 @@
 package com.supernotetools.lingo;
 
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -18,6 +19,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
 
@@ -126,6 +128,30 @@ final class Ink {
     return band;
   }
 
+  /**
+   * A page of the app (#766): the title bar, whose × closes it (Back too), over the page that keeps
+   * the native side margin, set as the activity's view, with no window animation; answers the page,
+   * which the activity fills. Each group's caption box is the space above it (#272).
+   */
+  static LinearLayout screen(Activity activity, String title) {
+    activity.getWindow().setWindowAnimations(0);
+    LinearLayout screen = new LinearLayout(activity);
+    screen.setOrientation(LinearLayout.VERTICAL);
+    screen.setBackgroundColor(PAPER);
+    screen.addView(titleBar(activity, title, Tokens.CLOSE_TEXT, activity::finish), new LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    LinearLayout page = new LinearLayout(activity);
+    page.setOrientation(LinearLayout.VERTICAL);
+    int side = px(activity, Tokens.SIDE_MARGIN_MM);
+    page.setPadding(side, 0, side, space(activity));
+    ScrollView scroll = new ScrollView(activity);
+    scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    scroll.addView(page);
+    screen.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+    activity.setContentView(screen);
+    return page;
+  }
+
   /** A drawn mark: one paint, no alpha or colour filter of its own. */
   abstract static class Mark extends Drawable {
     final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -210,11 +236,32 @@ final class Ink {
 
   /** A row that opens another screen: the native › at its trailing edge (#272). */
   static LinearLayout chevronRow(Context context, String title) {
+    return chevronRow(context, title, null);
+  }
+
+  /** The same with a value before the ›, as the plugins' Logs row shows its line count (#766); null for none. */
+  static LinearLayout chevronRow(Context context, String title, String value) {
     View chevron = new View(context);
     int height = px(context, Tokens.CHEVRON_HEIGHT_MM);
     chevron.setBackground(new Chevron(px(context, Tokens.MARK_STROKE_MM)));
     chevron.setLayoutParams(new LinearLayout.LayoutParams(height / 2, height));
-    LinearLayout row = row(context, title, chevron);
+    View trailing = chevron;
+    if (value != null) {
+      LinearLayout both = new LinearLayout(context);
+      both.setOrientation(LinearLayout.HORIZONTAL);
+      both.setGravity(Gravity.CENTER_VERTICAL);
+      both.addView(text(context, value, Role.SUBTITLE));
+      LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(height / 2, height);
+      gap.setMarginStart(px(context, Tokens.MARK_GAP_MM));
+      chevron.setLayoutParams(gap);
+      both.addView(chevron);
+      trailing = both;
+    }
+    LinearLayout row = row(context, title, trailing);
+    if (value != null) {
+      // The trailing views are hidden from a screen reader, so the row says its value itself.
+      row.setContentDescription(title + ", " + value);
+    }
     role(row, BUTTON_ROLE, null);
     return row;
   }

@@ -5,10 +5,11 @@ import android.content.SharedPreferences;
 import java.util.HashSet;
 import java.util.Set;
 
-/** The app's preferences: the codes in the cycle. */
+/** The app's preferences: the codes in the cycle and the «Show Developer Tools» switch (#766). */
 final class Prefs {
   private static final String FILE = "lingo";
   private static final String CYCLE = "cycle";
+  private static final String DEVELOPER_TOOLS = "developer_tools";
 
   private final SharedPreferences store;
 
@@ -23,5 +24,14 @@ final class Prefs {
 
   void setCycle(Set<String> codes) {
     store.edit().putStringSet(CYCLE, new HashSet<>(codes)).apply();
+  }
+
+  /** «Show Developer Tools» in About: off until the person turns it on. */
+  boolean developerTools() {
+    return store.getBoolean(DEVELOPER_TOOLS, false);
+  }
+
+  void setDeveloperTools(boolean show) {
+    store.edit().putBoolean(DEVELOPER_TOOLS, show).apply();
   }
 }

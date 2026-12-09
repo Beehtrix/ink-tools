@@ -1,5 +1,6 @@
 package com.supernotetools.lingo;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.graphics.Bitmap;
@@ -65,7 +66,14 @@ public class ScreenRenders {
     boolean turnedOff;
     /** The codes left in the cycle. */
     String[] cycle = {"en_US", "pt_BR", "es_ES"};
+    /** The page drawn: the first page, or the About or Logs page (#766). */
+    Class<? extends Activity> page = SettingsActivity.class;
+    /** «Show Developer Tools» on. */
+    boolean developer;
   }
+
+  /** Whether the sample lines are in the run log, which every state of this JVM shares. */
+  private static boolean logged;
 
   private static final int[] WIDTHS = {1404, 1920, 2560};
   private static final String[] SIZES = {"small", "default", "large"};
@@ -96,6 +104,29 @@ public class ScreenRenders {
     render("handwriting-language-turned-off", state);
   }
 
+  @Test
+  public void aboutOff() throws Exception {
+    State state = new State();
+    state.page = AboutActivity.class;
+    render("handwriting-language-about", state);
+  }
+
+  @Test
+  public void aboutDeveloperTools() throws Exception {
+    State state = new State();
+    state.page = AboutActivity.class;
+    state.developer = true;
+    render("handwriting-language-about-developer-tools", state);
+  }
+
+  @Test
+  public void logs() throws Exception {
+    State state = new State();
+    state.page = LogsActivity.class;
+    state.developer = true;
+    render("handwriting-language-logs", state);
+  }
+
   /** One state at the three widths; each state is its own test, so its storage starts empty. */
   private void render(String screen, State state) throws IOException {
     File out = new File(System.getProperty("render.out"));
@@ -121,10 +152,10 @@ public class ScreenRenders {
     RuntimeEnvironment.setQualifiers("w" + dp + "dp-h" + Math.round(minHeight(width) / DENSITY) + "dp-300dpi");
     Context context = RuntimeEnvironment.getApplication();
     prepare(context, state);
-    ActivityController<SettingsActivity> controller = Robolectric.buildActivity(SettingsActivity.class);
+    ActivityController<? extends Activity> controller = Robolectric.buildActivity(state.page);
     // The manifest's theme, which the tablet applies (scripts/build.cjs).
     controller.get().setTheme(android.R.style.Theme_Material_Light_NoActionBar);
-    SettingsActivity activity = controller.setup().get();
+    Activity activity = controller.setup().get();
     View root = activity.findViewById(android.R.id.content);
     root.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
@@ -180,5 +211,16 @@ public class ScreenRenders {
       throw new IOException("cannot write " + active);
     }
     new Prefs(context).setCycle(new HashSet<>(Arrays.asList(state.cycle)));
+    new Prefs(context).setDeveloperTools(state.developer);
+    if (state.developer && !logged) {
+      logged = true;
+      // Lines as a switch and a failed read write them, for the Logs row and page; the real
+      // clock, so they keep their order after the lines the other states logged in this JVM.
+      for (String code : LanguageCycle.DEFAULT) {
+        String to = LanguageCycle.next(LanguageCycle.DEFAULT, code);
+        RunLog.APP.keep("surface=screen from=" + code + " to=" + to + " ms=" + to.length(), System.currentTimeMillis());
+        RunLog.APP.keep("surface=screen read error=the language folder could not be read", System.currentTimeMillis());
+      }
+    }
   }
 }

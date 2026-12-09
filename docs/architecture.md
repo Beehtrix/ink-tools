@@ -385,7 +385,10 @@ once; plugin-files' `developerTools` keeps the switch in `developer-tools.json` 
 export to `EXPORT`, over the plugin's own file module; `captureConsole` in each `index.js` copies
 the console lines into the run log. A plugin adds its test rows through `rows` and turns them off
 in `onTurnOff`, as Image Editing's «Save Edit Input» does
-([#766](https://github.com/martonpaulo/ink-tools/issues/766)).
+([#766](https://github.com/martonpaulo/ink-tools/issues/766)). Handwriting Language draws the same
+switch and section natively on its About page, a second page, as its first page has no room left
+(`AboutActivity`, `RunLog`, `apps/handwriting-language/AGENTS.md`); its words equal ui-kit's,
+which `DeveloperCopyTest` checks.
 
 ## The tablet apps
 

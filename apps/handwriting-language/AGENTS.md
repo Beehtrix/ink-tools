@@ -11,7 +11,7 @@ handwriting recognition language for every app. Its internal name is «Lingo» (
 [#160](https://github.com/martonpaulo/supernote-tools/issues/160)); it was «Dialect» until `0.1.0-beta.1`. The tablet shows the feature name «Handwriting
 Language» and «Handwriting Language Settings» ([#176](https://github.com/martonpaulo/supernote-tools/issues/176)). The folder, gate, workflow
 and tag prefix say `handwriting-language` ([#194](https://github.com/martonpaulo/ink-tools/issues/194)).
-Its one surface is the app's screen ([#740](https://github.com/martonpaulo/ink-tools/issues/740), owner, 2026-12-06); Git history keeps the
+Its one surface is the app's screen, with its About page ([#740](https://github.com/martonpaulo/ink-tools/issues/740), owner, 2026-12-06); Git history keeps the
 overlay surface removed there.
 
 - **The app's screen** (`SettingsActivity`, the one launcher entry, «Handwriting Language»,
@@ -36,6 +36,15 @@ overlay surface removed there.
   name, never its code such as `pt_BR`, which stays in the log and the preferences (owner,
   [#275](https://github.com/martonpaulo/ink-tools/issues/275)). The one-tap switch with nothing on screen is gone (owner,
   2026-11-25).
+- **The About page** (`AboutActivity`, a second page opened by the first page's last row «About»,
+  since the first page has no room left and never scrolls, [#766](https://github.com/martonpaulo/ink-tools/issues/766)): the version and
+  «Show Developer Tools», off by default and kept in `Prefs`; while it is on, the plugins'
+  Developer Tools: Logs (`LogsActivity`, the run log newest first in one bordered box that scrolls),
+  Export Logs (`/sdcard/EXPORT/handwriting-language-logs-<yyyymmdd-hhmmss>.txt`, under All-files
+  access, its path or the failure in the group's note) and Turn Off Developer Tools. Detailed Logs
+  is left out: no call answer here for it to widen. Every log line goes through `AppLog`, to logcat
+  and to `RunLog` (pure Java, `RunLogTest`), in plugin-files' format, header and file name; the words
+  are ui-kit's `DEVELOPER_TEXT`, checked by `DeveloperCopyTest`.
 
 ## How the switch works
 
@@ -50,7 +59,7 @@ In short: the active language is one empty file named with its code in
 - After the write, `Switcher` broadcasts `hw_type_change`, as the Settings app does.
 - The cycle order is fixed (`LanguageCycle.DEFAULT`: `pt_BR`, `en_US`, `es_ES`, then the other
   installed codes alphabetically); the settings screen chooses which codes are in it.
-- Each switch logs one line with the tag `LingoApp`:
+- Each switch logs one line with the tag `LingoApp`, through `AppLog`:
   `surface=screen from=pt_BR to=en_US ms=6`, or `surface=screen error=…`.
 
 ## Permissions
@@ -60,7 +69,9 @@ system screen its button opens, with no computer ([#494](https://github.com/mart
 `build.cjs --test` fails when the manifest asks for an overlay, boot or accessibility part ([#740](https://github.com/martonpaulo/ink-tools/issues/740)).
 
 The app writes only inside `/sdcard/.data/dictionary/default/`, and only a name that matches
-`^[a-z]{2}_[A-Z]{2}$` and has its pack installed.
+`^[a-z]{2}_[A-Z]{2}$` and has its pack installed; and, on a press of Export Logs, one new log file in
+`/sdcard/EXPORT/`, which Supernote Cloud uploads to the person's own account. The log holds only
+the `LingoApp` lines logcat holds, never a secret ([#766](https://github.com/martonpaulo/ink-tools/issues/766)).
 
 ## Build and test
 
@@ -73,7 +84,7 @@ node scripts/build.cjs          # build/outputs/lingo-app-<version>.apk, signed 
 ```
 
 - The gate (`gates.json` › `handwriting-language`, CI `validate-handwriting-language.yml`) runs both, with `javac -Werror`: a new warning fails the build. It does not run the renders:
-  `RENDER_EVIDENCE=<dir> node scripts/renders.cjs` draws the real screen off screen, with no device, on Robolectric's native graphics (JVM; first run downloads about 400 MB into `.toolchain/renders/`): four states at three widths, `renders/ScreenRenders.java`, each failing when the page is taller than one screen, as no Settings page scrolls or pages ([#715](https://github.com/martonpaulo/ink-tools/issues/715)), asked for by the root `AGENTS.md` › Interface paths ([#285](https://github.com/martonpaulo/ink-tools/issues/285)); its font is not the tablet's. `node scripts/look-check.cjs --screen NAME --ours PNG --out SHEET.png` measures a render against the native values and draws the side-by-side sheet ([`native-catalog.md`](../../packages/ui-kit/native-catalog.md#look-check), [#299](https://github.com/martonpaulo/ink-tools/issues/299)).
+  `RENDER_EVIDENCE=<dir> node scripts/renders.cjs` draws the real screen off screen, with no device, on Robolectric's native graphics (JVM; first run downloads about 400 MB into `.toolchain/renders/`): the first page's four states and the About page off and on, at three widths, `renders/ScreenRenders.java`, each failing when the page is taller than one screen, as no Settings page scrolls or pages ([#715](https://github.com/martonpaulo/ink-tools/issues/715)), asked for by the root `AGENTS.md` › Interface paths ([#285](https://github.com/martonpaulo/ink-tools/issues/285)); its font is not the tablet's. `node scripts/look-check.cjs --screen NAME --ours PNG --out SHEET.png` measures a render against the native values and draws the side-by-side sheet ([`native-catalog.md`](../../packages/ui-kit/native-catalog.md#look-check), [#299](https://github.com/martonpaulo/ink-tools/issues/299)).
 - Logic with no Android import goes in `LanguageCycle` or `LanguageFiles` and gets a JVM test;
   the Android classes stay thin.
 - All visible copy is in `Copy.java`; the native controls (title bar, list row, switch, radio

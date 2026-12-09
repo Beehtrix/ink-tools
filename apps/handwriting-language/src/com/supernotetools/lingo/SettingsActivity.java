@@ -4,17 +4,14 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
-import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -29,7 +26,8 @@ import java.util.Set;
  * The app's one screen (#246), opened from the sidebar and the system's app preferences, drawn
  * with the Supernote's native controls (`Ink`, #275): the title bar with × to close, the active
  * language with «Switch to Next Language», a switch row for each installed language in the cycle,
- * a row to the native language screen, and the files permission when it is missing.
+ * a row to the native language screen, the files permission when it is missing, and the row to
+ * About (`AboutActivity`, #766).
  * Built in code; black on white, no animation.
  */
 public final class SettingsActivity extends Activity {
@@ -50,23 +48,7 @@ public final class SettingsActivity extends Activity {
   @Override
   protected void onCreate(Bundle state) {
     super.onCreate(state);
-    getWindow().setWindowAnimations(0);
-    LinearLayout screen = new LinearLayout(this);
-    screen.setOrientation(LinearLayout.VERTICAL);
-    screen.setBackgroundColor(Ink.PAPER);
-    screen.addView(Ink.titleBar(this, Copy.TITLE, Copy.CLOSE, this::finish), new LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-    page = new LinearLayout(this);
-    page.setOrientation(LinearLayout.VERTICAL);
-    // The native side margin; each group's caption box is the space above it (#272).
-    int side = Ink.px(this, Tokens.SIDE_MARGIN_MM);
-    int space = Ink.space(this);
-    page.setPadding(side, 0, side, space);
-    ScrollView scroll = new ScrollView(this);
-    scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-    scroll.addView(page);
-    screen.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
-    setContentView(screen);
+    page = Ink.screen(this, Copy.TITLE);
   }
 
   @Override
@@ -96,7 +78,7 @@ public final class SettingsActivity extends Activity {
       installed = Switcher.installed();
     } catch (IOException readError) {
       // The row says what is missing; the cycle note under it gives the next step (#280).
-      Log.e(Switcher.TAG, "surface=screen read error=" + readError.getMessage());
+      AppLog.error("surface=screen read error=" + readError.getMessage());
       activeReadFailed = true;
       turnedOff = readError instanceof FileFailure && ((FileFailure) readError).kind == FileFailure.Kind.TURNED_OFF;
     }
@@ -137,12 +119,11 @@ public final class SettingsActivity extends Activity {
     install.setOnClickListener(view -> openLanguageScreen());
     addGroup(Ink.group(this, null, Collections.singletonList(install), Copy.INSTALL_PATH));
     errorAt(Place.CYCLE, null);
-    try {
-      String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-      add(Ink.text(this, Copy.VERSION + " " + version, Ink.Role.HINT));
-    } catch (PackageManager.NameNotFoundException impossible) {
-      throw new IllegalStateException(impossible);
-    }
+    // The second page (#766): the version and the Developer Tools, which this page has no room
+    // for, since a Settings page never scrolls (#715).
+    LinearLayout about = Ink.chevronRow(this, Copy.ABOUT);
+    about.setOnClickListener(view -> startActivity(new Intent(this, AboutActivity.class)));
+    addGroup(Ink.group(this, null, Collections.singletonList(about), null));
   }
 
   /** Settings › … › Handwriting Recognition Language, opened as the system opens it (#272). */
@@ -190,7 +171,7 @@ public final class SettingsActivity extends Activity {
         return;
       }
     } catch (IOException readError) {
-      Log.e(Switcher.TAG, "surface=screen read error=" + readError.getMessage());
+      AppLog.error("surface=screen read error=" + readError.getMessage());
       fail(Place.CYCLE, FileFailure.sentence(readError));
       return;
     }

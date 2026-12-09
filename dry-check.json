@@ -152,6 +152,20 @@
     "golden": "packages/ui-kit/src/problem.ts"
    },
    {
+    "rule": "The About section's name: ui-kit's, copied into the Handwriting Language app's About page; DeveloperCopyTest checks it with the Developer Tools words (#766)",
+    "owner": "packages/ui-kit/src/controlsCopy.ts",
+    "other": "apps/handwriting-language/src/com/supernotetools/lingo/Copy.java",
+    "pattern": "ABOUT(?:_TEXT)? = ['\\\"]About['\\\"]",
+    "golden": "packages/ui-kit/src/controlsCopy.ts"
+   },
+   {
+    "rule": "The run log's bound, 2000 lines: plugin-files' log, copied into the Handwriting Language app's run log (#766)",
+    "owner": "packages/plugin-files/src/log.ts",
+    "other": "apps/handwriting-language/src/com/supernotetools/lingo/RunLog.java",
+    "pattern": "MAX_LINES = 2000",
+    "golden": "packages/plugin-files/src/log.ts"
+   },
+   {
     "rule": "A plugin package's config file: PluginConfig.json, read from the .snplg",
     "owner": "cli/inkctl/src/inkctl",
     "other": "scripts/device_build.py",
