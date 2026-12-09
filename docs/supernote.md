@@ -493,6 +493,9 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   window is listed and no keyboard is open [measured, Manta, 2026-11-28, `dumpsys window`, the
   app's watcher logged `plugin=true` 0.16 s after the open and `plugin=false` about 1.4 s after ×,
   [#557](https://github.com/martonpaulo/ink-tools/issues/557)].
+- Android's text Cut/Copy/Paste bar never shows in a plugin view: a long press selects text but no
+  bar appears, so a plugin field cannot paste [measured, Manta, firmware 2559, 2026-12-09,
+  [#681](https://github.com/martonpaulo/ink-tools/issues/681)].
 - A plugin view without that module does not keep Back: on Device Link 0.2.0 beta 1, Back on
   «Receive» closed the view and the note under it, which left the task stack [measured, Manta,
   device round 9, 2026-11-26, [#300](https://github.com/martonpaulo/ink-tools/issues/300)].

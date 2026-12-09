@@ -4,6 +4,7 @@ import {
   withoutNoteLine,
   DEFAULT_TITLE_MARKS,
   TABLET_TITLE_MAX,
+  TITLE_MARK_SYMBOLS,
   UNTITLED,
   createTodoistProvider,
   cutText,
@@ -228,6 +229,14 @@ describe('configured title marks (#681)', () => {
     expect(at({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min: 9, max: 8}})).toEqual([{problem: 'length', fields: ['parentLength']}]);
     const p1Bang = {...DEFAULT_TITLE_MARKS, priority: {...DEFAULT_TITLE_MARKS.priority, p1: {show: true, text: '!'}, p3: {show: true, text: '★'}}};
     expect(at(p1Bang)).toContainEqual({problem: 'same', fields: ['p1', 'p3']});
+  });
+
+  test('the symbols a mark offers to tap hold every default mark, each once (#681)', () => {
+    const {priority, repeat, comments, attachments, labels, parent} = DEFAULT_TITLE_MARKS;
+    const defaults = [priority.p1.text, priority.p2.text, priority.p3.text, repeat.text, comments.text, attachments.text, labels.text, parent.separator, parent.cut];
+    expect(TITLE_MARK_SYMBOLS.slice(0, defaults.length)).toEqual(defaults);
+    expect(new Set(TITLE_MARK_SYMBOLS).size).toBe(TITLE_MARK_SYMBOLS.length);
+    expect(TITLE_MARK_SYMBOLS).toEqual(expect.arrayContaining(['↻', '★']));
   });
 });
 

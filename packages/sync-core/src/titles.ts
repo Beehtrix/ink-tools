@@ -55,6 +55,31 @@ export const DEFAULT_TITLE_MARKS: TitleMarks = {
   labels: {show: false, text: '#'},
 };
 
+/**
+ * The symbols Account Sync offers to tap for a mark (#681): every default mark first, then common
+ * ones. A plugin's text field cannot paste and the handwriting keyboard writes no emoji
+ * (`docs/supernote.md` › Plugins), so a tap is the one way back to a symbol such as 🔁.
+ */
+export const TITLE_MARK_SYMBOLS: readonly string[] = [
+  ...new Set([
+    ...Object.values(DEFAULT_TITLE_MARKS.priority).map(mark => mark.text),
+    DEFAULT_TITLE_MARKS.repeat.text,
+    DEFAULT_TITLE_MARKS.comments.text,
+    DEFAULT_TITLE_MARKS.attachments.text,
+    DEFAULT_TITLE_MARKS.labels.text,
+    DEFAULT_TITLE_MARKS.parent.separator,
+    DEFAULT_TITLE_MARKS.parent.cut,
+    '↻',
+    '★',
+    '☆',
+    '✓',
+    '•',
+    '→',
+    '»',
+    '⚑',
+  ]),
+];
+
 export interface TitleParts {
   name: string;
   /** The service's priority, 4 the highest (Todoist's P1) and 1 the lowest. */
