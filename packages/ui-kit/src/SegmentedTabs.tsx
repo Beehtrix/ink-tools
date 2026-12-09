@@ -2,8 +2,9 @@
  * Segmented tabs over an editor's panel (#719, the Image Editing design's version 6.5): equal
  * segments in one rounded ink outline, a thin ink line between two segments, and the open segment
  * filled black with its label in white bold, the fill clipped to the outline's corners. A label that
- * does not fit wraps to a second line and the row grows with it, so every tab stays in one row on the
- * Nomad; a third line is cut, so a tab's label stays one or two short words. The open tab is
+ * does not fit wraps and the row grows with it, so every tab stays in one row on the Nomad. A label
+ * is never cut, as `OptionCard`'s is not: «Crop & Rotate» takes three lines in a Nomad segment,
+ * where a cut at two would end it in «…». So labels stay one or two short words. The open tab is
  * told by its `selected` state as well as by the fill, never by grey alone. A finger down shows the
  * press bar along the segment's bottom edge, as `Button` does (#287). The outlined `Tabs` that wrap
  * stay for screens whose tabs are buttons (#665). With `disabled`, as while a pen mode runs, no tab
@@ -28,9 +29,6 @@ export type SegmentedTabsProps<K extends string> = {
 /** The `nativeID` of the group, which the render rules and tests find it by. */
 export const SEGMENTED_TABS_ID = 'segmented-tabs';
 
-/** A segment's label wraps once at most: two lines fit the control's height. */
-const LABEL_LINES = 2;
-
 /** From the off tab's dashed outline to its label: the outline's border and a small gap. */
 const LABEL_GAP = metrics.controlPadding / 2;
 
@@ -53,7 +51,6 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen, disable
                     keeps its height whichever tab is open (#672's audit): a label that wraps only
                     in bold no longer moves what is under the tabs. */}
                 <Text
-                  numberOfLines={LABEL_LINES}
                   accessibilityElementsHidden
                   importantForAccessibility="no-hide-descendants"
                   testID="label-room"
@@ -62,7 +59,6 @@ export function SegmentedTabs<K extends string>({items, openKey, onOpen, disable
                 </Text>
                 <View style={styles.shown} pointerEvents="none">
                   <Text
-                    numberOfLines={LABEL_LINES}
                     style={[shared.text, segmentGroup.label, open && styles.openLabel, disabled && !open && shared.disabledText]}>
                     {item.label}
                   </Text>

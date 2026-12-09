@@ -72,9 +72,10 @@ describe('SegmentedTabs (#719)', () => {
     expect(colours).toEqual([metrics.context, metrics.paper, metrics.context, metrics.context]);
   });
 
-  it('lets a long label wrap once, never more', () => {
-    const lines = mount('adjust').root.findAll(seen).map(node => node.props.numberOfLines);
-    expect(lines).toEqual([2, 2, 2, 2]);
+  // «Crop & Rotate» takes three lines in a Nomad segment: cut at two, it ended in «…» (#774's renders).
+  it('never cuts a label, seen or the room it reserves: a long one wraps and the row grows', () => {
+    const lines = mount('adjust').root.findAll(node => node.type === Text).map(node => node.props.numberOfLines);
+    expect(lines).toEqual(Array(ITEMS.length * 2).fill(undefined));
   });
 
   it('opens the pressed tab and speaks each tab by its name', () => {
