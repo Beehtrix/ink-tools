@@ -125,3 +125,17 @@ test('no token is written to a file', async () => {
     expect(text).not.toContain('"token');
   }
 });
+
+test('Calendar and Digest state read back through the same store after a restart', async () => {
+  const w = world();
+  const state = {
+    calendar: {lastSync: NOW, sourceSync: {google: NOW}, baseline: [{eventId: 'e1', calendarId: 'work', title: 'Standup', content: '', start: 10, end: 20, allDay: false, modified: 5}]},
+    links: [],
+    firstLinked: {calendar: NOW},
+    digest: {links: [{remoteId: 'saved-1', localId: 'd1', fingerprint: '["A saved page"]'}]},
+  };
+  await syncStateFiles(w.disk.port, async () => ok(DIR)).state('normal').save(state);
+  // A new host's files over the same folder.
+  const loaded = await syncStateFiles(w.disk.port, async () => ok(DIR)).state('normal').load();
+  expect(loaded).toEqual({ok: true, from: 'file', value: state});
+});
