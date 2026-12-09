@@ -40,6 +40,9 @@ export type {NavItem, NavListProps} from './NavList';
 export {BANNER_ID, forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, SECTION_PANE_ID, SECTIONS_PANE_ID, SETTINGS_ID, SplitSettings} from './SplitSettings';
 export type {SettingsSection, SettingsSubPage, SplitSettingsProps} from './SplitSettings';
 export {ListRow} from './ListRow';
+// A module's own row: its switch, status line and thin progress bar, one fixed height (#774).
+export {MODULE_BAR_ID, MODULE_ROW_ID, ModuleRow} from './ModuleRow';
+export type {ModuleRowProps} from './ModuleRow';
 export {ADD_LANGUAGE_TEXT, movedUp, myLanguagesCheck, MY_LANGUAGES_TEXT, useMyLanguagesSection} from './MyLanguages';
 export type {MyLanguagesDeps} from './MyLanguages';
 // The space a plugin keeps, and the one action that frees what can be rebuilt (#645).

@@ -4,6 +4,7 @@
  * units, so each rule is shown to fail on the break it names.
  */
 import {Measured, Native, nativeBreaks} from '../renders/rules';
+import {MODULE_ROW_ID} from '../src/ModuleRow';
 
 const SCREEN = {left: 0, top: 0, right: 1000, bottom: 1400};
 const NATIVE: Native = {textSizes: [19, 21], rowHeight: 86, screenPadding: 27, radioListTrailingMargin: 42, actionSpread: 86};
@@ -29,6 +30,12 @@ const page = (extra: Partial<Measured>): Measured => ({
 });
 
 describe('nativeBreaks (#411)', () => {
+  it("fails a module row taller than its fixed height, and passes one at it (#774)", () => {
+    const row = (bottom: number) => page({rows: [{name: MODULE_ROW_ID, box: box(27, 190, 973, bottom)}]});
+    expect(nativeBreaks(row(276), NATIVE)).toEqual([]);
+    expect(nativeBreaks(row(320), NATIVE)).toEqual(['module row is 130 units, over its fixed height 86']);
+  });
+
   it('passes a row action in its row, a destructive button across the width and one screen action', () => {
     expect(
       nativeBreaks(

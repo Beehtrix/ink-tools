@@ -39,11 +39,19 @@ export function ProgressBar({label, step, done, total}: ProgressBarProps): React
       style={styles.box}
       testID="progress-bar">
       <Text style={shared.text}>{label}</Text>
-      {known && (
-        <View style={styles.track} testID="progress-track">
-          <View style={[styles.fill, {width: `${shareDone(done, total) * 100}%`}]} testID="progress-fill" />
-        </View>
-      )}
+      {known && <ProgressTrack done={done} total={total} testID="progress-track" />}
+    </View>
+  );
+}
+
+/**
+ * The bar alone: an ink outline filled with ink up to the share done. `thin` is the bar inside a
+ * module's row, `moduleBar` high (#774); otherwise the switch track's height.
+ */
+export function ProgressTrack({done, total, thin = false, testID}: {done: number; total: number; thin?: boolean; testID?: string}): React.JSX.Element {
+  return (
+    <View style={[styles.track, thin && styles.thin]} testID={testID}>
+      <View style={[styles.fill, {width: `${shareDone(done, total) * 100}%`}]} testID="progress-fill" />
     </View>
   );
 }
@@ -69,5 +77,6 @@ const styles = StyleSheet.create({
     borderColor: metrics.ink,
     backgroundColor: metrics.paper,
   },
+  thin: {height: metrics.moduleBar, borderWidth: metrics.border},
   fill: {height: '100%', backgroundColor: metrics.ink},
 });

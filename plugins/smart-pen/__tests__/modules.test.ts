@@ -1,6 +1,8 @@
 /** The module table (#305): an off module is never started, and a switch starts or stops only its module. */
+import {DEFAULT_PEN_SETTINGS} from '../src/settings';
 import {
   applyModules,
+  changedModule,
   MODULE_IDS,
   MODULES,
   type ModuleHost,
@@ -74,4 +76,13 @@ test('the Gestures switch starts and stops Gestures alone (#270)', async () => {
     {text: true, shapes: true, gestures: false},
   );
   expect(calls).toEqual(['start gestures', 'stop gestures']);
+});
+
+test('a change names the module it came from, so its failure is said in that row (#774)', () => {
+  const base = DEFAULT_PEN_SETTINGS;
+  expect(changedModule(base, {...base, modules: {...base.modules, shapes: !base.modules.shapes}})).toBe('shapes');
+  expect(changedModule(base, {...base, text: {...base.text}})).toBe('text');
+  expect(changedModule(base, {...base, gestures: {...base.gestures}})).toBe('gestures');
+  // Nothing of a module changed: no row names it, so every row says the failure.
+  expect(changedModule(base, {...base, otherModules: {later: true}})).toBeUndefined();
 });

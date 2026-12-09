@@ -278,6 +278,9 @@ export function breaksOf(
   return found;
 }
 
+/** ui-kit `MODULE_ROW_ID`: a module's row, whose height is fixed (#774). */
+const MODULE_ROW_ID = 'module-row';
+
 /** The native sizes a screen keeps to (#272, #411): the text roles' sizes, the row's height and inset. */
 export type Native = {
   /** Every font size a native text role has; a text of another size breaks the type scale. */
@@ -339,6 +342,10 @@ export function nativeBreaks(measured: Measured, native: Native): string[] {
   for (const row of measured.rows) {
     if (row.box.bottom - row.box.top + TOLERANCE < native.rowHeight) {
       found.push(`row «${row.name.slice(0, 40)}» is under the native row height ${native.rowHeight}`);
+    }
+    // A module's row keeps one fixed height in every state, so a pass never moves the page (#774).
+    if (row.name === MODULE_ROW_ID && row.box.bottom - row.box.top > native.rowHeight + TOLERANCE) {
+      found.push(`module row is ${Math.round(row.box.bottom - row.box.top)} units, over its fixed height ${native.rowHeight}`);
     }
     if (Math.abs(row.box.left - ((row.pane ?? screen).left + native.screenPadding)) > TOLERANCE) {
       found.push(`row «${row.name.slice(0, 40)}» starts off the native inset ${native.screenPadding}`);

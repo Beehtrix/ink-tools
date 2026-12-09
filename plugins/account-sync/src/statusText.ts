@@ -7,6 +7,7 @@ import {isBlockedReason} from '@ink-tools/sync-core';
 import type {ModuleRun, ModuleStatus, SyncStep, TwoWayModule} from '@ink-tools/sync-core';
 import {copy, CopyKey, format, plural} from './copy';
 import type {LastError, StepPlace} from './progress';
+import type {ModuleId} from '@ink-tools/sync-core/settings';
 
 /** The reasons a blocked status names; the log keeps every one. */
 export const SHOWN_MESSAGES = 5;
@@ -151,7 +152,7 @@ export function stepLine(step: SyncStep): string {
 }
 
 /** What the progress area shows: its words with the count, the words alone for the screen reader, the count. */
-export type ProgressShown = {label: string; step: string; done: number; total?: number};
+export type ProgressShown = {label: string; step: string; done: number; total?: number; module: ModuleId};
 
 /**
  * The progress area's line: the running pass's or removal's step, and a removal that waits behind a
@@ -165,11 +166,11 @@ export function progressOf(
     const app = copy[`app.${removal.module}`];
     if (!step) {
       const alone = format('remove.waitingAlone', {app});
-      return {label: alone, step: alone, done: 0};
+      return {label: alone, step: alone, done: 0, module: removal.module};
     }
-    return {label: format('remove.waiting', {step: stepLine(step), app}), step: stepWords(step), done: step.done, total: step.total};
+    return {label: format('remove.waiting', {step: stepLine(step), app}), step: stepWords(step), done: step.done, total: step.total, module: step.module};
   }
-  return step && {label: stepLine(step), step: stepWords(step), done: step.done, total: step.total};
+  return step && {label: stepLine(step), step: stepWords(step), done: step.done, total: step.total, module: step.module};
 }
 
 /** The last pass's failure as one plain sentence with its time; the details stay in the log (#417, #675). */

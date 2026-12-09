@@ -27,7 +27,7 @@ import {
   ProbeProblems,
 } from '@ink-tools/sync-core/status';
 import {TWO_WAY_MODULES} from '@ink-tools/sync-core/settings';
-import type {ModuleId, TwoWayModule} from '@ink-tools/sync-core/settings';
+import type {ModuleId, ProviderId, TwoWayModule} from '@ink-tools/sync-core/settings';
 import {
   SECRET_PROVIDERS,
   SecretProvider,
@@ -36,7 +36,9 @@ import {
   signInState,
 } from '@ink-tools/sync-core/secrets';
 import {copy, format} from './src/copy';
-import {lastErrorLine, progressOf} from './src/statusText';
+import {lastErrorLine, progressOf, shownTime} from './src/statusText';
+import {changedModules, moduleLive} from './src/moduleLive';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import {settingsSections} from './src/SettingsForm';
 import {useTitlesSection} from './src/TitlesPage';
 import {useTestMode} from './src/TestMode';
@@ -142,6 +144,16 @@ export default function App({
   // Back stays in the view and never reaches the note behind it (#300).
   useArmOnRoot(rootTag => armBackKey(BACK_MODULE, rootTag));
   const synced = useSync(sync);
+  // A pass that ends with no error while Settings shows says so in the native toast (#775); a
+  // failure stays in its module's row.
+  // A removal is no sync pass: its own result says what it removed.
+  const before = useRef({running: synced.running, removal: Boolean(synced.removal)});
+  useEffect(() => {
+    if (before.current.running && !before.current.removal && !synced.running && !synced.problem && !synced.lastError) {
+      showToast(format('sync.done', {time: shownTime(Date.now(), Date.now())}));
+    }
+    before.current = {running: synced.running, removal: Boolean(synced.removal)};
+  }, [synced.running, synced.removal, synced.problem, synced.lastError]);
   const exit = () => {
     if (!synced.running) {
       close();
@@ -150,7 +162,8 @@ export default function App({
   // Back is the Settings view's own: ui-kit's two panes close on it, or leave a section's page (#705).
   const [settings, setSettings] = useState<BridgeSettings | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [saveProblem, setSaveProblem] = useState<string | null>(null);
+  // A save or sign-out that failed, and the modules it was about; none: every module it blocks (#774).
+  const [saveProblem, setSaveProblem] = useState<{modules: ModuleId[]; line: string} | null>(null);
   const store = useMemo(
     () => secrets ?? createSecretStore(folder),
     [secrets, folder],
@@ -180,13 +193,15 @@ export default function App({
 
   const signOut = async (provider: SecretProvider) => {
     const name = copy[`provider.${provider as 'todoist'}`];
+    // A sign-out's failure is said in the rows of the modules that use this provider (#774).
+    const modules = MODULES.filter(module => (MODULE_PROVIDERS[module] as string[]).includes(provider));
     let notRevoked: string | undefined;
     try {
       // An OAuth sign-in is revoked at its service first; a revoke that fails still signs out (#770).
       ({notRevoked} = await signOutOf(store, provider, fetch));
     } catch (e) {
       log(`[Bridge] sign-out: ${provider}: ${(e as Error).message}`);
-      setSaveProblem(format('signOut.problem', {provider: name}));
+      setSaveProblem({modules, line: format('signOut.problem', {provider: name})});
       await readSignIns();
       return;
     }
@@ -199,7 +214,7 @@ export default function App({
     // After the settings write, which clears the notice line, so the line stays (#770).
     if (notRevoked !== undefined) {
       log(`[Bridge] sign-out: ${provider}: not revoked at the service, revoke status ${notRevoked}`);
-      setSaveProblem(format('signOut.notRevoked', {provider: name}));
+      setSaveProblem({modules, line: format('signOut.notRevoked', {provider: name})});
     }
   };
 
@@ -215,7 +230,7 @@ export default function App({
   // A sign-in sent from the phone waits in the drop folder (#714): take it as Settings opens, so the
   // account reads connected at once. A drop that did not read is deleted, so the screen asks to send
   // it again; the reason goes to the log only.
-  const [dropNotice, setDropNotice] = useState<string | null>(null);
+  const [dropNotice, setDropNotice] = useState<{provider: ProviderId; line: string} | null>(null);
   const mounted = useRef(true);
   // One check at a time: a reopen can send two events, and two checks of one drop file would both
   // read it and one would fail to delete it (#737).
@@ -241,7 +256,7 @@ export default function App({
           return;
         }
         if (failed) {
-          setDropNotice(format('connect.dropProblem', {provider: copy[`provider.${failed.provider as 'todoist'}`]}));
+          setDropNotice({provider: failed.provider as ProviderId, line: format('connect.dropProblem', {provider: copy[`provider.${failed.provider as 'todoist'}`]})});
         }
         if (drops.some(drop => drop.moved)) {
           setDropsIn(count => count + 1);
@@ -281,17 +296,18 @@ export default function App({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const [removeNotice, setRemoveNotice] = useState<string | null>(null);
+  // A removal that did not finish says so in its module's row; one that passed is a toast (#774, #775).
+  const [removeNotice, setRemoveNotice] = useState<{module: TwoWayModule; line: string} | null>(null);
   const removeWritten = async (module: TwoWayModule) => {
     setRemoveNotice(null);
     const done = await sync.removeWritten(module);
     done.errors.forEach(e => log(`[Bridge] remove ${module}: ${e}`));
     const name = copy[`module.${module}`];
-    setRemoveNotice(
-      done.errors.length
-        ? format('remove.problem', {module: name, count: String(done.errors.length)})
-        : format('remove.done', {module: name, count: String(done.removed), things: copy[`things.${module}`]}),
-    );
+    if (done.errors.length) {
+      setRemoveNotice({module, line: format('remove.problem', {module: name, count: String(done.errors.length)})});
+    } else {
+      showToast(format('remove.done', {module: name, count: String(done.removed), things: copy[`things.${module}`]}));
+    }
   };
 
   const load = useCallback(async () => {
@@ -347,10 +363,13 @@ export default function App({
   }, [folder, synced.runs]);
 
   const change = async (next: BridgeSettings) => {
+    const before = settings;
     setSettings(next);
     const saved = await saveSettings(folder, next);
     setSaveProblem(
-      saved.ok ? null : format('settings.saveError', {reason: saved.message}),
+      saved.ok
+        ? null
+        : {modules: before ? changedModules(before, next) : [], line: format('settings.saveError', {reason: saved.message})},
     );
   };
 
@@ -359,32 +378,49 @@ export default function App({
     : settings
     ? {
         kind: 'ready',
-        notice: saveProblem ?? removeNotice ?? dropNotice ?? undefined,
         sync: {
           running: synced.running,
           onSyncNow: () => {
             sync.syncNow();
           },
-          problem: synced.problem,
-          progress: progressOf(synced.step, synced.removal),
           removal: synced.removal?.state === 'running' ? 'running' : undefined,
-          lastProblem: synced.lastError && lastErrorLine(synced.lastError),
         },
       }
     : {kind: 'loading'};
-  // Called on every render, as a hook must; its section shows once the settings are read (#705).
-  const titles = useTitlesSection(titleMarksOf(settings ?? defaultSettings()), marks => {
-    if (settings) {
-      change(setTitleMarks(settings, marks));
-    }
+  // Every line in the row of the module it is about; Settings has no footer (#774).
+  const live = moduleLive({
+    on: (settings ?? defaultSettings()).modules,
+    progress: progressOf(synced.step, synced.removal),
+    removal: synced.removal,
+    lastError: synced.lastError && {module: synced.lastError.module, line: lastErrorLine(synced.lastError)},
+    moduleLines: [
+      ...(removeNotice ? [removeNotice] : []),
+      ...(saveProblem?.modules ?? []).map(module => ({module, line: saveProblem!.line})),
+    ],
+    providerLines: dropNotice ? [dropNotice] : [],
+    blocking: [saveProblem && !saveProblem.modules.length ? saveProblem.line : null, synced.problem && format('sync.problem', {reason: synced.problem})].filter((line): line is string => Boolean(line)),
   });
-  const modules = settings ? moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect) : [];
+  // Called on every render, as a hook must; its section shows once the settings are read (#705).
+  const titles = useTitlesSection(
+    titleMarksOf(settings ?? defaultSettings()),
+    marks => {
+      if (settings) {
+        change(setTitleMarks(settings, marks));
+      }
+    },
+    undefined,
+    // A failed save is said on the Titles pages, which have no module row, never «Saved» (#774).
+    saveProblem?.line,
+  );
+  const modules = settings
+    ? moduleRows(settings, synced.probe, synced.runs, signIns, signOut, removeWritten, connect).map(row => ({...row, live: live[row.id as ModuleId]}))
+    : [];
   // A test-only change is made to the settings as they are on disk, so the switch never writes over
   // what an inkctl round set meanwhile, nor a round's restore over it (#768).
   const update = async (apply: (s: BridgeSettings) => BridgeSettings) => {
     const fresh = await loadSettings(folder);
     if (!fresh.ok) {
-      setSaveProblem(format('settings.saveError', {reason: fresh.message}));
+      setSaveProblem({modules: [], line: format('settings.saveError', {reason: fresh.message})});
       return;
     }
     await change(apply(fresh.value));

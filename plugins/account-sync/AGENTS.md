@@ -100,8 +100,8 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   says the faster sync needs it, and the pace stays the background one. `index.js` watches it and feeds the scheduler's `foreground` ([#764](https://github.com/martonpaulo/ink-tools/issues/764)).
 - **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
   (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
-  each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's
-  `ProgressBar`, redrawn at most once a second, and the last error in one sentence until a pass ends with none.
+  each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») in the running module's
+  ui-kit `ModuleRow`, its count as a thin bar, redrawn at most once a second, and the last error in one sentence in its module's row until a pass ends with none; every other line goes to the row of the module it blocks (`src/moduleLive.ts`), and a passing result is ui-kit's toast ([#774](https://github.com/martonpaulo/ink-tools/issues/774), [#775](https://github.com/martonpaulo/ink-tools/issues/775)).
 - **Digest writer** ([#42](https://github.com/martonpaulo/ink-tools/issues/42)): `src/digestStore.ts` writes `DigestEntry` items into the
   tablet's Digest over the same `BridgeProviders` calls, counted by identifier, then inserted or
   updated, never deleted (the provider refuses a plugin's delete); paths and rules are in

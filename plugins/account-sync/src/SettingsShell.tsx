@@ -10,8 +10,7 @@
  * tablet yet, the Needs state that says why (#256); each keeps the ×.
  */
 import React, {useState} from 'react';
-import {StyleSheet, Text, View} from 'react-native';
-import {ErrorView, metrics, Needs, ProgressSlot, shared, SplitSettings, type SettingsSection} from '@ink-tools/ui-kit';
+import {ErrorView, Needs, SplitSettings, type SettingsSection} from '@ink-tools/ui-kit';
 import type {Problem} from '@ink-tools/ui-kit';
 import type {Result} from '@ink-tools/sn-adapter/official';
 import type {ModuleStatus, SignIn} from '@ink-tools/sync-core';
@@ -19,6 +18,7 @@ import type {SecretProvider} from '@ink-tools/sync-core/secrets';
 import {copy, format} from './copy';
 import {ConnectForm, ConnectSteps} from './ConnectForm';
 import {SIGN_IN_FORMS} from './signInForms';
+import type {ModuleLive} from './moduleLive';
 
 export type ModuleRow = {
   id: string;
@@ -29,6 +29,8 @@ export type ModuleRow = {
   onRemoveWritten?: () => void;
   /** The sign-in of each provider of the module that needs a secret (#90). */
   signIns?: ProviderSignIn[];
+  /** What the row says now over its last run, and a running pass's count (#774). */
+  live?: ModuleLive;
 };
 
 export type ProviderSignIn = {
@@ -42,32 +44,21 @@ export type ProviderSignIn = {
 };
 
 /**
- * «Sync Now» (#40): «Syncing…» while a pass runs, with its step and count (#675), why the last pass
- * did not start, and the last error until a pass ends with none.
+ * «Sync Now» (#40): «Syncing…» or «Removing…» in the bar while a pass or a removal runs. The step,
+ * its count and every failure are said in the row of the module they are about (#774).
  */
 export type SyncControl = {
   running: boolean;
   onSyncNow: () => void;
-  problem?: string;
-  /** The step a running pass shows, in words, with its count. */
-  progress?: {label: string; step: string; done: number; total?: number};
-  /**
-   * «Remove What Account Sync Wrote» running: the title bar says «Removing…» (#685). A removal that
-   * waits behind a pass says so in `progress`.
-   */
+  /** «Remove What Account Sync Wrote» running: the title bar says «Removing…» (#685). */
   removal?: 'running';
-  /**
-   * The last pass's error in one sentence with its time (`lastErrorLine`): a status line beside a
-   * usable screen, as `problem` is, never the Error state.
-   */
-  lastProblem?: string;
 };
 
 export type ShellState =
   | {kind: 'loading'}
   | {kind: 'error'; reason: string; onRetry: () => void}
-  /** `notice`: a problem that leaves the screen usable, such as a save that failed (#40). */
-  | {kind: 'ready'; notice?: string; sync?: SyncControl};
+  /** Ready; a problem that leaves the screen usable is said in its module's row (#774). */
+  | {kind: 'ready'; sync?: SyncControl};
 
 /**
  * Asks a destructive question: true for the action, false for Cancel; a failure when the dialog
@@ -128,11 +119,6 @@ export function SettingsShell({
     return <Needs problem={connectProblem(connecting)} onClose={() => setConnecting(null)} />;
   }
   const sync = state.kind === 'ready' ? state.sync : undefined;
-  const alerts = [
-    state.kind === 'ready' ? state.notice : undefined,
-    sync?.lastProblem,
-    sync && !sync.running && sync.problem ? format('sync.problem', {reason: sync.problem}) : undefined,
-  ].filter((line): line is string => Boolean(line));
   return (
     <SplitSettings
       title={copy.title}
@@ -144,20 +130,6 @@ export function SettingsShell({
         (sync.running
           ? {label: copy[sync.removal ? 'remove.running' : 'sync.running']}
           : {label: copy['sync.button'], onPress: sync.onSyncNow})
-      }
-      footer={
-        // Under the panes. The step's slot keeps one height, running or idle, so a pass never moves
-        // the rows (#675); a notice that appears shortens the panes, and their pages split again.
-        (alerts.length > 0 || sync) && (
-          <View style={styles.footer}>
-            {alerts.map(line => (
-              <Text key={line} accessibilityRole="alert" style={shared.text}>
-                {line}
-              </Text>
-            ))}
-            {sync && <ProgressSlot progress={sync.running ? sync.progress : undefined} />}
-          </View>
-        )
       }
     />
   );
@@ -171,8 +143,3 @@ export function connectProblem(provider: ProviderSignIn): Problem {
     reason: form?.kind === 'unavailable' ? copy[form.reason] : undefined,
   };
 }
-
-const styles = StyleSheet.create({
-  /** The screen's own gap between its parts. */
-  footer: {gap: metrics.sectionGap},
-});

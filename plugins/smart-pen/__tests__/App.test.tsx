@@ -205,6 +205,9 @@ test('a change that fails to save is put back and said', async () => {
   expect(texts(tree)).toContain(
     'Could not apply or save that change. Try again.',
   );
+  // In the row of the module it came from, its hint too, never under the panes (#774).
+  expect(control(tree, 'Smart Shapes').props.accessibilityHint).toBe('Could not apply or save that change. Try again.');
+  expect(control(tree, 'Real-Time Text').props.accessibilityHint).not.toBe('Could not apply or save that change. Try again.');
   expect(control(tree, 'Close')).toBeDefined();
   log.mockRestore();
 });

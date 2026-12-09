@@ -50,6 +50,17 @@ export const MODULES: readonly ModuleRow[] = [
   },
 ];
 
+/** A settings value with each module's switch and its own settings under the module's id. */
+type ModuleSettings = {modules: Record<ModuleId, boolean>} & {[id in ModuleId]: unknown};
+
+/**
+ * The module a settings change came from (#774): the first whose switch or own settings differ, so
+ * a change that failed is said in that module's row; none when only another part changed.
+ */
+export function changedModule<S extends ModuleSettings>(before: S, next: S): ModuleId | undefined {
+  return MODULE_IDS.find(id => before.modules[id] !== next.modules[id] || before[id] !== next[id]);
+}
+
 /**
  * Starts each module `next` turns on and stops each one it turns off, against `previous` (null at
  * start-up, when every module is off); a module whose switch did not change is left alone.

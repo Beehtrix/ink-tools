@@ -7,6 +7,7 @@ import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {BANNER_ID, CLOSE_TEXT, DEVELOPER_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, openSection, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
+import * as toastEntry from '@ink-tools/ui-kit/toast';
 import {fail, FOREGROUND_PATH, ok, registerSettingsEntry, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {PluginManager} from 'sn-plugin-lib';
 import App from '../App';
@@ -113,9 +114,8 @@ test('a failed save is said on the screen; a failed load offers a retry', async 
   const tree = await mount();
   refuseWrites = true;
   await press(tree, 'Sync To-Do');
-  expect(
-    tree.root.findAllByProps({accessibilityRole: 'alert'})[0].props.children,
-  ).toMatch(/not saved.*disk full/);
+  // In the row of the module it blocks, since Settings has no footer (#774).
+  expect(texts(tree).some(t => typeof t === 'string' && /not saved.*disk full/.test(t))).toBe(true);
   const broken = await mount({
     folder: async () => fail(THROWN_CODE, 'getPluginDirPath returned nothing'),
   });
@@ -484,10 +484,14 @@ test('an off Calendar and To-Do offer «Remove What Account Sync Wrote» with th
   const rows = texts(tree).filter(t => t === copy['remove.title']);
   expect(rows).toHaveLength(2);
   // The host dialog is not there in a test: the row asks itself, and the second press removes.
+  const toast = jest.spyOn(toastEntry, 'showToast').mockImplementation(() => {});
   await press(tree, copy['remove.yes']);
   await press(tree, copy['remove.yes']);
   expect(runner.removeWritten).toHaveBeenCalledWith('todo');
-  expect(texts(tree)).toContain('To-Do: removed 3 tasks Account Sync wrote.');
+  // A passing result is the native toast, never a line that stays (#775).
+  expect(toast).toHaveBeenCalledWith('To-Do: removed 3 tasks Account Sync wrote.');
+  expect(texts(tree)).not.toContain('To-Do: removed 3 tasks Account Sync wrote.');
+  toast.mockRestore();
 });
 
 test('the view arms its own Back key module once, so Back never reaches the note (#300)', async () => {

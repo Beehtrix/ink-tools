@@ -1,12 +1,11 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {Text} from 'react-native';
 import {
   Choice,
   useDeveloperTools,
   type DeveloperToolsPort,
   ChoiceList,
+  ModuleRow,
   RowGroup,
-  shared,
   SwitchRow,
   SplitSettings,
   useArmOnRoot,
@@ -22,7 +21,7 @@ import {
 import plugin from './PluginConfig.json';
 import {armBackKey, closePluginView, confirm} from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
-import {MODULES} from './src/modules';
+import {changedModule, MODULES, type ModuleId} from './src/modules';
 import {copy as textCopy} from './src/modules/text/copy';
 import type {Spacing, Wait} from './src/modules/text/settings';
 import {copy as shapesCopy} from './src/modules/shapes/copy';
@@ -119,7 +118,8 @@ function Settings({
   // About and the Developer Tools behind its switch, last (#766).
   const developerSections = useDeveloperTools({config: plugin, tools: developer, log: penLog, detailedLogs: true});
   const [settings, setLocal] = useState<PenSettings | null>(null);
-  const [problem, setProblem] = useState<string | undefined>(undefined);
+  // A failure in the row of the module it came from (#774); `module` absent: every module's.
+  const [problem, setProblem] = useState<{module?: ModuleId; line: string} | undefined>(undefined);
   const [gestureCheck, setGestureCheck] = useState<GestureCheck | null>(null);
   // One log line per open once the settings read and the Gestures check have both settled, timed
   // from the view's mount, with each step's own time, so a device round names the slow one (#686).
@@ -171,7 +171,7 @@ function Settings({
         console.log(`SmartPen: load: ${String(error)}`);
         if (live) {
           setLocal(DEFAULT_PEN_SETTINGS);
-          setProblem(copy['settings.loadFailed']);
+          setProblem({line: copy['settings.loadFailed']});
         }
       },
     );
@@ -186,7 +186,7 @@ function Settings({
     Promise.all([apply(next), save(next)]).catch(error => {
       console.log(`SmartPen: apply or save: ${String(error)}`);
       setLocal(before);
-      setProblem(copy['settings.changeFailed']);
+      setProblem({module: before ? changedModule(before, next) : undefined, line: copy['settings.changeFailed']});
     });
   };
   // A RowGroup element, so the column splits its rows over pages (#645).
@@ -211,10 +211,10 @@ function Settings({
         // so a press never writes over a file not yet read (owner D101 A, #528).
         <RowGroup caption={copy['settings.modules']}>
           {MODULES.map(row => (
-            <SwitchRow
+            <ModuleRow
               key={row.id}
               title={row.title}
-              subtitle={row.note}
+              status={problem && (problem.module ?? row.id) === row.id ? problem.line : row.note}
               value={(settings ?? DEFAULT_PEN_SETTINGS).modules[row.id]}
               disabled={settings === null}
               onChange={next =>
@@ -346,20 +346,13 @@ function Settings({
     {key: 'storage', label: copy['settings.storage'], content: storage},
     ...developerSections,
   );
-  // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said under them,
-  // whichever section made it.
+  // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said in the row
+  // of the module it came from (#774).
   return (
     <SplitSettings
       title={copy.title}
       sections={sections}
       onClose={close}
-      footer={
-        problem && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {problem}
-          </Text>
-        )
-      }
     />
   );
 }

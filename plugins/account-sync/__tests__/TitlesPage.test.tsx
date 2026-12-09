@@ -259,3 +259,21 @@ test('no two pages of the Titles sections share a name, so each bar names one pa
   expect(labels).toEqual(expect.arrayContaining([copy['titles.preview'], copy['titles.marks.preview']]));
   expect(new Set(labels).size).toBe(labels.length);
 });
+
+test('a save that failed is said in the slot, never «Saved» (#774)', () => {
+  function Slot({problem}: {problem?: string}) {
+    const titles = useTitlesSection(DEFAULT_TITLE_MARKS, () => {}, undefined, problem);
+    return <>{titles.fixed}</>;
+  }
+  const slotText = (problem?: string) => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<Slot problem={problem} />);
+    });
+    return tree.root.findAllByType(Text).map(node => [node.props.children, node.props.accessibilityRole]);
+  };
+  expect(slotText()).toContainEqual([copy['titles.saved'], undefined]);
+  const failed = slotText('Could not save the settings: disk full.');
+  expect(failed).toContainEqual(['Could not save the settings: disk full.', 'alert']);
+  expect(failed.map(([shown]) => shown)).not.toContain(copy['titles.saved']);
+});

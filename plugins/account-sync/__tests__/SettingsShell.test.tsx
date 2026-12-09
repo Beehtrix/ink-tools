@@ -6,7 +6,7 @@ import React from 'react';
 import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {CLOSE_TEXT, forgetOpenSections, RETRY_TEXT} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, forgetOpenSections, MODULE_ROW_ID, RETRY_TEXT} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {BridgeSettings, defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
 import {fail, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
@@ -69,11 +69,7 @@ const STATES: Record<string, ShellState> = {
   loading: {kind: 'loading'},
   error: {kind: 'error', reason: 'storage did not answer', onRetry: () => {}},
   ready: READY,
-  notice: {kind: 'ready', notice: 'The change was not saved: disk full'},
   syncing: {kind: 'ready', sync: {running: true, onSyncNow: () => {}}},
-  syncProblem: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, problem: 'storage did not answer'}},
-  progress: {kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending 12 of 40 events to Google', step: 'Sending to Google', done: 12, total: 40}}},
-  lastError: {kind: 'ready', sync: {running: false, onSyncNow: () => {}, lastProblem: 'Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.'}},
 };
 
 const ON = setModule(setModule(defaultSettings(), 'calendar', true), 'todo', true);
@@ -101,12 +97,11 @@ describe('SettingsShell (#93)', () => {
     expect(tree.root.findByProps({accessibilityRole: 'header'}).props.children).toBe(copy['module.todo']);
   });
 
-  it('draws the form while loading, never a loading line (#528), and a save that failed as an alert (#40)', () => {
+  it('draws the form while loading, never a loading line (#528), and has no footer under the panes (#774)', () => {
     const loading = render(STATES.loading, () => {}, MODULES);
     expect(control(loading, 'Sync To-Do')).toBeDefined();
     expect(loading.root.findAllByProps({accessibilityRole: 'alert'})).toHaveLength(0);
-    const notice = render(STATES.notice).root.findByProps({accessibilityRole: 'alert'});
-    expect(notice.props.children).toBe('The change was not saved: disk full');
+    expect(render(STATES.syncing, () => {}, MODULES, ON).root.findAllByProps({testID: 'progress-slot'})).toEqual([]);
   });
 
   it('shows a failed settings read as the Error state: its reason, Retry and Close (#256)', async () => {
@@ -364,47 +359,42 @@ describe('«Sync Now», the title bar action (#40, #411)', () => {
     expect(control(tree, copy['sync.button'])).toBeUndefined();
   });
 
-  test('while a removal runs the title bar says it is removing, never «Syncing…», with its count (#685)', () => {
-    const tree = render({kind: 'ready', sync: {running: true, removal: 'running', onSyncNow: () => {}, progress: {label: 'Removing 120 of 742 tasks from the tablet To-Do', step: 'Removing from the tablet To-Do', done: 120, total: 742}}});
+  test('while a removal runs the title bar says it is removing, never «Syncing…», its count in the To-Do row (#685, #774)', () => {
+    const removing = MODULES.map(m => (m.id === 'todo' ? {...m, live: {line: 'Removing 120 of 742 tasks from the tablet To-Do', progress: {done: 120, total: 742}}} : m));
+    const tree = render({kind: 'ready', sync: {running: true, removal: 'running', onSyncNow: () => {}}}, () => {}, removing, ON);
     expect(texts(tree)).toContain(copy['remove.running']);
     expect(texts(tree)).not.toContain(copy['sync.running']);
-    expect(texts(tree)).toContain('Removing 120 of 742 tasks from the tablet To-Do');
+    expect(allTexts(tree)).toContain('Removing 120 of 742 tasks from the tablet To-Do');
     expect(control(tree, copy['sync.button'])).toBeUndefined();
-  });
-
-  test('a pass that did not start says why', () => {
-    expect(texts(render(STATES.syncProblem))).toContain('The sync did not start: storage did not answer');
   });
 });
 
-describe('the progress and the last error (#675)', () => {
-  it('reads the step and its count from a label and a value, never from the bar alone', () => {
-    const tree = render(STATES.progress);
-    const bar = tree.root.find(n => n.props.accessibilityRole === 'progressbar' && n.props.testID === 'progress-bar');
-    expect(bar.props.accessibilityLabel).toBe('Sending to Google');
-    expect(bar.props.accessibilityLiveRegion).toBeUndefined();
-    expect(bar.props.accessibilityValue).toEqual({min: 0, max: 40, now: 12});
-    expect(texts(tree)).toContain('Sending 12 of 40 events to Google');
-    expect(tree.root.findByProps({testID: 'progress-fill'}).props.style).toContainEqual({width: '30%'});
+describe("each module's state in its own row (#675, #774)", () => {
+  const withLive = (id: string, live: ModuleRow['live']) => MODULES.map(m => (m.id === id ? {...m, live} : m));
+  const row = (tree: ReactTestRenderer, title: string) =>
+    findInSections(tree, n => n.props.testID === MODULE_ROW_ID && n.props.accessibilityLabel === title && typeof n.props.onPress === 'function')!;
+
+  it('says the running step in its module row, the count as the row value and a bar', () => {
+    const tree = render(STATES.syncing, () => {}, withLive('calendar', {line: 'Sending 12 of 40 events to Google', progress: {done: 12, total: 40}}), ON);
+    expect(allTexts(tree)).toContain('Sending 12 of 40 events to Google');
+    expect(row(tree, 'Sync Calendar').props.accessibilityValue).toEqual({min: 0, max: 40, now: 12});
   });
 
-  it('shows a step with no total in words alone, with no bar', () => {
-    const tree = render({kind: 'ready', sync: {running: true, onSyncNow: () => {}, progress: {label: 'Sending to Todoist, 3 tasks done', step: 'Sending to Todoist', done: 3}}});
-    expect(texts(tree)).toContain('Sending to Todoist, 3 tasks done');
-    expect(tree.root.findAllByProps({testID: 'progress-track'})).toEqual([]);
+  it('says a failure in the row of the module it blocks, over the last-run line', () => {
+    const line = 'Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.';
+    const tree = render(READY, () => {}, withLive('calendar', {line}), ON);
+    expect(allTexts(tree)).toContain(line);
+    expect(allTexts(tree)).not.toContain('Synced at 14:05 · 3 events added, 1 event changed, some events not synced');
+    expect(row(tree, 'Sync Calendar').props.accessibilityValue).toBeUndefined();
   });
 
-  it('holds the same place for the progress area running and idle, so the form never moves', () => {
-    const slot = (state: ShellState) => render(state).root.findByProps({testID: 'progress-slot'}).props.style;
-    expect(slot(STATES.progress)).toEqual(slot(STATES.syncing));
-    expect(slot(STATES.progress)).toEqual(slot(STATES.lastError));
-    expect(slot(STATES.progress).height).toBeGreaterThan(0);
-  });
-
-  it('shows the last error as an alert, and no bar when no pass runs', () => {
-    const tree = render(STATES.lastError);
-    const alert = tree.root.findAll(n => n.props.accessibilityRole === 'alert' && n.type === Text);
-    expect(alert.map(n => n.props.children)).toEqual(['Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.']);
-    expect(tree.root.findAllByProps({testID: 'progress-bar'})).toEqual([]);
+  it('keeps each module row at the native row height in every state', () => {
+    const heights = [READY, STATES.syncing].flatMap(state =>
+      [undefined, {line: 'Sending 12 of 40 events to Google', progress: {done: 12, total: 40}}, {line: 'The sync did not start: no internet connection.'}].map(live => {
+        const tree = render(state, () => {}, withLive('calendar', live), ON);
+        return row(tree, 'Sync Calendar').props.style;
+      }),
+    );
+    heights.forEach(style => expect(style).toEqual(heights[0]));
   });
 });

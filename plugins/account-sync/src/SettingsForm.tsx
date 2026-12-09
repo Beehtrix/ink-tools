@@ -11,7 +11,7 @@
  * is off, and every change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
@@ -109,8 +109,9 @@ export function settingsSections({
     if (loading) {
       return {key: module, label: name, content: (
         <RowGroup>
-          <SwitchRow
+          <ModuleStateRow
             title={format('module.switch', {module: name})}
+            status={format(`about.${module}`, {providers: providerNames(module)})}
             value={on}
             disabled
             onChange={() => {}}
@@ -122,17 +123,16 @@ export function settingsSections({
     return {key: module, label: name, grows: module === 'calendar', ...(module === 'todo' ? intervalRows(settings, onChange) : {}), content: (
       <>
         <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
-          <SwitchRow
+          {/* The module's state in its own row, a running pass's count too (#774). */}
+          <ModuleStateRow
             title={format('module.switch', {module: name})}
-            subtitle={
-              row
-                ? statusLine(
-                    row.status,
-                    format(`about.${module}`, {providers: providerNames(module)}),
-                    now,
-                  )
-                : undefined
+            status={
+              row?.live?.line ??
+              (row
+                ? statusLine(row.status, format(`about.${module}`, {providers: providerNames(module)}), now)
+                : format(`about.${module}`, {providers: providerNames(module)}))
             }
+            progress={row?.live?.progress}
             value={on}
             onChange={next => onChange(setModule(settings, module, next))}
           />

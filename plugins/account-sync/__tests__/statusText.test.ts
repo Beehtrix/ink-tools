@@ -140,7 +140,10 @@ describe('the step and the last error in plain words (#675)', () => {
       step: 'Sending to Google',
       done: 12,
       total: 40,
+      // The running pass's row shows it, with the pass's count (#774).
+      module: 'calendar',
     });
+    expect(progressOf(undefined, {state: 'waiting', module: 'todo'})?.module).toBe('todo');
     expect(progressOf(undefined, {state: 'waiting', module: 'calendar'})?.label).toBe('Removing from the tablet Calendar starts when this sync ends.');
     expect(progressOf(undefined)).toBeUndefined();
     expect(stepLine({module: 'calendar', action: 'repair', done: 0})).toBe('Checking the tablet Calendar');
@@ -161,7 +164,7 @@ describe('the step and the last error in plain words (#675)', () => {
     expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything. Try Sync Now.');
     // A full Todoist project says so, and what to do, never «sign in again» (#676).
     expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}, reason: 'listFull'}, at)).toBe(
-      'Last error, at 14:05: could not send changes to Todoist. The Todoist project is full, so nothing was added to it; complete or remove some of its tasks, then try Sync Now.',
+      'Last error, at 14:05: could not send changes to Todoist. The Todoist project is full: complete or remove some of its tasks, then Sync Now.',
     );
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'write', provider: 'ics'}}, at)).toBe(
       'Last error, at 14:05: could not write to the tablet Calendar. Try Sync Now.',

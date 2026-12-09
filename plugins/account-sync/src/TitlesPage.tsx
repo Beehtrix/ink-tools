@@ -93,6 +93,8 @@ export function useTitlesSection(
   /** Saves a set that reads back without doubt. */
   onChange: (next: TitleMarks) => void,
   ask: Ask = confirm,
+  /** A save that failed: the slot says it, never «Saved» (#774). */
+  saveProblem?: string,
 ): Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks: SettingsSection; leave: (then: () => void) => void} {
   // The last edit while Settings is open, refused or saved; the saved marks until the first one.
   const [edited, setDraft] = useState<TitleMarks | null>(null);
@@ -130,8 +132,8 @@ export function useTitlesSection(
       <PreviewFrame>
         <TaskPreview title={tabletTitle(everything.parts, draft)} />
       </PreviewFrame>
-      <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
-        {problems.length ? refusalText(pageProblemsFirst(problems, fields)) : copy['titles.saved']}
+      <Text accessibilityRole={problems.length || saveProblem ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
+        {problems.length ? refusalText(pageProblemsFirst(problems, fields)) : saveProblem ?? copy['titles.saved']}
       </Text>
     </View>
   );

@@ -13,6 +13,9 @@
  * tablet's own Settings drills into a row. So a section with more than one screen of rows stays one
  * entry of the list, and the list still fits the Nomad.
  *
+ * Nothing shows under the panes: a module's state is said in its own row, `ModuleRow` (#774), so
+ * the panes reach the bottom of the screen and never shorten while a pass runs.
+ *
  * The view owns the Back key: on a sub-page it returns to its section, on a section's page to the
  * list, else it closes, so a plugin that uses this view does not call `useBackKey` itself.
  */
@@ -69,11 +72,6 @@ export type SplitSettingsProps = {
   onClose: () => void;
   /** The screen's one action, such as Account Sync's «Sync Now» (#411), in the bar of every layout. */
   action?: BarAction;
-  /**
-   * What shows under the panes, the list or a section's page, such as a pass's notices and step
-   * (#675). A footer that grows shortens the panes, and their pages split again.
-   */
-  footer?: React.ReactNode;
   /**
    * One line under the title bar of every layout while a mode changes what the plugin does, such as
    * Account Sync's Test Mode (#768), so no page of the Settings hides it.
@@ -170,7 +168,7 @@ function Banner({text}: {text?: string}): React.JSX.Element | null {
   ) : null;
 }
 
-export function SplitSettings({title, sections, onClose, action, footer, banner, initial, onBack}: SplitSettingsProps): React.JSX.Element {
+export function SplitSettings({title, sections, onClose, action, banner, initial, onBack}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
   const remembered = lastOpen.get(title);
@@ -242,7 +240,6 @@ export function SplitSettings({title, sections, onClose, action, footer, banner,
             {pageBody}
           </View>
         </View>
-        {footer}
       </View>
     );
   }
@@ -257,7 +254,6 @@ export function SplitSettings({title, sections, onClose, action, footer, banner,
         />
         <Banner text={banner} />
         {pageBody}
-        {footer}
       </View>
     );
   }
@@ -277,7 +273,6 @@ export function SplitSettings({title, sections, onClose, action, footer, banner,
           ))}
         </RowGroup>
       </PagedColumn>
-      {footer}
     </View>
   );
 }

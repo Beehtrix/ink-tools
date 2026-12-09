@@ -224,6 +224,16 @@ function attributes(node: ReactTestRendererJSON): string {
   return parts.join(' ');
 }
 
+/**
+ * A Text cut at `numberOfLines`, as the tablet cuts it, its last line ending in «…» (#774): without
+ * it the picture shows a status line wrapping that the tablet never draws.
+ */
+export function lineClamp(lines: unknown): string {
+  return typeof lines === 'number' && lines > 0
+    ? `; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: ${lines}; overflow: hidden`
+    : '';
+}
+
 function pointerEvents(props: Record<string, unknown>): string {
   return props.pointerEvents === 'none' ? '; pointer-events: none' : '';
 }
@@ -249,7 +259,7 @@ function element(node: HostNode, inText: boolean): string {
     case 'Text':
       return `<div class="${inText ? 'inner' : 'text'}" ${attributes(
         node,
-      )} style="${style}">${children}</div>`;
+      )} style="${style}${lineClamp(props.numberOfLines)}">${children}</div>`;
     case 'TextInput': {
       const value = String(props.value ?? '');
       // What the field shows: the text, or the placeholder in its own colour.

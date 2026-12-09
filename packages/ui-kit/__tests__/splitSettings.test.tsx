@@ -188,7 +188,7 @@ describe('SplitSettings with a banner (#768)', () => {
   });
 });
 
-describe('SplitSettings with a bar action and a footer (#705)', () => {
+describe('SplitSettings with a bar action and no footer (#705, #774)', () => {
   function mountWith(onAction: () => void): ReactTestRenderer {
     let tree!: ReactTestRenderer;
     act(() => {
@@ -198,7 +198,6 @@ describe('SplitSettings with a bar action and a footer (#705)', () => {
           sections={SECTIONS}
           onClose={jest.fn()}
           action={{label: 'Sample action', onPress: onAction}}
-          footer={<Text style={shared.text}>Sample footer</Text>}
         />,
       );
     });
@@ -209,16 +208,28 @@ describe('SplitSettings with a bar action and a footer (#705)', () => {
     ['two panes', MANTA, undefined],
     ['the list', NOMAD, undefined],
     ['a section page', NOMAD, 'Second sample'],
-  ])('shows the action and the footer on %s', (_layout, size, open) => {
+  ])('shows the action on %s, and nothing under the panes', (_layout, size, open) => {
     windowOf(size);
     const onAction = jest.fn();
     const tree = mountWith(onAction);
     if (open) {
       press(tree, open);
     }
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Sample action', 'Sample footer']));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Sample action']));
     press(tree, 'Sample action');
     expect(onAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no footer: a module says its state in its own row (#774)', () => {
+    windowOf(MANTA);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(
+        // @ts-expect-error SplitSettings has no footer prop any more (#774): typing one fails the type check.
+        <SplitSettings title="Sample Tool" sections={SECTIONS} onClose={jest.fn()} footer={<Text style={shared.text}>Sample footer</Text>} />,
+      );
+    });
+    expect(texts(tree)).not.toContain('Sample footer');
   });
 
   it.each([

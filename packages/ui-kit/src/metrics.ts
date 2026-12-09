@@ -50,6 +50,8 @@ export const metrics = {
   pressBar: devicePx(MM.pressBar.value),
   /** The selection border around a chosen item (#272, #287). */
   selectionStroke: devicePx(MM.selectionStroke.value),
+  /** The thin progress bar inside a module's row (#774). */
+  moduleBar: devicePx(MM.moduleBar.value),
   selectionRadius: mm(MM.selectionRadius.value),
 
   /**
