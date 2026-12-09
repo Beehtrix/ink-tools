@@ -146,7 +146,7 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 
 - Every Ink Tools decision is asked and answered on the vision artifact (<https://claude.ai/artifact/KtFTFK5Wu46RZ2K7y8rDty>, store `choices`); the Inbox carries only actions.
 - Tablet test rounds are batched: the agent drives every step over `inkctl`, and the owner does only the pen steps.
-- An issue whose code landed and whose only open lines need the tablet stays open with `status: needs-device-check`, and its agent-driven checks join the next batched round.
+- An issue whose code landed and whose only open lines need the tablet stays open with `status: needs-device-check`, and its agent-driven checks join the next batched round; a turned-Manta or other-model layout is proved by renders, not the tablet ([rule](docs/architecture.md#device-checks-and-layouts), owner, 2026-12-09).
 
 ## Configuration and repository hygiene
 

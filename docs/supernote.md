@@ -41,6 +41,9 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
   saved at the lower leading corner, sat at (0, 1800) on the turned 2560 x 1920 screen and back at
   (0, 2440) after [measured, `user_rotation` 1 then 0, 2026-11-25,
   [#244](https://github.com/martonpaulo/ink-tools/issues/244)].
+- Turning the Manta over adb does not hold: the firmware resets `user_rotation` to 0 at once
+  [measured, Manta, 2026-12-09]. The turned layout is checked by renders, not on the tablet
+  ([rule](architecture.md#device-checks-and-layouts)).
 - A page has the same 1920 x 2560 size; `getPageSize` answers it [measured, build 0.1.0 (3)].
 - The note's toolbar is a band 116 px wide at the left of the page, in portrait (y 0 to 1843) and in
   landscape (y 0 to 1557 of 1920). Writing Posture (Settings › Display & Input › Gestures) does not

@@ -433,6 +433,17 @@ lists the open issues labelled `status: needs-device-check` that name the plugin
 selector `scripts/gates.py` prints the same lines on standard error after its gates
 ([#310](https://github.com/martonpaulo/ink-tools/issues/310)).
 
+### Device checks and layouts
+
+Renders are the proof of a device check for every layout the agent cannot set on the tablet
+([owner, 2026-12-09](decisions.md#decision-index)): the turned (landscape) Manta, because the
+firmware resets `user_rotation` over adb ([`supernote.md`](supernote.md)), and every Supernote
+model not at hand, such as the Nomad. They are the light renders at that model's or orientation's
+measured size (`renders:windows`), read by the e-ink rules, with the evidence kept as
+[`packages/README.md`](../packages/README.md) describes (`RENDER_EVIDENCE=<dir>`). The Manta
+upright stays a real device check. An issue whose only open line is such a layout closes on its
+renders, not on `status: needs-device-check`.
+
 The build of a version is still the `.snplg` asset of a plugin's CI prerelease
 ([#203](https://github.com/martonpaulo/ink-tools/issues/203)). Each `prerelease-<plugin>.yml` runs the plugin's gate, builds the package (with its
 native `app.npk` where the plugin has one) and publishes `<Plugin>-<version>.snplg` under the tag
