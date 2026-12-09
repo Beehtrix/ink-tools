@@ -1227,6 +1227,15 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   - `TYPE_WINDOW_STATE_CHANGED` names the foreground app and activity: Note
     `NoteInsidePagesActivity`, Digest `KnowledgeActivity`, To-Do `TaskActivity`, Email
     `HomeActivity`.
+  - A plugin learns the app in front from this event, not from a broadcast: no plugin receiver was
+    built for a foreground-change broadcast, and the owner chose Ink Tools Helper's service as the
+    one signal ([#771](https://github.com/martonpaulo/ink-tools/issues/771)). Helper writes
+    `foreground.json` in the shared plugin folder at each event, and Account Sync reads it every
+    1.2 s. From Helper's `foreground …/TaskActivity` line to the start of Account Sync's To-Do pass
+    took about 3 s; with To-Do open, a task added in Todoist right after a pass ended was on the
+    tablet 22 s later, twice [measured, Manta, 2026-12-09, Account Sync 0.1.0 beta 31, Helper
+    beta 9, [#764](https://github.com/martonpaulo/ink-tools/issues/764)]. Without Helper the file
+    reads «not available» and only the background interval runs.
   - A window of type `TYPE_ACCESSIBILITY_OVERLAY` never received the keyboard in its insets, so an
     overlay alone cannot see the keyboard.
   - `UsageStatsManager.queryEvents` with the `GET_USAGE_STATS` app-op granted by `appops` lists
