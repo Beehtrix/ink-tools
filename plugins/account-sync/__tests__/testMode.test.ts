@@ -6,7 +6,8 @@
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {defaultSettings, setModule, setProvider, setTestMode, type BridgeSettings} from '@ink-tools/sync-core/settings';
-import {TEST_FILL_TASKS, TEST_OBJECT_NAME, TODOIST_REQUESTS_PER_15_MINUTES} from '@ink-tools/sync-core';
+import {credentialText, TEST_FILL_TASKS, TEST_OBJECT_NAME, TODOIST_REQUESTS_PER_15_MINUTES} from '@ink-tools/sync-core';
+import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 import {lastSyncLine} from '../src/TestMode';
 import {shownTime} from '../src/statusText';
 import {memoryFiles} from '../../../packages/plugin-files/testing/durableFiles';
@@ -28,7 +29,7 @@ const ON: CapabilityStatus[] = (['calendar', 'todo', 'digest'] as const).map(cap
 const stateFile = (mode: string) => `${DIR}/${STATE_FILE_PREFIX}${mode}.json`;
 
 /** One tablet, one Todoist account with the person's task and the test project, one private folder. */
-function world({testProject = true} = {}) {
+function world({testProject = true, secret = 'token', wrap = (f: SyncDevice['fetch']) => f} = {}) {
   let settings: BridgeSettings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
   const disk = memoryFiles();
   const todoist = fakeTodoist({
@@ -44,10 +45,10 @@ function world({testProject = true} = {}) {
       settings = next;
       return {ok: true};
     },
-    secrets: {read: async p => (p === 'todoist' ? 'token' : null), remove: async () => {}, write: async () => {}},
+    secrets: {read: async p => (p === 'todoist' ? secret : null), remove: async () => {}, write: async () => {}},
     stores,
     probe: async capabilities => ON.filter(status => capabilities.includes(status.capability)),
-    fetch: todoist.fetch,
+    fetch: wrap(todoist.fetch),
     now: () => NOW,
     log: line => lines.push(line),
     syncState: syncStateFiles(disk.port, async () => ok(DIR)),
@@ -143,6 +144,30 @@ test('Fill makes the project when it is missing and adds the set number of tasks
   await w.runner.syncNow();
   expect(w.titles()).toHaveLength(TEST_FILL_TASKS);
   expect(w.titles()).not.toContain('Buy milk');
+});
+
+test('Fill with an OAuth sign-in sends its access token, never the stored sign-in text (#768, #770)', async () => {
+  const signIn = credentialText({
+    clientId: TODOIST_CLIENT.clientId,
+    accessToken: 'synthetic-access',
+    refreshToken: 'synthetic-refresh',
+    expiresAt: NOW + 60 * 60 * 1000,
+    scope: ['data:read_write', 'data:delete'],
+    account: 'synthetic-grant',
+  });
+  const sent: string[] = [];
+  const w = world({
+    testProject: false,
+    secret: signIn,
+    wrap: fetch => (url, init) => {
+      sent.push(String((init?.headers as Record<string, string> | undefined)?.Authorization));
+      return fetch(url, init);
+    },
+  });
+  w.switchTo(true);
+  expect(await w.runner.testProject('fill')).toEqual({done: TEST_FILL_TASKS, errors: []});
+  expect(sent.length).toBeGreaterThan(0);
+  expect(new Set(sent)).toEqual(new Set(['Bearer synthetic-access']));
 });
 
 test('Clear removes only the test project tasks, and Fill and Clear refuse outside Test Mode', async () => {

@@ -31,6 +31,7 @@ import {
   createGoogleCalendarWriter,
   createIcsProvider,
   createTodoistProvider,
+  AccessSource,
   credentialText,
   parseTodoistSignIn,
   todoistAccess,
@@ -161,6 +162,25 @@ export interface AccountReads {
 }
 
 export const noAccountReads = (): AccountReads => ({readers: {}, ics: {}});
+
+/**
+ * What the Todoist calls send for the stored sign-in: the personal token (#714), or the OAuth
+ * sign-in's access source (#770), whose refresh is saved before use. Every Todoist call of a pass or
+ * of Test Mode reads the stored text through here, never as a token: an OAuth sign-in's text is a
+ * JSON document, which Todoist answers with 401.
+ */
+function todoistSignInOf(device: SyncDevice, stored: string): string | AccessSource {
+  return todoistAccess(parseTodoistSignIn(stored), {
+    fetch: device.fetch,
+    now: device.now,
+    save: credential => {
+      if (!device.secrets.replace) {
+        return Promise.reject(new Error('the sign-in store cannot replace a sign-in'));
+      }
+      return device.secrets.replace('todoist', credentialText(credential));
+    },
+  });
+}
 
 async function googleSource(device: SyncDevice, accounts: AccountReads): Promise<CalendarSource> {
   const refresh = await device.secrets.read('google');
@@ -338,20 +358,7 @@ export async function buildModules(
     let provider;
     try {
       const stored = await device.secrets.read('todoist');
-      // The personal token (#714) or the OAuth sign-in (#770), whose refresh is saved before use.
-      const token =
-        stored === null
-          ? null
-          : todoistAccess(parseTodoistSignIn(stored), {
-              fetch: device.fetch,
-              now: device.now,
-              save: credential => {
-                if (!device.secrets.replace) {
-                  return Promise.reject(new Error('the sign-in store cannot replace a sign-in'));
-                }
-                return device.secrets.replace('todoist', credentialText(credential));
-              },
-            });
+      const token = stored === null ? null : todoistSignInOf(device, stored);
       provider =
         token === null
           ? null
@@ -826,10 +833,11 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     if (!settings.testMode) {
       throw new Error('Test Mode is off');
     }
-    const token = await device.secrets.read('todoist');
-    if (token === null) {
+    const stored = await device.secrets.read('todoist');
+    if (stored === null) {
       throw new Error(SIGNED_OUT);
     }
+    const token = todoistSignInOf(device, stored);
     const kept = await modeState('test');
     if ('problem' in kept) {
       throw new Error(kept.problem);
