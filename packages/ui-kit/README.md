@@ -85,6 +85,25 @@ shows each component at the Manta and Nomad sizes, so one review covers every pl
   `rowHeight` or off that inset, and a text whose size is no native text role's.
 - Several pages of Settings are a `NavList` in a left pane, or a page opened from a row with a
   `Chevron` and left with the title bar's ‹, as the system Settings does.
+- The Settings standard, for every plugin and app (owner, 2026-12-09, [#772](https://github.com/martonpaulo/ink-tools/issues/772)):
+  - The `NavList` names functions and modules, never a service, each item with its icon as the
+    native navigation list; the pane divider runs to the bottom of the screen ([#773](https://github.com/martonpaulo/ink-tools/issues/773)).
+  - A service is one row on its module page, with no page or profile of its own: the adapter's
+    display name, the account name as value, and a small trailing «Log Out» when connected or
+    «Connect…» when not, never a «Not connected» value.
+  - A module's state is its own row, `ModuleRow`: a `SwitchRow` with a status line and a thin
+    progress bar, one fixed height in every state, the switch always shown; `SplitSettings` has no
+    footer ([#774](https://github.com/martonpaulo/ink-tools/issues/774)).
+  - A passing result is the native toast ([#775](https://github.com/martonpaulo/ink-tools/issues/775)); a preview sits in the shared `PreviewFrame`
+    ([#776](https://github.com/martonpaulo/ink-tools/issues/776)); a small choice opens `ToolPopup`, anchored to its row, never a sub-page
+    ([#777](https://github.com/martonpaulo/ink-tools/issues/777)).
+  - A test-only option lives in Developer Tools ([#766](https://github.com/martonpaulo/ink-tools/issues/766)), never in normal Settings.
+  - Each module declares its requirements; shared checkers run on Settings open, before each sync
+    and on a system change. A need people already know shows only when it fails, in the module's
+    status line; a need they would not know gets its own row with its action and a ready state
+    ([#778](https://github.com/martonpaulo/ink-tools/issues/778)).
+  - Copy has no «·» separator; a value sits at the row's trailing edge, as native; every sub-page
+    has the bar's ‹.
 - A Settings page never pages: each page of `SplitSettings`, its list of sections included, fits one
   screen on the Manta, the Manta turned and the Nomad. A group that does not fit is split into more
   sections in the left pane, or into sub-pages a row opens ([#738](https://github.com/martonpaulo/ink-tools/issues/738)), each named by what it holds, and
