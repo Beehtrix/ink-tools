@@ -9,7 +9,17 @@
  * survives Restore Defaults. A missing file is the defaults; an unreadable one is kept aside and
  * never written over (`loadSettings`, #94, #99).
  */
-import {EXPORT_FOLDER, fail, MODULE_CODE, ok, type Result} from '@ink-tools/sn-adapter/official';
+import {
+  EXPORT_FOLDER,
+  fail,
+  hasPermission,
+  isGranted,
+  MODULE_CODE,
+  ok,
+  PERMISSION_FILE_WRITE,
+  requestPermission,
+  type Result,
+} from '@ink-tools/sn-adapter/official';
 import {readText, writeText} from './files';
 import {log, logLines, onLog, setDetailedLogs} from './log';
 import {safeFileName} from './paths';
@@ -66,7 +76,23 @@ export type DeveloperToolsFiles = {
   privateDir: () => Promise<Result<string>>;
   readText: (path: string) => Promise<Result<string | null>>;
   writeText: (path: string, text: string) => Promise<Result<unknown>>;
+  /**
+   * Whether the plugin may write in shared storage, asking the person when it may not: the export
+   * folder needs FILE:WRITE, which the host refuses with no dialog when nobody asked (Account Sync,
+   * Manta, 2026-12-09). Absent, `askFileWrite`.
+   */
+  askWrite?: () => Promise<Result<boolean>>;
 };
+
+/** FILE:WRITE granted now, or asked for once while the view shows; true when the host allows it. */
+export async function askFileWrite(): Promise<Result<boolean>> {
+  const has = await hasPermission(PERMISSION_FILE_WRITE);
+  if (has.ok && has.value) {
+    return has;
+  }
+  const asked = await requestPermission(PERMISSION_FILE_WRITE);
+  return asked.ok ? ok(isGranted(asked.value)) : asked;
+}
 
 /** The calls of a plugin whose file module is this package's, through its profile (Lasso Actions, Smart Pen). */
 export const PROFILE_DEVELOPER_FILES: DeveloperToolsFiles = {privateDir: pluginFolder, readText, writeText};
@@ -168,6 +194,12 @@ export function developerTools(
     const target = exportPath(plugin.name, at);
     const lines = logLines();
     const header = `${plugin.name} ${plugin.versionName}, logs exported ${exportStamp(at)}, ${lines.length} lines`;
+    const allowed = await (files.askWrite ?? askFileWrite)();
+    if (!allowed.ok || !allowed.value) {
+      const why = allowed.ok ? 'FILE:WRITE was not allowed' : `FILE:WRITE could not be asked: ${allowed.message}`;
+      log(`developer tools: export failed: ${why}`);
+      return fail(MODULE_CODE, why);
+    }
     const written = await files.writeText(target, [header, ...lines, ''].join('\n'));
     log(written.ok ? `developer tools: logs exported to ${target}` : `developer tools: export failed: ${written.message}`);
     return written.ok ? ok(target) : written;

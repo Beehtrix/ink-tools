@@ -38,9 +38,11 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   - `plugin.permission.FILE:DELETE`: the sign-in drop file in `SECRET_DROP_FOLDER`, shared storage,
     deleted once its secret is moved in ([#116](https://github.com/martonpaulo/ink-tools/issues/116)). Without it the host refused the delete
     (`has no DELETE permission`, beta 7), so the secret stayed in shared storage.
-  - No `FILE:WRITE`: the private folder needs none (beta 7 saved the moved secret there with only
-    `FILE:READ`), and Bridge writes nothing in shared storage. `__tests__/secretStore.test.ts`
-    checks that the permissions cover every file call the secrets mover makes.
+  - `plugin.permission.FILE:WRITE`: Developer Tools' «Export Logs», the one file Bridge writes in
+    shared storage (`EXPORT`, [#766](https://github.com/martonpaulo/ink-tools/issues/766)); without it the host refused the write
+    (`has no WRITE permission on sdcard`, beta 31). The private folder needs none (beta 7 saved the
+    moved secret there with only `FILE:READ`). `__tests__/secretStore.test.ts` checks that the
+    permissions cover every file call the secrets mover makes.
 - **Settings storage** ([#40](https://github.com/martonpaulo/ink-tools/issues/40)): `settings.json` in the folder `getPluginDirPath()` returns, read
   and written through `BridgeFiles`, plugin-files' file module under Bridge's name ([#623](https://github.com/martonpaulo/ink-tools/issues/623)), built by
   `scripts/native-build.cjs` as Lookup's is. No file is the default settings; an unreadable one is

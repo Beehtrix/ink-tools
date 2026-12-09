@@ -12,9 +12,10 @@ const PLUGINS = path.join(__dirname, '..', 'plugins');
 
 /** Each plugin folder's permissions, in PluginConfig.json's order. */
 const PERMISSIONS = {
-  // INTERNET for the calendar and to-do providers, READ for the settings file, DELETE for the
-  // sign-in drop file (#83, #116); AGENTS.md › Permissions names each one's user.
-  'account-sync': ['INTERNET', 'FILE:READ', 'FILE:DELETE'],
+  // INTERNET for the calendar and to-do providers, READ for the settings file, WRITE for Export
+  // Logs in EXPORT (#766), DELETE for the sign-in drop file (#83, #116); AGENTS.md › Permissions
+  // names each one's user.
+  'account-sync': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],
   // INTERNET for LocalSend; WRITE for the PNG it renders, READ to send it (#98); DELETE for the
   // text copy saved beside the note, which the host refuses without it (#593).
   'device-link': ['INTERNET', 'FILE:READ', 'FILE:WRITE', 'FILE:DELETE'],

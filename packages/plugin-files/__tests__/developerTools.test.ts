@@ -20,10 +20,11 @@ const AT = new Date(2026, 11, 9, 17, 5, 3);
 
 function files(
   disk: Record<string, string> = {},
-  options: {noDir?: boolean; unreadable?: boolean; unwritable?: boolean} = {},
+  options: {noDir?: boolean; unreadable?: boolean; unwritable?: boolean; writeRefused?: boolean} = {},
 ): DeveloperToolsFiles & {disk: Record<string, string>} {
   return {
     disk,
+    askWrite: async () => ok(!options.writeRefused),
     privateDir: async () => (options.noDir ? fail(MODULE_CODE, 'no folder') : ok(DIR)),
     readText: async (path): Promise<Result<string | null>> =>
       options.unreadable ? fail(MODULE_CODE, 'IO: locked') : ok(disk[path] ?? null),
@@ -138,5 +139,12 @@ describe('the logs', () => {
   it('answers why an export failed', async () => {
     const done = await developerTools(PLUGIN, files({}, {unwritable: true}), () => AT).exportLogs();
     expect(done).toMatchObject({ok: false, message: 'OUTSIDE_ROOTS: refused'});
+  });
+
+  it('asks for FILE:WRITE first and writes nothing when it is refused', async () => {
+    const port = files({}, {writeRefused: true});
+    const done = await developerTools(PLUGIN, port, () => AT).exportLogs();
+    expect(done).toMatchObject({ok: false, message: 'FILE:WRITE was not allowed'});
+    expect(port.disk).toEqual({});
   });
 });
