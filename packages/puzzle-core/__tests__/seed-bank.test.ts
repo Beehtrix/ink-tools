@@ -160,6 +160,8 @@ describe('the seed banks (#552)', () => {
   test('each bank keys only sizes and bands the plugin offers, the slowest ones among them', () => {
     expect(Object.keys(KAKURO_BANK)).toContain('12:hard');
     expect(Object.keys(SLITHERLINK_BANK)).toContain('10x10:hard');
+    // Over 3 s from the press on the Manta when made live after #733's levels (#660).
+    expect(Object.keys(SLITHERLINK_BANK)).toEqual(expect.arrayContaining(['5x5:medium', '5x5:hard', '7x7:medium']));
     expect(Object.keys(BRIDGES_BANK)).toContain('13x13:hard');
     expect(Object.keys(BINAIRO_BANK)).toContain('12:hard');
     expect(Object.keys(STAR_BATTLE_BANK)).toContain('10S2:hard');

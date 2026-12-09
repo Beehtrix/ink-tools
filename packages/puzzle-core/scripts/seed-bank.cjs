@@ -39,9 +39,12 @@ const GAMES = {
       return core.arrowwordBankText(seed, band, banks.arrowwordBank(banks.ARROWWORD_BANK_FILES[size.slice(0, 2).toLowerCase()]));
     },
   },
+  // 5x5 Medium and Hard and 7x7 Medium stay under 0.1 s on the Mac yet took 2.3 to 3.9 s from the
+  // press on the Manta after #733's levels (device lane, 2026-12-10, #660): a slitherlink at 65 ms
+  // or more under `node --jitless` is banked.
   slitherlink: {
     constant: 'SLITHERLINK_BANK',
-    pairs: ['7x7:hard', '10x10:easy', '10x10:medium', '10x10:hard'],
+    pairs: ['5x5:medium', '5x5:hard', '7x7:medium', '7x7:hard', '10x10:easy', '10x10:medium', '10x10:hard'],
     make: (core, seed, size, band) => core.encodeSlitherlink(core.generateSlitherlink(seed, sizeOf(size), band)),
   },
   bridges: {
