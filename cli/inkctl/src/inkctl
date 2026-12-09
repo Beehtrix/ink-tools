@@ -2928,7 +2928,8 @@ def one_at_a_time(name: str | None):
     push to the answer: a second inkctl that pushed to the same file meanwhile replaced or emptied the
     first one's request, and both failed (#471). The screen and uiautomator are held for one adb call
     each, so runs on different resources go at once. The lock ends with the process, so a call that
-    dies never holds it.
+    dies never holds it. A run that must wait says so once on standard error, so a person sees why it
+    pauses, and the tests end their wait on that line, not on a timer (#799).
     shortcut: one lock per resource on this Mac, whichever tablet; a second tablet waits too, and a call
     from another computer is not held off. Upgrade to one lock per tablet if two tablets are used at once."""
     if name is None:
@@ -2936,7 +2937,11 @@ def one_at_a_time(name: str | None):
         return
     REQUEST_LOCKS.mkdir(parents=True, exist_ok=True)
     with open(REQUEST_LOCKS / f"{name}.lock", "a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"inkctl: waiting for another inkctl run to finish with the {name}", file=sys.stderr, flush=True)
+            fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
 

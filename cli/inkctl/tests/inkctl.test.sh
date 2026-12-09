@@ -49,16 +49,24 @@ esac
 printf '%s\n' "$*" >> "$ADB_LOG"
 # With $ADB_MEET, the first screen tap or screen dump of each inkctl run waits for another run's
 # tap or dump to start, and records the meet: two runs that use one resource never meet, as inkctl
-# holds the second back, and runs on two resources do (#286). $ADB_MEET_TRIES bounds the wait in tenths of
-# a second: a run that must meet waits longer, as the other run can start late on a loaded machine (#707).
+# holds the second back, and runs on two resources do (#286). The wait ends as soon as the outcome is
+# known (#799): another run's call starts (a meet, which tells that run so through met-by-<pid>), this
+# run was met, the other run says on standard error (run-err-*) that it waits for this resource, or the
+# other run already had its turn (its met-wait file without its started file, which is written first).
+# $ADB_MEET_TRIES bounds the wait in tenths of a second, for a run whose partner never comes (#707).
 if [ -n "${ADB_MEET:-}" ] && [ ! -f "$ADB_FILES/met-wait-$PPID" ]; then
     case "$*" in *"input tap"*) kind=screen ;; *"uiautomator dump"*) kind=uiautomator ;; *) kind= ;; esac
     if [ -n "$kind" ]; then
-        touch "$ADB_FILES/met-wait-$PPID" "$ADB_FILES/started-$kind-$PPID"
+        touch "$ADB_FILES/started-$kind-$PPID"
+        touch "$ADB_FILES/met-wait-$PPID"
         for _ in $(seq "${ADB_MEET_TRIES:-30}"); do
             other=$(ls "$ADB_FILES" | grep '^started-' | grep -v -- "-$PPID\$" | head -1)
-            [ -n "$other" ] && { echo "$kind met ${other%-*}" >> "$ADB_FILES/meets"; break; }
-            # timing-independent: the loop ends when another run's call starts; the bound only ends it when none comes.
+            [ -n "$other" ] && { echo "$kind met ${other%-*}" >> "$ADB_FILES/meets"; touch "$ADB_FILES/met-by-${other##*-}"; break; }
+            [ -f "$ADB_FILES/met-by-$PPID" ] && break
+            grep -qs "waiting for another inkctl run to finish with the $kind\$" "$ADB_FILES"/run-err-* && break
+            done_runs=$(ls "$ADB_FILES" | grep '^met-wait-' | grep -v -- "-$PPID\$" | sed 's/^met-wait-//')
+            for run in $done_runs; do ls "$ADB_FILES" | grep -q -- "^started-.*-$run\$" || break 2; done
+            # timing-independent: the loop ends on one of the events above; the bound only ends it when none comes.
             sleep 0.1
         done
         rm -f "$ADB_FILES/started-$kind-$PPID"
@@ -101,11 +109,16 @@ case "$1" in
         case "$3" in
             */action.json)
                 # With $ADB_PUSH_MEET, the first push waits for a second one to start, so two
-                # requests at once overlap unless inkctl holds them apart (#471).
+                # requests at once overlap unless inkctl holds them apart (#471); it stops as soon as the
+                # other run says on standard error that it waits for this plugin's request (#799).
                 if [ -n "${ADB_PUSH_MEET:-}" ]; then
                     if mkdir "$ADB_FILES/push-first" 2>/dev/null; then
-                        # timing-independent: the loop ends when a second push starts; the bound only ends it when none comes.
-                        for _ in $(seq 30); do [ -d "$ADB_FILES/push-second" ] && break; sleep 0.1; done
+                        # timing-independent: the loop ends when a second push starts or waits; the bound only ends it when neither comes.
+                        for _ in $(seq 30); do
+                            [ -d "$ADB_FILES/push-second" ] && break
+                            grep -qs 'waiting for another inkctl run to finish with the .*-action$' "$ADB_FILES"/run-err-* && break
+                            sleep 0.1
+                        done
                     else
                         mkdir -p "$ADB_FILES/push-second"
                     fi
@@ -824,25 +837,26 @@ check "the saved snapshot leaves out what the screen says" "$(grep -c 'Private w
 check "the saved snapshot is private" "$(python3 -c 'import os,sys; print(format(os.stat(sys.argv[1]).st_mode & 0o777, "o"))' "$snapshot_file")" "600"
 # One run at a time on the screen and on uiautomator; two resources at once (#286).
 meet() { # two inkctl runs at once, then the meets the stub recorded, sorted
-    rm -f "$files"/met-wait-* "$files"/meets
-    ADB_MEET=1 run "$@" >/dev/null 2>&1 &
+    rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets
+    ADB_MEET=1 run "$@" >/dev/null 2>"$files/run-err-1" &
     local first=$!
-    ADB_MEET=1 run "$@" >/dev/null 2>&1
+    ADB_MEET=1 run "$@" >/dev/null 2>"$files/run-err-2"
     wait "$first"
     sort "$files/meets" 2>/dev/null | tr '\n' ' '
 }
 check "two taps at once never press together: the second waits for the first" "$(meet tap 1 2)" ""
 check "two screen reads at once never dump together" "$(meet snapshot)" ""
-rm -f "$files"/met-wait-* "$files"/meets
+check "a run held back says once that it waits for the screen" "$(cat "$files"/run-err-* | grep -c 'waiting for another inkctl run to finish with the screen$')" "1"
+rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets
 # The screen reads on, so neither run presses the wake key: that press holds the screen lock, and
 # the snapshot's could wait for the tap, making the meet depend on which run starts first.
 printf 'mWakefulness=Awake\n' > "$files/power"
-ADB_MEET=1 ADB_MEET_TRIES=300 run tap 1 2 >/dev/null 2>&1 &
+ADB_MEET=1 ADB_MEET_TRIES=300 run tap 1 2 >/dev/null 2>"$files/run-err-1" &
 tapping=$!
-ADB_MEET=1 ADB_MEET_TRIES=300 run snapshot >/dev/null 2>&1
+ADB_MEET=1 ADB_MEET_TRIES=300 run snapshot >/dev/null 2>"$files/run-err-2"
 wait "$tapping"
 check "a tap and a screen read use two resources, so they run at once" "$(grep -c ' met started-' "$files/meets" | sed 's/^[1-9][0-9]*$/met/')" "met"
-rm -f "$files"/met-wait-* "$files"/meets "$files/power"
+rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets "$files/power"
 run click @e2 >/dev/null
 check "click presses the element's centre" "$(called 'shell input tap 200 300')" "1"
 run click @e99 >/dev/null 2>&1
@@ -2096,14 +2110,15 @@ check "the request names the action, its module and the tablet's time" "$(action
 check "plugin action presses nothing and reads no screen, and wakes the tablet first (#4)" "$(called 'input tap')$(called 'uiautomator')$(grep -n -E 'keyevent WAKEUP| push ' "$log" | head -1 | grep -c WAKEUP)" "001"
 check "plugin action in JSON answers the plugin's own answer" "$(run plugin action account-sync sync --json | field "['ok'],d['modules']")" "(True, ['todo'])"
 # Two requests at once to one plugin: the second waits for the first's answer, never replaces its file (#471).
-ADB_PUSH_MEET=1 run plugin action account-sync sync --module todo --timeout 10 > "$work/first-action" 2>&1 &
+ADB_PUSH_MEET=1 run plugin action account-sync sync --module todo --timeout 10 > "$work/first-action" 2>"$files/run-err-1" &
 first_action=$!
-second=$(ADB_PUSH_MEET=1 run plugin action account-sync sync --module todo --timeout 10 2>&1)
+second=$(ADB_PUSH_MEET=1 run plugin action account-sync sync --module todo --timeout 10 2>"$files/run-err-2")
 second_status=$?
 wait "$first_action"
 first_status=$?
 check "two plugin actions at once both answer" "$first_status$second_status|$(cat "$work/first-action")|$second" "00|[Bridge] sync todo: 2026-11-16T23:00:01.000Z, 1 added, 0 errors, 0 warnings|[Bridge] sync todo: 2026-11-16T23:00:01.000Z, 1 added, 0 errors, 0 warnings"
-rm -r "$files/push-first" "$files/push-second"
+check "the action held back says once that it waits" "$(cat "$files"/run-err-* | grep -c 'waiting for another inkctl run to finish with the account-sync-action$')" "1"
+rm -rf "$files/push-first" "$files/push-second" "$files"/run-err-*
 # The settings a device round sets and restores (#29): the request carries them, typed; nothing else runs it.
 action_line 'account-sync ACTION_ID 1/1 {"ok":true,"action":"settings","line":"settings: set defaultCalendarId, sendTabletOnly.calendar"}' > "$files/action-answer"
 run plugin action account-sync settings --set defaultCalendarId=cal-1 --set sendTabletOnly.calendar=true >/dev/null
