@@ -555,9 +555,18 @@ def main():
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
+    problems += credits_place_problems((root / "README.md").read_text(encoding="utf-8"))
     for line in problems:
         print(line)
     return 1 if problems else 0
+
+
+def credits_place_problems(readme):
+    """The Credits block sits after «Before you install» and before «License», the owner's place (#427)."""
+    marks = [readme.find(mark) for mark in ("## Before you install", CREDITS_START, "## License")]
+    if -1 in marks or not marks[0] < marks[1] < marks[2]:
+        return ["README.md: the credits must sit after «## Before you install» and before «## License» (#427)"]
+    return []
 
 
 if __name__ == "__main__":

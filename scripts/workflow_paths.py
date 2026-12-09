@@ -16,12 +16,13 @@ GitHub's filter globs (`dir/**` a folder, `*` within one folder). A rule `dir/` 
 `dir/**` or by a wider `parent/**`; a glob or file rule by the same text, by a `parent/**` it lies
 under, or, for a file, by any workflow glob that matches it. A gate with no `validate-*.yml` (such as
 `dry` or `case`) is skipped and listed on one `skip` line; a workflow with no gate fails. Each
-shared package a plugin's `tsconfig.json` names must select that plugin's gate (`unmapped`, #500).
+shared package a plugin's `tsconfig.json` names must select that plugin's gate, and each workspace of
+`packages/package.json` the `packages` gate (`unmapped`, #500, #796).
 A workflow with a concurrency group groups a push to `main` by its SHA, so a newer push never cancels
 it, in progress or queued, and every commit gets a run of its own (`cancels-main`, #577).
 A workflow runs only for what its gate reads (#724): no `validate-<gate>.yml` lists another
-plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, has its
-own workflow), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
+plugin's folder (`foreign`; a check that reads every plugin, such as the screens type check, runs in
+a shared workflow, `validate-renders.yml`), and none lists the whole `registry/**` (`whole-registry`; each consumer lists the
 registry files it reads, and `scan.yml` checks the generated copies).
 
 Prints one `kind<TAB>workflow<TAB>path` line per problem. Exit 0 with none, 1 with problems, 2 on a
@@ -188,7 +189,20 @@ def unmapped_packages(root: pathlib.Path, data: dict) -> list[tuple[str, str, st
         rules = [rule["path"] for rule in data["rules"] if gate in rule["gates"]]
         problems += [("unmapped", f"plugins/{gate}/tsconfig.json", f"{package}/") for package in packages
                      if not any(rule_match(rule, f"{package}/x") for rule in rules)]
-    return problems
+    return problems + unmapped_workspaces(root, data)
+
+
+def unmapped_workspaces(root: pathlib.Path, data: dict) -> list[tuple[str, str, str]]:
+    """Each workspace of packages/package.json whose folder never selects the `packages` gate, which
+    type-checks and tests every workspace: `packages/` alone no longer selects it, so ui-kit's changes
+    skip it (#796), and a new workspace needs its own rule."""
+    manifest = root / "packages" / "package.json"
+    if "packages" not in {gate["name"] for gate in data["gates"]} or not manifest.is_file():
+        return []
+    rules = [rule["path"] for rule in data["rules"] if "packages" in rule["gates"]]
+    return [("unmapped", "packages/package.json", f"packages/{name}/")
+            for name in json.loads(manifest.read_text(encoding="utf-8")).get("workspaces", [])
+            if not any(rule_match(rule, f"packages/{name}/x") for rule in rules)]
 
 
 def main(argv: list[str] | None = None) -> int:

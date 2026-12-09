@@ -14,6 +14,7 @@ colour mark (owner, 2026-12-09, #781); a row whose Name cell shows an icon must 
 README has no Status legend line.
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -114,7 +115,22 @@ def main():
         return 1
     for number, cell in bad:
         print(f"README.md:{number}: {cell!r} is not a status ({', '.join(values)})")
-    return 1 if bad else 0
+    drift = plugin_status_problems(root)
+    for line in drift:
+        print(line)
+    return 1 if bad or drift else 0
+
+
+def plugin_status_problems(root):
+    """Account Sync's README opens with its docs/tools.json status (#490: it said «scaffolded» while
+    docs/tools.json said Beta)."""
+    tools = json.loads((root / "docs" / "tools.json").read_text(encoding="utf-8"))
+    tools = tools["tools"] if isinstance(tools, dict) else tools
+    status = next(tool["status"] for tool in tools if tool["name"].startswith("Account Sync"))
+    readme = "plugins/account-sync/README.md"
+    if f"**Status: {status}.**" in (root / readme).read_text(encoding="utf-8"):
+        return []
+    return [f"{readme}: no «**Status: {status}.**», the status docs/tools.json gives Account Sync"]
 
 
 if __name__ == "__main__":

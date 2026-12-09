@@ -116,6 +116,14 @@ class WorkflowPathsTest(unittest.TestCase):
             self.assertEqual(workflow_paths.check(root)[0],
                              [("unmapped", "plugins/a/tsconfig.json", "packages/core/")])
 
+    def test_a_workspace_must_select_the_packages_gate(self):
+        # `packages/` alone selects only the boundaries, so ui-kit's changes skip the packages gate (#796).
+        folder, root = repository([("packages/", ["boundaries"]), ("packages/core/", ["packages"])], {})
+        with folder:
+            (root / "packages").mkdir()
+            (root / "packages" / "package.json").write_text('{"workspaces": ["core", "kit"]}')
+            self.assertEqual(workflow_paths.check(root)[0], [("unmapped", "packages/package.json", "packages/kit/")])
+
     def test_a_group_that_lets_a_newer_push_to_main_cancel_a_run_fails(self):
         rules = [("plugins/a/", ["a"])]
         folder, root = repository(rules, {"a": ["plugins/a/**"]})

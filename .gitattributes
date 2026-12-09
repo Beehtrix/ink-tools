@@ -1,0 +1,3 @@
+# Files a script writes: GitHub folds them in diffs, and render_evidence.py may skip them (workbench#2736).
+# scripts/registry.py writes the registry reader (#759, #796).
+apps/handwriting-language/src/com/supernotetools/lingo/Registry.java linguist-generated=true

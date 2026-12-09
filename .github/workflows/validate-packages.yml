@@ -1,13 +1,13 @@
 name: Validate shared packages
 
-# Runs only when packages/, the language registry its tests read (registry/languages/) or this file changes;
+# Runs only when a shared package but ui-kit, whose plugin-config.js alone this gate reads (#796), the language registry its tests read (registry/languages/) or this file changes;
 # each generated registry copy lives in packages/, and scan.yml checks it against registry/ (#294); the gate is the subproject's own `npm run validate`.
 on:
   push:
     branches: [main]
-    paths: ['packages/**', 'registry/languages/**', 'scripts/language_registry.py', 'scripts/languages.py', 'scripts/npm_patches.cjs', 'scripts/npm_patches.test.cjs', '.github/workflows/validate-packages.yml']
+    paths: ['packages/package.json', 'packages/package-lock.json', 'packages/jest.config.js', 'packages/babel.config.js', 'packages/tsconfig.base.json', 'packages/base64/**', 'packages/ink-core/**', 'packages/native-build/**', 'packages/pack-store/**', 'packages/picture-search/**', 'packages/plugin-files/**', 'packages/puzzle-core/**', 'packages/sn-adapter/**', 'packages/sync-core/**', 'packages/ui-kit/plugin-config.js', 'registry/languages/**', 'scripts/language_registry.py', 'scripts/languages.py', 'scripts/npm_patches.cjs', 'scripts/npm_patches.test.cjs', '.github/workflows/validate-packages.yml']
   pull_request:
-    paths: ['packages/**', 'registry/languages/**', 'scripts/language_registry.py', 'scripts/languages.py', 'scripts/npm_patches.cjs', 'scripts/npm_patches.test.cjs', '.github/workflows/validate-packages.yml']
+    paths: ['packages/package.json', 'packages/package-lock.json', 'packages/jest.config.js', 'packages/babel.config.js', 'packages/tsconfig.base.json', 'packages/base64/**', 'packages/ink-core/**', 'packages/native-build/**', 'packages/pack-store/**', 'packages/picture-search/**', 'packages/plugin-files/**', 'packages/puzzle-core/**', 'packages/sn-adapter/**', 'packages/sync-core/**', 'packages/ui-kit/plugin-config.js', 'registry/languages/**', 'scripts/language_registry.py', 'scripts/languages.py', 'scripts/npm_patches.cjs', 'scripts/npm_patches.test.cjs', '.github/workflows/validate-packages.yml']
   workflow_dispatch:
 
 permissions:

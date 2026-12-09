@@ -318,10 +318,9 @@ class Pieces(unittest.TestCase):
         self.assertIn("Edit: status Coming soon trails", problems[1])
 
     def test_the_credits_sit_after_before_you_install_and_before_the_license(self):
-        readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        credits = readme.index(readme_figures.CREDITS_START)
-        self.assertLess(readme.index("## Before you install"), credits)  # owner's place (#427)
-        self.assertLess(credits, readme.index("## License"))
+        start = readme_figures.CREDITS_START
+        self.assertEqual(readme_figures.credits_place_problems(f"## Before you install\n{start}\n## License\n"), [])
+        self.assertEqual(len(readme_figures.credits_place_problems(f"{start}\n## Before you install\n## License\n")), 1)
 
     def test_notice_links_are_credited_left_out_or_our_own(self):
         root = Path(tempfile.mkdtemp())
