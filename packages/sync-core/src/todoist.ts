@@ -60,6 +60,10 @@ interface SyncAnswer {
  * it names; a deleted or completed task and a deleted project leave it. An answer with no token is
  * refused before anything changes, so the next pass asks again from the same point (#680).
  */
+/** An answer that refuses the sync token itself: a 4xx other than sign-in and rate (#764). */
+const refusedToken = (status: number | undefined): boolean =>
+  status !== undefined && status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 429;
+
 export function applySync(cache: TodoistCache, answer: SyncAnswer): void {
   if (typeof answer?.sync_token !== 'string' || !answer.sync_token) throw new Error('Todoist POST /sync answered with no sync_token');
   if (answer.full_sync) {
@@ -314,7 +318,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       if ((await errorTag(res)) === services.todoistListFullTag) {
         throw new ListFull(`Todoist ${method} ${path} failed with HTTP ${res.status}: the project holds the most tasks Todoist allows`);
       }
-      throw new Error(`Todoist ${method} ${path} failed with HTTP ${res.status}`);
+      throw Object.assign(new Error(`Todoist ${method} ${path} failed with HTTP ${res.status}`), {status: res.status});
     }
     return res.status === 204 ? null : ((await res.json()) as unknown);
   };
@@ -378,7 +382,17 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       cache.syncToken = undefined;
       cache.account = opts.token;
     }
-    const answer = (await call('POST', '/sync', {sync_token: cache.syncToken ?? '*', resource_types: ['items', 'projects']})) as SyncAnswer;
+    const ask = async (token: string) => (await call('POST', '/sync', {sync_token: token, resource_types: ['items', 'projects']})) as SyncAnswer;
+    let answer: SyncAnswer;
+    try {
+      answer = await ask(cache.syncToken ?? '*');
+    } catch (error) {
+      // A token Todoist refuses (#764): drop it and read in full once, in this pass. Only an
+      // incremental request, and not a sign-in (401, 403) or rate (429) answer, which a full read
+      // would meet as well; a second refusal throws, so a pass never loops.
+      if (!cache.syncToken || !refusedToken((error as {status?: number}).status)) throw error;
+      answer = await ask('*');
+    }
     applySync(cache, answer);
     return {tasks: [...cache.items.values()], projects: [...cache.projects.values()]};
   };

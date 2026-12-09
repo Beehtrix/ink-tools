@@ -60,6 +60,44 @@ export interface BridgeSettings {
    * reads and strips until it has rewritten the titles (#681).
    */
   earlierTitleMarks?: TitleMarks[];
+  /** How often a pass reads the services (#764); absent is `DEFAULT_TODO_INTERVALS`. */
+  todoIntervals?: TodoIntervals;
+}
+
+/** The automatic pass's cadence (#764): in the background, and while the tablet's To-Do app is open. */
+export interface TodoIntervals {
+  backgroundMinutes: number;
+  openSeconds: number;
+}
+
+/** The owner's values (2026-12-09, #764), the one owner of these defaults. */
+export const DEFAULT_TODO_INTERVALS: TodoIntervals = {backgroundMinutes: 5, openSeconds: 20};
+
+/**
+ * The allowed range of each interval (#764's Plan): the floors keep the battery and Todoist's
+ * request limit safe (10 s is 90 requests in 15 minutes), the ceilings keep the list current.
+ */
+export const TODO_INTERVAL_RANGE: Record<keyof TodoIntervals, {min: number; max: number}> = {
+  backgroundMinutes: {min: 2, max: 60},
+  openSeconds: {min: 10, max: 120},
+};
+
+/** Each interval outside its range, with the reason; empty when both are allowed. */
+export function todoIntervalProblems(value: TodoIntervals): string[] {
+  return (Object.keys(TODO_INTERVAL_RANGE) as (keyof TodoIntervals)[]).flatMap(key => {
+    const {min, max} = TODO_INTERVAL_RANGE[key];
+    const n = value[key];
+    return Number.isInteger(n) && n >= min && n <= max ? [] : [`${key} must be a whole number from ${min} to ${max}`];
+  });
+}
+
+export const todoIntervalsOf = (s: BridgeSettings): TodoIntervals => s.todoIntervals ?? DEFAULT_TODO_INTERVALS;
+
+/** Sets both intervals; a value outside its range is refused with its reason, never clamped. */
+export function setTodoIntervals(s: BridgeSettings, next: TodoIntervals): BridgeSettings {
+  const problems = todoIntervalProblems(next);
+  if (problems.length) throw new RangeError(`settings: ${problems.join('; ')}`);
+  return {...s, todoIntervals: {backgroundMinutes: next.backgroundMinutes, openSeconds: next.openSeconds}};
 }
 
 /** The most earlier title-mark sets kept; an older one drops out, as a pass rewrites titles at once. */
@@ -175,6 +213,18 @@ export function parseSettings(raw: string): BridgeSettings {
       throw new Error('settings: earlierTitleMarks is not a list of title marks');
     }
     out.earlierTitleMarks = titles.earlierTitleMarks.map(set => parseTitleMarks(set, 'earlierTitleMarks'));
+  }
+  // Came after schema 1 shipped (#764): absent is the defaults; a wrong type or range throws.
+  const intervals = (value as {todoIntervals?: unknown}).todoIntervals;
+  if (intervals !== undefined) {
+    const i = intervals as Partial<Record<keyof TodoIntervals, unknown>>;
+    if (typeof intervals !== 'object' || intervals === null || typeof i.backgroundMinutes !== 'number' || typeof i.openSeconds !== 'number') {
+      throw new Error('settings: todoIntervals is not a pair of intervals');
+    }
+    const read = {backgroundMinutes: i.backgroundMinutes, openSeconds: i.openSeconds};
+    const problems = todoIntervalProblems(read);
+    if (problems.length) throw new Error(`settings: ${problems.join('; ')}`);
+    out.todoIntervals = read;
   }
   return out;
 }

@@ -1,13 +1,13 @@
 import {applySync, createTodoistProvider, refusalOf, todoistCache} from '../src';
 
 /** A fake `/sync` that answers each request with the next answer and logs what was asked (#680). */
-function syncing(answers: unknown[], fail = new Set<number>()) {
+function syncing(answers: unknown[], fail = new Set<number>(), status = 503) {
   const asked: {url: string; body: Record<string, unknown>}[] = [];
   const fetch = async (url: string, init: {method: string; headers: Record<string, string>; body?: string}) => {
     expect(init.headers.Authorization).toBe('Bearer t');
     asked.push({url: `${init.method} ${url}`, body: init.body ? JSON.parse(init.body) : {}});
     const n = asked.length - 1;
-    if (fail.has(n)) return {ok: false, status: 503, json: async () => ({}), text: async () => ''};
+    if (fail.has(n)) return {ok: false, status, json: async () => ({}), text: async () => ''};
     return {ok: true, status: 200, json: async () => answers[n], text: async () => ''};
   };
   return {asked, fetch};
@@ -90,6 +90,56 @@ describe('Todoist incremental sync (#680)', () => {
     const {fetch} = syncing([{sync_token: 's1', full_sync: true, items: [], projects: [inbox, {id: 'p2', name: 'Casa'}, {id: 'p3', name: 'Cozinha', parent_id: 'p2'}]}]);
     const provider = createTodoistProvider({token: 't', fetch, cache: todoistCache()});
     expect((await provider.lists!()).map(l => l.name)).toEqual(['Inbox', 'Casa', 'Casa ❯ Cozinha']);
+  });
+
+  test('a pass with no change makes one small request (#764)', async () => {
+    const {asked, fetch} = syncing([
+      {sync_token: 's1', full_sync: true, items: [task('1', 'a')], projects: [inbox]},
+      {sync_token: 's2', items: [], projects: []},
+    ]);
+    const provider = createTodoistProvider({token: 't', fetch, cache: todoistCache()});
+    await provider.list();
+    await provider.list();
+    expect(asked).toHaveLength(2);
+    expect(asked[1].body.sync_token).toBe('s1');
+  });
+
+  test('a refused token reads in full once in the same pass (#764)', async () => {
+    const {asked, fetch} = syncing(
+      [
+        {sync_token: 's1', full_sync: true, items: [task('1', 'a')], projects: [inbox]},
+        null,
+        {sync_token: 's5', full_sync: true, items: [task('2', 'b')], projects: [inbox]},
+      ],
+      new Set([1]),
+      400,
+    );
+    const cache = todoistCache();
+    const provider = createTodoistProvider({token: 't', fetch, cache});
+    await provider.list();
+    expect((await provider.list()).map(t => t.remoteId)).toEqual(['2']);
+    expect(asked.map(a => a.body.sync_token)).toEqual(['*', 's1', '*']);
+    expect(cache.syncToken).toBe('s5');
+  });
+
+  test('a second refusal throws, so a pass never loops (#764)', async () => {
+    const {asked, fetch} = syncing([{sync_token: 's1', full_sync: true, items: [], projects: [inbox]}, null, null], new Set([1, 2]), 400);
+    const cache = todoistCache();
+    const provider = createTodoistProvider({token: 't', fetch, cache});
+    await provider.list();
+    await expect(provider.list()).rejects.toThrow(/HTTP 400/);
+    expect(asked).toHaveLength(3);
+    expect(cache.syncToken).toBe('s1');
+  });
+
+  test('a rate or sign-in answer is not a refused token: no full read (#764)', async () => {
+    for (const status of [401, 403, 429]) {
+      const {asked, fetch} = syncing([{sync_token: 's1', full_sync: true, items: [], projects: [inbox]}, null], new Set([1]), status);
+      const provider = createTodoistProvider({token: 't', fetch, cache: todoistCache()});
+      await provider.list();
+      await expect(provider.list()).rejects.toThrow(`HTTP ${status}`);
+      expect(asked).toHaveLength(2);
+    }
   });
 });
 

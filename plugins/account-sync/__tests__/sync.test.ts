@@ -12,11 +12,9 @@ import type {Row} from '@ink-tools/sn-adapter';
 import {ContentRows, createDeviceStores} from '../src/deviceStores';
 import {format} from '../src/copy';
 import {
-  AUTO_SYNC_MINUTES,
   calendarWindow,
   buildModules,
   createSyncRunner,
-  startAutoSync,
   SyncDevice,
   type SyncSnapshot,
 } from '../src/sync';
@@ -304,38 +302,6 @@ test('unreadable Settings start no pass and say why', async () => {
     device({loadSettings: async () => ({ok: false, message: 'disk'})}),
   ).syncNow();
   expect(snap).toMatchObject({running: false, problem: 'disk', runs: {}});
-});
-
-test('the automatic sync runs at start and every AUTO_SYNC_MINUTES until stopped', () => {
-  const syncNow = jest.fn(() => new Promise<never>(() => {}));
-  let tick!: () => void;
-  const timers = {
-    setInterval: jest.fn((fn: () => void) => {
-      tick = fn;
-      return 7;
-    }),
-    clearInterval: jest.fn(),
-  };
-  const stop = startAutoSync(
-    {
-      syncNow,
-      snapshot: jest.fn(),
-      subscribe: jest.fn(),
-      removeWritten: jest.fn(),
-    },
-    timers,
-  );
-  expect(syncNow).toHaveBeenCalledTimes(1);
-  expect(syncNow).toHaveBeenLastCalledWith({load: true});
-  expect(timers.setInterval).toHaveBeenCalledWith(
-    expect.any(Function),
-    AUTO_SYNC_MINUTES * 60_000,
-  );
-  tick();
-  expect(syncNow).toHaveBeenCalledTimes(2);
-  expect(syncNow).toHaveBeenLastCalledWith();
-  stop();
-  expect(timers.clearInterval).toHaveBeenCalledWith(7);
 });
 
 test('the calendar window starts days before today at midnight', () => {

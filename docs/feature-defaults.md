@@ -145,7 +145,8 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar for new tablet events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
 | Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
-| Automatic sync | at plugin start, then every 30 minutes | fixed: a guess until a device round measures the cost; «Sync Now» runs one by hand | - |
+| Automatic sync › Background Interval | at plugin start, then every 5 minutes (2 to 60) | no Settings row yet ([#764](https://github.com/martonpaulo/ink-tools/issues/764)); «Sync Now» runs one by hand | `todoIntervals.backgroundMinutes` |
+| Automatic sync › Interval With To-Do Open | a pass when the To-Do app opens, then every 20 seconds (10 to 120), once the tablet's signal is wired | no Settings row yet ([#764](https://github.com/martonpaulo/ink-tools/issues/764)) | `todoIntervals.openSeconds` |
 
 ## Puzzles
 

@@ -17,7 +17,8 @@ import {deviceRows} from './deviceRows';
 import {createDeviceStores} from './deviceStores';
 import {createSecretStore, importSecretDrops, readGoogleClient} from './secretStore';
 import {loadSettings, saveSettings} from './settingsStore';
-import {createSyncRunner, SyncDevice, SyncRunner, SyncSnapshot} from './sync';
+import {todoIntervalsOf} from '@ink-tools/sync-core';
+import {Cadence, createSyncRunner, SyncDevice, SyncRunner, SyncSnapshot} from './sync';
 
 const secrets = createSecretStore(getPluginDirPath);
 
@@ -34,6 +35,13 @@ export const device: SyncDevice = {
 };
 
 export const bridgeSync: SyncRunner = createSyncRunner(device);
+
+/** The automatic pass's pace from the saved Settings (#764); an unreadable file throws, keeping the pace. */
+export async function todoCadence(load: SyncDevice['loadSettings'] = device.loadSettings): Promise<Cadence> {
+  const read = await load();
+  if (!read.ok) throw new Error(read.message);
+  return {intervals: todoIntervalsOf(read.value), todoOn: read.value.modules.todo};
+}
 
 /** The runner's state for a view, redrawn on each change. */
 export function useSync(runner: SyncRunner = bridgeSync): SyncSnapshot {

@@ -15,6 +15,9 @@ import {
   forgetEarlierTitleMarks,
   MAX_EARLIER_TITLE_MARKS,
   titleMarksOf,
+  DEFAULT_TODO_INTERVALS,
+  setTodoIntervals,
+  todoIntervalsOf,
 } from '../src/settings';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '../src/titles';
 
@@ -160,5 +163,34 @@ describe('the Todoist title marks (#681)', () => {
     expect(() => parseSettings(JSON.stringify({...stored, titleMarks: same}))).toThrow('titleMarks');
     expect(() => parseSettings(JSON.stringify({...stored, titleMarks: {...plus, time: {show: true, format: 'noon'}}}))).toThrow('titleMarks');
     expect(() => parseSettings(JSON.stringify({...stored, earlierTitleMarks: [plus, 'x']}))).toThrow('earlierTitleMarks');
+  });
+});
+
+describe('To-Do intervals (#764)', () => {
+  test('absent reads the owner\'s defaults: 5 minutes, 20 seconds', () => {
+    expect(todoIntervalsOf(defaultSettings())).toEqual({backgroundMinutes: 5, openSeconds: 20});
+    expect(DEFAULT_TODO_INTERVALS).toEqual({backgroundMinutes: 5, openSeconds: 20});
+  });
+
+  test('both edges are allowed and survive a save', () => {
+    for (const edge of [{backgroundMinutes: 2, openSeconds: 10}, {backgroundMinutes: 60, openSeconds: 120}]) {
+      const s = setTodoIntervals(defaultSettings(), edge);
+      expect(todoIntervalsOf(parseSettings(serializeSettings(s)))).toEqual(edge);
+    }
+  });
+
+  test('one past each edge is refused with its reason, never clamped', () => {
+    expect(() => setTodoIntervals(defaultSettings(), {backgroundMinutes: 1, openSeconds: 20})).toThrow(/backgroundMinutes must be a whole number from 2 to 60/);
+    expect(() => setTodoIntervals(defaultSettings(), {backgroundMinutes: 61, openSeconds: 20})).toThrow(RangeError);
+    expect(() => setTodoIntervals(defaultSettings(), {backgroundMinutes: 5, openSeconds: 9})).toThrow(/openSeconds must be a whole number from 10 to 120/);
+    expect(() => setTodoIntervals(defaultSettings(), {backgroundMinutes: 5, openSeconds: 121})).toThrow(RangeError);
+    expect(() => setTodoIntervals(defaultSettings(), {backgroundMinutes: 5, openSeconds: 12.5})).toThrow(RangeError);
+  });
+
+  test('a stored value out of range or of the wrong type fails the load, never falls back to the defaults', () => {
+    const stored = (todoIntervals: unknown) => JSON.stringify({...defaultSettings(), todoIntervals});
+    expect(() => parseSettings(stored({backgroundMinutes: 1, openSeconds: 20}))).toThrow(/from 2 to 60/);
+    expect(() => parseSettings(stored({backgroundMinutes: '5', openSeconds: 20}))).toThrow(/todoIntervals/);
+    expect(() => parseSettings(stored(null))).toThrow(/todoIntervals/);
   });
 });

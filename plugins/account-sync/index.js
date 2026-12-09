@@ -5,7 +5,7 @@
 import {AppRegistry} from 'react-native';
 import App from './App';
 import {name as appName} from './app.json';
-import {bridgeSync} from './src/service';
+import {bridgeSync, todoCadence} from './src/service';
 import {startAutoSync} from './src/sync';
 import {watchProviders} from './src/providerWatch';
 import {
@@ -28,10 +28,11 @@ registerSettingsEntry(() => showPluginView()).catch(error => {
 // BridgeTicks module (BridgeFilesPackage.TICKS_MODULE) instead.
 const timers = nativeTimers('BridgeTicks');
 
-// The automatic sync (#28, #44, #370): one pass when PluginHost loads Bridge, then one every
-// AUTO_SYNC_MINUTES while the host process lives, view or not (docs/supernote.md: every enabled
-// plugin loads into one PluginHost process at its start).
-startAutoSync(bridgeSync, timers);
+// The automatic sync (#28, #44, #370, #764): one pass when PluginHost loads Bridge, then one every
+// Settings' background interval while the host process lives, view or not (docs/supernote.md: every
+// enabled plugin loads into one PluginHost process at its start). Its `foreground` takes the To-Do
+// app's open and close once the tablet's signal is wired (#764's device study).
+startAutoSync(bridgeSync, timers, todoCadence);
 
 // «Sync Now» by command from inkctl, with no screen (#283): `inkctl plugin action account-sync sync`;
 // and the settings a device round sets and restores (#29): `… account-sync settings --set K=V`.

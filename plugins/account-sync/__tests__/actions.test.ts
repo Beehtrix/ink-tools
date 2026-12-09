@@ -81,7 +81,7 @@ test('the automatic sync and the action channel tick on the native timer, which 
   const name = /TICKS_MODULE = "(\w+)"/.exec(java)?.[1];
   expect(name).toBe('BridgeTicks');
   expect(index).toContain(`nativeTimers('${name}')`);
-  expect(index).toMatch(/startAutoSync\(bridgeSync, timers\)/);
+  expect(index).toMatch(/startAutoSync\(bridgeSync, timers, todoCadence\)/);
   expect(index.slice(index.indexOf('startActionChannel({'))).toMatch(/^ {2}timers,\n\}\);/m);
 });
 
