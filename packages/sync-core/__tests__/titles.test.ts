@@ -94,7 +94,7 @@ describe('Todoist bodies with the marks stripped (#680)', () => {
   const c = (title: string): TaskContent => ({title, detail: '', due: null, completed: false});
 
   test('a new tablet task is a plain task, its priority read', () => {
-    expect(toTodoistBody(c('!! Ligar 🔁'))).toEqual({content: 'Ligar', description: '', priority: 3, due_string: 'no date'});
+    expect(toTodoistBody(c('!! Ligar 🔁'))).toEqual({content: 'Ligar', description: '', priority: 3, due: null});
     expect(toTodoistBody(c(''))).toMatchObject({content: UNTITLED});
   });
 

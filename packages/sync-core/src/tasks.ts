@@ -1,5 +1,6 @@
 /** Provider-agnostic two-way task sync. Pure apart from the injected provider and device store. */
 import {ProgressSink, startStep} from './progress';
+import {DeletedRows, noDeletedRows, SyncLink} from './state';
 import {codePoints, cutText, listPath, readListPath} from './titles';
 
 /** What the sync compares and copies. Anything else (priority, labels) is left to each side. */
@@ -78,7 +79,7 @@ export interface TaskProvider {
    * A new task, in the list `listId` when given, in one request: a task never lands in the Inbox on
    * its way to its list (#676). A list that holds the most tasks the service allows throws `ListFull`.
    */
-  create(content: TaskContent, listId?: string): Promise<RemoteTask>;
+  create(content: TaskContent, listId?: string, origin?: TaskOrigin): Promise<RemoteTask>;
   /**
    * Writes the content; null when the task no longer exists on the service. A service may still
    * list a task it already answers 404 for: Todoist did for about 20 minutes after its project was
@@ -96,6 +97,25 @@ export interface TaskProvider {
   archiveList?(remoteId: string): Promise<void>;
   /** Moves the task into the list. */
   move?(remoteId: string, listId: string): Promise<void>;
+  /**
+   * Sends again the writes an earlier pass could not confirm, each with its same id, so the service
+   * applies it once (#765), and answers the creates confirmed since whose links were not kept. A
+   * write the service cannot take now throws: the pass stops before it sends anything new.
+   */
+  replay?(): Promise<Replayed>;
+}
+
+/** The tablet row a create comes from, kept with the write so a lost answer still links it (#765). */
+export interface TaskOrigin {
+  localId: string;
+}
+
+/** What `replay` answers (#765). */
+export interface Replayed {
+  /** The confirmed creates whose links a pass must keep. */
+  created: SyncLink[];
+  /** Each write the service refused for good, which left the queue. */
+  refused: string[];
 }
 
 /** The seam to the tablet's To-Do (sn-adapter implements it over the content provider). */
@@ -170,10 +190,7 @@ export interface TabletLimits {
 }
 
 /** One synced pair. `fingerprint` is the content both sides held after the last sync. */
-export interface TaskLink {
-  remoteId: string;
-  localId: string;
-  fingerprint: string;
+export interface TaskLink extends SyncLink {
   /** `service` when Bridge created the tablet task from the service; only those are removed at cleanup (#89). */
   origin?: 'service';
   /** The tablet list name both sides had at the last pass, null for none; absent in a link made before #680. */
@@ -255,7 +272,7 @@ export function tabletProvider(provider: TaskProvider, limits: TabletLimits | un
       const t = await provider.get(remoteId);
       return t && task(t);
     },
-    create: async (c, listId) => task(await provider.create(c, listId)),
+    create: async (c, listId, origin) => task(await provider.create(c, listId, origin)),
     update: async (remoteId, c) => {
       const was = whole.get(remoteId);
       const detail = was !== undefined && c.detail === tabletDetail(was, limits.detail) ? was : c.detail;
@@ -319,6 +336,8 @@ export interface SyncResult {
   warnings: string[];
   /** The list pairs for the next pass (#680); the given ones when the sides cannot sync lists. */
   listLinks: ListLink[];
+  /** The rows deleted on either side that the next pass must not revive (#765). */
+  deleted: DeletedRows;
 }
 
 /**
@@ -332,7 +351,9 @@ export interface SyncResult {
  *   the list is a delete only when the store reads the whole table and an earlier read held the row,
  *   as the tablet purges a deleted row after its own sync (#676); otherwise it is an error and
  *   removes nothing;
- * - the tablet sees the service through its limits (`tabletProvider`, #676).
+ * - the tablet sees the service through its limits (`tabletProvider`, #676);
+ * - the writes an earlier pass left unconfirmed go first (`replay`), and a row deleted on one side
+ *   is never imported or sent again while the other side still lists it (`deleted`, #765).
  */
 export async function syncTasks(
   service: TaskProvider,
@@ -341,6 +362,7 @@ export async function syncTasks(
   policy: TabletOnlyPolicy = PULL_ONLY,
   givenLists: ListLink[] = [],
   progress?: ProgressSink,
+  givenDeleted: DeletedRows = noDeletedRows(),
 ): Promise<SyncResult> {
   // Each step starts with its total, so Account Sync shows «Sending to Todoist, 3 of 40» (#675).
   // A step with nothing to do is not shown.
@@ -355,7 +377,27 @@ export async function syncTasks(
     errors: [],
     warnings: [],
     listLinks: givenLists,
+    deleted: {remote: [...givenDeleted.remote], local: [...givenDeleted.local]},
   };
+  // The writes an earlier pass sent without an answer go first, with their same ids: a failure
+  // stops the pass before anything new is sent, and a create they confirm is linked (#765).
+  if (provider.replay) {
+    let replayed: Replayed;
+    try {
+      replayed = await provider.replay();
+    } catch (e) {
+      throw new Error(`send the unconfirmed writes again: ${(e as Error).message}`);
+    }
+    result.errors.push(...replayed.refused);
+    const known = new Set(previous.flatMap(l => [l.remoteId, l.localId]));
+    for (const c of replayed.created) {
+      if (known.has(c.remoteId) || known.has(c.localId)) continue;
+      known.add(c.remoteId).add(c.localId);
+      previous = [...previous, {remoteId: c.remoteId, localId: c.localId, fingerprint: c.fingerprint}];
+    }
+  }
+  const deletedRemote = new Set(result.deleted.remote);
+  const deletedLocal = new Set(result.deleted.local);
   // Lists first, so a renamed list has its new name on both sides before the tasks compare theirs.
   step('read');
   const lists = await syncLists(provider, store, givenLists, policy, result);
@@ -395,7 +437,7 @@ export async function syncTasks(
   }
   for (const f of found) {
     const d = devices.get(f.localId);
-    if (!d || taken.has(f.remoteId) || taken.has(f.localId)) continue;
+    if (!d || taken.has(f.remoteId) || taken.has(f.localId) || deletedRemote.has(f.remoteId)) continue;
     taken.add(f.remoteId).add(f.localId);
     previous = [...previous, {remoteId: f.remoteId, localId: f.localId, fingerprint: fingerprint(d), origin: 'service'}];
   }
@@ -417,8 +459,9 @@ export async function syncTasks(
     compared();
   }
 
-  // A finished task is not worth importing.
-  const imports = [...remotes.values()].filter(r => !linkedRemote.has(r.remoteId) && !r.completed);
+  // A finished task is not worth importing, nor one this sync deleted, which the service may list a
+  // while after its delete (#370, #765).
+  const imports = [...remotes.values()].filter(r => !linkedRemote.has(r.remoteId) && !r.completed && !deletedRemote.has(r.remoteId));
   const wrote = step('write', imports.length);
   for (const r of imports) {
     try {
@@ -432,7 +475,9 @@ export async function syncTasks(
   }
   // A row this tool pulled from the service is never a tablet-only task, even unlinked: sending it
   // would make a second copy on the service (#676).
-  const fresh = [...devices.values()].filter(d => !linkedLocal.has(d.localId) && !d.deleted && !d.completed && !store.fromService?.(d));
+  const fresh = [...devices.values()].filter(
+    d => !linkedLocal.has(d.localId) && !d.deleted && !d.completed && !store.fromService?.(d) && !deletedLocal.has(d.localId),
+  );
   // A task made in a tablet list goes to that list's project, the Inbox for none (#680); one whose
   // list is not on the service yet waits for it, never in the Inbox (#676).
   const targetOf = (d: DeviceTask) => (lists && d.list ? lists.byName.get(d.list) : undefined);
@@ -442,7 +487,7 @@ export async function syncTasks(
   for (const d of sends) {
     try {
       const target = targetOf(d);
-      const r = await provider.create(content(d), target);
+      const r = await provider.create(content(d), target, {localId: d.localId});
       result.counts.createdRemote++;
       result.links.push({remoteId: r.remoteId, localId: d.localId, fingerprint: fingerprint(d), ...(lists ? {list: target ? d.list : null} : {})});
     } catch (e) {
@@ -450,6 +495,11 @@ export async function syncTasks(
     }
     sent();
   }
+  // An id leaves the record once its side no longer lists it: the delete has taken there.
+  result.deleted = {
+    remote: [...new Set(result.deleted.remote)].filter(id => remotes.has(id)),
+    local: [...new Set(result.deleted.local)].filter(id => devices.has(id)),
+  };
   return result;
 }
 
@@ -503,6 +553,7 @@ async function syncLinked(
     if (remote) {
       if (fingerprint(remote) !== link.fingerprint) result.warnings.push(`Deleted on the tablet though changed on the service: "${remote.title}"`);
       await provider.remove(link.remoteId);
+      result.deleted.remote.push(link.remoteId);
       result.counts.removedRemote++;
     }
     return null;
@@ -510,6 +561,7 @@ async function syncLinked(
   if (!remote) {
     if (fingerprint(device) !== link.fingerprint) result.warnings.push(`Deleted on the service though changed on the tablet: "${device.title}"`);
     await store.remove(link.localId);
+    result.deleted.local.push(link.localId);
     result.counts.removedLocal++;
     return null;
   }
@@ -543,6 +595,7 @@ async function syncLinked(
       // Gone on the service, though its list still showed it: the same rule as a task gone from
       // the list, the tablet row is removed (#370).
       await store.remove(link.localId);
+      result.deleted.local.push(link.localId);
       result.counts.removedLocal++;
       return null;
     }

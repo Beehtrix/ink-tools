@@ -1,4 +1,5 @@
 import {createTodoistProvider, fromTodoist, localDate, toTodoistBody, updateBody} from '../src';
+import {okCommands} from '../testing/todoist';
 
 type Due = {date?: string; datetime?: string; is_recurring?: boolean};
 const content = (over: Partial<{title: string; detail: string; due: number | null; completed: boolean}> = {}) => ({
@@ -25,23 +26,23 @@ test('bug 1: a date-only Todoist task shows its own day on the tablet', () => {
 test('bug 2: a tablet date goes to Todoist as the local day, with no time', () => {
   // Confirmed at 22:30 local, already the next day in UTC.
   const late = new Date(2026, 11, 1, 22, 30).getTime();
-  expect(toTodoistBody(content({due: late}))).toEqual({content: 'Pay rent', description: '', due_date: '2026-12-01'});
-  expect(updateBody(raw({date: '2026-11-28'}), content({due: late}))).toEqual({due_date: '2026-12-01'});
+  expect(toTodoistBody(content({due: late}))).toEqual({content: 'Pay rent', description: '', due: {date: '2026-12-01'}});
+  expect(updateBody(raw({date: '2026-11-28'}), content({due: late}))).toEqual({due: {date: '2026-12-01'}});
 });
 
 test('bug 2: a timed Todoist task moved one day on the tablet keeps its time of day', () => {
   const before = raw({datetime: '2026-12-01T17:15:00Z'}); // 14:15 local
   const moved = new Date(2026, 11, 2, 9, 41).getTime();
   const body = updateBody(before, content({due: moved}));
-  expect(body).toEqual({due_datetime: '2026-12-02T17:15:00Z'});
+  expect(body).toEqual({due: {date: '2026-12-02T17:15:00Z'}});
   // API v1 writes the time in `date` itself.
-  expect(updateBody(raw({date: '2026-12-01T17:15:00Z'}), content({due: moved}))).toEqual({due_datetime: '2026-12-02T17:15:00Z'});
+  expect(updateBody(raw({date: '2026-12-01T17:15:00Z'}), content({due: moved}))).toEqual({due: {date: '2026-12-02T17:15:00Z'}});
 });
 
 test('the due is sent only when its local day changed', () => {
   const sameDay = new Date(2026, 11, 1, 8).getTime();
   expect(updateBody(raw({date: '2026-12-01'}), content({due: sameDay}))).toEqual({});
-  expect(updateBody(raw({date: '2026-12-01'}), content({due: null}))).toEqual({due_string: 'no date'});
+  expect(updateBody(raw({date: '2026-12-01'}), content({due: null}))).toEqual({due: null});
   expect(updateBody(raw(null), content({due: null}))).toEqual({});
   expect(updateBody(raw(null), content({title: 'Pay rent today', detail: 'by card'}))).toEqual({content: 'Pay rent today', description: 'by card'});
 });
@@ -56,12 +57,16 @@ test('bug 4: a recurring task never gets a due, and completing it is close alone
   const provider = createTodoistProvider({
     token: 't',
     fetch: async (url, init) => {
-      calls.push(`${init.method} ${url}`);
-      return {ok: true, status: 200, json: async () => recurring, text: async () => ''};
+      calls.push(`${init.method} ${url} ${init.body ?? ''}`.trim());
+      return url.endsWith('/sync') ? okCommands(init) : {ok: true, status: 200, json: async () => recurring, text: async () => ''};
     },
+    newId: () => 'u1',
   });
   const done = await provider.update('7', content({due: fromTodoist(recurring).due, completed: true}));
-  expect(calls).toEqual(['GET https://api.todoist.com/api/v1/tasks/7', 'POST https://api.todoist.com/api/v1/tasks/7/close']);
+  expect(calls).toEqual([
+    'GET https://api.todoist.com/api/v1/tasks/7',
+    'POST https://api.todoist.com/api/v1/sync {"commands":[{"type":"item_close","args":{"id":"7"},"uuid":"u1"}]}',
+  ]);
   expect(done?.completed).toBe(true);
 });
 
@@ -72,7 +77,7 @@ describe('the Dates rows (#680)', () => {
     const before = raw(null, {deadline: {date: '2026-12-05'}});
     expect(localDate(fromTodoist(before).due as number)).toBe('2026-12-05');
     expect(updateBody(before, content({due: fromTodoist(before).due}))).toEqual({});
-    expect(updateBody(before, content({due: day10}))).toEqual({due_date: '2026-12-10'});
+    expect(updateBody(before, content({due: day10}))).toEqual({due: {date: '2026-12-10'}});
     // Clearing the date sends nothing: the deadline stays and shows again.
     expect(updateBody(before, content({due: null}))).toEqual({});
   });
@@ -80,18 +85,18 @@ describe('the Dates rows (#680)', () => {
   test('date and deadline: the tablet shows the date and moving it moves the due', () => {
     const before = raw({date: '2026-12-03'}, {deadline: {date: '2026-12-05'}});
     expect(localDate(fromTodoist(before).due as number)).toBe('2026-12-03');
-    expect(updateBody(before, content({due: day10}))).toEqual({due_date: '2026-12-10'});
+    expect(updateBody(before, content({due: day10}))).toEqual({due: {date: '2026-12-10'}});
   });
 
   test('a time in another zone shows the right local day and moves keeping its time', () => {
     // 01:30 in UTC on 2 December is still 1 December in the test zone (UTC-3).
     const before = raw({date: '2026-12-02T01:30:00Z', timezone: 'Europe/London'} as Due);
     expect(localDate(fromTodoist(before).due as number)).toBe('2026-12-01');
-    expect(updateBody(before, content({due: day10}))).toEqual({due_datetime: '2026-12-11T01:30:00Z'});
+    expect(updateBody(before, content({due: day10}))).toEqual({due: {date: '2026-12-11T01:30:00Z'}});
   });
 
   test('no date: a new tablet date goes as a date only', () => {
-    expect(updateBody(raw(null), content({due: day10}))).toEqual({due_date: '2026-12-10'});
+    expect(updateBody(raw(null), content({due: day10}))).toEqual({due: {date: '2026-12-10'}});
   });
 });
 

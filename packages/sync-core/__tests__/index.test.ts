@@ -1,3 +1,4 @@
+import {fakeTodoist, okCommands} from '../testing/todoist';
 import {runTodoModule} from '../src/run';
 import {
   DeviceTask,
@@ -238,11 +239,11 @@ describe('todoist', () => {
   test('maps a task and builds the body', () => {
     expect(fromTodoist(task)).toEqual({remoteId: '7', title: 'Buy milk', detail: 'two', due: Date.parse('2026-11-20T10:00:00Z'), completed: false, modified: Date.parse('2026-11-14T00:00:00Z')});
     expect(fromTodoist({id: '8', content: 'x', due: {date: '2026-11-20'}}).due).toBe(new Date(2026, 10, 20, 12).getTime());
-    expect(toTodoistBody(c('x', {due: new Date(2026, 10, 20, 10).getTime()}))).toEqual({content: 'x', description: '', due_date: '2026-11-20'});
-    expect(toTodoistBody(c('x'))).toMatchObject({due_string: 'no date'});
+    expect(toTodoistBody(c('x', {due: new Date(2026, 10, 20, 10).getTime()}))).toEqual({content: 'x', description: '', due: {date: '2026-11-20'}});
+    expect(toTodoistBody(c('x'))).toMatchObject({due: null});
     // a date-only task read from Todoist stays date-only when written back (#66)
     const back = toTodoistBody(c('x', {due: fromTodoist({id: '8', content: 'x', due: {date: '2026-11-20'}}).due}));
-    expect(back).toMatchObject({due_date: '2026-11-20'});
+    expect(back).toMatchObject({due: {date: '2026-11-20'}});
     expect(back).not.toHaveProperty('due_datetime');
   });
 
@@ -251,15 +252,16 @@ describe('todoist', () => {
     const provider = createTodoistProvider({
       token: 'test-token',
       fetch: async (url, init) => {
-        calls.push(`${init.method} ${url}`);
+        calls.push(`${init.method} ${url} ${init.body ?? ''}`.trim());
         expect(init.headers.Authorization).toBe('Bearer test-token');
+        if (url.endsWith('/sync')) return okCommands(init);
         const body = url.endsWith('/projects') ? {results: []} : url.endsWith('/tasks') && init.method === 'GET' ? {results: [task], next_cursor: 'c2'} : url.includes('cursor=') ? {results: [{...task, id: '9'}]} : task;
         return {ok: true, status: 200, json: async () => body, text: async () => ''};
       },
     });
     expect((await provider.list()).map(t => t.remoteId)).toEqual(['7', '9']);
     await provider.update('7', c('Buy milk', {completed: true}));
-    expect(calls).toContain('POST https://api.todoist.com/api/v1/tasks/7/close');
+    expect(calls[calls.length - 1]).toContain('{"type":"item_close","args":{"id":"7"}');
   });
 
   test('names each task\'s project and marks the Inbox, so the tablet files it in that list (#212)', async () => {
@@ -287,10 +289,10 @@ describe('todoist', () => {
     const calls: string[] = [];
     const provider = createTodoistProvider({
       token: 't',
-      fetch: async (url, init) => (calls.push(`${init.method} ${url}`), {ok: true, status: 200, json: async () => task, text: async () => ''}),
+      fetch: async (url, init) => (calls.push(`${init.method} ${url}`), {ok: false, status: 404, json: async () => ({}), text: async () => ''}),
     });
-    await provider.remove('1/../projects/9');
-    expect(calls).toEqual(['DELETE https://api.todoist.com/api/v1/tasks/1%2F..%2Fprojects%2F9']);
+    expect(await provider.get('1/../projects/9')).toBeNull();
+    expect(calls).toEqual(['GET https://api.todoist.com/api/v1/tasks/1%2F..%2Fprojects%2F9']);
     expect(() => createTodoistProvider({token: 't', baseUrl: 'http://example.com', fetch: async () => ({ok: true, status: 200, json: async () => ({}), text: async () => ''})})).toThrow(/https/);
   });
 
@@ -304,12 +306,15 @@ describe('todoist', () => {
   });
 
   test('an update whose write answers 404 after the read found the task is gone too (#370)', async () => {
+    const todoist = fakeTodoist({items: [{id: '7', content: 'Buy milk'}]});
     const provider = createTodoistProvider({
       token: 't',
-      fetch: async (_url, init) =>
-        init.method === 'GET'
-          ? {ok: true, status: 200, json: async () => task, text: async () => ''}
-          : {ok: false, status: 404, json: async () => ({}), text: async () => ''},
+      fetch: async (url, init) => {
+        const answer = await todoist.fetch(url, init);
+        // Deleted on Todoist between the read and the write.
+        if (init.method === 'GET') todoist.items.get('7')!.is_deleted = true;
+        return answer;
+      },
     });
     expect(await provider.update('7', c('x'))).toBeNull();
   });

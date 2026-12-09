@@ -1,3 +1,4 @@
+import {okCommands} from '../testing/todoist';
 /** The Lists and projects rows of #680: lists and task moves both ways. */
 import {
   DeviceList,
@@ -205,25 +206,29 @@ test('a new tablet task in a list is made in its project in one request, never i
 
 test('the Todoist calls: projects listed, made, renamed, archived, and a task moved', async () => {
   const calls: string[] = [];
+  let n = 0;
   const provider = createTodoistProvider({
     token: 't',
     fetch: async (url, init) => {
       calls.push(`${init.method} ${url.replace('https://api.todoist.com/api/v1', '')} ${init.body ?? ''}`.trim());
-      const body = url.endsWith('/projects') && init.method === 'GET' ? {results: [{id: 'in', name: 'Inbox', inbox_project: true}]} : {id: 'p9', name: 'Viagem'};
+      if (url.endsWith('/sync')) return okCommands(init, {u1: 'p9'});
+      const body = {results: [{id: 'in', name: 'Inbox', inbox_project: true}]};
       return {ok: true, status: 200, json: async () => body, text: async () => ''};
     },
+    newId: () => `u${++n}`,
   });
   expect(await provider.lists!()).toEqual([{remoteId: 'in', name: 'Inbox', own: 'Inbox', inbox: true}]);
   expect(await provider.createList!('Viagem')).toEqual({remoteId: 'p9', name: 'Viagem', own: 'Viagem', inbox: false});
   await provider.renameList!('p9', 'Férias');
   await provider.archiveList!('p9');
   await provider.move!('7', 'p9');
+  const command = (body: object) => `POST /sync ${JSON.stringify({commands: [body]})}`;
   expect(calls).toEqual([
     'GET /projects',
-    'POST /projects {"name":"Viagem"}',
-    'POST /projects/p9 {"name":"Férias"}',
-    'POST /projects/p9/archive',
-    'POST /tasks/7/move {"project_id":"p9"}',
+    command({type: 'project_add', temp_id: 'u1', args: {name: 'Viagem'}, uuid: 'u2'}),
+    command({type: 'project_update', args: {id: 'p9', name: 'Férias'}, uuid: 'u3'}),
+    command({type: 'project_archive', args: {id: 'p9'}, uuid: 'u4'}),
+    command({type: 'item_move', args: {id: '7', project_id: 'p9'}, uuid: 'u5'}),
   ]);
 });
 

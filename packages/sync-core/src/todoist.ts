@@ -1,13 +1,17 @@
 import {HttpFetch, requireHttps} from './http';
+import {createOutbox, newUuid, Outbox, OutboxCommand, OutboxEntry, OutboxVerdict} from './outbox';
 import services from './services.json';
-import {ListFull, RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
+import {fingerprint, ListFull, RemoteList, RemoteTask, Replayed, TaskContent, TaskList, TaskOrigin, TaskProvider} from './tasks';
 import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
 
 /**
- * Todoist as a TaskProvider, over the REST API v1 (https://developer.todoist.com/api/v1/).
+ * Todoist as a TaskProvider, over API v1 (https://developer.todoist.com/api/v1/): reads through the
+ * REST lists or `POST /sync`, and every write as a Sync command with its `uuid`, kept in the outbox
+ * before it is sent, so a write sent again after a lost answer is applied once (#765; Todoist skips
+ * a `uuid` it already ran and still maps its `temp_id`, API v1 › Sync overview). REST writes have no
+ * such id: API v1 ignores `X-Request-Id`.
  * `fetch` is injected so the unit tests run with no network and no token; the token comes from the
  * owner's secure store at runtime and never from the repository.
- * Not yet run against a live account: the owner verifies it on the Mac (issue #44).
  */
 export interface TodoistOptions {
   token: string;
@@ -23,6 +27,10 @@ export interface TodoistOptions {
    * pass rewrites it (#681); #680's set when absent.
    */
   titles?: TitleSettings;
+  /** The writes not confirmed yet, kept by the caller on disk (#765); one in memory when absent. */
+  outbox?: Outbox;
+  /** A new command id; tests fix it. */
+  newId?: () => string;
 }
 
 /** The title marks now, and the sets titles were written with before a change (#681). */
@@ -35,10 +43,10 @@ const DEFAULT_TITLES: TitleSettings = {marks: DEFAULT_TITLE_MARKS};
 
 /**
  * The account's open tasks and projects as the last `/sync` left them, with the token that asks for
- * the changes since (#680). It lives in memory, like the task links, so a restart reads in full once.
+ * the changes since (#680). Account Sync keeps it on disk (#765), so a restart reads only the changes.
  */
 export interface TodoistCache {
-  /** The API token the cache was read with; another token starts over. */
+  /** The `accountKey` of the API token the cache was read with; another token starts over. */
   account?: string;
   syncToken?: string;
   items: Map<string, TodoistTask>;
@@ -46,6 +54,59 @@ export interface TodoistCache {
 }
 
 export const todoistCache = (): TodoistCache => ({items: new Map(), projects: new Map()});
+
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HEX = 16;
+
+/**
+ * Which account a cache belongs to, without the token itself, which never goes in a file (#765): the
+ * 32-bit FNV-1a digest of the token. Not a secret's hash: it only tells one token from another.
+ */
+export function accountKey(signIn: string): string {
+  let hash = FNV_OFFSET;
+  for (let i = 0; i < signIn.length; i++) {
+    hash = Math.imul(hash ^ signIn.charCodeAt(i), FNV_PRIME) >>> 0;
+  }
+  return hash.toString(HEX);
+}
+
+const objectsWithId = (v: unknown, at: string): {id: string}[] => {
+  if (!Array.isArray(v) || !v.every(i => i !== null && typeof i === 'object' && (typeof i.id === 'string' || typeof i.id === 'number'))) {
+    throw new Error(`cache.${at} is not a list of items with an id`);
+  }
+  return v as {id: string}[];
+};
+
+/**
+ * The cache file's codec, the shape plugin-files' durable store takes (#765). The cache is rebuilt
+ * by a full read, so the plugin reads a malformed one as no cache, never as an error that stops the sync.
+ */
+export const todoistCacheCodec = {
+  version: 1,
+  empty: todoistCache,
+  encode: (cache: TodoistCache): unknown => ({
+    account: cache.account,
+    syncToken: cache.syncToken,
+    items: [...cache.items.values()],
+    projects: [...cache.projects.values()],
+  }),
+  decode: (data: unknown): TodoistCache => {
+    const raw = (data ?? {}) as {account?: unknown; syncToken?: unknown; items?: unknown; projects?: unknown};
+    const optionalText = (v: unknown, at: string) => {
+      if (v !== undefined && typeof v !== 'string') throw new Error(`cache.${at} is not a text`);
+      return v;
+    };
+    const items = objectsWithId(raw.items, 'items') as TodoistTask[];
+    const projects = objectsWithId(raw.projects, 'projects') as TodoistProject[];
+    return {
+      account: optionalText(raw.account, 'account'),
+      syncToken: optionalText(raw.syncToken, 'syncToken'),
+      items: new Map(items.map(t => [String(t.id), t])),
+      projects: new Map(projects.map(p => [String(p.id), p])),
+    };
+  },
+};
 
 /** What `POST /sync` answers for `items` and `projects` (https://developer.todoist.com/api/v1/#tag/Sync). */
 interface SyncAnswer {
@@ -222,18 +283,20 @@ export function fromTodoist(t: TodoistTask, parent?: string, counts?: CommentCou
   };
 }
 
+/** A command's `due`: a date or a time, or null for none (API v1 › Due dates). */
+type CommandDue = {date: string} | null;
+
 /**
- * The create body. The tablet keeps a date only, so a due goes as the local `due_date`, never with
- * the time of day the tablet's date picker happened to store (#679). A null due clears the date.
- * The title's priority group is read; a new task is a plain top-level task (#680).
+ * The `item_add` args. The tablet keeps a date only, so a due goes as the local date, never with
+ * the time of day the tablet's date picker happened to store (#679); a null due is none. The
+ * title's priority group is read; a new task is a plain top-level task (#680).
  */
 export function toTodoistBody(c: TaskContent, titles: TitleSettings = DEFAULT_TITLES): Record<string, unknown> {
   const title = readTabletTitle(c.title, false, titles.marks, titles.earlier);
   const {name, overflow} = serviceName(title.name, services.todoistNameMax);
   const body: Record<string, unknown> = {content: name, description: withOverflow(overflow, c.detail)};
   if (title.priority > 1) body.priority = title.priority;
-  if (c.due === null) body.due_string = 'no date';
-  else body.due_date = localDate(c.due);
+  body.due = (c.due === null ? null : {date: localDate(c.due)}) satisfies CommandDue;
   return body;
 }
 
@@ -243,7 +306,7 @@ function withOverflow(overflow: string, detail: string): string {
 }
 
 /**
- * The update body: only what the tablet changed (#679). The title's marks and parent are views and
+ * The `item_update` args: only what the tablet changed (#679). The title's marks and parent are views and
  * never sent; its name goes unless it is the Todoist name or its start (the tablet's 199 cut), and
  * its priority group when it differs (#680). The due goes only when its local day changed and never
  * for a recurring task, whose `due.string` a new date would replace and end; a Todoist time of day
@@ -264,7 +327,7 @@ export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSet
   if (before.due?.is_recurring) return body;
   const was = shownMs(before);
   if (c.due === null) {
-    if (dueMs(before.due) !== null) body.due_string = 'no date';
+    if (dueMs(before.due) !== null) body.due = null satisfies CommandDue;
   } else if (was === null || localDate(c.due) !== localDate(was)) {
     // shortcut: the time of day is kept in the device's zone, which is the task's own zone time
     // unless a daylight-saving change falls between the two zones; send the due's `timezone` too
@@ -273,9 +336,9 @@ export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSet
       const time = new Date(was);
       const day = new Date(c.due);
       day.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0);
-      body.due_datetime = day.toISOString().replace(/\.\d{3}Z$/, 'Z');
+      body.due = {date: day.toISOString().replace(/\.\d{3}Z$/, 'Z')} satisfies CommandDue;
     } else {
-      body.due_date = localDate(c.due);
+      body.due = {date: localDate(c.due)} satisfies CommandDue;
     }
   }
   return body;
@@ -296,6 +359,35 @@ export async function fetchTodoistAccount(opts: TodoistOptions): Promise<string>
   return name && name !== email ? `${name} (${email})` : email;
 }
 
+/** What `POST /sync` answers for commands (API v1 › Sync overview). */
+interface CommandAnswer {
+  sync_status?: Record<string, 'ok' | CommandError>;
+  temp_id_mapping?: Record<string, string | number>;
+}
+
+/** A command Todoist refused: final, never sent again. */
+interface CommandError {
+  error_tag?: string;
+  error?: string;
+  http_code?: number;
+}
+
+/** One command's answer: done, with the id a create made, or refused. */
+type CommandResult = {ok: true; remoteId?: string} | {ok: false; error: CommandError};
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
+
+/** A refused command as the error the sync reports; a full project is `ListFull` (#676). */
+function commandFailure(command: OutboxCommand, error: CommandError): Error {
+  const why = `Todoist refused ${command.type}: ${error.error ?? error.error_tag ?? 'no reason given'}`;
+  if (error.error_tag === services.todoistListFullTag) return new ListFull(`${why}: the project holds the most tasks Todoist allows`);
+  return Object.assign(new Error(why), {status: error.http_code});
+}
+
+/** A refused command whose item is gone, which a delete reads as done and an update as gone. */
+const gone = (result: CommandResult | undefined) => result?.ok === false && result.error.http_code === HTTP_NOT_FOUND;
+
 /** The `error_tag` of a refused request's JSON body; undefined when the body says none. */
 async function errorTag(res: {text(): Promise<string>}): Promise<string | undefined> {
   try {
@@ -310,13 +402,15 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
   const base = requireHttps(opts.baseUrl ?? services.todoistApi, 'Todoist base URL');
   const enc = encodeURIComponent; // an id is one path segment, never a path (#81)
   const titles = opts.titles ?? DEFAULT_TITLES;
+  const outbox = opts.outbox ?? createOutbox();
+  const newId = opts.newId ?? (() => newUuid());
   const call = async (method: string, path: string, body?: unknown, allow404 = false) => {
     const res = await opts.fetch(`${base}${path}`, {
       method,
       headers: {Authorization: `Bearer ${opts.token}`, 'Content-Type': 'application/json'},
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (allow404 && res.status === 404) return null;
+    if (allow404 && res.status === HTTP_NOT_FOUND) return null;
     if (!res.ok) {
       // A project at Todoist's task cap refuses a new task with this tag (#676).
       if ((await errorTag(res)) === services.todoistListFullTag) {
@@ -326,7 +420,82 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     }
     return res.status === 204 ? null : ((await res.json()) as unknown);
   };
-  const getRaw = async (id: string) => (await call('GET', `/tasks/${enc(id)}`, undefined, true)) as TodoistTask | null;
+
+  /**
+   * Sends the entries, at most `todoistCommandsMax` per request, and records each answer in the
+   * outbox. A request that fails keeps its entries for the next pass and throws, except a whole
+   * request Todoist refuses as malformed (400), which is final (API v1 › Sync overview). An entry the
+   * answer does not name stays too.
+   */
+  const send = async (entries: OutboxEntry[]): Promise<Map<string, CommandResult>> => {
+    const results = new Map<string, CommandResult>();
+    for (let i = 0; i < entries.length; i += services.todoistCommandsMax) {
+      const chunk = entries.slice(i, i + services.todoistCommandsMax);
+      let answer: CommandAnswer | null;
+      try {
+        answer = (await call('POST', '/sync', {commands: chunk.map(e => ({...e.command, uuid: e.uuid}))})) as CommandAnswer | null;
+      } catch (error) {
+        if ((error as {status?: number}).status === HTTP_BAD_REQUEST) {
+          await outbox.answered(new Map(chunk.map(e => [e.uuid, {ok: false}])));
+        }
+        throw error;
+      }
+      const verdicts = new Map<string, OutboxVerdict>();
+      for (const e of chunk) {
+        const status = answer?.sync_status?.[e.uuid];
+        if (status === undefined) continue;
+        if (status !== 'ok') {
+          verdicts.set(e.uuid, {ok: false});
+          results.set(e.uuid, {ok: false, error: status});
+          continue;
+        }
+        const temp = e.command.temp_id;
+        const made = temp === undefined ? undefined : answer?.temp_id_mapping?.[temp];
+        // A create confirmed with no new id stays queued: sent again, Todoist maps its temp id.
+        if (temp !== undefined && made === undefined) continue;
+        const result = made === undefined ? {ok: true as const} : {ok: true as const, remoteId: String(made)};
+        verdicts.set(e.uuid, result);
+        results.set(e.uuid, result);
+      }
+      await outbox.answered(verdicts);
+    }
+    return results;
+  };
+
+  /**
+   * One write: its commands kept in the outbox, then sent together. `origin` marks a create's row,
+   * so a lost answer still links it. Each command's answer, in order; one Todoist did not answer
+   * throws, as it is sent again at the next pass.
+   */
+  const write = async (commands: OutboxCommand[], origin?: {localId: string; fingerprint: string}): Promise<CommandResult[]> => {
+    const entries: OutboxEntry[] = commands.map((command, i) => ({uuid: newId(), command, ...(i === 0 && origin ? origin : {})}));
+    await outbox.add(entries);
+    const results = await send(entries);
+    return entries.map(e => {
+      const result = results.get(e.uuid);
+      if (!result) throw new Error(`Todoist did not answer ${e.command.type}; it is sent again at the next pass`);
+      return result;
+    });
+  };
+  /** The command's answer when it was done; else its failure, thrown. */
+  const done = (command: OutboxCommand, result: CommandResult): {ok: true; remoteId?: string} => {
+    if (!result.ok) throw commandFailure(command, result.error);
+    return result;
+  };
+  /** The new id a create command answered. */
+  const created = (command: OutboxCommand, result: CommandResult): string => {
+    const id = done(command, result).remoteId;
+    if (id === undefined) throw new Error(`Todoist answered ${command.type} with no new id`);
+    return id;
+  };
+  /** One command that answers nothing but done or refused. */
+  const one = async (command: OutboxCommand) => {
+    done(command, (await write([command]))[0]);
+  };
+  /** The command that brings the done state to `completed`, when it changed. */
+  const checkCommand = (id: string, completed: boolean, wasCompleted: boolean): OutboxCommand[] =>
+    completed === wasCompleted ? [] : [{type: completed ? 'item_close' : 'item_uncomplete', args: {id}}];
+  const getRaw =async (id: string) => (await call('GET', `/tasks/${enc(id)}`, undefined, true)) as TodoistTask | null;
   /** Its comment marks, read only for a task that has comments (#680). */
   const counts = async (t: TodoistTask): Promise<CommentCounts | undefined> =>
     t.note_count ? commentCounts(await all<TodoistComment>(`/comments?task_id=${enc(String(t.id))}`)) : undefined;
@@ -349,10 +518,6 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
     });
     return String(t.responsible_uid) === (await ownId);
   };
-  const setChecked = async (id: string, completed: boolean, wasCompleted: boolean) => {
-    if (completed !== wasCompleted) await call('POST', `/tasks/${enc(id)}/${completed ? 'close' : 'reopen'}`);
-  };
-
   /** Every item of a paginated list endpoint. */
   const all = async <T>(path: string): Promise<T[]> => {
     const out: T[] = [];
@@ -380,11 +545,12 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       const projects = await all<TodoistProject>('/projects');
       return {tasks: await all<TodoistTask>('/tasks'), projects};
     }
-    if (cache.account !== opts.token) {
+    const account = accountKey(opts.token);
+    if (cache.account !== account) {
       cache.items.clear();
       cache.projects.clear();
       cache.syncToken = undefined;
-      cache.account = opts.token;
+      cache.account = account;
     }
     const ask = async (token: string) => (await call('POST', '/sync', {sync_token: token, resource_types: ['items', 'projects']})) as SyncAnswer;
     let answer: SyncAnswer;
@@ -420,25 +586,38 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       const t = await getRaw(remoteId);
       return t && (await mine(t)) ? read(t) : null;
     },
-    async create(c, listId) {
-      const t = (await call('POST', '/tasks', {...toTodoistBody(c, titles), ...(listId ? {project_id: listId} : {})})) as TodoistTask;
-      await setChecked(String(t.id), c.completed, false);
+    async create(c, listId, origin?: TaskOrigin) {
+      // Made in its project by the add itself, never moved there after (#676); a done task is
+      // closed in the same request, by the temp id.
+      const body = toTodoistBody(c, titles);
+      const add: OutboxCommand = {type: 'item_add', temp_id: newId(), args: {...body, ...(listId ? {project_id: listId} : {})}};
+      const commands = [add, ...checkCommand(add.temp_id!, c.completed, false)];
+      const results = await write(commands, origin && {localId: origin.localId, fingerprint: fingerprint(c)});
+      const id = created(add, results[0]);
+      commands.slice(1).forEach((command, i) => done(command, results[i + 1]));
+      const t: TodoistTask = {...(body as Omit<TodoistTask, 'id'>), id};
       return {...fromTodoist(t, undefined, undefined, titles), completed: c.completed};
     },
     async update(remoteId, c) {
       const before = await getRaw(remoteId);
       if (!before || !(await mine(before))) return null;
       const body = updateBody(before, c, titles);
-      // Nothing but the done state changed, such as a recurring task ticked: `close` alone (#679).
-      const t = Object.keys(body).length
-        ? ((await call('POST', `/tasks/${enc(remoteId)}`, body, true)) as TodoistTask | null)
-        : before;
-      if (!t) return null;
-      await setChecked(remoteId, c.completed, before.checked === true);
+      // Nothing but the done state changed, such as a recurring task ticked: `item_close` alone (#679).
+      const commands: OutboxCommand[] = [
+        ...(Object.keys(body).length ? [{type: 'item_update', args: {id: remoteId, ...body}}] : []),
+        ...checkCommand(remoteId, c.completed, before.checked === true),
+      ];
+      const results = commands.length ? await write(commands) : [];
+      if (results.some(gone)) return null;
+      commands.forEach((command, i) => done(command, results[i]));
+      // The task as the commands left it: the one read before, with the fields they set.
+      const t: TodoistTask = {...before, ...(body as Partial<TodoistTask>)};
       return {...(await read(t)), completed: c.completed};
     },
     async remove(remoteId) {
-      await call('DELETE', `/tasks/${enc(remoteId)}`, undefined, true);
+      const command: OutboxCommand = {type: 'item_delete', args: {id: remoteId}};
+      const [result] = await write([command]);
+      if (!gone(result)) done(command, result);
     },
     // The lists both ways (#680): projects are created at the top level, renamed by their own name,
     // and archived, never deleted.
@@ -446,17 +625,33 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       return projectLists(opts.cache ? (await snapshot()).projects : await all<TodoistProject>('/projects'));
     },
     async createList(name) {
-      const p = (await call('POST', '/projects', {name})) as TodoistProject;
-      return projectLists([p])[0];
+      const add: OutboxCommand = {type: 'project_add', temp_id: newId(), args: {name}};
+      const [result] = await write([add]);
+      return projectLists([{id: created(add, result), name}])[0];
     },
     async renameList(remoteId, name) {
-      await call('POST', `/projects/${enc(remoteId)}`, {name});
+      await one({type: 'project_update', args: {id: remoteId, name}});
     },
     async archiveList(remoteId) {
-      await call('POST', `/projects/${enc(remoteId)}/archive`);
+      await one({type: 'project_archive', args: {id: remoteId}});
     },
     async move(remoteId, listId) {
-      await call('POST', `/tasks/${enc(remoteId)}/move`, {project_id: listId});
+      await one({type: 'item_move', args: {id: remoteId, project_id: listId}});
+    },
+    async replay(): Promise<Replayed> {
+      const pending = outbox.pending();
+      const results = pending.length ? await send(pending) : new Map<string, CommandResult>();
+      const unanswered = new Set(outbox.pending().map(e => e.uuid));
+      if (pending.some(e => unanswered.has(e.uuid))) {
+        throw new Error('Todoist did not answer every write sent again; they are sent at the next pass');
+      }
+      // A write whose item is gone has nothing left to do; any other refusal is reported once.
+      const refused = pending.flatMap(e => {
+        const result = results.get(e.uuid);
+        return result && !result.ok && !gone(result) ? [commandFailure(e.command, result.error).message] : [];
+      });
+      const links = outbox.confirmed().flatMap(e => (e.localId && e.remoteId ? [{localId: e.localId, remoteId: e.remoteId, fingerprint: e.fingerprint ?? ''}] : []));
+      return {created: links, refused};
     },
   };
 }

@@ -10,5 +10,6 @@
   },
   "testObjectName": "teste ink-tools",
   "todoistNameMax": 500,
-  "todoistListFullTag": "MAX_ITEMS_LIMIT_REACHED"
+  "todoistListFullTag": "MAX_ITEMS_LIMIT_REACHED",
+  "todoistCommandsMax": 100
 }

@@ -4,16 +4,17 @@
  * the providers and a clock; this file holds the order and the bookkeeping, so it is tested with
  * fakes and no device.
  *
- * State between passes (the last sync time, the rows the last pull wrote, the task links) is
- * returned to the caller, which keeps it. shortcut: Bridge keeps it in memory until its storage
- * lands (#40); after a restart the first pass only pulls, so a tablet edit made before the restart is
- * overwritten by the source's version.
+ * State between passes (the last sync time, the rows the last pull wrote, the task links, the
+ * deleted record and the writes not confirmed yet) is returned to the caller, which keeps it on disk
+ * per mode (`state.ts`, #765), so a restart goes on where the last pass ended.
  */
 import {CalendarEvent, CalendarProvider, CalendarSyncResult, DeviceCalendarStore, TimeWindow, syncCalendar} from './calendar';
 import {CalendarWriter, DeviceEdit, DeviceRelinker, applyCreated, changedSince, conflictWarnings, pushCalendarEdits} from './push';
 import {ProgressSink, startStep} from './progress';
 import {ActivePlan, ModuleId, ProviderId, TwoWayModule} from './settings';
 import {BlockedReason, CalendarChoice, ModuleRun, calendarRun, tasksRun} from './status';
+import type {Outbox, OutboxEntry} from './outbox';
+import {DeletedRows, noDeletedRows, SyncLink} from './state';
 import {DeviceTaskStore, ListLink, PULL_ONLY, TabletOnlyPolicy, TaskLink, TaskProvider, syncTasks} from './tasks';
 
 /** One calendar service: Google, iCloud or the ICS feeds. Without a writer it is read-only. */
@@ -202,18 +203,29 @@ export interface TodoModule {
   store: DeviceTaskStore;
   /** Hears each step of the pass and its count, as the calendar's does (#675). */
   progress?: ProgressSink;
+  /** The provider's writes not confirmed yet (#765); its confirmed creates leave once their links are kept. */
+  outbox?: Outbox;
 }
 
-/** One to-do pass (#44): the two-way sync, its task and list links kept for the next pass (#680). */
+/**
+ * One to-do pass (#44): the two-way sync, its task and list links and its deleted record kept for
+ * the next pass (#680, #765). The creates the outbox confirmed are in the links now, so they leave it.
+ */
 export async function runTodoModule(
   m: TodoModule,
   links: TaskLink[],
   now: () => number,
   policy: TabletOnlyPolicy = PULL_ONLY,
   listLinks: ListLink[] = [],
-): Promise<{run: ModuleRun; links: TaskLink[]; listLinks: ListLink[]}> {
-  const result = await syncTasks(m.provider, m.store, links, policy, listLinks, m.progress);
-  return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks};
+  deleted: DeletedRows = noDeletedRows(),
+): Promise<{run: ModuleRun; links: TaskLink[]; listLinks: ListLink[]; deleted: DeletedRows}> {
+  // Every entry kept before the pass went to `replay`, which linked each confirmed create; a create
+  // confirmed during the pass leaves once its link is in the result. Any other waits for the next pass.
+  const before = new Set(m.outbox?.entries().map(e => e.uuid));
+  const result = await syncTasks(m.provider, m.store, links, policy, listLinks, m.progress, deleted);
+  const linked = new Set(result.links.map(l => l.remoteId));
+  m.outbox?.clearConfirmed(e => before.has(e.uuid) || (e.remoteId !== undefined && linked.has(e.remoteId)));
+  return {run: tasksRun(now(), result), links: result.links, listLinks: result.listLinks, deleted: result.deleted};
 }
 
 export interface BridgeModules {
@@ -224,18 +236,21 @@ export interface BridgeModules {
 export interface BridgeState {
   calendar: CalendarState;
   links: TaskLink[];
-  /** The to-do list pairs (#680); in memory like the task links. */
+  /** The to-do list pairs (#680). */
   listLinks?: ListLink[];
   /**
    * Epoch ms of each module's first pass in this state's life: only tablet items changed after it
-   * are sent. shortcut: the links live in memory (#40), so after a restart this restarts too and the
-   * next first pass is pull-only again, never a resend; restore it from Settings' `firstLinked` once
-   * the links persist.
+   * are sent. It is kept with the links (#765): a state with no file starts with none, so its first
+   * pass only pulls, never sending again what an earlier build sent and lost the link of.
    */
   firstLinked: Partial<Record<TwoWayModule, number>>;
+  /** The To-Do rows deleted on either side, never revived (#765). */
+  deleted?: DeletedRows;
+  /** The To-Do writes not confirmed yet, kept before they are sent (#765). */
+  outbox?: OutboxEntry[];
+  /** The Digest's links, in the same file as every module's (#765); the Digest has no sync yet (#42). */
+  digest?: {links: SyncLink[]};
 }
-
-export const initialBridgeState = (): BridgeState => ({calendar: {baseline: []}, links: [], firstLinked: {}});
 
 /**
  * One pass over every module `activePlan` allows, each with only the sources that are on. A module
@@ -269,10 +284,11 @@ export async function runBridgeSync(
         const todo = modules.todo;
         if (!plan.providers.includes('todoist')) { runs.todo = notRun('todo', 'todoist-off'); continue; }
         if (!todo) { runs.todo = notRun('todo', 'todoist-signed-out'); continue; }
-        const done = await runTodoModule(todo, state.links, now, policy('todo'), state.listLinks);
+        const done = await runTodoModule(todo, state.links, now, policy('todo'), state.listLinks, state.deleted);
         runs.todo = done.run;
         next.links = done.links;
         next.listLinks = done.listLinks;
+        next.deleted = done.deleted;
         next.firstLinked.todo ??= done.run.at;
       }
       // digest has no sync yet (#39): it is never in a run.

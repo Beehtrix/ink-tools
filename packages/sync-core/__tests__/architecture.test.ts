@@ -6,12 +6,12 @@ const path = require('node:path');
 
 /**
  * Layering guards (#85): a provider file imports no other provider's file, only the seams
- * (`calendar`, `tasks`, `titles`, `http`) and `services.json`, the one owner of the service addresses and
+ * (`calendar`, `tasks`, `titles`, `http`, `outbox`) and `services.json`, the one owner of the service addresses and
  * scopes (#297); and sync-core never imports the device adapter.
  */
 const SRC = path.join(__dirname, '..', 'src');
 const PROVIDERS = ['google', 'todoist', 'ics', 'push'];
-const SEAMS = ['calendar', 'tasks', 'titles', 'http', 'services.json'];
+const SEAMS = ['calendar', 'tasks', 'titles', 'http', 'outbox', 'services.json'];
 
 const importsOf = (file: string): string[] =>
   [...fs.readFileSync(path.join(SRC, `${file}.ts`), 'utf8').matchAll(/from '([^']+)'/g)].map(m => m[1]);

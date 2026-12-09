@@ -1,6 +1,7 @@
 import {CalendarEvent, CalendarProvider, TimeWindow} from '../src/calendar';
 import {CalendarWriter, DeviceEdit} from '../src/push';
-import {CalendarSource, DeviceCalendarEditor, initialBridgeState, runBridgeSync, runCalendarModule} from '../src/run';
+import {CalendarSource, DeviceCalendarEditor, runBridgeSync, runCalendarModule} from '../src/run';
+import {initialBridgeState} from '../src/state';
 import {activePlan, defaultSettings, setModule, setProvider} from '../src/settings';
 import {DeviceTaskStore, TaskProvider} from '../src/tasks';
 
