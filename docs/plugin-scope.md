@@ -55,8 +55,7 @@ Everything done on a lassoed item. `plugins/lasso-actions/`, keeping Word Lookup
 `pluginKey` ([#306](https://github.com/martonpaulo/ink-tools/issues/306)).
 
 - Built: **Lookup** ([lookup](#lookup)), **Headings** («Heading 1» to «Heading 4», [#252](https://github.com/martonpaulo/ink-tools/issues/252); lassoed handwriting becomes a typed heading, [#755](https://github.com/martonpaulo/ink-tools/issues/755)),
-  **Collection** («Add to Collection», «Cut to Collection», «Paste Collection…», [#249](https://github.com/martonpaulo/ink-tools/issues/249), not in
-  the default build, [#671](https://github.com/martonpaulo/ink-tools/issues/671)), **Merge** («Merge Into Picture», landed, its device check open,
+  **Merge** («Merge Into Picture», landed, its device check open,
   [#712](https://github.com/martonpaulo/ink-tools/issues/712)).
 - Moving in: **Image Editing** becomes a module, its editor and Settings included, and the Image
   Editing plugin is uninstalled after the migration ([#717](https://github.com/martonpaulo/ink-tools/issues/717); the editor's redesign,
@@ -348,8 +347,9 @@ Owner decisions of 2026-11-26 (the checklist with each governing issue is in
   handwriting input on the Mac.
 - **OCR and ink-to-text are in.** Mac OCR only reads and indexes; it never writes into the file.
 - **Export is in** as getting his own content out (copy, searchable PDF, Markdown), never sharing.
-- **Collection and Headings on both sides:** the tablet's lasso buttons stay
-  ([#249](https://github.com/martonpaulo/ink-tools/issues/249), [#252](https://github.com/martonpaulo/ink-tools/issues/252)); the Mac gets its own version.
+- **Headings on both sides:** the tablet's lasso buttons stay
+  ([#252](https://github.com/martonpaulo/ink-tools/issues/252)); the Mac gets its own version. The tablet's Collection module was removed
+  ([#741](https://github.com/martonpaulo/ink-tools/issues/741)).
 - **The tablet helper lives inside an existing plugin** ([#304](https://github.com/martonpaulo/ink-tools/issues/304)), never a new plugin slot:
   Import & Export (formerly Device Transfer, then Device Link, [#718](https://github.com/martonpaulo/ink-tools/issues/718)), which keeps its `pluginID` and `pluginKey` ([#369](https://github.com/martonpaulo/ink-tools/issues/369), [#312](https://github.com/martonpaulo/ink-tools/issues/312)).
 - **Resize and rotate or flip are in the first release**, for any selection, pictures already in

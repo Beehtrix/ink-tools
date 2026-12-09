@@ -9,8 +9,8 @@ Lasso Actions is Word Lookup renamed ([#306](https://github.com/martonpaulo/ink-
 `pluginKey` `Lookup` (also `package.json` and `app.json` `name`, the log prefix and `MyStyle/Lookup`),
 so the tablet updates it in place and its private folder keeps its `settings.json`. `src/modules.ts`
 is the module table; a module that is off registers no button (`moduleStates`, `activeLookup` for
-Lookup's own switches). Lookup, Headings, Collection and Merge are built, each in its own folder under `src/` (`src/headings/`, `src/collection/`, `src/merge/`), with button ids of its own (Headings from 2000, then Collection, then Merge, which skips the removed «Convert to Text»'s id). Merge's «Merge Into Picture» ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) replaces the lassoed elements by one picture of the lasso preview, deleted by number and inserted in one `batchUpdatePageElements`; its rules are in `src/merge/run.ts` and `src/merge/merge.ts`, and its device round (template, Undo) is open. A lasso «Convert to Text» was removed for the tablet's own «Recognize as Text», which gives the same text box ([#609](https://github.com/martonpaulo/ink-tools/issues/609)); a settings file that still has its `convert` switch keeps it as an unknown module's.
-The settings file is `{version: 2, modules, lookup, collection}` (`src/settings.ts`); Word Lookup's file, with no `modules` key, is read whole as `lookup` and written once in the new shape at start-up; a module switch a newer build wrote is kept.
+Lookup's own switches). Lookup, Headings and Merge are built, each in its own folder under `src/` (`src/headings/`, `src/merge/`), with button ids of its own (Headings from 2000, then Merge, which skips the ids of the removed Collection and «Convert to Text»). The Collection module was removed, not hidden ([#741](https://github.com/martonpaulo/ink-tools/issues/741)): a settings file with its `modules.collection` switch keeps it as an unknown module's, and its `collection` key is ignored. Merge's «Merge Into Picture» ([#712](https://github.com/martonpaulo/ink-tools/issues/712)) replaces the lassoed elements by one picture of the lasso preview, deleted by number and inserted in one `batchUpdatePageElements`; its rules are in `src/merge/run.ts` and `src/merge/merge.ts`, and its device round (template, Undo) is open. A lasso «Convert to Text» was removed for the tablet's own «Recognize as Text», which gives the same text box ([#609](https://github.com/martonpaulo/ink-tools/issues/609)); a settings file that still has its `convert` switch keeps it as an unknown module's.
+The settings file is `{version: 2, modules, lookup}` (`src/settings.ts`); Word Lookup's file, with no `modules` key, is read whole as `lookup` and written once in the new shape at start-up; a module switch a newer build wrote is kept.
 
 ## Headings
 
@@ -28,24 +28,6 @@ nothing; a failed move keeps the title and says so. The default order is move fi
 1000), set by `inkctl plugin action lasso-actions settings --set headings.moveFirstWaitMs=250` (`null` clears it; `src/actions.ts`, read from `action.json` in `.data/plugin/inktools-lasso-actions/` on the native timer, since adb cannot write the private folder), runs the other order: move, wait that long on lasso reads
 (no timer, which does not fire with the view closed), then title, with no second lasso; its done
 line ends `move first (reads, move, wait, title)`, so a device round times both orders.
-
-## Collection
-
-«Add to Collection» and «Cut to Collection» ([#249](https://github.com/martonpaulo/ink-tools/issues/249)), no-view lasso rows, write the lasso with
-sn-adapter's `saveStickerByLasso` as one host sticker file in the private plugin folder, named
-`collection-<seq>_<left>_<top>_<width>_<height>.sticker` (`src/collection/collection.ts`), so the
-collection survives a restart with no index file; a cut deletes the lassoed ink only after the
-write. «Paste Collection», a NOTE toolbar button, opens `src/ui/CollectionScreen.tsx`: the count,
-Paste, Clear and «Keep After Paste» (saved as `collection.keepAfterPaste`, default off). Paste
-(`src/collection/run.ts`) closes the plugin view, inserts each piece with `insertSticker` and moves
-it with `resizeLassoRect` to its place, asked again at once, up to twice the slowest wait measured, while NOTE has not
-lassoed the piece yet (904; a timer never fired with the view closed, device round 9), sends the move again while NOTE may not have readied the piece (it ignores an early one), then saves the note, which lays the piece on the page before the next paste could drop it, the group shifted onto the page as one, lassoes
-the union with `lassoElements`, then empties the collection unless kept, and keeps it whole when
-the union lasso fails, the one check that the pieces are on the page (device round 9 lost the
-first of two pieces); a failed piece stops the
-paste, keeps the collection and logs the call that failed. With the view in front no lasso call
-reached a pasted piece (device rounds 6 and 7). The host behaviours it rests on (a second paste, the union lasso taking ink already
-there) are Task 1 of [#249](https://github.com/martonpaulo/ink-tools/issues/249); its device round is open.
 
 ## Lookup
 
@@ -71,7 +53,7 @@ keeps only Picture sources and Data saver for pictures, which `modeSearchSetting
 sticker (error 205, owner D62 A, [#35](https://github.com/martonpaulo/ink-tools/issues/35)): picture-search's `insert/strokes.ts` takes the
 outlines of a Commons SVG original, else traces the prepared picture's ink mask (`readInkMask`),
 within a 600-point budget, and `insert/sticker.ts` writes them through `convertElement2Sticker`
-and pastes it with Collection's `pasteStickerAt`, moved to the place a picture takes below the word;
+and pastes it with `pasteStickerAt` (`src/stickerPaste.ts`, the paste and its waits measured for the removed Collection), moved to the place a picture takes below the word;
 a failure inserts the picture. Its device round is open.
 «Insert Definition» ([#115](https://github.com/martonpaulo/supernote-tools/issues/115)), moved here from the retired picture plugin: `src/definition.ts` reads the lasso,
 defines it in pt then es through `src/dictionaries.ts` and inserts a 640 px text box below the word,

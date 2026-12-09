@@ -139,6 +139,7 @@ class Pieces(unittest.TestCase):
         self.assertIn("names its open issue", problems({"name": "F", "status": "In progress"})[0])
         self.assertIn("names no open issue", problems({"name": "F", "issue": 1})[0])
         self.assertIn("`planned` is gone", problems({"name": "F", "status": "Planned", "issue": 1, "planned": True})[0])
+        self.assertIn("`hidden` is gone", problems({"name": "F", "hidden": True})[0])
 
     def test_a_former_display_name_on_a_public_page_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

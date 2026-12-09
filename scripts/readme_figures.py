@@ -415,6 +415,8 @@ def data_problems(root, data):
                                 "drop `issue` or set Planned or In progress")
             if "planned" in f:
                 problems.append(f"{where}: `planned` is gone; set `status` to Planned and name its `issue` (#781)")
+            if "hidden" in f:
+                problems.append(f"{where}: `hidden` is gone: every feature ships or leaves the code (#741)")
         icon = tool.get("icon")
         if not icon or not (root / icon).is_file():
             problems.append(f"docs/tools.json: {tool['name']}: no icon file ({icon or 'no icon'}); draw it with scripts/icons.py")

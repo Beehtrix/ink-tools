@@ -258,7 +258,7 @@ The tablet enables at most 10 plugins and every enabled plugin loads into one Pl
 | Plugin | Modules | Surface | Status |
 | :--- | :--- | :--- | :--- |
 | Smart Pen | Smart Shapes, Real-Time Text, Gestures ([#270](https://github.com/martonpaulo/ink-tools/issues/270)) | the pen while writing | Built ([#305](https://github.com/martonpaulo/ink-tools/issues/305)); Gestures not yet |
-| Lasso Actions | Lookup, Headings, Collection, Merge, Image Editing | any lassoed item | Built ([#306](https://github.com/martonpaulo/ink-tools/issues/306)): Lookup, Headings, Collection and Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)); Image Editing moves in ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
+| Lasso Actions | Lookup, Headings, Merge, Image Editing | any lassoed item | Built ([#306](https://github.com/martonpaulo/ink-tools/issues/306)): Lookup, Headings and Merge ([#712](https://github.com/martonpaulo/ink-tools/issues/712)); Image Editing moves in ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
 | Image Editing | Enhance, Lighter, Darker, Document, Erase, Crop | a lassoed picture | Becomes a Lasso Actions module; the plugin is retired ([#717](https://github.com/martonpaulo/ink-tools/issues/717)) |
 | Import & Export, formerly Device Link ([#718](https://github.com/martonpaulo/ink-tools/issues/718)) | send, receive, the Note Editor helper | the page, notes and files | Built; renamed in its display name only |
 | Account Sync | to-do, calendar, digest | outside services | unchanged |
