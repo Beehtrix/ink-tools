@@ -10,7 +10,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Supernote Notebook</string>
+			<string>Supernote Note</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -53,7 +53,7 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Supernote Notebook</string>
+			<string>Supernote Note</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.martonpaulo.inktools.noteeditor.note</string>
 			<key>UTTypeTagSpecification</key>

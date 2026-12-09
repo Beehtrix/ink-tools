@@ -38,7 +38,7 @@ import Testing
             Issue.record("a reader turned off read the note")
         } catch let failure as InternalFailure {
             #expect(failure.item.id == NoteReader.itemId)
-            #expect(failure.description.hasPrefix("Note Editor cannot open notebooks in this version"))
+            #expect(failure.description.hasPrefix("Note Editor cannot open notes in this version"))
             let log = failure.agentLog.split(separator: "\n")
             #expect(log[0].contains("registry=notefile.format-versions") && log[0].contains("method=readNote"))
             #expect(log[1] == "cause ModuleOff: turned off until 2026-12-31: the format moved")

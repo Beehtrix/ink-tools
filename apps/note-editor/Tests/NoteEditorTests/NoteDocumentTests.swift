@@ -263,7 +263,7 @@ enum Fixtures {
         #expect(failure.reason == "element 1 has more points than bytes")
         #expect(Copy.elementsNotSelectable(failure.reason).hasSuffix(failure.reason))
         #expect(failure.diagnostic.hasPrefix("The strokes and elements of page 1 cannot be read"))
-        #expect(failure.diagnostic.contains("Notebook format") && failure.diagnostic.contains("macOS"))
+        #expect(failure.diagnostic.contains("Note format") && failure.diagnostic.contains("macOS"))
         // Any other read failure gives the marker a plain reason, its words only in the report.
         let other = PageImages.failure(NoteFormatError.blockOutOfRange(address: 9), format: 20_260_016)
         #expect(other.reason == Copy.elementBlockUnreadable)
@@ -276,6 +276,27 @@ enum Fixtures {
         #expect(TabletMessages.message(for: .failed("adb is not installed")).title == Copy.failedTitle)
         #expect(TabletMessages.message(for: .failed("x")).kind == .problem)
         #expect(TabletMessages.noNotes.kind == .empty)
+    }
+
+    /// The failed and missing states speak in the app's words: no tool name, no raw reason (#473).
+    @Test func theTabletFailureStatesNameNoDeveloperTool() {
+        let states = [
+            TabletMessages.message(for: .failed("inkctl: adb is not installed")),
+            TabletMessages.message(forCopy: .failed("adb is not installed")),
+            TabletMessages.message(for: .cancelled),
+            TabletMessages.message(for: .missing),
+        ]
+        for state in states {
+            let text = "\(state.title) \(state.detail ?? "")".lowercased()
+            #expect(!text.contains("inkctl") && !text.contains("adb") && !text.contains("readme"))
+        }
+        #expect(TabletMessages.message(for: .cancelled).title != Copy.failedTitle)
+    }
+
+    /// One word for the file: «note», never «notebook» (#473, D125).
+    @Test func theWindowStatesCallTheFileANote() {
+        let words = [Copy.unreadableTitle, Copy.turnedOffTitle, Copy.noPagesTitle, Copy.pageHasNoWords]
+        #expect(words.allSatisfy { !$0.lowercased().contains("notebook") })
     }
 }
 

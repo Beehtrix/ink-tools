@@ -931,6 +931,16 @@
         }
       }
     },
+    "Check that the tablet is connected and awake, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that the tablet is connected and awake, then try again."
+          }
+        }
+      }
+    },
     "Choose an image to put in the selected image's place." : {
       "localizations" : {
         "en" : {
@@ -1882,16 +1892,6 @@
         }
       }
     },
-    "Fix the problem named above, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fix the problem named above, then try again."
-          }
-        }
-      }
-    },
     "Flip" : {
       "localizations" : {
         "en" : {
@@ -2665,6 +2665,16 @@
         }
       }
     },
+    "Note Editor could not use the tablet's answer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Note Editor could not use the tablet's answer."
+          }
+        }
+      }
+    },
     "Note Editor needs a way to reach the tablet to bring a note from it. Choose one in Tablet Settings." : {
       "localizations" : {
         "en" : {
@@ -2685,12 +2695,12 @@
         }
       }
     },
-    "Notebooks cannot be opened in this version" : {
+    "Notes cannot be opened in this version" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notebooks cannot be opened in this version"
+            "value" : "Notes cannot be opened in this version"
           }
         }
       }
@@ -4058,12 +4068,12 @@
         }
       }
     },
-    "The Headings, text boxes and recognised words, page by page, as Markdown or plain text." : {
+    "The Headings, text boxes and recognized words, page by page, as Markdown or plain text." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The Headings, text boxes and recognised words, page by page, as Markdown or plain text."
+            "value" : "The Headings, text boxes and recognized words, page by page, as Markdown or plain text."
           }
         }
       }
@@ -4258,12 +4268,12 @@
         }
       }
     },
-    "The ink as sharp outlines, over the page's template; its recognised words can be searched and copied." : {
+    "The ink as sharp outlines, over the page's template; its recognized words can be searched and copied." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The ink as sharp outlines, over the page's template; its recognised words can be searched and copied."
+            "value" : "The ink as sharp outlines, over the page's template; its recognized words can be searched and copied."
           }
         }
       }
@@ -4418,6 +4428,16 @@
         }
       }
     },
+    "The request was cancelled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The request was cancelled"
+          }
+        }
+      }
+    },
     "The selection does not fit on the page after this change. Nothing changed." : {
       "localizations" : {
         "en" : {
@@ -4428,12 +4448,12 @@
         }
       }
     },
-    "The selection has no recognised words." : {
+    "The selection has no recognized words." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The selection has no recognised words."
+            "value" : "The selection has no recognized words."
           }
         }
       }
@@ -4538,6 +4558,16 @@
         }
       }
     },
+    "The tablet did not finish the request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet did not finish the request"
+          }
+        }
+      }
+    },
     "The tablet is not connected" : {
       "localizations" : {
         "en" : {
@@ -4598,12 +4628,12 @@
         }
       }
     },
-    "This file is not a notebook the app can read" : {
+    "This file is not a note the app can read" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This file is not a notebook the app can read"
+            "value" : "This file is not a note the app can read"
           }
         }
       }
@@ -4638,12 +4668,12 @@
         }
       }
     },
-    "This notebook has no pages" : {
+    "This note has no pages" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This notebook has no pages"
+            "value" : "This note has no pages"
           }
         }
       }
@@ -4658,12 +4688,12 @@
         }
       }
     },
-    "This page has no recognised words." : {
+    "This page has no recognized words." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This page has no recognised words."
+            "value" : "This page has no recognized words."
           }
         }
       }
@@ -5090,16 +5120,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "inkctl answered something that is not the tablet's template list."
-          }
-        }
-      }
-    },
-    "inkctl could not finish" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "inkctl could not finish"
           }
         }
       }

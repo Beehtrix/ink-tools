@@ -10,9 +10,9 @@ public struct InternalFailure: Error, CustomStringConvertible {
     /// The person's sentence for each copy key.
     public static let copy: [String: String] = [
         "turnedOff":
-            "Note Editor cannot open notebooks in this version because a tablet update changed the notebook format, so update Ink Tools to open them again.",
+            "Note Editor cannot open notes in this version because a tablet update changed the note format, so update Ink Tools to open them again.",
         "writerTurnedOff":
-            "Moving pages and changing templates are off in this version because a tablet update changed the notebook format. Update Ink Tools to use them again.",
+            "Moving pages and changing templates are off in this version because a tablet update changed the note format. Update Ink Tools to use them again.",
     ]
 
     public let item: Registry.Item

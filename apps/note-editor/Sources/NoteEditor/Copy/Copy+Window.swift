@@ -1,18 +1,18 @@
 import Foundation
 import NoteEditorKit
 
-/// The notebook window's words: the sidebar, Find, Share, a live note and Open from Tablet.
+/// The note window's words: the sidebar, Find, Share, a live note and Open from Tablet.
 nonisolated extension Copy {
-    // MARK: Notebook window
+    // MARK: Note window
 
     static let pages = String(localized: "Pages")
     static let loadingPage = String(localized: "Drawing the page…")
     static let pageFailedTitle = String(localized: "This page cannot be drawn")
     static let pageFailedNext = String(localized: "Other pages may still open. Copy the note from the tablet again.")
-    static let unreadableTitle = String(localized: "This file is not a notebook the app can read")
+    static let unreadableTitle = String(localized: "This file is not a note the app can read")
     static let unreadableNext = String(localized: "Open another .note file, or copy the note from the tablet again.")
-    static let turnedOffTitle = String(localized: "Notebooks cannot be opened in this version")
-    static let noPagesTitle = String(localized: "This notebook has no pages")
+    static let turnedOffTitle = String(localized: "Notes cannot be opened in this version")
+    static let noPagesTitle = String(localized: "This note has no pages")
     static let noPagesNext = String(localized: "Open another .note file.")
     static let openAnother = String(localized: "Open Another File…")
     static let pageHasNoImage = String(localized: "The page has no image.")
@@ -49,8 +49,8 @@ nonisolated extension Copy {
     static let toolsMenu = String(localized: "Tools")
     static let copyNoteAsText = String(localized: "Copy Note as Text")
     static let textNotReady = String(localized: "The handwriting is still being read.")
-    static let pageHasNoWords = String(localized: "This page has no recognised words.")
-    static let selectionHasNoWords = String(localized: "The selection has no recognised words.")
+    static let pageHasNoWords = String(localized: "This page has no recognized words.")
+    static let selectionHasNoWords = String(localized: "The selection has no recognized words.")
     static let untitledNote = String(localized: "Note")
     /// The note as a PDF of vector ink with its words searchable, named as Preview's File › Export
     /// as PDF… (#365, #364).
@@ -59,7 +59,7 @@ nonisolated extension Copy {
     static let exportVectorHelp = String(localized: "The ink as sharp outlines, over the page's template.")
     static let exportPDFHelp = String(
         localized: """
-            The ink as sharp outlines, over the page's template; its recognised words can be \
+            The ink as sharp outlines, over the page's template; its recognized words can be \
             searched and copied.
             """)
     static let exportMarkdown = String(localized: "Export as Markdown…")
@@ -72,7 +72,7 @@ nonisolated extension Copy {
             """)
     static let exportWithoutWords = String(localized: "Export Without Words")
     static let exportMarkdownHelp = String(
-        localized: "The Headings, text boxes and recognised words, page by page, as Markdown or plain text.")
+        localized: "The Headings, text boxes and recognized words, page by page, as Markdown or plain text.")
     static let exportFailed = String(localized: "The note could not be exported")
 
     // MARK: Share (#467)
@@ -103,8 +103,10 @@ nonisolated extension Copy {
     static let noNotesNext = String(localized: "Make a note on the tablet, then refresh.")
     static let notFoundTitle = String(localized: "This folder is not on the tablet")
     static let notFoundNext = String(localized: "Go back to the notes folder and choose again.")
-    static let failedTitle = String(localized: "inkctl could not finish")
-    static let failedNext = String(localized: "Fix the problem named above, then try again.")
+    static let failedTitle = String(localized: "The tablet did not finish the request")
+    static let failedDetail = String(localized: "Note Editor could not use the tablet's answer.")
+    static let failedNext = String(localized: "Check that the tablet is connected and awake, then try again.")
+    static let cancelledTitle = String(localized: "The request was cancelled")
     static let copyFailedTitle = String(localized: "The note could not be copied")
     static let openFailedTitle = String(localized: "The note could not be opened")
     static let reportBug = String(localized: "Report a Bug…")

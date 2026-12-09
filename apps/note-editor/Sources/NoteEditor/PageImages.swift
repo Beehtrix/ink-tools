@@ -251,7 +251,7 @@ final class PageImages {
         let mac = ProcessInfo.processInfo.operatingSystemVersionString
         return ElementFailure(
             reason: reason,
-            diagnostic: "\(error) Notebook format \(format). Note Editor \(app), macOS \(mac).")
+            diagnostic: "\(error) Note format \(format). Note Editor \(app), macOS \(mac).")
     }
 
     /// Takes a newer copy of the note (#315): the pages that did not change keep their drawings,

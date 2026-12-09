@@ -274,12 +274,12 @@ enum TabletMessages {
             StateMessage(
                 kind: .problem, title: Copy.notFoundTitle, detail: "\(reason)\n\n\(Copy.notFoundNext)",
                 systemImage: "questionmark.folder")
-        case .failed(let reason):
-            problem(Copy.failedTitle, reason)
+        case .failed:
+            problem(Copy.failedTitle, Copy.failedDetail)
         case .helperOff:
             problem(Copy.failedTitle, failure.words)
         case .cancelled:
-            problem(Copy.failedTitle, Copy.cancelled)
+            problem(Copy.cancelledTitle, Copy.cancelled)
         }
     }
 
@@ -300,8 +300,8 @@ enum TabletMessages {
 
     /// A failed copy keeps the named states, and names the copy for any other failure.
     static func message(forCopy failure: InkctlFailure) -> StateMessage {
-        guard case .failed(let reason) = failure else { return message(for: failure) }
-        return problem(Copy.copyFailedTitle, reason)
+        guard case .failed = failure else { return message(for: failure) }
+        return problem(Copy.copyFailedTitle, Copy.failedDetail)
     }
 
     static func openFailed(_ reason: String) -> StateMessage {
