@@ -197,6 +197,7 @@ export function settingsSections({
                 tool={copy.title}
                 measure={measureStorage}
                 free={freeBridgeStorage}
+                removed={copy['storage.removed']}
                 ask={ask}
                 places={BRIDGE_PLACE_LABELS}
                 log={line => console.log(`[Bridge] ${line}`)}

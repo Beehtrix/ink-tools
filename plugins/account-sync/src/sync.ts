@@ -72,7 +72,7 @@ import type {SecretDrop} from './secretStore';
 import {capabilitiesOf, probeDetails, probeProblems} from './probe';
 import {createPassTracker, LastError, lastErrorOf, PassTracker, watched} from './progress';
 import {logBlocked, logRun} from './statusText';
-import type {SyncStateFiles} from './syncState';
+import {onCacheFreed, type SyncStateFiles} from './syncState';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -535,6 +535,13 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
       log(`[Bridge] sync: the Todoist cache was not saved: ${(e as Error).message}`);
     }
   };
+  // Free removed the cache files: each mode starts its cache again, so the next pass reads in full.
+  onCacheFreed(() => {
+    for (const m of modes.values()) {
+      m.cache = todoistCache();
+      m.savedToken = undefined;
+    }
+  });
   let current: SyncSnapshot = {running: false, runs: {}, probe: {}};
   let pass: Promise<SyncSnapshot> | null = null;
   /** True while `pass` holds a removal, not a sync pass. */

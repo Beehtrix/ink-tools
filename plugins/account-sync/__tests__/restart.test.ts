@@ -10,6 +10,7 @@ import {memoryFiles} from '../../../packages/plugin-files/testing/durableFiles';
 import {fakeTodoist} from '../../../packages/sync-core/testing/todoist';
 import {createDeviceStores} from '../src/deviceStores';
 import {createSyncRunner, type SyncDevice} from '../src/sync';
+import {freeBridgeStorage} from '../src/storage';
 import {CACHE_FILE_PREFIX, STATE_FILE_PREFIX, syncStateFiles} from '../src/syncState';
 import {provider, TASKS} from '../testing/contentRows';
 
@@ -124,6 +125,25 @@ test('no token is written to a file', async () => {
     expect(text).not.toContain('token"');
     expect(text).not.toContain('"token');
   }
+});
+
+test('Free removes the cache while the host runs, and the next pass reads Todoist in full', async () => {
+  const w = world();
+  const host = w.host();
+  await host.syncNow();
+  const cachePath = `${DIR}/${CACHE_FILE_PREFIX}normal.json`;
+  const sizes = async (dir: string) =>
+    ok([...w.disk.files].filter(([path]) => path.startsWith(`${dir}/`)).map(([path, text]) => ({name: path.slice(dir.length + 1), bytes: text.length})));
+  const freed = await freeBridgeStorage(async () => ok(DIR), sizes, async path => ok(await w.disk.port.deleteFile(path)));
+  expect(freed.ok && freed.value.freedBytes).toBeGreaterThan(0);
+  expect(w.disk.files.has(cachePath)).toBe(false);
+
+  // Todoist changes, so the pass has a new token to write.
+  w.todoist.edit({id: 't1', content: 'Buy oat milk'});
+  const fullReads = w.todoist.log.reads.filter(token => token === '*').length;
+  await host.syncNow();
+  expect(w.todoist.log.reads.filter(token => token === '*')).toHaveLength(fullReads + 1);
+  expect(w.disk.files.has(cachePath)).toBe(true);
 });
 
 test('Calendar and Digest state read back through the same store after a restart', async () => {

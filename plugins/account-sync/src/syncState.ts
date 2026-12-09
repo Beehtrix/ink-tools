@@ -16,6 +16,23 @@ export const CACHE_FILE_PREFIX = 'sync-cache.';
 
 const fileName = (prefix: string, mode: SyncMode) => `${prefix}${mode}.json`;
 
+/**
+ * Who hears that Storage's Free removed the cache files: the runner, which drops the cache it holds
+ * in memory, else its next write would put the freed cache back and no full read would run (#765).
+ */
+const cacheFreedListeners = new Set<() => void>();
+
+/** Calls `listener` each time the cache files are freed; returns the call that stops it. */
+export function onCacheFreed(listener: () => void): () => void {
+  cacheFreedListeners.add(listener);
+  return () => cacheFreedListeners.delete(listener);
+}
+
+/** Tells every listener the cache files were freed. */
+export function cacheFreed(): void {
+  cacheFreedListeners.forEach(listener => listener());
+}
+
 /** One file the runner reads once and writes after each change. */
 export type StoredState<T> = Pick<DurableStore<T>, 'load' | 'save' | 'clear'>;
 

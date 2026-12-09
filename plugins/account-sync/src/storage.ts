@@ -11,7 +11,7 @@ import type {StorageShownItem} from '@ink-tools/ui-kit';
 import {fail, getPluginDirPath, MODULE_CODE, ok, type Result} from '@ink-tools/sn-adapter/official';
 import {copy} from './copy';
 import {callFiles} from './files';
-import {CACHE_FILE_PREFIX, STATE_FILE_PREFIX} from './syncState';
+import {CACHE_FILE_PREFIX, cacheFreed, STATE_FILE_PREFIX} from './syncState';
 
 export type FileSizes = (folder: string) => Promise<Result<{name: string; bytes: number}[] | null>>;
 
@@ -87,12 +87,17 @@ export async function freeBridgeStorage(
     return listed;
   }
   let freedBytes = 0;
-  for (const file of (listed.value ?? []).filter(f => isCache(f.name))) {
-    const removed = await remove(`${dir.value.replace(/\/+$/, '')}/${file.name}`);
-    if (!removed.ok) {
-      return fail(MODULE_CODE, `${file.name}: ${removed.message} (freed ${freedBytes} bytes before it)`);
+  try {
+    for (const file of (listed.value ?? []).filter(f => isCache(f.name))) {
+      const removed = await remove(`${dir.value.replace(/\/+$/, '')}/${file.name}`);
+      if (!removed.ok) {
+        return fail(MODULE_CODE, `${file.name}: ${removed.message} (freed ${freedBytes} bytes before it)`);
+      }
+      freedBytes += file.bytes;
     }
-    freedBytes += file.bytes;
+    return ok({freedBytes});
+  } finally {
+    // Even a part freed leaves the cache incomplete, so the runner reads Todoist in full.
+    cacheFreed();
   }
-  return ok({freedBytes});
 }

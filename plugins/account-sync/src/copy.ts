@@ -20,6 +20,8 @@ export const copy = {
   /** The links and unsent writes that keep a restart from making a task twice (#765). */
   'storage.syncState': 'Sync State',
   'storage.todoistCache': 'Todoist Cache',
+  /** What Free removes and what it costs, in its row and its question (#765). */
+  'storage.removed': 'Removes the Todoist Cache. Account Sync reads your Todoist tasks again at the next sync.',
   'storage.packs': SHARED_PACKS_LABEL,
   'storage.shared': SHARED_FILES_LABEL,
   /**
