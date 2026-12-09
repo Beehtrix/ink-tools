@@ -241,5 +241,5 @@ counts and kind names, never content, and exits 1 on a difference
 scripts/compare-snnote.sh
 ```
 
-Unofficial. Not affiliated with or endorsed by Ratta. The reader is ported from
+Independent. Not affiliated with or endorsed by Ratta. The reader is ported from
 [supernote-tool](https://github.com/jya-dev/supernote-tool), Apache-2.0 ([NOTICE](NOTICE.md)).

@@ -1,6 +1,6 @@
 # Contributing to Ink Tools
 
-Ink Tools is a set of unofficial tools for Supernote e-ink tablets. Thank you for helping.
+Ink Tools is a set of independent tools for Supernote e-ink tablets. Thank you for helping.
 Read [`README.md`](README.md) for what each tool does and [`docs/product.md`](docs/product.md) for what the project will and will not do.
 
 ## Report a problem or suggest a change

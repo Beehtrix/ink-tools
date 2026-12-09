@@ -102,7 +102,7 @@ def notes(root, folder):
     asset = asset_file(root, folder)
     file = f"`{asset.replace('<version>', config['versionName'])}`" if asset else "`.snplg`"
     return "\n\n".join([
-        f"{config['name']} {config['versionName']}, an unofficial plugin for Supernote tablets.",
+        f"{config['name']} {config['versionName']}, an independent plugin for Supernote tablets.",
         "## Before you install\n\n" + notice,
         "## Permissions it asks for\n\n" + permissions,
         "## Where it sends data\n\n" + network,

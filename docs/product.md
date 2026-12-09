@@ -18,7 +18,7 @@ Type: product definition. Current rules only; decision history lives in `docs/de
 
 ## What it is
 
-A monorepo of independent, unofficial tools for Supernote e-ink tablets. Each subproject stands
+A monorepo of independent tools for Supernote e-ink tablets. Each subproject stands
 alone, with its own `AGENTS.md`, versioning and releases. They come in four kinds:
 
 - **Plugins**, which run inside the tablet's plugin host on `sn-plugin-lib`:
@@ -54,7 +54,7 @@ Import & Export, Account Sync and Puzzles; Image Editing joins Lasso Actions
 [`plugin-scope.md` › Plugin grouping](plugin-scope.md#plugin-grouping).
 
 «Supernote» is Ratta's trademark, so a tool's name, icon and look carry no brand. The brand appears
-only as a referential use, to say what the tools work with: «Unofficial tools for Supernote e-ink
+only as a referential use, to say what the tools work with: «Independent tools for Supernote e-ink
 tablets», «for Supernote notebooks» in a description
 ([#175](https://github.com/martonpaulo/ink-tools/issues/175), [#177](https://github.com/martonpaulo/ink-tools/issues/177)).
 

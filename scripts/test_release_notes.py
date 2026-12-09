@@ -34,7 +34,7 @@ class Notes(unittest.TestCase):
     def test_notes_hold_the_notice_permissions_and_network(self):
         self.save_tools()
         text = release_notes.notes(self.root, "plugins/pen")
-        self.assertTrue(text.startswith("Pen 0.1.0, an unofficial plugin"))
+        self.assertTrue(text.startswith("Pen 0.1.0, an independent plugin"))
         self.assertIn("**Unofficial.** Use at your own risk.", text)
         self.assertIn(f"- {release_notes.PERMISSIONS[READ][0]}", text)
         self.assertIn("- None: it sends nothing over the network.", text)
