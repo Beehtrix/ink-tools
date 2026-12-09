@@ -271,5 +271,15 @@ export function measurePage() {
         contrast: el.closest('[aria-disabled="true"]') ? undefined : contrastOf(el),
       };
     });
-  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages, settingsTitles};
+  // Each two-pane Settings menu: its pane, whose trailing edge is the divider, and its labels (#773).
+  const menus = [...document.querySelectorAll('[data-kind="sections-pane"]')]
+    .filter(shown)
+    .map(pane => ({
+      pane: boxOf(pane.getBoundingClientRect()),
+      labels: [...pane.querySelectorAll('[data-type="Text"]')]
+        .filter(shown)
+        .map(text => (text.textContent ?? '').trim())
+        .filter(Boolean),
+    }));
+  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages, settingsTitles, menus};
 }

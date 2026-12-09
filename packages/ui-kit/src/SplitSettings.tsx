@@ -25,6 +25,7 @@ import {useBackKey} from './backKey';
 import {ListRow} from './ListRow';
 import {Chevron} from './marks';
 import {metrics} from './metrics';
+import {NavIcon, type NavIconName} from './NavIcon';
 import {NavList} from './NavList';
 import {PagedColumn} from './PagedList';
 import {RowGroup} from './SettingRows';
@@ -47,7 +48,10 @@ export type SettingsSubPage = {
 
 export type SettingsSection = {
   key: string;
+  /** What the section does, never a service's name (#773). */
   label: string;
+  /** The section's icon in the menu, which every menu item has (#773). */
+  icon: NavIconName;
   content: React.ReactNode;
   /** What stays above the section's pages on every page, such as a live preview and its state (#705). */
   fixed?: React.ReactNode;
@@ -240,7 +244,7 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
         <View style={styles.panes}>
           <View nativeID={SECTIONS_PANE_ID} style={styles.left}>
             <NavList
-              items={sections.map(({key, label}) => ({key, label}))}
+              items={sections.map(({key, label, icon}) => ({key, label, icon: <NavIcon name={icon} />}))}
               openKey={shownKey ?? ''}
               onOpen={open}
             />
@@ -276,6 +280,7 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
             <ListRow
               key={section.key}
               title={section.label}
+              leading={<NavIcon name={section.icon} size={metrics.rowIcon} />}
               trailing={<Chevron />}
               onPress={() => open(section.key)}
             />
@@ -297,9 +302,14 @@ const styles = StyleSheet.create({
   grows: {flex: 1},
   // Under the bar's pane title, the divider where the pane title's part of the bar ends.
   // A column of its own, so the size rules never count its rows as one row of buttons (#705).
+  // The divider runs from the line above the panes to the bottom of the screen (#773): the pane
+  // takes back the gap above it and the screen padding under it; its list keeps its place.
   left: {
     flexDirection: 'column',
     width: metrics.navPaneWidth - metrics.screenPadding,
+    marginTop: -metrics.sectionGap,
+    marginBottom: -metrics.screenPadding,
+    paddingTop: metrics.sectionGap,
     borderRightWidth: metrics.separator,
     borderColor: metrics.ink,
   },

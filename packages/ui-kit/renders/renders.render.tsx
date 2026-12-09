@@ -20,12 +20,20 @@ import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
 import {chooseChromium} from './chromium';
 import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
-import {breaksOf, emptyPageBreaks, pageCapBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
+import {breaksOf, emptyPageBreaks, menuBreaks, pageCapBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
 import {KIT_SCREENS} from './kitScreens';
 import type {ReactTestRenderer} from 'react-test-renderer';
+import {MODULE_PROVIDERS} from '@ink-tools/sync-core/settings';
+import {copy as accountSyncCopy} from '../../../plugins/account-sync/src/copy';
 
 const SCREENS = [...KIT_SCREENS, ...PLUGIN_SCREENS];
+
+/**
+ * The services no Settings menu item names (#773): each adapter's display name, from Account
+ * Sync's adapter registry and its `provider.*` copy.
+ */
+const SERVICES = [...new Set(Object.values(MODULE_PROVIDERS).flat())].map(provider => accountSyncCopy[`provider.${provider}`]);
 
 /** The native sizes from the tokens (#272, #411): every text role's size, a screen's own title and the large glyphs. */
 const NATIVE: Native = {
@@ -223,6 +231,8 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     // A Settings page fits one screen and never repeats its title (#715).
     report[screen.name].push(...settingsPagerBreaks(measured.pagedPages ?? []));
     report[screen.name].push(...repeatedTitleBreaks(measured.settingsTitles ?? []));
+    // Every menu item has a function's name, and the divider runs to the bottom (#773).
+    report[screen.name].push(...menuBreaks(measured, SERVICES));
     // Every later page of a paged list, checked as the first (#548): its next arrow pressed.
     // Each page's room and use are kept, to find a page left mostly empty (#594).
     const usage = [...(measured.pagedPages ?? []).slice(0, 1)];

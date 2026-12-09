@@ -1,5 +1,5 @@
 /**
- * The «Todoist Titles» page (#681): which Todoist fields the tablet's To-Do titles show, and with
+ * The «Task Titles» page (#681): which Todoist fields the tablet's To-Do titles show, and with
  * which characters, with a live preview and Restore Defaults. Every change is checked with
  * sync-core's `titleMarksProblems`: a set that reads back without doubt is saved at once and the
  * next pass rewrites the titles; a refused one stays on the page with the reason, naming the
@@ -161,7 +161,7 @@ export function useTitlesSection(
     fixed: slot,
     // Two sections, each a row per group and each group its own page (#715, #738), so every page
     // fits one screen on the Manta turned and the Nomad: this one the priority, the subtasks, the
-    // time and Restore Defaults; «Todoist Titles: Marks» the four marks after a title. Each page's
+    // time and Restore Defaults; «Task Titles: Marks» the four marks after a title. Each page's
     // bar names its group, so no group repeats it as a caption.
     content: null,
     // Restore Defaults acts on every page of both sections, so it ends the page (#715).
@@ -250,6 +250,7 @@ export function useTitlesSection(
     marks: {
       key: 'marks',
       label: copy['titles.marks'],
+      icon: 'marks',
       fixed: slot,
       content: null,
       pages: [

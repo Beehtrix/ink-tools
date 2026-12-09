@@ -90,6 +90,13 @@ export const metrics = {
   titleBarHeight: mm(MM.titleBarHeight.value),
   navMarkWidth: mm(MM.navMarkWidth.value),
   navPaneWidth: mm(MM.navPaneWidth.value),
+  /** A navigation item's icon, its start and its label's start from the screen's edge, and the item's pitch (#773). */
+  navIcon: mm(MM.navIcon.value),
+  navIconStart: mm(MM.navIconStart.value),
+  navLabelStart: mm(MM.navLabelStart.value),
+  navItemPitch: mm(MM.navItemPitch.value),
+  /** A row's leading icon box, as a plugin's icon in Settings › Apps › Plugins (#272, #773). */
+  rowIcon: mm(MM.rowIcon.value),
   paneTitleStart: mm(MM.paneTitleStart.value),
   /** The stroke of the drawn marks: ×, ‹, ›, the radio's ring (#272). */
   markStroke: mm(MM.markStroke.value),

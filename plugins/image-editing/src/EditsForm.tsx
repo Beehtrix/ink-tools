@@ -103,6 +103,7 @@ export function EditsForm({
     ...EDITOR_TABS.map(tab => ({
       key: tab.key,
       label: copy[`tab.${tab.key}`],
+      icon: tab.key,
       content: (
         <RowGroup>
           {editRows(tab.edits)}
@@ -121,9 +122,10 @@ export function EditsForm({
     {
       key: 'history',
       label: copy['settings.history'],
+      icon: 'history' as const,
       content: <RowGroup>{editRows(HISTORY_EDITS)}</RowGroup>,
     },
-    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {key: 'storage', label: copy['settings.storage'], icon: 'storage' as const, content: storage},
     ...developerSections,
   ];
   // Two panes, as the tablet's own Settings (#668, #719); each section's page fits one screen (#715).

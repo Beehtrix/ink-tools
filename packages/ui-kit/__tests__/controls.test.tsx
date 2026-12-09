@@ -24,6 +24,7 @@ import {
   TitleBar,
 } from '../src';
 import {SectionCaption} from '../src/marks';
+import {NavIcon} from '../src/NavIcon';
 import tokens from '../src/tokens.json';
 import {screenBreaks} from '../src/screenBreaks';
 
@@ -56,8 +57,8 @@ const EVERY_CONTROL: [string, React.JSX.Element][] = [
     'NavList',
     <NavList
       items={[
-        {key: 'wifi', label: 'Wi-Fi'},
-        {key: 'display', label: 'Display & Input'},
+        {key: 'wifi', label: 'Wi-Fi', icon: <NavIcon name="connect" />},
+        {key: 'display', label: 'Display & Input', icon: <NavIcon name="general" />},
       ]}
       openKey="wifi"
       onOpen={noop}
@@ -134,8 +135,8 @@ describe('the native controls (#273)', () => {
     const tree = render(
       <NavList
         items={[
-          {key: 'wifi', label: 'Wi-Fi'},
-          {key: 'battery', label: 'Battery'},
+          {key: 'wifi', label: 'Wi-Fi', icon: <NavIcon name="connect" />},
+          {key: 'battery', label: 'Battery', icon: <NavIcon name="storage" />},
         ]}
         openKey="wifi"
         onOpen={onOpen}

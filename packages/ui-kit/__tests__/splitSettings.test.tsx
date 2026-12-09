@@ -12,9 +12,9 @@ import {CLOSE_TEXT} from '../src/problem';
 import {screenBreaks} from '../src/screenBreaks';
 
 const SECTIONS: SettingsSection[] = [
-  {key: 'first', label: 'First sample', content: <Text style={shared.text}>First body</Text>},
-  {key: 'second', label: 'Second sample', content: <Text style={shared.text}>Second body</Text>},
-  {key: 'third', label: 'Third sample', content: <Text style={shared.text}>Third body</Text>},
+  {key: 'first', label: 'First sample', icon: 'todo', content: <Text style={shared.text}>First body</Text>},
+  {key: 'second', label: 'Second sample', icon: 'calendar', content: <Text style={shared.text}>Second body</Text>},
+  {key: 'third', label: 'Third sample', icon: 'digest', content: <Text style={shared.text}>Third body</Text>},
 ];
 
 /** The Manta's window, in layout units, and the Nomad's (renders/html.ts). */
@@ -98,7 +98,7 @@ describe('SplitSettings on a wide window (#668)', () => {
   });
 
   it('never counts the list of sections and the open section as one row of buttons (#705)', () => {
-    const many = ['a', 'b', 'c', 'd', 'e'].map(key => ({key, label: `Sample ${key}`, content: <Text style={shared.text}>Body</Text>}));
+    const many = ['a', 'b', 'c', 'd', 'e'].map(key => ({key, label: `Sample ${key}`, icon: 'general' as const, content: <Text style={shared.text}>Body</Text>}));
     let tree!: ReactTestRenderer;
     act(() => {
       tree = renderer.create(<SplitSettings title="Sample Tool" sections={many} onClose={jest.fn()} />);
@@ -333,6 +333,7 @@ describe('SplitSettings with sub-pages (#738)', () => {
     {
       key: 'first',
       label: 'First sample',
+      icon: 'todo',
       content: <Text style={shared.text}>First body</Text>,
       pages: [
         {key: 'inner', label: 'Inner sample', content: <Text style={shared.text}>Inner body</Text>},

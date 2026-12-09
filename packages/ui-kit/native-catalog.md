@@ -124,8 +124,10 @@ Crop: Language & Region, `0, 0, 1920, 133`.
 
 Crop: Language & Region, `0, 133, 553, 1700`.
 
-- An item: an icon about 64 px at about 30 px from the edge, the label at 140 px, `rowTitle`; one
-  item every 152 px.
+- An item: an icon about 64 px (`navIcon`) at about 30 px from the edge (`navIconStart`), the label
+  at 140 px (`navLabelStart`), `rowTitle`; one item every 152 px (`navItemPitch`). Every item has
+  its icon; ui-kit draws them in the outline style with the mark stroke (`NavIcon`,
+  [#773](https://github.com/martonpaulo/ink-tools/issues/773)).
 - The line under each item, the last too: dotted, 2 px (a 1 px black line between two half-grey
   ones), dashes of 6 px and gaps of about 6 px.
 - The open item: a black bar 9 px wide (`navMarkWidth`), 147 px tall, at the item's trailing

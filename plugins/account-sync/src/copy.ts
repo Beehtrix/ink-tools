@@ -264,9 +264,9 @@ export const copy = {
   'ics.invalid': 'This is not a feed address. Use one that starts with https:// or webcal://.',
   'ics.off': 'Turn on Calendar and ICS to add or remove a feed.',
   'ics.full': 'Account Sync keeps at most {max} feeds. Remove one to add another.',
-  /** The «Todoist Titles» page (#681): which Todoist fields a To-Do title shows, and how. */
-  'titles.title': 'Todoist Titles',
-  'titles.marks': 'Todoist Titles: Marks',
+  /** The «Task Titles» page (#681): which Todoist fields a To-Do title shows, and how. */
+  'titles.title': 'Task Titles',
+  'titles.marks': 'Task Titles: Marks',
   'titles.discard': 'Discard changes that were not saved?',
   'titles.discard.yes': 'Discard',
   'titles.preview': PREVIEW_TEXT,

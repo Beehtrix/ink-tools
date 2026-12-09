@@ -1,5 +1,5 @@
 /**
- * The «Todoist Titles» section (#681, #705): live preview, refusals naming the fields, Restore
+ * The «Task Titles» section (#681, #705): live preview, refusals naming the fields, Restore
  * Defaults, and its place in Settings' two panes.
  */
 import React from 'react';
@@ -126,7 +126,7 @@ test('Restore Defaults asks first, then brings back exactly #680 set', async () 
   expect(saved.at(-1)).toEqual(DEFAULT_TITLE_MARKS);
 });
 
-/** Account Sync's Settings with the «Todoist Titles» section, as App draws them on the Manta. */
+/** Account Sync's Settings with the «Task Titles» section, as App draws them on the Manta. */
 function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: Ask; onClose?: () => void}) {
   const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
   const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next), ask);
@@ -139,7 +139,7 @@ function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: 
   );
 }
 
-describe('Todoist Titles in Settings (#705)', () => {
+describe('Task Titles in Settings (#705)', () => {
   beforeEach(() => {
     jest.spyOn(Dimensions, 'get').mockReturnValue({width: 1024, height: 1365.3, scale: 1.875, fontScale: 1});
   });

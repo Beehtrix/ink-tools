@@ -82,6 +82,8 @@ export type Measured = {
   settingsTitles?: {bar: string[]; captions: string[]}[];
   /** Each radio's ring, with the box of its list of radio rows (#546). */
   rings?: {name: string; box: Box; list: Box}[];
+  /** Each two-pane Settings menu: its pane, whose trailing edge is the divider, and its items' labels (#773). */
+  menus?: {pane: Box; labels: string[]}[];
 };
 
 /** The limits of the screen-layout rules (#548, #575, #576, #578). */
@@ -134,6 +136,30 @@ export function settingsPagerBreaks(pages: NonNullable<Measured['pagedPages']>):
   return pages
     .filter(page => page.settings && page.paged)
     .map(page => `the Settings page ${page.name} pages: split its rows into more sidebar sections, named by what they hold (#715)`);
+}
+
+/**
+ * The breaks of a two-pane Settings menu (#773): its divider, the pane's trailing edge, runs to
+ * the bottom of the screen, as the native one does; and no item names a service, such as a
+ * provider of Account Sync's adapters (`services`): the menu names what a section does.
+ */
+export function menuBreaks({screen, menus = []}: Pick<Measured, 'screen' | 'menus'>, services: readonly string[]): string[] {
+  const found: string[] = [];
+  for (const {pane, labels} of menus) {
+    const short = screen.bottom - pane.bottom;
+    if (short > TOLERANCE) {
+      found.push(`the Settings menu's divider ends ${Math.round(short)} units above the bottom of the screen: it runs to the bottom (#773)`);
+    }
+    for (const label of labels) {
+      // Word by word, so «ICS» never matches inside another word, such as «Physics».
+      const words = label.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+      const service = services.find(name => words.includes(name.toLowerCase()));
+      if (service) {
+        found.push(`the Settings menu item «${label}» names the service «${service}»: name what the section does (#773)`);
+      }
+    }
+  }
+  return found;
 }
 
 /**

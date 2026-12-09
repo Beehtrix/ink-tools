@@ -240,6 +240,7 @@ function SettingsScreen({
     {
       key: 'general',
       label: copy['settings.general'],
+      icon: 'general',
       content: (
         // One switch per module (#306); an off module's section leaves the list.
         <RowGroup caption={copy['settings.modules']}>
@@ -264,11 +265,13 @@ function SettingsScreen({
           {
             key: 'lookup',
             label: copy['module.lookup'],
+            icon: 'lookup' as const,
             content: group(BUTTONS.filter(button => 'key' in button.switch)),
           },
           {
             key: 'translate',
             label: copy['settings.translate'],
+            icon: 'translate' as const,
             // Only the directions between two languages of My Languages, and a note saying so (#726).
             content: (() => {
               const directions = BUTTONS.filter(button => 'direction' in button.switch);
@@ -286,6 +289,7 @@ function SettingsScreen({
           {
             key: 'sources',
             label: copy['settings.sources'],
+            icon: 'sources' as const,
             content: (
               <>
                 <RowGroup>
@@ -315,6 +319,7 @@ function SettingsScreen({
           {
             key: 'headings',
             label: copy['module.headings'],
+            icon: 'headings' as const,
             content: (
               <ChoiceList
                 title={copy['settings.headingSize']}
@@ -332,8 +337,8 @@ function SettingsScreen({
       : []),
     // The person's languages, which every tool follows (#726), beside the packs that serve them.
     languages,
-    {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
-    {key: 'storage', label: copy['settings.storage'], ...storage},
+    {key: 'packs', label: copy['settings.packs'], icon: 'packs', content: <PacksGroup deps={packDeps} />},
+    {key: 'storage', label: copy['settings.storage'], icon: 'storage', ...storage},
     ...developerSections,
   ];
   // Two panes, as the tablet's own Settings (#668, #705); the view owns Back and the ×.

@@ -16,7 +16,7 @@ import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-ed
 import {copy as imageEditingCopy} from '../../../plugins/image-editing/src/copy';
 import {copy as lassoCopy} from '../../../plugins/lasso-actions/src/copy';
 import {copy as deviceLinkCopy} from '../../../plugins/device-link/src/copy';
-import type {StorageShownItem} from '@ink-tools/ui-kit';
+import type {SettingsSection, StorageShownItem} from '@ink-tools/ui-kit';
 
 async function mount(element: React.ReactElement): Promise<ReactTestRenderer> {
   let tree!: ReactTestRenderer;
@@ -259,10 +259,11 @@ function Storage(): React.JSX.Element {
  * Sample Settings of four sections (#668): each fits one screen, as every Settings page must, but the
  * list the person grows, which may page (#715). Synthetic data only.
  */
-const SPLIT_SECTIONS = [
+const SPLIT_SECTIONS: SettingsSection[] = [
   {
     key: 'general',
     label: 'General',
+    icon: 'general',
     content: (
       <RowGroup caption="Modules">
         <SwitchRow title="Sample module" subtitle="A sample subtitle" value onChange={noop} />
@@ -273,6 +274,7 @@ const SPLIT_SECTIONS = [
   {
     key: 'choices',
     label: 'Sample choices',
+    icon: 'adjust',
     content: (
       <>
         <ChoiceList title="Size" choices={SIZES.slice(0, 4).map(label => ({value: label, label}))} value={SIZES[1]} onChange={noop} />
@@ -287,6 +289,7 @@ const SPLIT_SECTIONS = [
   {
     key: 'list',
     label: 'Sample list',
+    icon: 'titles',
     grows: true,
     content: (
       <RowGroup>
@@ -296,7 +299,7 @@ const SPLIT_SECTIONS = [
       </RowGroup>
     ),
   },
-  {key: 'about', label: 'About', content: <RowGroup note="A sample note about this tool." />},
+  {key: 'about', label: 'About', icon: 'about', content: <RowGroup note="A sample note about this tool." />},
 ];
 
 /**
@@ -391,7 +394,7 @@ function SectionStorage({tool, items, measuring = false, removed}: {tool: string
     removed,
     log: noop,
   });
-  return <SplitSettings title={tool} sections={[{key: 'storage', label: lassoCopy['settings.storage'], ...storage}]} onClose={noop} />;
+  return <SplitSettings title={tool} sections={[{key: 'storage', label: lassoCopy['settings.storage'], icon: 'storage', ...storage}]} onClose={noop} />;
 }
 
 /**

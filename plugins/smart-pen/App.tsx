@@ -206,6 +206,7 @@ function Settings({
     {
       key: 'general',
       label: copy['settings.general'],
+      icon: 'general',
       content: (
         // Until the settings file is read the switches show their defaults, grey and not acting,
         // so a press never writes over a file not yet read (owner D101 A, #528).
@@ -234,6 +235,7 @@ function Settings({
     sections.push({
       key: 'text',
       label: copy['module.text'],
+      icon: 'text',
       content: (
         <>
           <RowGroup>
@@ -266,6 +268,7 @@ function Settings({
     sections.push({
       key: 'shapes',
       label: copy['module.shapes'],
+      icon: 'shapes',
       content: null,
       pages: [
         {
@@ -318,6 +321,7 @@ function Settings({
     sections.push({
       key: 'gestures',
       label: gestureCopy['settings.title'],
+      icon: 'gestures',
       content: <RowGroup note={[gestureNeeds.what, ...gestureNeeds.steps]} />,
       pages: GESTURES.map(gesture => ({
         key: gesture,
@@ -343,7 +347,7 @@ function Settings({
     });
   }
   sections.push(
-    {key: 'storage', label: copy['settings.storage'], content: storage},
+    {key: 'storage', label: copy['settings.storage'], icon: 'storage', content: storage},
     ...developerSections,
   );
   // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said in the row

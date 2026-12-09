@@ -18,7 +18,7 @@ function Sample(props: Omit<DeveloperToolsProps, 'config'>): React.JSX.Element {
   return (
     <SplitSettings
       title="Sample Tool"
-      sections={[{key: 'general', label: 'General', content: <Text style={shared.text}>General body</Text>}, ...developer]}
+      sections={[{key: 'general', label: 'General', icon: 'general', content: <Text style={shared.text}>General body</Text>}, ...developer]}
       onClose={() => {}}
     />
   );

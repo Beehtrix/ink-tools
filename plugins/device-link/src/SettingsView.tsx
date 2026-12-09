@@ -250,6 +250,7 @@ export function SettingsForm({
     {
       key: 'devices',
       label: copy.devicesSection,
+      icon: 'devices',
       grows: true,
       content: (
         <>
@@ -304,6 +305,7 @@ export function SettingsForm({
     {
       key: 'receive',
       label: copy.receiveSection,
+      icon: 'receive',
       content: (
         <RowGroup note={copy.receiveInBackgroundNote}>
           <SwitchRow
@@ -320,6 +322,7 @@ export function SettingsForm({
       // The bar names the page, so its group has no caption of its own (#715).
       key: 'buttons',
       label: copy.insertHeading,
+      icon: 'buttons',
       content: (
         // Each insert button exists only while its switch is on (#710); at its default, on, until the file is read.
         <RowGroup note={copy.insertNote}>
@@ -341,6 +344,7 @@ export function SettingsForm({
           {
             key: 'connect',
             label: copy.connectSection,
+            icon: 'connect' as const,
             content: <RowGroup note={copy.connectNote}>{null}</RowGroup>,
             pages: [{key: 'todoist', label: copy.connectTodoist, content: <HandoverView ports={handover} />}],
           },
@@ -352,6 +356,7 @@ export function SettingsForm({
           {
             key: 'storage',
             label: copy.storageSection,
+            icon: 'storage' as const,
             content: (
               <StorageGroup
                 tool={copy.title}

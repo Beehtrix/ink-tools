@@ -22,6 +22,9 @@ export {SOLVED_VIEW_ID, SolvedView} from './SolvedView';
 export {TitleBar} from './TitleBar';
 export type {BarAction, TitleBarProps} from './TitleBar';
 export {NavList} from './NavList';
+// Each Settings menu item's icon, in the native outline style (#773).
+export {NAV_ICON_NAMES, NavIcon, navIconId} from './NavIcon';
+export type {NavIconName} from './NavIcon';
 export {Tabs} from './Tabs';
 export type {TabItem, TabsProps} from './Tabs';
 // An editor's tabs: equal segments in one rounded outline, the open one black (#719).

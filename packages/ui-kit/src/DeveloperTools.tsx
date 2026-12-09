@@ -118,6 +118,7 @@ export function useDeveloperTools({config, tools, rows, pages = [], detailedLogs
   const about: SettingsSection = {
     key: ABOUT_KEY,
     label: ABOUT_TEXT,
+    icon: 'about',
     content: (
       <>
         <RowGroup>
@@ -142,6 +143,7 @@ export function useDeveloperTools({config, tools, rows, pages = [], detailedLogs
   const developer: SettingsSection = {
     key: DEVELOPER_KEY,
     label: DEVELOPER_TEXT.section,
+    icon: 'developer',
     returnTo: ABOUT_KEY,
     content: (
       <>

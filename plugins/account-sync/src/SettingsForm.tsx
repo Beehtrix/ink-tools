@@ -82,7 +82,7 @@ export type SettingsFormProps = {
    * while To-Do is open needs it. Unknown until read, so nothing shows before.
    */
   helperMissing?: boolean;
-  /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
+  /** The «Task Titles» section (#681), listed before Storage; without it, no such section. */
   titles?: Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks?: SettingsSection};
   /** About and the Developer Tools behind its switch, ui-kit's `useDeveloperTools`, listed last (#766). */
   developer?: SettingsSection[];
@@ -107,7 +107,7 @@ export function settingsSections({
     const row = modules.find(m => m.id === module);
     const signIns = row?.signIns ?? [];
     if (loading) {
-      return {key: module, label: name, content: (
+      return {key: module, label: name, icon: module, content: (
         <RowGroup>
           <ModuleStateRow
             title={format('module.switch', {module: name})}
@@ -121,7 +121,7 @@ export function settingsSections({
     }
     // The calendars and the ICS feeds are lists the person grows, so each opens as a page (#715).
     const pages = module === 'todo' ? intervalRows(settings, onChange) : module === 'calendar' ? calendarPages(settings, onChange, row) : {};
-    return {key: module, label: name, ...pages, content: (
+    return {key: module, label: name, icon: module, ...pages, content: (
       <>
         <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
           {/* The module's state in its own row, a running pass's count too (#774). */}
@@ -174,7 +174,7 @@ export function settingsSections({
   });
   return [
     ...moduleSections,
-    ...(titles ? [{key: 'titles', label: copy['titles.title'], fixed: titles.fixed, content: titles.content, pages: titles.pages, after: titles.after}, ...(titles.marks ? [titles.marks] : [])] : []),
+    ...(titles ? [{key: 'titles', label: copy['titles.title'], icon: 'titles' as const, fixed: titles.fixed, content: titles.content, pages: titles.pages, after: titles.after}, ...(titles.marks ? [titles.marks] : [])] : []),
     // Measured only once the settings are read, as before (#645); the bar says «Storage» (#705).
     ...(loading
       ? []
@@ -182,6 +182,7 @@ export function settingsSections({
           {
             key: 'storage',
             label: copy['settings.storage'],
+            icon: 'storage' as const,
             content: (
               <StorageGroup
                 tool={copy.title}

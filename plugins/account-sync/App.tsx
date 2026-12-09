@@ -438,7 +438,7 @@ export default function App({
     <SettingsShell
       state={state}
       banner={testMode.banner}
-      // A refused «Todoist Titles» edit asks first (#681).
+      // A refused «Task Titles» edit asks first (#681).
       onClose={() => titles.leave(exit)}
       sections={onConnect =>
         settings

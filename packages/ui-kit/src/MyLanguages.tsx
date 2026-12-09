@@ -118,7 +118,7 @@ export function useMyLanguagesSection(deps: MyLanguagesDeps): SettingsSection {
         : {kind: 'ready', languages: before, problem: {what: NOT_SAVED_TEXT, reason: NOT_SAVED_REASON}},
     );
   };
-  const base = {key: 'my-languages', label: MY_LANGUAGES_TEXT};
+  const base = {key: 'my-languages', label: MY_LANGUAGES_TEXT, icon: 'languages' as const};
   if (state.kind === 'loading') {
     return {...base, content: <RowGroup>{[<ListRow key="loading" title={WORKING_TEXT} />]}</RowGroup>};
   }
