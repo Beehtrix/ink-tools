@@ -8,7 +8,7 @@ Sources, each the one owner of its values:
   `credits`, the Supernote projects the README Credits section names (#424);
 - docs/architecture.md › Layer rules: the level table's public columns and the rule sentence;
 - registry/items/: how many items sit at each level, and each tool's levels;
-- AGENTS.md's `- README Status values:` line: the status dots and their legend;
+- AGENTS.md's `- README Status values:` line: the three tool statuses, as words;
 - docs/tool-facts.json (written by scripts/tool_facts.py) and the registry's `off` kill switches: which
   released tool is Broken now, with its reason and issue (#436).
 
@@ -107,7 +107,7 @@ def load_off(root):
     return out
 
 
-RELEASED = ("Working", "Beta")
+RELEASED = ("Stable", "Beta")
 BROKEN = "Broken"
 ISSUES = "https://github.com/martonpaulo/ink-tools/issues/"
 
@@ -115,7 +115,7 @@ ISSUES = "https://github.com/martonpaulo/ink-tools/issues/"
 def broken_tools(tools, facts, off_items):
     """{tool name: (reason, issue number)} for each released tool that fails now (#436): a registry item
     it reads is switched off, or an open regression issue names it. A tool that is not released
-    (In progress, Planned, Internal) is never Broken; its status already says it is not ready."""
+    (Coming soon) is never Broken; its status already says it is not ready."""
     broken = {}
     for tool in tools:
         if tool["status"] not in RELEASED:
@@ -158,7 +158,7 @@ def plain(text):
 
 
 # A feature with one of these statuses is not in a build yet: it names its open issue (#781).
-UNSHIPPED = ("Planned", "In progress")
+UNSHIPPED = ("Coming soon",)
 
 
 def feature_status(tool, feature):
@@ -166,10 +166,22 @@ def feature_status(tool, feature):
     return feature.get("status", tool["status"])
 
 
+def feature_lines(tool):
+    """A tool's features for the README (#781): the available ones, one per line with no mark, then a
+    «Coming» list of the planned ones. Two states only, the same as the landing page."""
+    ready = [f for f in tool["features"] if feature_status(tool, f) not in UNSHIPPED]
+    soon = [f for f in tool["features"] if feature_status(tool, f) in UNSHIPPED]
+    line = lambda f: f"<b>{esc(f['name'])}</b>: {code(f['text'])}"
+    out = [line(f) for f in ready]
+    if soon:
+        out += ["<i>Coming</i>"] + [line(f) for f in soon]
+    return "<br>".join(out)
+
+
 def readme_block(data, values, broken=None):
-    """The Tools tables; a tool in `broken` shows the Broken dot and its reason, linked to its issue (#436)."""
+    """The Tools tables; a tool in `broken` shows a warning line with its reason, linked to its issue,
+    only while it is broken (#436). A tool's status is one of `values`, a word in its Name cell."""
     broken = broken or {}
-    dots = {value.split(" ", 1)[1]: value.split(" ", 1)[0] for value in values}
     out = []
     for section in data["sections"]:
         out += ([] if out and out[-1] == "" else [""]) + [f"## {section['title']}", ""]
@@ -177,30 +189,21 @@ def readme_block(data, values, broken=None):
             out += [section["intro"], ""]
         out += ["<table>", "  <tr><th>Name</th><th>What it does</th></tr>"]
         for tool in (t for t in data["tools"] if t["section"] == section["id"]):
-            for where, value in [(tool["name"], tool["status"])] + [
-                    (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in tool["features"]]:
-                if value not in dots:
-                    raise SystemExit(f"docs/tools.json: {where}: status {value!r} is not one of {', '.join(dots)}")
+            if tool["status"] not in values:
+                raise SystemExit(f"docs/tools.json: {tool['name']}: status {tool['status']!r} is not one of {', '.join(values)}")
+            for f in tool["features"]:
+                if feature_status(tool, f) not in values:
+                    raise SystemExit(f"docs/tools.json: {tool['name']} › {f['name']}: status {f.get('status')!r} is not one of {', '.join(values)}")
             icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
                     if tool.get("icon") else "")
             note = f"<br><sub>{code(tool['note'])}</sub>" if tool.get("note") else ""
-            status = tool["status"]
             if tool["name"] in broken:
                 reason, number = broken[tool["name"]]
-                status = BROKEN
-                if BROKEN not in dots:
-                    raise SystemExit(f"AGENTS.md: {tool['name']} is Broken, but the README Status values line has no "
-                                     f"`🔴 {BROKEN}`; add it there")
                 note += f'<br><sub>{BROKEN}: {esc(reason)} (<a href="{ISSUES}{number}">#{number}</a>)</sub>'
-            name = (f'<td align="center"><br>{icon}<b>{esc(tool["name"])}</b><br><a href="{esc(tool["link"])}">{esc(tool["kind"])}</a>{note}<br><br></td>')
-            items = "<br>".join(
-                f"<sub><sup>{dots[feature_status(tool, f)]}</sup></sub>&nbsp;<b>{esc(f['name'])}</b>: {code(f['text'])}"
-                for f in tool["features"])
-            out.append(f"  <tr>{name}<td><br>{items}<br><br></td></tr>")
+            name = (f'<td align="center"><br>{icon}<b>{esc(tool["name"])}</b><br>'
+                    f'<a href="{esc(tool["link"])}">{esc(tool["kind"])}</a> · {esc(tool["status"])}{note}<br><br></td>')
+            out.append(f"  <tr>{name}<td><br>{feature_lines(tool)}<br><br></td></tr>")
         out += ["</table>", ""]
-        if section is data["sections"][0]:
-            legend = "&emsp;".join(f"<sub><sup>{v.split(' ', 1)[0]}</sup></sub>&nbsp;{v.split(' ', 1)[1]}" for v in values)
-            out += [f"Status: {legend}", ""]
     return "\n".join([TOOLS_START] + out + [TOOLS_END])
 
 
@@ -325,12 +328,12 @@ def map_block(data, registry_tools):
     #412): the outside service groups, the service adapters, the tools in three groups by where they run,
     the Supernote adapters, the registry and the tablet; and a table of the same facts with the levels."""
     rows = [t for t in data["tools"] if "map" in t]
-    names = "; ".join(t["name"] + (" (planned)" if t["status"] == "Planned" else "") for t in rows)
+    names = "; ".join(t["name"] + (" (planned)" if t["status"] == "Coming soon" else "") for t in rows)
     outside, services, edges, planned, table = [], {}, [], [], []
     members = {key: [] for key, _, _ in GROUPS}
     for tool in rows:
         m, node = tool["map"], "t_" + slug(tool["name"])
-        is_planned = tool["status"] == "Planned"
+        is_planned = tool["status"] == "Coming soon"
         title = tool["name"] + (" (planned)" if is_planned else "")
         members[group_of(tool)].append((node, tool))
         if is_planned:
@@ -412,9 +415,9 @@ def data_problems(root, data):
                 problems.append(f"{where}: status {status} names its open issue in `issue`")
             elif status not in UNSHIPPED and "issue" in f:
                 problems.append(f"{where}: status {status or tool['status']} names no open issue; "
-                                "drop `issue` or set Planned or In progress")
+                                "drop `issue` or set Coming soon")
             if "planned" in f:
-                problems.append(f"{where}: `planned` is gone; set `status` to Planned and name its `issue` (#781)")
+                problems.append(f"{where}: `planned` is gone; set `status` to Coming soon and name its `issue` (#781)")
             if "hidden" in f:
                 problems.append(f"{where}: `hidden` is gone: every feature ships or leaves the code (#741)")
         icon = tool.get("icon")
@@ -469,18 +472,18 @@ def release_tags(root, prefix):
 
 
 def status_problems(tools, tags_of):
-    """A tool whose README status trails its newest release (#429): a stable tag needs Working, a beta
-    tag Beta or Working. A tool with no tags, or an Internal one, is left alone."""
+    """A tool whose README status trails its newest release (#429): a stable tag needs Stable, a beta
+    tag Beta or Stable. A tool with no tags is left alone."""
     problems = []
     for tool in tools:
         match = RELEASE_QUERY.search(tool.get("link", ""))
-        if not match or tool["status"] == "Internal":
+        if not match:
             continue
         tags = tags_of(match.group(1))
         if any(STABLE_TAG.search(t) for t in tags):
-            need = ("Working",)
+            need = ("Stable",)
         elif tags:
-            need = ("Beta", "Working")
+            need = ("Beta", "Stable")
         else:
             continue
         if tool["status"] not in need:

@@ -257,7 +257,7 @@ def card(tool, releases, classes="card", broken=None):
     kind = KIND_LABELS.get(tool["kind"])
     if not kind:
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
-    status = readme_figures.BROKEN if broken else tool["status"]
+    status = tool["status"]
     version = version_link(tool, releases)
     meta = [f'<span class="kind">{kind}</span>', f'<span class="badge status-{slug(status)}">{esc(status)}</span>']
     if version:

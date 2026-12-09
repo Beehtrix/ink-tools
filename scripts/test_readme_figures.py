@@ -64,7 +64,7 @@ class Drift(unittest.TestCase):
         self.assertIn(message, result.stdout + result.stderr)
 
     def test_a_tool_change_without_regeneration_fails(self):
-        self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="In progress"))
+        self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="Coming soon"))
         self.assert_fails("README.md: differs")
 
     def test_a_registry_change_without_regeneration_fails(self):
@@ -89,19 +89,14 @@ class Drift(unittest.TestCase):
         subprocess.run([sys.executable, "-B", str(SCRIPT), "--root", str(self.tmp)], check=True)
         self.assertEqual(check(self.tmp).returncode, 0)
 
-    def test_a_broken_tool_with_a_stable_release_is_never_lowered_to_working(self):
+    def test_a_broken_tool_with_a_stable_release_keeps_its_status_and_shows_a_warning(self):
         self.edit_json("registry/items/pen.json", lambda data: data["items"][1].update(
             off={"reason": "The pen menu does not open.", "review": "2099-01-01"}, issues=[901]))
-        self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="Working"))
+        self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="Stable"))
         with mock.patch.object(readme_figures, "release_tags", lambda root, prefix: [f"{prefix}-v1.0.0"] if prefix == "smart-pen" else []):
             readme = readme_figures.generate(self.tmp)["README.md"]
         self.assertIn("<b>Smart Pen</b><br>", readme)
         self.assertIn("Broken: The pen menu does not open.", readme)
-        agents = self.tmp / "AGENTS.md"
-        agents.write_text(agents.read_text(encoding="utf-8").replace(", `🔴 Broken`.", "."), encoding="utf-8")
-        with self.assertRaises(SystemExit) as stop:  # a Broken tool with no Broken value: a plain stop
-            readme_figures.generate(self.tmp)
-        self.assertIn("has no `🔴 Broken`", str(stop.exception))
 
     def test_a_broken_status_typed_by_hand_fails(self):
         self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="Broken"))
@@ -115,25 +110,23 @@ class Pieces(unittest.TestCase):
         tool = {"map": {"registry": ["a"], "supernote": "java"}}
         self.assertEqual(readme_figures.row_levels(tool, {"a": {3}}), [3])
 
-    def test_each_feature_shows_its_own_dot_and_the_name_none(self):
-        # #781: one dot per feature, none before the tool's name, no list bullet, no planned note or issue link.
+    def test_the_readme_lists_available_features_with_no_mark_then_a_coming_list(self):
+        # #781: two feature states, no coloured dot, no legend, no bullet, no planned note or issue link.
         tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "plugin", "link": "x",
                 "features": [{"name": "Lookup", "text": "looks up."},
-                             {"name": "Gestures", "text": "taps.", "status": "Planned", "issue": 270}]}
+                             {"name": "Gestures", "text": "taps.", "status": "Coming soon", "issue": 270}]}
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
-        table = readme_figures.readme_block(data, ["🟡 Beta", "⚪ Planned"])
+        table = readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"])
         row = table[table.index("  <tr><td"):table.index("</table>")]
-        self.assertTrue(row.startswith('  <tr><td align="center"><br><b>A</b>'))
-        self.assertIn("<td><br><sub><sup>🟡</sup></sub>&nbsp;<b>Lookup</b>: looks up."
-                      "<br><sub><sup>⚪</sup></sub>&nbsp;<b>Gestures</b>: taps.<br><br></td>", row)
-        self.assertEqual(row.count("🟡"), 1)
-        for gone in ("<ul>", "<li>", "planned,", "issues/270"):
-            self.assertNotIn(gone, row)
+        self.assertIn('<td align="center"><br><b>A</b><br><a href="x">plugin</a> · Beta<br><br></td>', row)
+        self.assertIn("<td><br><b>Lookup</b>: looks up.<br><i>Coming</i><br><b>Gestures</b>: taps.<br><br></td>", row)
+        for gone in ("<ul>", "<li>", "planned,", "issues/270", "Status:", "🟡", "⚪"):
+            self.assertNotIn(gone, table)
 
     def test_a_coming_feature_whose_issue_is_closed_fails(self):
         # #781: the page lists a feature as coming only while its issue is open.
-        tool = {"name": "A", "status": "Beta", "features": [{"name": "F", "status": "Planned", "issue": 680},
-                                                           {"name": "G", "status": "Planned", "issue": 764}]}
+        tool = {"name": "A", "status": "Beta", "features": [{"name": "F", "status": "Coming soon", "issue": 680},
+                                                           {"name": "G", "status": "Coming soon", "issue": 764}]}
         found = readme_figures.closed_issue_problems({"tools": [tool]}, {"featureIssues": {"680": "closed", "764": "open"}})
         self.assertEqual(len(found), 1)
         self.assertIn("A › F: issue 680 is closed", found[0])
@@ -143,11 +136,11 @@ class Pieces(unittest.TestCase):
         def problems(feature):
             tool = {"name": "A", "status": "Beta", "icon": "", "features": [feature]}
             return [p for p in readme_figures.data_problems(Path(tempfile.gettempdir()), {"tools": [tool]}) if "›" in p]
-        self.assertEqual(problems({"name": "F", "status": "Planned", "issue": 1}), [])
+        self.assertEqual(problems({"name": "F", "status": "Coming soon", "issue": 1}), [])
         self.assertEqual(problems({"name": "F"}), [])
-        self.assertIn("names its open issue", problems({"name": "F", "status": "In progress"})[0])
+        self.assertIn("names its open issue", problems({"name": "F", "status": "Coming soon"})[0])
         self.assertIn("names no open issue", problems({"name": "F", "issue": 1})[0])
-        self.assertIn("`planned` is gone", problems({"name": "F", "status": "Planned", "issue": 1, "planned": True})[0])
+        self.assertIn("`planned` is gone", problems({"name": "F", "status": "Coming soon", "issue": 1, "planned": True})[0])
         self.assertIn("`hidden` is gone", problems({"name": "F", "hidden": True})[0])
 
     def test_a_former_display_name_on_a_public_page_fails(self):
@@ -173,7 +166,7 @@ class Pieces(unittest.TestCase):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],
                 "tools": [{"name": "A", "section": "tools", "status": "Shipped", "kind": "plugin", "link": "x", "features": []}]}
         with self.assertRaises(SystemExit):
-            readme_figures.readme_block(data, ["🟡 Beta"])
+            readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"])
 
     def test_the_level_table_is_read_with_its_public_columns(self):
         levels, rule = readme_figures.load_levels(ROOT)
@@ -201,12 +194,12 @@ class Pieces(unittest.TestCase):
              "map": {"sources": [{"outside": ["Todoist"], "via": "TaskProvider"},
                                  {"outside": ["Chat app"], "via": "Digest source", "planned": True}],
                      "logic": ["compare"], "supernote": "ts", "tablet": ["To-Do", "Calendar"], "registry": []}},
-            {"name": "Editor", "kind": "Mac app", "status": "Planned",
+            {"name": "Editor", "kind": "Mac app", "status": "Coming soon",
              "map": {"sources": [{"outside": ["files", "on the Mac"]}], "logic": ["read"], "supernote": "swift",
                      "tablet": ["notes"], "registry": []}},
-            {"name": "Control", "kind": "CLI", "status": "Working",
+            {"name": "Control", "kind": "CLI", "status": "Stable",
              "map": {"sources": [], "logic": ["inkctl"], "supernote": "python", "tablet": ["screens"], "registry": ["c"]}},
-            {"name": "Probe", "kind": "plugin", "status": "Internal"}]}
+            {"name": "Probe", "kind": "plugin", "status": "Beta"}]}
         block = readme_figures.map_block(data, {"pen": {5}, "c": {2, 3}})
         mermaid = block.split("```mermaid\n")[1].split("```")[0]
         self.assertTrue(mermaid.startswith("flowchart TB\n  accTitle: ") and "\n  accDescr: " in mermaid)
@@ -274,42 +267,42 @@ class Pieces(unittest.TestCase):
         self.assertFalse([line for line in lines if "|" in line or line.startswith("###")])
 
     def test_a_broken_watch_result_turns_a_tool_broken_and_back(self):
-        tools = [{"name": "Pen", "status": "Working", "map": {"registry": ["smart-pen"]}},
-                 {"name": "Lab", "status": "In progress", "map": {"registry": ["smart-pen"]}}]
+        tools = [{"name": "Pen", "status": "Stable", "map": {"registry": ["smart-pen"]}},
+                 {"name": "Lab", "status": "Coming soon", "map": {"registry": ["smart-pen"]}}]
         off = [({"smart-pen"}, {"reason": "The pen menu does not open.", "review": "2026-12-01"}, [901], "pen.menu")]
         self.assertEqual(readme_figures.broken_tools(tools, {}, off), {"Pen": ("The pen menu does not open.", 901)})
-        self.assertEqual(readme_figures.broken_tools(tools, {}, []), {})  # the switch back on: Working again
+        self.assertEqual(readme_figures.broken_tools(tools, {}, []), {})  # the switch back on: not broken again
 
     def test_an_open_regression_issue_turns_its_tool_broken(self):
-        tools = [{"name": "Pen", "status": "Beta"}, {"name": "Help", "status": "Internal"}]
+        tools = [{"name": "Pen", "status": "Beta"}, {"name": "Help", "status": "Coming soon"}]
         facts = {"regressions": [{"number": 7, "title": "Pen draws nothing", "tool": "Pen"},
                                  {"number": 8, "title": "Help fails", "tool": "Help"}]}
         self.assertEqual(readme_figures.broken_tools(tools, facts, []), {"Pen": ("Pen draws nothing", 7)})
 
     def test_an_off_item_with_no_issue_stops_the_generation(self):
-        tools = [{"name": "Pen", "status": "Working", "map": {"registry": ["smart-pen"]}}]
+        tools = [{"name": "Pen", "status": "Stable", "map": {"registry": ["smart-pen"]}}]
         with self.assertRaises(SystemExit):
             readme_figures.broken_tools(tools, {}, [({"smart-pen"}, {"reason": "x", "review": "2026-12-01"}, [], "pen.a")])
 
     def test_a_broken_tool_shows_the_broken_reason_and_issue(self):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],
-                "tools": [{"name": "Pen", "section": "tools", "status": "Working", "kind": "plugin", "link": "x",
+                "tools": [{"name": "Pen", "section": "tools", "status": "Stable", "kind": "plugin", "link": "x",
                            "features": []}]}
-        block = readme_figures.readme_block(data, ["🟢 Working", "🔴 Broken"], {"Pen": ("It fails", 9)})
+        block = readme_figures.readme_block(data, ["Stable", "Beta", "Coming soon"], {"Pen": ("It fails", 9)})
         self.assertIn("<b>Pen</b><br>", block)
         self.assertIn('Broken: It fails (<a href="https://github.com/martonpaulo/ink-tools/issues/9">#9</a>)', block)
 
     def test_a_status_behind_its_releases_fails(self):
         tools = [{"name": "Pen", "status": "Beta", "link": "https://x/releases?q=pen&expanded=true"},
-                 {"name": "Edit", "status": "In progress", "link": "https://x/releases?q=edit"},
-                 {"name": "Lab", "status": "In progress", "link": "https://x/releases?q=lab"},
-                 {"name": "Help", "status": "Internal", "link": "https://x/releases?q=help"}]
+                 {"name": "Edit", "status": "Coming soon", "link": "https://x/releases?q=edit"},
+                 {"name": "Lab", "status": "Coming soon", "link": "https://x/releases?q=lab"},
+                 {"name": "Help", "status": "Beta", "link": "https://x/releases?q=help"}]
         tags = {"pen": ["pen-v0.1.0-beta.8", "pen-v0.1.0"], "edit": ["edit-v0.1.0-beta.3"], "lab": [],
-                "help": ["help-v0.1.0"]}
+                "help": ["help-v0.1.0-beta.2"]}
         problems = readme_figures.status_problems(tools, tags.get)
         self.assertEqual(len(problems), 2)
-        self.assertIn("Pen: status Beta trails its releases (pen-v...); set Working", problems[0])
-        self.assertIn("Edit: status In progress trails", problems[1])
+        self.assertIn("Pen: status Beta trails its releases (pen-v...); set Stable", problems[0])
+        self.assertIn("Edit: status Coming soon trails", problems[1])
 
     def test_the_credits_sit_after_before_you_install_and_before_the_license(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

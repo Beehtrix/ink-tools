@@ -66,14 +66,19 @@ class Vocabulary(unittest.TestCase):
         html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr><td><b>A</b> (app)</td><td>x</td></tr>\n</table>\n'
         self.assertEqual(readme_status.bad_cells(html, ["🟡 Beta"]), (False, []))
 
-    def test_each_feature_line_starts_with_a_status_dot(self):
-        # The Tools table holds each status at the start of its feature's line (owner, 2026-12-09, #781).
-        row = '<td align="center"><p align="center"><img src="i.png"></p><b>A</b></td><td><br>{}<br><br></td>'
+    def test_a_tool_status_is_a_word_after_its_kind_and_no_colour_mark_appears(self):
+        # The Tools table holds each tool's status as one word after its kind, and no coloured mark anywhere
+        # in the row (owner, 2026-12-09, #781).
+        row = ('<td align="center"><p align="center"><img src="i.png"></p><b>A</b><br><a href="r">plugin</a>{}<br></td>'
+               '<td><br><b>F</b>: x.<br><i>Coming</i><br><b>G</b>: y.<br></td>')
         html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr>' + row + '</tr>\n</table>\n'
-        ok = "<sub><sup>🟡</sup></sub>&nbsp;<b>F</b>: x.<br><sub><sup>🟡</sup></sub>&nbsp;<b>G</b>: y."
-        self.assertEqual(readme_status.bad_cells(html.format(ok), ["🟡 Beta"]), (True, []))
-        self.assertEqual(readme_status.bad_cells(html.format(ok.replace("🟡", "🟣", 1)), ["🟡 Beta"]), (True, [(3, "🟣")]))
-        self.assertEqual(readme_status.bad_cells(html.format("<b>F</b>: no dot."), ["🟡 Beta"]), (True, [(3, "<b>F</b>:")]))
+        values = ["Stable", "Beta", "Coming soon"]
+        self.assertEqual(readme_status.bad_cells(html.format(" · Beta"), values), (True, []))
+        self.assertEqual(readme_status.bad_cells(html.format(" · Coming soon"), values), (True, []))
+        self.assertEqual(readme_status.bad_cells(html.format(" · Working"), values), (True, [(3, "Working")]))
+        self.assertEqual(readme_status.bad_cells(html.format(""), values), (True, [(3, "no status after the kind")]))
+        dotted = html.format(" · Beta").replace("<b>F</b>", "\U0001F7E2 <b>F</b>")
+        self.assertEqual(readme_status.bad_cells(dotted, values)[1][0][0], 3)
 
     def test_a_table_without_status_is_ignored(self):
         self.assertEqual(readme_status.bad_cells("| A | B |\n| :--- | :--- |\n| x | y |\n", ["🟡 Beta"]), (False, []))

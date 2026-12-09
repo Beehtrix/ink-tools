@@ -8,9 +8,10 @@ source. Every table in README.md, Markdown or HTML with one row per line, whose 
 them; `&nbsp;` may stand for any space, to keep the status on one line. A cell may wrap the value in one link, to the piece's releases (owner, 2026-11-25), and holds nothing else. Prints one `README.md:<line>: <cell>` line per bad cell. Exit 0 when all pass, 1 on a bad
 cell, 2 when AGENTS.md has no values line or README.md has no Status table.
 
-A table with no Status column holds each feature's status as the emoji of one value, starting its line
-in the What it does cell, never before the tool's name (owner, 2026-12-09, #781); a row whose Name cell
-shows an icon must have such lines, each one starting with a dot.
+A table with no Status column holds each tool's status as one word after its kind in the Name cell
+(`plugin · Beta`), one of the values, and its features in the What it does cell, one per line with no
+colour mark (owner, 2026-12-09, #781); a row whose Name cell shows an icon must follow both, and the
+README has no Status legend line.
 """
 import argparse
 import re
@@ -38,6 +39,11 @@ def cells(line):
 LINKED = re.compile(r'^<a href="[^"]+">(.*)</a>$|^\[(.*)\]\([^)]+\)$')
 # The emoji stays outside the link, so only the word is underlined (owner, 2026-11-25).
 EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
+
+
+# `<a href="...">plugin</a> · Beta`: the word after the kind link, up to the next tag.
+STATUS_AFTER_KIND = re.compile(r"</a>\s*·\s*([^<]+)")
+MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # the coloured circles the README once used
 
 
 def status_value(cell):
@@ -73,12 +79,13 @@ def bad_cells(readme_text, values):
             if "<img" not in row[0]:
                 continue
             found = True
-            # One feature per line in the What it does cell, each starting with its status dot (#781).
-            dots = {value.split(" ", 1)[0] for value in values}
-            for line in row[1].split("<br>"):
-                text = re.sub(r"</?su[bp]>", "", line).replace("&nbsp;", " ").strip()
-                if text and text.split(" ", 1)[0] not in dots:
-                    bad.append((number, text.split(" ", 1)[0]))
+            status = STATUS_AFTER_KIND.search(row[0])
+            if not status:
+                bad.append((number, "no status after the kind"))
+            elif status.group(1).strip() not in values:
+                bad.append((number, status.group(1).strip()))
+            if MARKS.search(line):
+                bad.append((number, "a colour mark: features and tools carry none"))
             continue
         found = True
         if set(row[-1]) <= set(":- "):
@@ -101,6 +108,10 @@ def main():
     if not found:
         print("README.md: no table whose last column is Status", file=sys.stderr)
         return 2
+    legend = re.search(r"^Status: ", (root / "README.md").read_text(encoding="utf-8"), re.M)
+    if legend:
+        print("README.md: a «Status:» legend line; the statuses are words, so no legend is needed")
+        return 1
     for number, cell in bad:
         print(f"README.md:{number}: {cell!r} is not one of {', '.join(values)}")
     return 1 if bad else 0

@@ -133,6 +133,7 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | :--- | :--- | :--- | :--- |
 | To-Do | off | Account Sync › To-Do › Sync To-Do | `modules.todo` |
 | To-Do › Todoist | off | Account Sync › To-Do › Todoist | `providers.todoist` |
+| To-Do both ways | follows To-Do: once To-Do is on, its projects and subtasks sync both ways | fixed: the owner's rule ([#680](https://github.com/martonpaulo/ink-tools/issues/680)) | - |
 | To-Do › Send tablet-only items | off | Account Sync › To-Do › Send tablet-only items | `sendTabletOnly.todo` |
 | Calendar | off | Account Sync › Calendar › Sync Calendar | `modules.calendar` |
 | Calendar › Google | off | Account Sync › Calendar › Google | `providers.google` |

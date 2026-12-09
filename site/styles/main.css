@@ -52,19 +52,13 @@
   --button-primary-bg-hover: #4a3a35;
   --shadow-button: 0 6px 18px color-mix(in srgb, var(--accent) 18%, transparent);
   --shadow-button-hover: 0 10px 24px color-mix(in srgb, var(--accent) 24%, transparent);
-  /* Status badges: text and tint per README status, AA on their tint; the word is the cue. */
-  --status-working-fg: #1d5b2c;
-  --status-working-bg: #e3f1e6;
+  /* Status badges: text and tint per README status (Stable, Beta, Coming soon), AA on their tint; the word is the cue. */
+  --status-stable-fg: #1d5b2c;
+  --status-stable-bg: #e3f1e6;
   --status-beta-fg: #774800;
   --status-beta-bg: #fbefd6;
-  --status-in-progress-fg: #1f4c7a;
-  --status-in-progress-bg: #e2ecf7;
-  --status-planned-fg: #4a4442;
-  --status-planned-bg: #eeeceb;
-  --status-internal-fg: #5a2f7a;
-  --status-internal-bg: #efe7f5;
-  --status-broken-fg: #8a1f14;
-  --status-broken-bg: #f9e2df;
+  --status-coming-soon-fg: #4a4442;
+  --status-coming-soon-bg: #eeeceb;
   --accent-tint: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
@@ -261,12 +255,9 @@ main {
   background: currentColor;
 }
 
-.status-working { color: var(--status-working-fg); background: var(--status-working-bg); }
+.status-stable { color: var(--status-stable-fg); background: var(--status-stable-bg); }
 .status-beta { color: var(--status-beta-fg); background: var(--status-beta-bg); }
-.status-in-progress { color: var(--status-in-progress-fg); background: var(--status-in-progress-bg); }
-.status-planned { color: var(--status-planned-fg); background: var(--status-planned-bg); }
-.status-internal { color: var(--status-internal-fg); background: var(--status-internal-bg); }
-.status-broken { color: var(--status-broken-fg); background: var(--status-broken-bg); }
+.status-coming-soon { color: var(--status-coming-soon-fg); background: var(--status-coming-soon-bg); }
 
 /* Cards and install boxes flow in balanced columns, each as tall as its content (#687): a grid row
    would stretch a box to the tallest one beside it and leave an empty slot in a short last row.

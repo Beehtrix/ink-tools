@@ -55,17 +55,17 @@ class Page(unittest.TestCase):
 
     def test_a_status_change_reaches_the_page(self):
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
-        data["tools"][0]["status"] = "Planned"
+        data["tools"][0]["status"] = "Coming soon"
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
-        self.assertIn('<span class="badge status-planned">Planned</span>', page)
+        self.assertIn('<span class="badge status-coming-soon">Coming soon</span>', page)
 
     def test_the_page_has_two_feature_states_ready_then_coming_and_no_issue(self):
         # #781: a not-yet feature moves under the «Coming» subheading, after the ready ones, with no dot,
         # no pill and no issue link; the README keeps its six statuses.
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
         feature = data["tools"][0]["features"][0]
-        feature.update(status="In progress", issue=901)
+        feature.update(status="Coming soon", issue=901)
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
         card = page[page.index("<h3>" + data["tools"][0]["name"] + "</h3>"):]
@@ -74,7 +74,7 @@ class Page(unittest.TestCase):
         self.assertNotIn("<summary", card)
         self.assertLess(card.index("Coming</h4>"), card.index(f"<strong>{feature['name']}</strong>"))
         self.assertLess(card.index('<ul class="features">'), card.index("Coming</h4>"))
-        for gone in ("dot", "badge status-in-progress", "issues/901"):
+        for gone in ("dot", "issues/901"):
             self.assertNotIn(gone, card)
 
     def test_each_tool_is_one_full_width_card_with_its_features_under_the_header(self):
@@ -93,14 +93,15 @@ class Page(unittest.TestCase):
         self.assertLess(meta.index('class="badge'), meta.index('class="version"'))
 
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
-        # #436: the README showed Broken with its reason and issue; the page kept the typed status.
+        # #436, #781: a broken tool keeps its status and shows a warning line with its reason and issue.
         facts = self.tmp / "docs/tool-facts.json"
         data = json.loads(facts.read_text(encoding="utf-8"))
         data["regressions"] = [{"tool": "Smart Pen", "title": "Pen draws nothing", "number": 901}]
         facts.write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
         card = page[page.index("<h3>Smart Pen</h3>") - 400:page.index("<h3>Smart Pen</h3>") + 2000]
-        self.assertIn('<span class="badge status-broken">Broken</span>', card)
+        self.assertIn('<span class="badge status-stable">Stable</span>', card)  # the status stays; a warning line shows
+        self.assertIn('class="tool-note"', card)
         self.assertIn('Pen draws nothing (<a href="https://github.com/martonpaulo/ink-tools/issues/901"', card)
 
     def test_media_written_by_site_media_survives_and_is_stable(self):
