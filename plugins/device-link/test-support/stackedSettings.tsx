@@ -10,7 +10,7 @@ import {useBackKey} from '@ink-tools/ui-kit/backKey';
 import {TitleBar} from '@ink-tools/ui-kit/TitleBar';
 import type {SplitSettingsProps} from '@ink-tools/ui-kit/SplitSettings';
 
-export function StackedSettings({title, sections, onClose, action, footer}: SplitSettingsProps): React.JSX.Element {
+export function StackedSettings({title, sections, onClose, action}: SplitSettingsProps): React.JSX.Element {
   useBackKey(onClose);
   return (
     <View>
@@ -21,7 +21,6 @@ export function StackedSettings({title, sections, onClose, action, footer}: Spli
           {section.content}
         </View>
       ))}
-      {footer}
     </View>
   );
 }
