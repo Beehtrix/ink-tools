@@ -60,9 +60,13 @@ interface SyncAnswer {
  * it names; a deleted or completed task and a deleted project leave it. An answer with no token is
  * refused before anything changes, so the next pass asks again from the same point (#680).
  */
+const HTTP_CLIENT_ERROR = {first: 400, past: 500};
+/** The 4xx answers about the sign-in or the request rate, which a full read would meet as well. */
+const HTTP_NOT_THE_TOKEN = new Set([401, 403, 429]);
+
 /** An answer that refuses the sync token itself: a 4xx other than sign-in and rate (#764). */
 const refusedToken = (status: number | undefined): boolean =>
-  status !== undefined && status >= 400 && status < 500 && status !== 401 && status !== 403 && status !== 429;
+  status !== undefined && status >= HTTP_CLIENT_ERROR.first && status < HTTP_CLIENT_ERROR.past && !HTTP_NOT_THE_TOKEN.has(status);
 
 export function applySync(cache: TodoistCache, answer: SyncAnswer): void {
   if (typeof answer?.sync_token !== 'string' || !answer.sync_token) throw new Error('Todoist POST /sync answered with no sync_token');

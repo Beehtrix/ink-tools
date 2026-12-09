@@ -47,11 +47,17 @@ function runner() {
 const flush = () => new Promise(resolve => setImmediate(resolve));
 const cadence = (todoOn = true, intervals = DEFAULT_TODO_INTERVALS) => async (): Promise<Cadence> => ({intervals, todoOn});
 
-test('the load pass at start, then one pass every 5 minutes in the background', async () => {
+/** The auto sync started on fake timers, once its first read of the Settings answered. */
+async function started(read: () => Promise<Cadence> = cadence()) {
   const {r, syncNow} = runner();
   const timers = fakeTimers();
-  startAutoSync(r, timers, cadence());
+  const auto = startAutoSync(r, timers, read);
   await flush();
+  return {syncNow, timers, auto};
+}
+
+test('the load pass at start, then one pass every 5 minutes in the background', async () => {
+  const {syncNow, timers} = await started();
   expect(syncNow).toHaveBeenCalledTimes(1);
   expect(syncNow).toHaveBeenLastCalledWith({load: true});
   timers.advance(5 * MINUTE - 1);
@@ -64,10 +70,7 @@ test('the load pass at start, then one pass every 5 minutes in the background', 
 });
 
 test('the To-Do opening runs a pass at once, then one every 20 s; closing goes back to 5 minutes', async () => {
-  const {r, syncNow} = runner();
-  const timers = fakeTimers();
-  const auto = startAutoSync(r, timers, cadence());
-  await flush();
+  const {syncNow, timers, auto} = await started();
   auto.foreground(true);
   expect(syncNow).toHaveBeenCalledTimes(2);
   await flush();
@@ -82,10 +85,7 @@ test('the To-Do opening runs a pass at once, then one every 20 s; closing goes b
 });
 
 test('repeated signals keep one timer and start no second pass', async () => {
-  const {r, syncNow} = runner();
-  const timers = fakeTimers();
-  const auto = startAutoSync(r, timers, cadence());
-  await flush();
+  const {syncNow, timers, auto} = await started();
   auto.foreground(true);
   auto.foreground(true);
   await flush();
@@ -98,10 +98,7 @@ test('repeated signals keep one timer and start no second pass', async () => {
 });
 
 test('with the To-Do module off, the open app changes nothing', async () => {
-  const {r, syncNow} = runner();
-  const timers = fakeTimers();
-  const auto = startAutoSync(r, timers, cadence(false));
-  await flush();
+  const {syncNow, timers, auto} = await started(cadence(false));
   auto.foreground(true);
   await flush();
   expect(syncNow).toHaveBeenCalledTimes(1);
@@ -110,11 +107,8 @@ test('with the To-Do module off, the open app changes nothing', async () => {
 });
 
 test('a changed interval takes effect at the next tick; a failed read keeps the pace', async () => {
-  const {r, syncNow} = runner();
-  const timers = fakeTimers();
   let read: () => Promise<Cadence> = cadence(true, {backgroundMinutes: 10, openSeconds: 20});
-  startAutoSync(r, timers, () => read());
-  await flush();
+  const {syncNow, timers} = await started(() => read());
   timers.advance(10 * MINUTE);
   expect(syncNow).toHaveBeenCalledTimes(2);
   read = cadence(true, {backgroundMinutes: 2, openSeconds: 20});
@@ -131,10 +125,7 @@ test('a changed interval takes effect at the next tick; a failed read keeps the 
 });
 
 test('stop clears the timer, and a signal after it starts nothing', async () => {
-  const {r, syncNow} = runner();
-  const timers = fakeTimers();
-  const auto = startAutoSync(r, timers, cadence());
-  await flush();
+  const {syncNow, timers, auto} = await started();
   auto.stop();
   expect(timers.live.size).toBe(0);
   auto.foreground(true);
