@@ -1,13 +1,13 @@
 name: Validate Handwriting Language
 
-# Runs only when apps/handwriting-language/ (or this file, the shared version rule, ui-kit's tokens, #275, or the registry its build reads: system.json and registry/languages/) changes; the gate is the
+# Runs only when apps/handwriting-language/ (or this file, the shared version rule, ui-kit's tokens, #275, the registry its build reads: system.json and registry/languages/, or sn-adapter's language Java and the plugin-config.js that lists it, #500) changes; the gate is the
 # subproject's own JVM tests and APK build (#157, #160).
 on:
   push:
     branches: [main]
-    paths: ['apps/handwriting-language/**', 'packages/ui-kit/src/tokens.json', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/languages/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', 'packages/sn-adapter/native/com/inktools/languages/**', 'packages/sn-adapter/native-tests/com/inktools/languages/**', '.github/workflows/validate-handwriting-language.yml']
+    paths: ['apps/handwriting-language/**', 'packages/ui-kit/src/tokens.json', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/languages/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', 'packages/sn-adapter/plugin-config.js', 'packages/sn-adapter/native/com/inktools/languages/**', 'packages/sn-adapter/native-tests/com/inktools/languages/**', '.github/workflows/validate-handwriting-language.yml']
   pull_request:
-    paths: ['apps/handwriting-language/**', 'packages/ui-kit/src/tokens.json', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/languages/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', 'packages/sn-adapter/native/com/inktools/languages/**', 'packages/sn-adapter/native-tests/com/inktools/languages/**', '.github/workflows/validate-handwriting-language.yml']
+    paths: ['apps/handwriting-language/**', 'packages/ui-kit/src/tokens.json', 'packages/ui-kit/android-tokens*', 'scripts/plugin-version.cjs', 'registry/items/system.json', 'registry/languages/**', 'packages/native-build/host-tools.cjs', 'packages/native-build/native-toolchain.sh', 'packages/native-build/signing.cjs', 'packages/native-build/signing.test.cjs', 'packages/sn-adapter/plugin-config.js', 'packages/sn-adapter/native/com/inktools/languages/**', 'packages/sn-adapter/native-tests/com/inktools/languages/**', '.github/workflows/validate-handwriting-language.yml']
   workflow_dispatch:
 
 permissions:

@@ -158,7 +158,7 @@
     {"path": "packages/sn-adapter/native/com/inktools/languages/", "gates": ["handwriting-language"]},
     {"path": "packages/sn-adapter/native-tests/com/inktools/languages/", "gates": ["handwriting-language"]},
     {"path": "packages/sn-adapter/native/", "gates": ["ink-tools-probe", "account-sync", "device-link", "image-editing", "lasso-actions", "smart-pen", "puzzles"]},
-    {"path": "packages/sn-adapter/plugin-config.js", "gates": ["ink-tools-probe", "account-sync", "device-link", "image-editing", "lasso-actions", "smart-pen", "puzzles"]},
+    {"path": "packages/sn-adapter/plugin-config.js", "gates": ["ink-tools-probe", "account-sync", "device-link", "image-editing", "lasso-actions", "smart-pen", "puzzles", "handwriting-language"]},
     {"path": "packages/sn-adapter/src/internals/descriptor.json", "gates": ["ink-tools-probe", "registry"]},
     {"path": "registry/", "gates": ["docs", "registry"]},
     {"path": "registry/languages/", "gates": ["packages", "note-editor", "handwriting-language"]},

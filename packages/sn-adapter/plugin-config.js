@@ -21,6 +21,16 @@ exports.nativeSources = path.join(__dirname, 'native');
 exports.nativeTests = path.join(__dirname, 'native-tests');
 
 /**
+ * The language registry's Java reader, its generated data and the platform facts' logic (#500): the
+ * plain-Java part of `native/com/inktools/languages/`. IcuPlatform (android.icu) and
+ * LanguagesModule (React Native) need the plugin builds' class path, so a JDK-only or Android-only
+ * build, such as Handwriting Language's, compiles this list, never the whole folder.
+ */
+exports.languageSources = ['LanguageData', 'Languages', 'LanguageFacts'].map(name =>
+  path.join(exports.nativeSources, `com/inktools/languages/${name}.java`),
+);
+
+/**
  * What the packages gate's JVM tests compile and run (#254): the Android-free classes of
  * `native/` and the mains, with every test in `native-tests/`.
  */
@@ -28,9 +38,7 @@ exports.jvmTests = {
   prefix: 'sn-adapter',
   files: [
     ...['DryInsertRevert', 'InsertAnswer'].map(name => path.join(exports.nativeSources, `com/inktools/provider/${name}.java`)),
-    // The language registry's Java reader, its generated data and the platform facts' logic (#500);
-    // IcuPlatform and LanguagesModule need the Android jar, so only the plugin builds compile them.
-    ...['LanguageData', 'Languages', 'LanguageFacts'].map(name => path.join(exports.nativeSources, `com/inktools/languages/${name}.java`)),
+    ...exports.languageSources,
   ],
 };
 

@@ -17,8 +17,12 @@ const {versionName} = require('../../../scripts/plugin-version.cjs');
 const androidTokens = require('../../../packages/ui-kit/android-tokens.cjs');
 
 const root = path.resolve(__dirname, '..');
-/** The language registry's one Java reader and its data, in sn-adapter (#500): compiled here too. */
-const LANGUAGES = path.join(root, '../../packages/sn-adapter/native/com/inktools/languages');
+/**
+ * The language registry's one Java reader and its data, in sn-adapter (#500): compiled here too, by
+ * sn-adapter's own list of its plain-Java language files, never the whole folder, whose IcuPlatform
+ * and LanguagesModule need the plugins' class path.
+ */
+const {languageSources: LANGUAGES} = require('../../../packages/sn-adapter/plugin-config.js');
 const LANGUAGES_TEST = path.join(root, '../../packages/sn-adapter/native-tests/com/inktools/languages/LanguagesTest.java');
 const CASES = path.join(root, '../../registry/languages/cases.json');
 const build = path.join(root, 'build');
@@ -177,7 +181,7 @@ function buildApk() {
   run(jdkTool('javac'), [
     // -Werror: a new javac warning fails the build, as in the plugins (#32).
     '--release', '8', '-encoding', 'UTF-8', '-Xlint:-options', '-Werror',
-    '-cp', t.androidJar, '-d', classes, ...javaSources(path.join(root, 'src')), ...javaSources(LANGUAGES),
+    '-cp', t.androidJar, '-d', classes, ...javaSources(path.join(root, 'src')), ...LANGUAGES,
     tokensSource(work),
   ]);
   const jar = path.join(work, 'classes.jar');
@@ -237,7 +241,7 @@ function test() {
       ...PURE.map(name => path.join(root, `src/com/supernotetools/lingo/${name}.java`)),
       tokensSource(work, tokens),
       ...javaSources(path.join(root, 'tests')),
-      ...javaSources(LANGUAGES), LANGUAGES_TEST,
+      ...LANGUAGES, LANGUAGES_TEST,
     ]);
     for (const name of TESTS) {
       run(jdkTool('java'), ['-cp', classes, `com.supernotetools.lingo.${name}`]);
