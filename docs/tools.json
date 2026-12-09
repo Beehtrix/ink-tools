@@ -74,7 +74,7 @@
         {"name": "Add Page to Note", "text": "add the PDF or EPUB page open in the Document app to a note."},
         {"name": "Editor helper", "text": "brings your Note Editor changes from the Mac to the tablet."},
         {"name": "Share Sheet", "text": "send any file to the tablet from the Share menu of an iPhone or a Mac.", "status": "Coming soon", "issue": 752},
-        {"name": "Send and Insert Any File", "text": "send a note or document in any format from one «Send…» button, and put any tablet file into a note from one «Insert…» button.", "status": "Coming soon", "issue": 761}
+        {"name": "Send and Insert Any File", "text": "send a note or document in any format from one «Send…» button. «Insert…» puts any tablet file into a note.", "status": "Coming soon", "issue": 761}
       ],
       "map": {
         "sources": [
