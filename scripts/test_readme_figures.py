@@ -142,7 +142,7 @@ class Pieces(unittest.TestCase):
         table = readme_figures.readme_block(data, ["🟡 Beta", "⚪ Planned"])
         self.assertIn("<sub><sup>🟡</sup></sub>&nbsp;<b>Lookup</b>: looks up.</li>", table)
         self.assertIn('<sub><sup>⚪</sup></sub>&nbsp;<b>Gestures</b>: taps. (planned, '
-                      '<a href="https://github.com/martonpaulo/ink-tools/issues/270">#270</a>)</li>', table)
+                      '<a href="https://github.com/martonpaulo/ink-tools/issues/270">issue 270</a>)</li>', table)
 
     def test_a_feature_status_and_its_issue_must_agree(self):
         def problems(feature):

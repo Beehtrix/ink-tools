@@ -177,7 +177,8 @@ def feature_note(tool, feature, link):
 
 
 def issue_link(number):
-    return f'<a href="{ISSUES}{number}">#{number}</a>'
+    # «issue N», not «#N»: issue_links.py reads a «#N» inside HTML as a bare reference.
+    return f'<a href="{ISSUES}{number}">issue {number}</a>'
 
 
 def shown(tool):
