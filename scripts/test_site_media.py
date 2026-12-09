@@ -380,6 +380,14 @@ class SiteCaptureTest(Fixture):
         self.assertEqual(steps[0]["inkctl"][:3], ["shell", "am", "start"])
         self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "activity"])
 
+    def test_repository_device_link_shots_press_their_button_and_wait_for_its_screen_not_for_enter(self) -> None:
+        shots = {shot["id"]: shot for shot in json.loads((REPO / site_media.SHOTS).read_text(encoding="utf-8"))["shots"]}
+        for shot_id in ("device-link-send", "device-link-video"):
+            steps = shots[shot_id]["steps"]
+            self.assertFalse(any("hand" in step for step in steps), shot_id)
+            self.assertEqual(steps[-2]["inkctl"][:2], ["sidebar", "press"], shot_id)
+            self.assertEqual(steps[-1]["inkctl"][:2], ["wait", "element"], shot_id)
+
     def test_unknown_shot_is_bad_usage(self) -> None:
         self.assertEqual(self.dry_run("--only", "nothing")[0], 2)
 

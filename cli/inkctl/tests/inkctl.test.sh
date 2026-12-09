@@ -1718,6 +1718,22 @@ run ink write "a" --at 100 200 >/dev/null 2>&1
 check "ink write opens the Plugins panel from the right toolbar in landscape and presses Run Command (#591)" "$?$(called 'input tap 2502 970')$(called 'input tap 2150 750')$(called 'input swipe')" "0110"
 rm -f "$files/advance-after"
 stop_pages
+# A plugin's sidebar button by its name, so a capture needs no hand step (#414).
+helper_ready
+helper_panel P1 "Send Page…" > "$files/tree.xml"
+result=$(run sidebar press "Send Page…" --json)
+check "sidebar press presses a button the panel already shows (#414)" "$?$(called 'input tap 450 1150')$(printf '%s' "$result" | field "['button']")" "01Send Page…"
+helper_ready
+printf "<?xml version='1.0' ?><hierarchy rotation=\"0\"><node resource-id=\"\" text=\"\" content-desc=\"plugins\" class=\"L\" bounds=\"[0,1400][116,1540]\" /><node resource-id=\"a:id/tv_button\" text=\"Round one\" content-desc=\"\" class=\"T\" bounds=\"[1401,2444][1769,2560]\" /></hierarchy>" > "$files/page1.xml"
+helper_panel P1 P2 P3 P4 P5 P6 P7 P8 > "$files/page2.xml"
+helper_panel P5 P6 P7 P8 "Receive…" > "$files/page3.xml"
+echo 1 > "$files/page"
+echo 1 > "$files/advance-after"
+touch "$files/no-return"
+run sidebar press "Receive…" >/dev/null 2>&1
+check "sidebar press opens the Plugins panel and scrolls to the button (#414)" "$?$(called 'input tap 58 1470')$(called 'input swipe')$(called 'input tap 450 1450')" "0111"
+rm -f "$files/no-return" "$files/advance-after"
+stop_pages
 helper_ready
 run --time ink write "a" --at 100 200 >/dev/null 2>"$work/err"
 check "--time prints the run's own time on stderr (#286)" "$?$(grep -cE '^time: [0-9]+([.][0-9]+)? s$' "$work/err")" "01"

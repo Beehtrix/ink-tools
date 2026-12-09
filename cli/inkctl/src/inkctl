@@ -2869,20 +2869,38 @@ def note_helper_answered() -> None:
 
 
 def press_helper(device: Device, limit: float) -> None:
-    """Press «Run Command» from the one screen read that shows it: open the note's plugin panel
-    first when the button is not on screen, and read again only then (#286)."""
-    shown = find_selector(device.shown(), HELPER_BUTTON)
+    """Press «Run Command» from the one screen read that shows it (#286)."""
+    press_sidebar(device, HELPER_BUTTON, limit)
+
+
+def press_sidebar(device: Device, selector: str, limit: float, max_steps: int = SCROLL_STEPS) -> dict:
+    """Press a sidebar button of the open note: open the note's plugin panel first when the button
+    is not on screen, and read again only then (#286). Returns the element pressed."""
+    shown = find_selector(device.shown(), selector)
     if len(shown) == 1:
         press_element(device, shown[0])
-        return
+        return shown[0]
     if not shown:
         press_element(device, expect_element(device, NOTE_PLUGINS_BUTTON, limit))
-        # The panel shows 8 rows; with more plugins «Run Command» sits further down its list (#421).
+        # The panel shows 8 rows; with more plugins the button sits further down its list (#421).
         expect_screen(device, lambda elements: True if any(item["scrollable"] for item in elements)
-                      or find_selector(elements, HELPER_BUTTON) else None, limit, "the plugin panel is not on the screen")
-        press_element(device, scroll_until_found(device, HELPER_BUTTON, SCROLL_STEPS)["found"])
-        return
-    press_element(device, expect_element(device, HELPER_BUTTON, limit))
+                      or find_selector(elements, selector) else None, limit, "the plugin panel is not on the screen")
+        found = scroll_until_found(device, selector, max_steps)["found"]
+        press_element(device, found)
+        return found
+    element = expect_element(device, selector, limit)
+    press_element(device, element)
+    return element
+
+
+def command_sidebar_press(device: Device, args: argparse.Namespace):
+    """Press a plugin's sidebar button in the open note by its name, such as Device Link's «Send Page…»
+    (#414), so a capture or a round needs no hand step."""
+    activity = device.activity()
+    element = press_sidebar(device, "text:" + args.button, args.step_timeout, args.max_steps)
+    result = {"button": args.button, "x": element["x"], "y": element["y"]}
+    done, lines = after_action(device, args, activity, result)
+    return done, "\n".join(lines)
 
 
 def guarded_command(command: dict, guard: str) -> dict:
@@ -5656,6 +5674,12 @@ def build_parser() -> argparse.ArgumentParser:
     tasks = add(syncs, "tasks", command_sync_tasks, changes=True)
     tasks.add_argument("--timeout", type=float, default=SYNC_TIMEOUT, help="seconds to wait for the sync")
     add(syncs, "calendar", command_sync_calendar, changes=True)
+
+    sidebars = noun("sidebar")
+    sided = add(sidebars, "press", command_sidebar_press, action, changes=True)
+    sided.add_argument("button", help="the button's name, as the note's plugin panel shows it")
+    sided.add_argument("--max-steps", type=int, default=SCROLL_STEPS, help="swipes through the panel")
+    sided.add_argument("--step-timeout", type=float, default=STEP_TIMEOUT, help="seconds for the panel to open")
 
     lassos = noun("lasso")
     listed = add(lassos, "rows", command_lasso_rows, changes=True)

@@ -64,7 +64,8 @@
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
-        {"hand": "Press Send Page in the toolbar and wait until the Mac is listed, then press Enter."}
+        {"inkctl": ["sidebar", "press", "Send Page…"]},
+        {"inkctl": ["wait", "element", "text:teste ink-tools", "--timeout", "60"]}
       ]
     },
     {
@@ -75,7 +76,8 @@
         {"inkctl": ["localsend", "receive"]},
         {"inkctl": ["note", "new", "{shot_note}"]},
         {"inkctl": ["ink", "write", "apple", "--at", "490", "390"]},
-        {"hand": "Open Receive in Import & Export, then press Enter; the recording starts and the Mac sends the image."}
+        {"inkctl": ["sidebar", "press", "Receive…"]},
+        {"inkctl": ["wait", "element", "text:Stop", "--timeout", "60"]}
       ],
       "record": [
         {"inkctl": ["localsend", "send", "plugins/image-editing/native/tests/fixtures/apple-on-leaves.png", "--ip", "{tablet_ip}"]}
