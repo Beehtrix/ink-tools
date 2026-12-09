@@ -610,6 +610,16 @@
       "apps/note-editor/Sources/NoteEditor/FindBar.swift",
       "cli/inkctl/src/inkctl"
      ]
+    },
+    {
+     "rule": "Values that only match: sync-core's HTTP status 400 for a Todoist request refused whole, picture-search's thumbnail width, the probe's pen thickness and the licence check's head length (#765)",
+     "pattern": "(?:HTTP_BAD_REQUEST = 400;|THUMB_WIDTH = 400;|THICKNESS = 400;|HEAD_CHARS = 400)",
+     "paths": [
+      "packages/sync-core/src/todoist.ts",
+      "packages/picture-search/src/adapters/openclipart.ts",
+      "plugins/ink-tools-probe/src/noteApi.ts",
+      "scripts/license_check.py"
+     ]
     }
    ],
    "counts": {
@@ -630,7 +640,7 @@
     "packages/picture-search/native/com/inktools/files/Ink2PicImageModule.java": 2,
     "packages/picture-search/native/com/inktools/files/ThumbMeasures.java": 2,
     "packages/picture-search/src/adapters/commons.ts": 1,
-    "packages/picture-search/src/adapters/openclipart.ts": 3,
+    "packages/picture-search/src/adapters/openclipart.ts": 2,
     "packages/picture-search/src/fetcher.ts": 3,
     "packages/picture-search/src/insert/measure.ts": 2,
     "packages/picture-search/src/insert/strokes.ts": 2,
@@ -653,14 +663,12 @@
     "plugins/image-editing/src/edits.ts": 2,
     "plugins/image-editing/src/working.ts": 1,
     "plugins/ink-tools-probe/src/helper.ts": 4,
-    "plugins/ink-tools-probe/src/noteApi.ts": 1,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,
     "plugins/smart-pen/src/modules/shapes/geometry.ts": 1,
     "plugins/smart-pen/src/modules/text/buttons.ts": 2,
     "scripts/dry_cross.py": 1,
-    "scripts/icons.py": 1,
-    "scripts/license_check.py": 1
+    "scripts/icons.py": 1
    }
   }
  }
