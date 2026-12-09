@@ -13,6 +13,8 @@ import {copy} from '../src/copy';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
 import type {SecretProvider, SecretStore} from '@ink-tools/sync-core/secrets';
 import {defaultSettings} from '@ink-tools/sync-core/settings';
+import {credentialText} from '@ink-tools/sync-core/oauth';
+import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 
 const DIR = '/data/plugins/bridge';
 const folder = async () => ok(DIR);
@@ -315,6 +317,42 @@ test('Todoist\'s Sign Out says the token still works at Todoist until it is rese
   const row = findInSections(tree, n => n.props.accessibilityLabel === 'Sign out of Todoist' && typeof n.props.onPress === 'function')!;
   await act(async () => row.props.onPress());
   expect(texts(tree).join(' ')).toContain(copy['signOut.confirm.todoist']);
+});
+
+test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remove the access at Todoist (#770)', async () => {
+  const signedIn = credentialText({
+    clientId: TODOIST_CLIENT.clientId,
+    accessToken: 'synthetic-access-1',
+    refreshToken: 'synthetic-refresh-1',
+    expiresAt: 1,
+    scope: ['data:read_write'],
+    account: 'synthetic-account',
+  });
+  let kept: string | null = signedIn;
+  const secrets: SecretStore = {
+    read: async () => kept,
+    remove: jest.fn(async () => {
+      kept = null;
+    }),
+    write: async () => {},
+  };
+  const base = defaultSettings();
+  files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
+  const lines: string[] = [];
+  const offline = async () => {
+    throw new TypeError('Network request failed');
+  };
+  const tree = await mountApp(<App folder={folder as never} secrets={secrets} fetch={offline} log={line => lines.push(line)} />);
+  const tap = async (label: string) => {
+    const node = findInSections(tree, n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function')!;
+    await act(async () => node.props.onPress());
+  };
+  await tap('Sign out of Todoist');
+  await tap(copy['signOut.yes']);
+  expect(secrets.remove).toHaveBeenCalledWith('todoist');
+  expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked'].replace(/\{provider\}/g, 'Todoist'));
+  expect(texts(tree)).toContain(copy['signIn.out']);
+  expect(lines.join('\n')).not.toMatch(/synthetic-(access|refresh)/);
 });
 
 test('Settings takes a token sent from the phone as it opens, so Todoist reads connected (#714)', async () => {

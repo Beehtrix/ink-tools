@@ -13,6 +13,10 @@ Four more `<h2>` sections must exist, one for each network use or stored secret 
 (`SECTIONS`: language pack downloads, the Supernote Cloud password, Browse & Access, an Import & Export
 sign-in token, #505), so a page that drops one fails.
 
+The site runs no client script but one (#371, #770): a `<script>` that is not JSON-LD must load a
+file by `src` from `/callback/`, on a page under `site/callback/`, and every `.js` file of the site sits
+under `site/callback/` (`SCRIPT_FOLDER`), the static page that forwards an OAuth redirect to the tablet.
+
 Prints one `missing<TAB>what` line per problem. Exit 0 with none, 1 with problems, 2 on a bad root.
 Python's standard library only.
 """
@@ -57,6 +61,35 @@ def networked_plugins(root: pathlib.Path) -> list[tuple[str, str]]:
     return found
 
 
+# The one place a client script may live: the sign-in forwarding page (#770).
+SCRIPT_FOLDER = "callback/"
+SCRIPT_TAG = re.compile(r"<script\b([^>]*)>", re.IGNORECASE)
+SCRIPT_SRC = re.compile(r"""\bsrc\s*=\s*["']([^"']*)["']""", re.IGNORECASE)
+JSON_LD = re.compile(r"""\btype\s*=\s*["']application/ld\+json["']""", re.IGNORECASE)
+
+
+def script_problems(root: pathlib.Path) -> list[str]:
+    """Each client script outside `site/callback/`, and each inline one, by page and source (#770)."""
+    site = root / "site"
+    problems = []
+    for path in sorted(site.rglob("*")):
+        relative = path.relative_to(site).as_posix()
+        if path.suffix == ".js" and not relative.startswith(SCRIPT_FOLDER):
+            problems.append(f"site/{relative}: a script file outside site/{SCRIPT_FOLDER}")
+        if path.suffix != ".html":
+            continue
+        for match in SCRIPT_TAG.finditer(path.read_text(encoding="utf-8")):
+            attributes = match.group(1)
+            if JSON_LD.search(attributes):
+                continue
+            source = SCRIPT_SRC.search(attributes)
+            if not source:
+                problems.append(f"site/{relative}: an inline script; only a file under /{SCRIPT_FOLDER} may run")
+            elif not relative.startswith(SCRIPT_FOLDER) or not source.group(1).startswith(f"/{SCRIPT_FOLDER}"):
+                problems.append(f"site/{relative}: the script {source.group(1)}; only a page under site/{SCRIPT_FOLDER} may load one from /{SCRIPT_FOLDER}")
+    return problems
+
+
 def headings(page: str) -> dict[str, str]:
     """Each `<h2 id=...>`'s id and its text, tags removed."""
     pattern = re.compile(r'<h2\s+id="([^"]+)"[^>]*>(.*?)</h2>', re.DOTALL)
@@ -74,7 +107,7 @@ def check(root: pathlib.Path) -> list[str]:
     for section, title in SECTIONS.items():
         if found.get(section) != title:
             problems.append(f'{PRIVACY}: <h2 id="{section}">{title}</h2>')
-    return problems
+    return problems + script_problems(root)
 
 
 def main(argv: list[str] | None = None) -> int:

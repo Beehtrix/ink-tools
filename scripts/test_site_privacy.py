@@ -76,3 +76,25 @@ class SitePrivacyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    # The site's one client script stays on the sign-in forwarding page (#770).
+    def test_json_ld_and_the_connect_script_pass(self) -> None:
+        self.write("site/index.html", '<script type="application/ld+json">{}</script><h1>Home</h1>')
+        self.write("site/callback/forward.js", "location.replace('x');")
+        self.write("site/callback/todoist/index.html", '<script src="/callback/forward.js" defer></script>')
+        self.assertEqual(site_privacy.check(self.root), [])
+
+    def test_a_script_elsewhere_fails(self) -> None:
+        self.write("site/index.html", "<script>track()</script>")
+        self.write("site/privacy/index.html", PRIVACY_PAGE + '<script src="/callback/forward.js"></script>')
+        self.write("site/scripts/app.js", "track()")
+        self.write("site/callback/todoist/index.html", "<script>inline()</script>")
+        self.assertEqual(
+            site_privacy.check(self.root),
+            [
+                "site/callback/todoist/index.html: an inline script; only a file under /callback/ may run",
+                "site/index.html: an inline script; only a file under /callback/ may run",
+                "site/privacy/index.html: the script /callback/forward.js; only a page under site/callback/ may load one from /callback/",
+                "site/scripts/app.js: a script file outside site/callback/",
+            ],
+        )

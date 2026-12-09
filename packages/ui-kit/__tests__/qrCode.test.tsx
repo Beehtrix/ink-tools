@@ -10,10 +10,10 @@ const ADDRESS = 'http://192.0.2.23:53318/0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 /** Version 4 at level M holds 62 bytes in 33 x 33 modules; the sample address is 56 bytes. */
 const VERSION_4_MODULES = 33;
 
-function mount(value: string): ReactTestRenderer {
+function mount(value: string, caption?: string): ReactTestRenderer {
   let tree!: ReactTestRenderer;
   act(() => {
-    tree = renderer.create(<QrCode value={value} />);
+    tree = renderer.create(<QrCode value={value} caption={caption} />);
   });
   return tree;
 }
@@ -56,5 +56,14 @@ describe('QrCode (#714)', () => {
     expect(tree.root.findByType(Text).props.children).toBe(ADDRESS);
     // The label already speaks the address, so the text is not read a second time.
     expect(tree.root.findByType(Text).props.importantForAccessibility).toBe('no');
+  });
+
+  it('shows and speaks a caption in place of a long sign-in URL, which the code still holds (#770)', () => {
+    const url = `https://sign-in.example/authorize?${'state=0123456789abcdef&'.repeat(15)}`;
+    const tree = mount(url, "Todoist's sign-in page");
+    const code = tree.root.find(node => node.type === View && node.props.nativeID === QR_CODE_ID);
+    expect(code.props.accessibilityLabel).toBe("QR code for Todoist's sign-in page");
+    expect(tree.root.findByType(Text).props.children).toBe("Todoist's sign-in page");
+    expect(qrRows(url).length).toBeGreaterThan(qrRows(ADDRESS).length);
   });
 });

@@ -550,12 +550,15 @@ public final class RelayModule extends ReactContextBaseJavaModule {
 
   /**
    * Opens the one-time token page of {@link Handover} on the Wi-Fi address for
-   * {@link Handover#WINDOW_MS} (#714) and resolves with `{url}`; `page` and `done` are its HTML. The one
-   * accepted token comes as the event `handoverToken` (`{token}`), the window's end as `handoverEnded`.
+   * {@link Handover#WINDOW_MS} (#714) and resolves with `{url, verifier, challenge}`, the last two a new
+   * PKCE pair for an OAuth sign-in (#770); `page` and `done` are its HTML. The one accepted token comes
+   * as the event `handoverToken` (`{token}`), an OAuth redirect as `handoverCallback` (`{code, state,
+   * error}`), the window's end as `handoverEnded`.
    * Rejects with `NO_WIFI` when the tablet has no site-local address. Never logs the URL or a token.
    */
   @ReactMethod
-  public void startHandover(final String page, final String done, final Promise promise) {
+  public void startHandover(
+      final String page, final String done, final String old, final String late, final Promise promise) {
     worker.execute(
         new Runnable() {
           @Override
@@ -572,12 +575,23 @@ public final class RelayModule extends ReactContextBaseJavaModule {
                       Handover.plainSocket(address, 0),
                       page,
                       done,
+                      old,
+                      late,
                       new Handover.Sink() {
                         @Override
                         public void token(String token) {
                           WritableMap event = Arguments.createMap();
                           event.putString("token", token);
                           emit("handoverToken", event);
+                        }
+
+                        @Override
+                        public void callback(String code, String state, String error) {
+                          WritableMap event = Arguments.createMap();
+                          event.putString("code", code);
+                          event.putString("state", state);
+                          event.putString("error", error);
+                          emit("handoverCallback", event);
                         }
 
                         @Override
@@ -588,6 +602,9 @@ public final class RelayModule extends ReactContextBaseJavaModule {
                       Handover.WINDOW_MS);
               WritableMap result = Arguments.createMap();
               result.putString("url", handover.url(address.getHostAddress()));
+              String[] pkce = Handover.pkce();
+              result.putString("verifier", pkce[0]);
+              result.putString("challenge", pkce[1]);
               promise.resolve(result);
             } catch (Throwable error) {
               closeHandover();
@@ -598,6 +615,16 @@ public final class RelayModule extends ReactContextBaseJavaModule {
   }
 
   /** Closes the token page; its URL answers nothing after. */
+  /** Sends the taken redirect's result page with its HTTP status (#770); nothing when none waits. */
+  @ReactMethod
+  public void answerHandover(final int status, final String html, final Promise promise) {
+    Handover current = handover;
+    if (current != null) {
+      current.answer(status, html);
+    }
+    promise.resolve(current != null);
+  }
+
   @ReactMethod
   public void stopHandover(final Promise promise) {
     worker.execute(
@@ -610,7 +637,7 @@ public final class RelayModule extends ReactContextBaseJavaModule {
         });
   }
 
-  /** NativeEventEmitter's bookkeeping: `handoverToken` and `handoverEnded` go out with or without it. */
+  /** NativeEventEmitter's bookkeeping: the handover's events go out with or without it. */
   @ReactMethod
   public void removeListeners(double count) {}
 

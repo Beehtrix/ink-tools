@@ -6,7 +6,8 @@ import {
   setProvider,
   setTitleMarks,
 } from '@ink-tools/sync-core/settings';
-import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
+import {credentialText, DEFAULT_TITLE_MARKS, exchangeCode, TODOIST_CLIENT} from '@ink-tools/sync-core';
+import {fakeTodoistOAuth} from '../../../packages/sync-core/testing/todoistOAuth';
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import type {Row} from '@ink-tools/sn-adapter';
 import {ContentRows, createDeviceStores} from '../src/deviceStores';
@@ -864,4 +865,46 @@ describe('the progress and the last error of a pass (#675)', () => {
     const load = await runner.syncNow({load: true});
     expect(load.lastError).toEqual(failed.lastError);
   });
+});
+
+test('an OAuth Todoist sign-in syncs, is refreshed after one hour and saved before use, with no token in the log (#770)', async () => {
+  let now = NOW;
+  const server = fakeTodoistOAuth({now: () => now});
+  const verifier = 'synthetic-verifier-0123456789-0123456789-0123456789';
+  const code = server.consent(verifier);
+  const first = await exchangeCode(server.fetch, TODOIST_CLIENT, {code, verifier, account: 'grant-1'}, now);
+  const kept: {todoist: string} = {todoist: credentialText(first)};
+  const order: string[] = [];
+  const net = network();
+  const fetch = server.api(async (url: string, init: Parameters<SyncDevice['fetch']>[1]) => {
+    order.push(`api ${init.headers.Authorization}`);
+    return net.fetch(url, init);
+  }) as SyncDevice['fetch'];
+  const d = device({
+    fetch,
+    now: () => now,
+    loadSettings: async () => ({ok: true, value: settings('todoist')}),
+    secrets: {
+      read: async p => (p === 'todoist' ? kept.todoist : null),
+      remove: async () => {},
+      write: async () => {},
+      replace: async (_p, value) => {
+        order.push(`replace ${JSON.parse(value).data.accessToken}`);
+        kept.todoist = value;
+      },
+    },
+  });
+  const runner = createSyncRunner(d);
+  expect((await runner.syncNow()).runs.todo).toMatchObject({errors: []});
+  now += 3_600_000;
+  // The fake To-Do lists no row back, so the second pass reports its link's row missing; no sign-in error.
+  const second = (await runner.syncNow()).runs.todo;
+  expect(second?.errors.filter(error => !error.includes('device row missing'))).toEqual([]);
+  expect(order.indexOf('replace synthetic-access-2')).toBeGreaterThan(-1);
+  expect(order.indexOf('replace synthetic-access-2')).toBeLessThan(order.indexOf('api Bearer synthetic-access-2'));
+  expect(JSON.parse(kept.todoist).data.refreshToken).toBe('synthetic-refresh-2');
+  const log = d.lines.join('\n');
+  for (const secret of ['synthetic-access', 'synthetic-refresh', code, verifier]) {
+    expect(log).not.toContain(secret);
+  }
 });

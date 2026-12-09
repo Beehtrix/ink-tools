@@ -1,0 +1,12 @@
+{
+  "client_id": "https://inktools.martonpaulo.com/oauth/todoist.json",
+  "client_name": "Ink Tools",
+  "client_uri": "https://inktools.martonpaulo.com/",
+  "logo_uri": "https://inktools.martonpaulo.com/apple-touch-icon.png",
+  "policy_uri": "https://inktools.martonpaulo.com/privacy/",
+  "redirect_uris": ["https://inktools.martonpaulo.com/callback/todoist/"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "data:read_write data:delete"
+}

@@ -1,4 +1,5 @@
 import {HttpFetch, requireHttps} from './http';
+import {AccessSource} from './oauth';
 import {createOutbox, newUuid, Outbox, OutboxCommand, OutboxEntry, OutboxVerdict} from './outbox';
 import services from './services.json';
 import {fingerprint, ListFull, RemoteList, RemoteTask, Replayed, TaskContent, TaskList, TaskOrigin, TaskProvider} from './tasks';
@@ -14,7 +15,8 @@ import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, servic
  * owner's secure store at runtime and never from the repository.
  */
 export interface TodoistOptions {
-  token: string;
+  /** The personal API token, or the OAuth sign-in's access source, read at each call (#770). */
+  token: string | AccessSource;
   fetch: HttpFetch<{json(): Promise<unknown>; text(): Promise<string>}>;
   baseUrl?: string;
   /**
@@ -70,6 +72,22 @@ export function accountKey(signIn: string): string {
   }
   return hash.toString(HEX);
 }
+
+const HTTP_UNAUTHORIZED = 401;
+
+/**
+ * One Todoist request with the sign-in's Authorization (#770). An OAuth sign-in that gets 401 is
+ * refreshed once and the request sent again, as the access token may have been revoked or expired
+ * early; a personal token's 401 is the answer.
+ */
+async function authorized<R extends {status: number}>(token: string | AccessSource, send: (authorization: string) => Promise<R>): Promise<R> {
+  if (typeof token === 'string') return send(`Bearer ${token}`);
+  const res = await send(`Bearer ${await token.accessToken()}`);
+  return res.status === HTTP_UNAUTHORIZED ? send(`Bearer ${await token.accessToken(true)}`) : res;
+}
+
+/** The account key of a sign-in: the token's, or the OAuth grant's, which a refresh keeps (#770). */
+const signInAccount = (token: string | AccessSource) => accountKey(typeof token === 'string' ? token : token.account);
 
 const objectsWithId = (v: unknown, at: string): {id: string}[] => {
   if (!Array.isArray(v) || !v.every(i => i !== null && typeof i === 'object' && (typeof i.id === 'string' || typeof i.id === 'number'))) {
@@ -350,7 +368,7 @@ export function updateBody(before: TodoistTask, c: TaskContent, titles: TitleSet
  */
 export async function fetchTodoistAccount(opts: TodoistOptions): Promise<string> {
   const base = requireHttps(opts.baseUrl ?? services.todoistApi, 'Todoist base URL');
-  const res = await opts.fetch(`${base}/user`, {method: 'GET', headers: {Authorization: `Bearer ${opts.token}`}});
+  const res = await authorized(opts.token, Authorization => opts.fetch(`${base}/user`, {method: 'GET', headers: {Authorization}}));
   if (!res.ok) throw new Error(`Todoist GET /user failed with HTTP ${res.status}`);
   const user = (await res.json()) as {email?: unknown; full_name?: unknown} | null;
   const email = typeof user?.email === 'string' ? user.email.trim() : '';
@@ -405,11 +423,13 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
   const outbox = opts.outbox ?? createOutbox();
   const newId = opts.newId ?? (() => newUuid());
   const call = async (method: string, path: string, body?: unknown, allow404 = false) => {
-    const res = await opts.fetch(`${base}${path}`, {
-      method,
-      headers: {Authorization: `Bearer ${opts.token}`, 'Content-Type': 'application/json'},
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    const res = await authorized(opts.token, Authorization =>
+      opts.fetch(`${base}${path}`, {
+        method,
+        headers: {Authorization, 'Content-Type': 'application/json'},
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    );
     if (allow404 && res.status === HTTP_NOT_FOUND) return null;
     if (!res.ok) {
       // A project at Todoist's task cap refuses a new task with this tag (#676).
@@ -545,7 +565,7 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       const projects = await all<TodoistProject>('/projects');
       return {tasks: await all<TodoistTask>('/tasks'), projects};
     }
-    const account = accountKey(opts.token);
+    const account = signInAccount(opts.token);
     if (cache.account !== account) {
       cache.items.clear();
       cache.projects.clear();

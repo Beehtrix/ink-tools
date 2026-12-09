@@ -1,0 +1,55 @@
+{
+  "language": "en",
+  "brand": "Ink Tools",
+  "site": "https://inktools.martonpaulo.com",
+  "privacyPath": "/privacy/",
+  "stylesheetPath": "/styles/main.css",
+  "iconPath": "/favicon.svg",
+  "skipLink": "Skip to content",
+  "nothingSaved": "Nothing was saved.",
+  "privacyLink": "How Ink Tools uses your data",
+  "states": {
+    "signedIn": {
+      "status": 200,
+      "title": "Signed in to {service}",
+      "what": "Your {service} account is connected.",
+      "next": "Next: go back to the tablet.",
+      "nothingSaved": false
+    },
+    "canceled": {
+      "status": 200,
+      "title": "Sign-in canceled",
+      "what": "You canceled the sign-in.",
+      "next": "Next: start it again from the tablet.",
+      "nothingSaved": true
+    },
+    "permissionMissing": {
+      "status": 200,
+      "title": "A permission is missing",
+      "what": "{service} did not allow everything Account Sync needs.",
+      "next": "Next: sign in again and allow full access.",
+      "nothingSaved": true
+    },
+    "linkOld": {
+      "status": 400,
+      "title": "This sign-in link is old",
+      "what": "This link was already used or does not match.",
+      "next": "Next: start the sign-in again from the tablet.",
+      "nothingSaved": true
+    },
+    "didNotFinish": {
+      "status": 502,
+      "title": "{service} did not finish",
+      "what": "{service} did not answer in time.",
+      "next": "Next: retry in a minute.",
+      "nothingSaved": true
+    },
+    "timeRanOut": {
+      "status": null,
+      "title": "Time ran out",
+      "what": "The sign-in window closed.",
+      "next": "Next: start it again.",
+      "nothingSaved": true
+    }
+  }
+}

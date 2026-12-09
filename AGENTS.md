@@ -12,7 +12,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Repository: `martonpaulo/ink-tools` (public; GitHub redirects the old `martonpaulo/supernote-tools`)
 - Public identifiers: GitHub repository and the `inkctl` CLI; the Bridge plugin. Not a package or registry product.
 - Display names ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#194](https://github.com/martonpaulo/ink-tools/issues/194)): a feature name in Supernote's wording per tool, never in an identifier; [`docs/product.md` › Display names](docs/product.md#display-names) lists them.
-- Landing page: `https://inktools.martonpaulo.com/`, with the privacy policy at `/privacy/`: static pages in `site/`, no client script, checked and deployed to GitHub Pages by `validate-site.yml` ([#371](https://github.com/martonpaulo/ink-tools/issues/371)).
+- Landing page: `https://inktools.martonpaulo.com/`, with the privacy policy at `/privacy/`: static pages in `site/`, no client script but the Todoist sign-in's forwarding page under `/callback/` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)), checked and deployed to GitHub Pages by `validate-site.yml` ([#371](https://github.com/martonpaulo/ink-tools/issues/371)).
 - Icon: `site/favicon.svg`
 - License: `CC BY-NC-SA 4.0` ([#276](https://github.com/martonpaulo/ink-tools/issues/276))
 - Copyright: 2026 Marton Paulo

@@ -119,22 +119,49 @@ stops the sync with its reason instead of starting with no links.
 
 ## Tokens sent from the phone
 
-A Todoist token reaches the tablet with nothing typed on it and no relay (owner D173 B,
-[#714](https://github.com/martonpaulo/ink-tools/issues/714)): Import & Export › Settings › Connect
-an Account › Todoist for Account Sync opens a one-time page on the tablet's Wi-Fi address, its QR
-code on the screen, and the person pastes the token on the phone. Import & Export writes it as
+Todoist connects with nothing typed on the tablet and no server of ours ([#770](https://github.com/martonpaulo/ink-tools/issues/770), which replaces
+D173 B's «no OAuth» of [#714](https://github.com/martonpaulo/ink-tools/issues/714)): Import & Export ›
+Settings › Connect an Account › Todoist for Account Sync opens a one-time page on the tablet's Wi-Fi
+address and shows the QR code of Todoist's own sign-in page. Import & Export writes the result as
 Account Sync's sign-in drop file, which Account Sync moves into its private folder and deletes when
-its Settings open or a sync starts.
+its Settings open or a sync starts. «Use an API Token Instead» shows the same page's code, where the
+person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/issues/714)'s route, kept as the fallback).
+
+- **OAuth as a public client.** Todoist's authorization code flow with PKCE (S256) and no client
+  secret: the client id is the Client ID Metadata Document `site/oauth/todoist.json`, the scopes are
+  `data:read_write,data:delete`, and the grant must hold `data:read_write`: a «Read-only» grant is
+  revoked at once and refused. The verifier comes from `SecureRandom` in `Handover.java` and stays in
+  memory; Todoist's facts are in `docs/research/2026-12-todoist-oauth.md`.
+- **The redirect.** Todoist accepts only an HTTPS redirect, so it goes to the static page
+  `https://inktools.martonpaulo.com/callback/todoist/`, the site's one script (`site/callback/forward.js`,
+  the exception to the no-client-script rule, checked by `scripts/site_privacy.py`). The `state` is
+  the listener's address and the one-time page's secret, `<IPv4>.<port>.<path>`; the script forwards
+  `code` or `error` with it to `http://<IPv4>:<port>/callback/todoist`, only to a private IPv4 address
+  and a 32-hex secret, and stores and sends nothing else. The listener takes one redirect, and only
+  one whose state ends with its secret; Device Link checks that `state` is its own again, exchanges
+  the code, and answers the phone with its result page (`src/handover/signInStates.json`). Paths,
+  states and pages follow Workbench's [URL standard](https://github.com/martonpaulo/workbench/blob/main/skills/bench-project-standards/references/url-standard.md)
+  ([workbench#2547](https://github.com/martonpaulo/workbench/issues/2547)).
+- **Rotation.** An access token lives 3600 s; each refresh rotates the refresh token, and a used one
+  sent again after 60 s revokes every token of the person for the app. So Account Sync writes the
+  new sign-in over the old one atomically (a temporary file, then a move, the durable store's write of
+  [#765](https://github.com/martonpaulo/ink-tools/issues/765)) before it uses the new access token, and
+  one refresh runs at a time; a refused refresh reads «connect Todoist again».
 
 - **Clear text on the local network.** The page is plain HTTP, not HTTPS: the tablet's self-signed
   certificate makes a phone browser show a full-page warning. So the token crosses the Wi-Fi in clear
   for one request, and anyone who can read that network's traffic at that moment can read it.
 - **Its bounds.** The page's path holds 128 random bits, so only the phone that scanned the code
   reaches it; any other path answers 404, and a peer off the local network 403. The page listens only while its view shows, 5 minutes at
-  most, takes one token and stops: a second send answers 410, a body over 4 KB 413. Nothing logs the
-  body, the path or the token (`plugins/device-link/native/src/com/relay/localsend/Handover.java`).
-- **Sign Out.** A personal Todoist token has no revoke call, so Account Sync's Sign Out deletes it
-  from the tablet only, and its question says to reset the token in Todoist › Settings ›
+  most, takes one token or one redirect and stops: a second one answers 410, a body over 4 KB 413.
+  Nothing logs the body, the path, a code, a verifier or a token
+  (`plugins/device-link/native/src/com/relay/localsend/Handover.java`, `src/handover/handover.ts`).
+  The code crosses the Wi-Fi in clear too, but it is worthless without the verifier, which never
+  leaves the tablet.
+- **Sign Out.** Account Sync's Sign Out revokes an OAuth sign-in at Todoist (`POST /api/v1/revoke`
+  with Basic `client_id:`), then deletes it; a revoke that cannot reach Todoist still deletes it and
+  says to remove Ink Tools in Todoist's settings. A personal token has no revoke call, so Sign Out
+  deletes it from the tablet only, and its question says to reset it in Todoist › Settings ›
   Integrations › Developer to stop it working.
 
 ## The app in front

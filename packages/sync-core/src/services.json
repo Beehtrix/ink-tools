@@ -1,5 +1,19 @@
 {
   "todoistApi": "https://api.todoist.com/api/v1",
+  "todoistSignIn": {
+    "authorize": "https://app.todoist.com/oauth/authorize",
+    "token": "https://api.todoist.com/oauth/access_token",
+    "revoke": "https://api.todoist.com/api/v1/revoke",
+    "clientId": "https://inktools.martonpaulo.com/oauth/todoist.json",
+    "redirectUri": "https://inktools.martonpaulo.com/callback/todoist/",
+    "scopes": [
+      "data:read_write",
+      "data:delete"
+    ],
+    "required": [
+      "data:read_write"
+    ]
+  },
   "googleCalendarApi": "https://www.googleapis.com/calendar/v3",
   "googleTokenEndpoint": "https://oauth2.googleapis.com/token",
   "icloudCalDav": "https://caldav.icloud.com/",

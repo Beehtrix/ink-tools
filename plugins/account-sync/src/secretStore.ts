@@ -5,6 +5,7 @@
  * `BridgeFiles` module, as it reads its Settings (#40), and deletes one to sign out. A refused read throws with the module's reason: an unreadable secret is
  * never shown as signed out, and never sent to a service.
  */
+import {durableTempPath} from '@ink-tools/plugin-files';
 import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {
   parseGoogleClient,
@@ -14,6 +15,8 @@ import {
   SecretProvider,
   SecretStore,
 } from '@ink-tools/sync-core/secrets';
+import type {HttpFetch} from '@ink-tools/sync-core';
+import {revokeTodoistSignIn} from '@ink-tools/sync-core/todoistSignIn';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
 
@@ -44,6 +47,24 @@ export function createSecretStore(
       const written = await callFiles(f => f.writeText(file, secret), files);
       if (!written.ok) {
         throw new Error(written.message);
+      }
+    },
+    async replace(provider, value) {
+      const secret = parseSecret(value);
+      const file = await path(provider);
+      const temp = durableTempPath(file);
+      const written = await callFiles(f => f.writeText(temp, secret), files);
+      if (!written.ok) {
+        throw new Error(written.message);
+      }
+      const moved = await callFiles(f => {
+        if (!f.moveFile) {
+          throw new Error('the file module cannot move a file');
+        }
+        return f.moveFile(temp, file);
+      }, files);
+      if (!moved.ok) {
+        throw new Error(moved.message);
       }
     },
     async remove(provider) {
@@ -151,4 +172,36 @@ export async function importSecretDrops(
     );
   }
   return done;
+}
+
+/** The services whose sign-in Sign Out ends at the service first (#770), each its adapter's call. */
+const REVOKE: Partial<Record<SecretProvider, (fetch: HttpFetch, stored: string) => Promise<boolean>>> = {
+  todoist: revokeTodoistSignIn,
+};
+
+/**
+ * Sign Out (#90, #770): a sign-in its service can revoke is revoked there first, then the file is
+ * deleted. A revoke that fails still deletes the file, so the tablet keeps no sign-in the person
+ * asked to remove, and answers why, so the screen can say the service still lists the access. A
+ * delete that fails throws, as `remove` does.
+ */
+export async function signOutOf(
+  store: SecretStore,
+  provider: SecretProvider,
+  fetch: HttpFetch,
+): Promise<{notRevoked?: string}> {
+  let notRevoked: string | undefined;
+  const revoke = REVOKE[provider];
+  if (revoke) {
+    try {
+      const stored = await store.read(provider);
+      if (stored !== null) {
+        await revoke(fetch, stored);
+      }
+    } catch (e) {
+      notRevoked = (e as Error).message;
+    }
+  }
+  await store.remove(provider);
+  return notRevoked === undefined ? {} : {notRevoked};
 }

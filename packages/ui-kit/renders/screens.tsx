@@ -797,13 +797,17 @@ const myLanguagesDeps = (missing = false, languages: readonly string[] = LANGUAG
   }),
   check: myLanguagesCheck(async () => ({ok: true, value: missing ? {status: 'needs', missing: ['plugin.permission.FILE:WRITE']} : {status: 'ready'}}), async () => {}),
 });
-/** Device Link's one-time token page (#714): open at a synthetic LAN address, or no Wi-Fi. */
+/** Device Link's one-time page (#714, #770): open at a synthetic LAN address with Todoist's sign-in code, or no Wi-Fi. */
 const handoverPorts = (wifi: boolean): HandoverPorts => ({
-  start: async () => (wifi ? {ok: true, value: {url: 'http://192.0.2.23:41234/6f1c2a9d4e8b7c3f5a0d2e9b8c7a6f51'}} : {ok: false, code: -2, message: 'no Wi-Fi', moduleCode: 'NO_WIFI'}),
+  start: async () => (wifi ? {ok: true, value: {url: 'http://192.0.2.23:41234/6f1c2a9d4e8b7c3f5a0d2e9b8c7a6f51', verifier: 'synthetic-verifier', challenge: 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'}} : {ok: false, code: -2, message: 'no Wi-Fi', moduleCode: 'NO_WIFI'}),
   stop: async () => ({ok: true, value: true}),
   writeText: async () => ({ok: true, value: null}),
   onToken: () => () => {},
+  onCallback: () => () => {},
+  answer: async () => ({ok: true, value: true}),
   onEnded: () => () => {},
+  fetch: async () => ({ok: false, status: 503, json: async () => ({})}),
+  now: () => 0,
   log: () => {},
 });
 /** Lasso Actions' Settings with `section` open (#705). */
@@ -1037,6 +1041,7 @@ export const SCREENS: ScreenRender[] = [
   // Connect an Account (#714): the section, its Todoist page with the code open, and with no Wi-Fi.
   {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
   {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
+  {name: 'device-link-handover-token', render: async () => { const tree = await settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist]); await pressIn(tree, deviceLinkCopy.useToken); return tree; }},
   {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
   {name: 'device-link-settings-about', render: () => deviceLink(ABOUT_TEXT)},
   // The Developer Tools in each plugin's Settings, behind About's switch (#766).

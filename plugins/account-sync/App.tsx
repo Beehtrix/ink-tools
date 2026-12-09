@@ -37,11 +37,12 @@ import {lastErrorLine, progressOf} from './src/statusText';
 import {settingsSections} from './src/SettingsForm';
 import {useTitlesSection} from './src/TitlesPage';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
-import {createSecretStore, importSecretDrops, type SecretDrop} from './src/secretStore';
+import {createSecretStore, importSecretDrops, signOutOf, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
-import {bridgeSync, useSync} from './src/service';
+import {bridgeSync, device, useSync} from './src/service';
 import {readHelperForeground} from './src/foreground';
 import type {ForegroundState} from '@ink-tools/sn-adapter/official';
+import type {HttpFetch} from '@ink-tools/sync-core';
 import type {SyncRunner} from './src/sync';
 
 /** The providers of a module that sign in with a secret (#90): ICS takes only a URL. */
@@ -109,6 +110,7 @@ export default function App({
   secrets,
   importDrops,
   foreground = readHelperForeground,
+  fetch = device.fetch,
   log = console.log,
   developer = DEVELOPER_TOOLS,
 }: {
@@ -124,6 +126,8 @@ export default function App({
   importDrops?: () => Promise<SecretDrop[]>;
   /** The sign-in secrets in the private folder (#116); tests pass a fake. */
   secrets?: SecretStore;
+  /** The network, for Sign Out's revoke at the service (#770); tests pass a fake. */
+  fetch?: HttpFetch;
   /** Where a failure's details go; the screen shows one sentence. */
   log?: (line: string) => void;
   /** The runner behind «Sync Now»: the plugin host's one, which also runs the automatic pass. */
@@ -171,13 +175,14 @@ export default function App({
   }, [readSignIns, synced.runs, dropsIn]);
 
   const signOut = async (provider: SecretProvider) => {
+    const name = copy[`provider.${provider as 'todoist'}`];
+    let notRevoked: string | undefined;
     try {
-      await store.remove(provider);
+      // An OAuth sign-in is revoked at its service first; a revoke that fails still signs out (#770).
+      ({notRevoked} = await signOutOf(store, provider, fetch));
     } catch (e) {
       log(`[Bridge] sign-out: ${provider}: ${(e as Error).message}`);
-      setSaveProblem(
-        format('signOut.problem', {provider: copy[`provider.${provider as 'todoist'}`]}),
-      );
+      setSaveProblem(format('signOut.problem', {provider: name}));
       await readSignIns();
       return;
     }
@@ -186,6 +191,11 @@ export default function App({
       await change(setAccount(settings, provider as AccountProvider, undefined));
     } else {
       await readSignIns();
+    }
+    // After the settings write, which clears the notice line, so the line stays (#770).
+    if (notRevoked !== undefined) {
+      log(`[Bridge] sign-out: ${provider}: not revoked at the service: ${notRevoked}`);
+      setSaveProblem(format('signOut.notRevoked', {provider: name}));
     }
   };
 

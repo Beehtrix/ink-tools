@@ -80,10 +80,13 @@ export type RelayNative = {
   move(source: string, target: string): Promise<boolean>;
   /**
    * Opens the one-time token page on the Wi-Fi address (#714): `page` is the form, `done` the answer
-   * to the accepted token; rejects `NO_WIFI` with no Wi-Fi address. The token comes as the event
-   * `handoverToken`, the window's end as `handoverEnded`.
+   * to the accepted token or redirect; rejects `NO_WIFI` with no Wi-Fi address. It answers a new PKCE
+   * pair beside the address (#770). The token comes as the event `handoverToken`, an OAuth redirect
+   * as `handoverCallback`, the window's end as `handoverEnded`.
    */
-  startHandover(page: string, done: string): Promise<{url: string}>;
+  startHandover(page: string, done: string, old: string, late: string): Promise<{url: string; verifier: string; challenge: string}>;
+  /** The taken OAuth redirect's result page and its HTTP status (#770); false when no handover is open. */
+  answerHandover(status: number, html: string): Promise<boolean>;
   /** Closes the token page; its URL answers nothing after. */
   stopHandover(): Promise<boolean>;
   /** The PDF's page count; rejects `BROKEN` (#710). */
@@ -149,6 +152,7 @@ export function relay(modules: Record<string, unknown> = NativeModules): Relay {
     pdfPageCount: call('pdfPageCount'),
     renderPdfPage: call('renderPdfPage'),
     startHandover: call('startHandover'),
+    answerHandover: call('answerHandover'),
     stopHandover: call('stopHandover'),
   } as Relay;
 }

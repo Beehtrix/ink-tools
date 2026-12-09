@@ -21,6 +21,12 @@ export interface SecretStore {
   remove(provider: SecretProvider): Promise<void>;
   /** Connect: keep the provider's secret, as typed on the tablet (#487). A failed write throws. */
   write(provider: SecretProvider, value: string): Promise<void>;
+  /**
+   * Replace a kept secret atomically, as a refresh rotates an OAuth sign-in (#770): the new text goes
+   * to a temporary file, then a move puts it over the old one, the durable store's write (#765), so
+   * a write cut off midway never leaves half a sign-in. A failed write throws.
+   */
+  replace?(provider: SecretProvider, value: string): Promise<void>;
 }
 
 /** The one owner of the file names; `inkctl` writes the same ones. */

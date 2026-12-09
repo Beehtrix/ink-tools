@@ -31,6 +31,9 @@ import {
   createGoogleCalendarWriter,
   createIcsProvider,
   createTodoistProvider,
+  credentialText,
+  parseTodoistSignIn,
+  todoistAccess,
   todoistCache,
   TodoistCache,
   discoverCalDavCalendars,
@@ -316,10 +319,23 @@ export async function buildModules(
     };
   }
   if (providers.includes('todoist')) {
-    let token: string | null;
     let provider;
     try {
-      token = await device.secrets.read('todoist');
+      const stored = await device.secrets.read('todoist');
+      // The personal token (#714) or the OAuth sign-in (#770), whose refresh is saved before use.
+      const token =
+        stored === null
+          ? null
+          : todoistAccess(parseTodoistSignIn(stored), {
+              fetch: device.fetch,
+              now: device.now,
+              save: credential => {
+                if (!device.secrets.replace) {
+                  return Promise.reject(new Error('the sign-in store cannot replace a sign-in'));
+                }
+                return device.secrets.replace('todoist', credentialText(credential));
+              },
+            });
       provider =
         token === null
           ? null

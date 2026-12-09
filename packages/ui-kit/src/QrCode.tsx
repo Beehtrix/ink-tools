@@ -23,6 +23,11 @@ export const QR_CODE_ID = 'qr-code';
 export type QrCodeProps = {
   /** The text the code holds, and shows under it: an address a phone opens. */
   value: string;
+  /**
+   * What the code opens, shown and spoken in place of `value` when `value` is no address a person
+   * would type, such as a service's sign-in URL of several hundred characters (#770).
+   */
+  caption?: string;
 };
 
 /** One run of modules in a row: where it starts, how many, and whether it is dark. */
@@ -34,8 +39,9 @@ export type QrRun = {start: number; length: number; dark: boolean};
  */
 export function qrRows(value: string): QrRun[][] {
   // shortcut: no length bound; a code past version 25 (about 1 KB) is wider than a Nomad window and
-  // qrcode-generator throws past version 40 (about 2.3 KB). The one caller shows a one-time address of
-  // about 60 bytes; bound the length here when a caller passes text a person or a server chose.
+  // qrcode-generator throws past version 40 (about 2.3 KB). The callers show a one-time address of
+  // about 60 bytes and a sign-in URL of about 350 (#770); bound the length here when a caller passes
+  // text a person or a server chose.
   const code = qrcode(0, 'M');
   code.addData(value, 'Byte');
   code.make();
@@ -59,7 +65,8 @@ export function qrRows(value: string): QrRun[][] {
   return rows;
 }
 
-export function QrCode({value}: QrCodeProps): React.JSX.Element {
+export function QrCode({value, caption}: QrCodeProps): React.JSX.Element {
+  const shown = caption ?? value;
   const rows = React.useMemo(() => qrRows(value), [value]);
   const side = rows.length * metrics.qrModule;
   return (
@@ -68,7 +75,7 @@ export function QrCode({value}: QrCodeProps): React.JSX.Element {
         nativeID={QR_CODE_ID}
         accessible
         accessibilityRole="image"
-        accessibilityLabel={qrCodeLabel(value)}
+        accessibilityLabel={qrCodeLabel(shown)}
         style={[styles.code, {width: side, height: side}]}
       >
         {rows.map((runs, row) => (
@@ -81,7 +88,7 @@ export function QrCode({value}: QrCodeProps): React.JSX.Element {
       </View>
       {/* The image's label already speaks the address, so the screen reader skips this copy of it. */}
       <Text selectable importantForAccessibility="no" accessibilityElementsHidden style={[shared.text, styles.address]}>
-        {value}
+        {shown}
       </Text>
     </View>
   );

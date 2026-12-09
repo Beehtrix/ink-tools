@@ -1,8 +1,8 @@
 # Todoist OAuth as a public client with PKCE and no client secret
 
-Status: research for [#770](https://github.com/martonpaulo/ink-tools/issues/770), 2026-12-09.
-First part done: the documentation was read and one client was registered. The consent step,
-the code exchange, the refresh and the revoke are not run yet.
+Status: research for [#770](https://github.com/martonpaulo/ink-tools/issues/770), 2026-12-09,
+done: the consent step, the code exchange, the refresh and the revoke ran (results below). The
+tablet's flow is in [`security.md` › Tokens sent from the phone](../security.md#tokens-sent-from-the-phone).
 
 Marks:
 
@@ -67,7 +67,7 @@ Nothing was published for this study.
 
 - **Redirect address.** Both Dynamic Client Registration and the metadata document require HTTPS
   redirects, «localhost is allowed for testing». [documented] So
-  `https://inktools.martonpaulo.com/connect/todoist/` is allowed for both kinds of client, and the
+  `https://inktools.martonpaulo.com/callback/todoist/` is allowed for both kinds of client, and the
   tablet's plain-HTTP Wi-Fi address is not. This matches the plan. Todoist does not define
   «for testing»; nothing in the guide limits a localhost client in time or in users. [inference]
 - **Scope separator in the token response.** For both public kinds the token response lists the

@@ -17,7 +17,8 @@ import java.util.concurrent.TimeUnit;
 /**
  * Plain JVM test, no framework: run by `npm run test:native` (#714). A loopback client asks the
  * {@link Handover} page as a phone would: the page, a wrong path, a body too large, an empty token,
- * the one token, a second send, the window's end, and nothing printed with the token or the path.
+ * the one token, a second send, the window's end, and nothing printed with the token or the path;
+ * then one OAuth redirect taken once with its code, state and error, and the PKCE pair (#770).
  */
 public final class HandoverTest {
   private static final Charset UTF_8 = Charset.forName("UTF-8");
@@ -25,7 +26,11 @@ public final class HandoverTest {
       Collections.singletonMap("Content-Type", "application/x-www-form-urlencoded");
   private static final String PAGE = "<!doctype html><title>Send</title><form method=post>";
   private static final String DONE = "<!doctype html><title>Sent</title>";
+  private static final String OLD = "<!doctype html><title>This sign-in link is old</title>";
+  private static final String LATE = "<!doctype html><title>Todoist did not finish</title>";
+  private static final String SIGNED_IN = "<!doctype html><title>Signed in to Todoist</title>";
   private static final String TOKEN = "0123456789abcdef0123456789abcdef01234567";
+  private static final String CODE = "synthetic-code-0123456789";
   private static final long WINDOW_MS = 60000;
   private static final long SHORT_WINDOW_MS = 300;
   private static final long WAIT_MS = 5000;
@@ -42,12 +47,15 @@ public final class HandoverTest {
       path = oneToken();
       window();
       forms();
+      redirect();
+      late();
+      pkce();
     } finally {
       System.setOut(out);
       System.setErr(err);
     }
     String text = new String(printed.toByteArray(), UTF_8);
-    check(!text.contains(TOKEN) && !text.contains(path), "nothing printed names the token or the path");
+    check(!text.contains(TOKEN) && !text.contains(path) && !text.contains(CODE), "nothing printed names the token, the code or the path");
     System.out.println("HandoverTest ok");
   }
 
@@ -113,6 +121,83 @@ public final class HandoverTest {
     check(Handover.tokenOf("token=%zz").isEmpty(), "a malformed escape has no token");
   }
 
+  /**
+   * One OAuth redirect at `/callback/<service>` (Workbench's URL standard, workbench#2547): taken once,
+   * only for this page's secret, and answered with the result page JavaScript gives; any other state or
+   * a second redirect is 400 with the old-link page; the page's own path stays the token form.
+   */
+  private static void redirect() throws Exception {
+    LinkedBlockingQueue<String> tokens = new LinkedBlockingQueue<>();
+    LinkedBlockingQueue<Boolean> ends = new LinkedBlockingQueue<>();
+    final Handover handover = start(tokens, ends, WINDOW_MS);
+    try {
+      String path = URI.create(handover.url("127.0.0.1")).getRawPath();
+      String state = "127.0.0.1.1." + path.substring(1);
+      String wrong = "127.0.0.1.1." + path.substring(1).replaceAll("[0-9a-f]", "0");
+      check(get(handover, path + "?state=" + state + "&code=" + CODE).body.equals(PAGE), "the page path is still the token form");
+      Answer other = get(handover, "/callback/todoist?state=" + wrong + "&code=" + CODE);
+      check(other.status == 400 && other.body.equals(OLD), "another secret is 400 with the old-link page");
+      check(get(handover, "/callback/todoist?code=" + CODE).status == 400, "no state is 400");
+      check(get(handover, "/callback/Todo-ist?state=" + state + "&code=" + CODE).status == 404, "a service name off [a-z] is 404");
+      check(get(handover, "/other?state=" + state + "&code=" + CODE).status == 404, "another path is 404");
+      check(tokens.isEmpty(), "no refused redirect reached the sink");
+      Thread javascript =
+          new Thread(
+              new Runnable() {
+                @Override
+                public void run() {
+                  try {
+                    if (tokens.poll(WAIT_MS, TimeUnit.MILLISECONDS) != null) {
+                      tokens.add("seen");
+                      handover.answer(200, SIGNED_IN);
+                    }
+                  } catch (InterruptedException ignored) {
+                    // The test ends.
+                  }
+                }
+              });
+      javascript.start();
+      Answer taken = get(handover, "/callback/todoist?code=" + CODE + "&state=" + state);
+      javascript.join(WAIT_MS);
+      check(taken.status == 200 && taken.body.equals(SIGNED_IN), "the redirect gets the result page JavaScript gave");
+      check("seen".equals(tokens.poll()), "the sink got the redirect before the answer");
+      Answer again = get(handover, "/callback/todoist?error=access_denied&state=" + state);
+      check(again.status == 400 && again.body.equals(OLD), "a second redirect is 400 with the old-link page");
+      check(post(handover, path, "token=" + TOKEN).status == 410, "a token after the redirect is 410");
+      check(tokens.isEmpty(), "nothing more reached the sink");
+    } finally {
+      handover.close();
+    }
+  }
+
+  /** A taken redirect that JavaScript never answers gets the late page with 502. */
+  private static void late() throws Exception {
+    LinkedBlockingQueue<String> tokens = new LinkedBlockingQueue<>();
+    LinkedBlockingQueue<Boolean> ends = new LinkedBlockingQueue<>();
+    Handover handover = start(tokens, ends, WINDOW_MS);
+    handover.answerWithin(SHORT_WINDOW_MS);
+    try {
+      String path = URI.create(handover.url("127.0.0.1")).getRawPath();
+      Answer late = get(handover, "/callback/todoist?code=" + CODE + "&state=127.0.0.1.1." + path.substring(1));
+      check(late.status == 502 && late.body.equals(LATE), "no result page in time is 502 with the late page");
+    } finally {
+      handover.close();
+    }
+  }
+
+  /** RFC 7636 appendix B's verifier and challenge, and a fresh pair of the right shape. */
+  private static void pkce() {
+    check(
+        Handover.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+            .equals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"),
+        "the S256 challenge of RFC 7636 appendix B");
+    String[] pair = Handover.pkce();
+    check(pair[0].matches("[A-Za-z0-9_-]{43}"), "the verifier is 43 base64url characters");
+    check(pair[1].equals(Handover.challenge(pair[0])), "the pair's challenge is its verifier's");
+    check(!Handover.pkce()[0].equals(pair[0]), "each pair is new");
+    check(Handover.base64Url(new byte[] {(byte) 0xfb, (byte) 0xff}).equals("-_8"), "base64url, no padding");
+  }
+
   private static Handover start(
       final LinkedBlockingQueue<String> tokens, final LinkedBlockingQueue<Boolean> ends, long windowMs)
       throws Exception {
@@ -120,10 +205,17 @@ public final class HandoverTest {
         Handover.plainSocket(InetAddress.getLoopbackAddress(), 0),
         PAGE,
         DONE,
+        OLD,
+        LATE,
         new Handover.Sink() {
           @Override
           public void token(String token) {
             tokens.add(token);
+          }
+
+          @Override
+          public void callback(String code, String state, String error) {
+            tokens.add("callback " + code + " " + state + " " + error);
           }
 
           @Override

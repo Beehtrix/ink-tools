@@ -7,7 +7,10 @@ import {
   importSecretDrops,
   readGoogleClient,
   SECRET_DROP_FOLDER,
+  signOutOf,
 } from '../src/secretStore';
+import {credentialText, exchangeCode, TODOIST_CLIENT} from '@ink-tools/sync-core';
+import {fakeTodoistOAuth} from '../../../packages/sync-core/testing/todoistOAuth';
 
 const DIR = '/data/data/com.ratta.supernote.pluginhost/files/plugins/bridge/';
 const folder = async () => ok(DIR);
@@ -188,4 +191,57 @@ test('the declared permissions cover every file call the secrets mover makes (#1
   for (const permission of needed) {
     expect(config['uses-permissions']).toContain(permission);
   }
+});
+
+describe('an OAuth sign-in (#770)', () => {
+  const NOW = Date.UTC(2026, 11, 9, 12);
+  const VERIFIER = 'synthetic-verifier-0123456789-0123456789-0123456789';
+
+  async function signedIn() {
+    const server = fakeTodoistOAuth({now: () => NOW});
+    const code = server.consent(VERIFIER);
+    const credential = await exchangeCode(server.fetch, TODOIST_CLIENT, {code, verifier: VERIFIER, account: 'g'}, NOW);
+    const moves: string[] = [];
+    const {files, native} = disk({[`${DIR}todoist.secret`]: credentialText(credential)});
+    native.moveFile = async (from, to) => {
+      moves.push(`${from} -> ${to}`);
+      files[to] = files[from];
+      delete files[from];
+      return null;
+    };
+    return {server, files, store: createSecretStore(folder, native), moves};
+  }
+
+  test('a rotated sign-in replaces the file through a temporary file and a move', async () => {
+    const {files, store, moves} = await signedIn();
+    await store.replace!('todoist', '{"version":1,"data":"next"}');
+    expect(moves).toEqual([`${DIR}todoist.secret.tmp -> ${DIR}todoist.secret`]);
+    expect(files[`${DIR}todoist.secret`]).toBe('{"version":1,"data":"next"}');
+    expect(files[`${DIR}todoist.secret.tmp`]).toBeUndefined();
+  });
+
+  test('Sign Out revokes at Todoist, then deletes the file', async () => {
+    const {server, files, store} = await signedIn();
+    expect(await signOutOf(store, 'todoist', server.fetch)).toEqual({});
+    expect(server.log.revoked[0]).toBe('access_token');
+    expect(server.live('synthetic-access-1')).toBe(false);
+    expect(files[`${DIR}todoist.secret`]).toBeUndefined();
+  });
+
+  test('a revoke that cannot reach Todoist still deletes the file, and says why', async () => {
+    const {server, files, store} = await signedIn();
+    server.log.offline = true;
+    const result = await signOutOf(store, 'todoist', server.fetch);
+    expect(result.notRevoked).toMatch(/Todoist could not be reached/);
+    expect(result.notRevoked).not.toContain('synthetic');
+    expect(files[`${DIR}todoist.secret`]).toBeUndefined();
+  });
+
+  test('a personal token has no revoke call: Sign Out only deletes it', async () => {
+    const {files, native} = disk({[`${DIR}todoist.secret`]: 'tok-1234'});
+    const fetch = jest.fn();
+    expect(await signOutOf(createSecretStore(folder, native), 'todoist', fetch)).toEqual({});
+    expect(fetch).not.toHaveBeenCalled();
+    expect(files[`${DIR}todoist.secret`]).toBeUndefined();
+  });
 });

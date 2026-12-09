@@ -9,6 +9,9 @@ import services from '../src/services.json';
 
 export const TODOIST_BASE = services.todoistApi;
 
+/** What React Native's fetch throws with no network, which the fakes throw for a lost answer. */
+export const NETWORK_FAILURE = 'Network request failed';
+
 /** The HTTP statuses the fake answers with; from 400 up an answer is not `ok`. */
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -137,7 +140,7 @@ export function fakeTodoist(start: {items?: Partial<Item>[]; projects?: Project[
       }
       if (lose) {
         lose = false;
-        throw new Error('Network request failed');
+        throw new Error(NETWORK_FAILURE);
       }
       return answer(HTTP_OK, {sync_status: status, temp_id_mapping: mapping});
     }

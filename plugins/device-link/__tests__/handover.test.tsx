@@ -17,7 +17,7 @@ const SYNTHETIC = 'synthetic-token-0000-wxyz';
 const URL = 'http://192.0.2.20:40000/abcdef';
 
 /** A tablet whose page opens at `URL`, unless `start` says otherwise; `send` and `end` play the phone and the window. */
-function fakePorts(start = async () => ok({url: URL}) as Awaited<ReturnType<HandoverPorts['start']>>) {
+function fakePorts(start = async () => ok({url: URL, verifier: 'v', challenge: 'c'}) as Awaited<ReturnType<HandoverPorts['start']>>) {
   const listeners: {sent?: (value: string) => void; ended?: () => void} = {};
   const ports = {
     start: jest.fn(start),
@@ -31,6 +31,10 @@ function fakePorts(start = async () => ok({url: URL}) as Awaited<ReturnType<Hand
       listeners.ended = listener;
       return () => delete listeners.ended;
     }),
+    onCallback: jest.fn(() => () => {}),
+    answer: jest.fn(async () => ok(true)),
+    fetch: jest.fn(),
+    now: () => 0,
     log: jest.fn(),
   };
   return {
