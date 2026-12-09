@@ -180,7 +180,7 @@ class Pieces(unittest.TestCase):
         self.assertTrue(rows[0].startswith("| 1\ufe0f\u20e3 Official plugin API |") and rows[0].endswith("| none needed |"))
         self.assertTrue(rows[4].endswith("| 9 |") and "**silently**" in rows[4])
         self.assertLess(block.index(rule), block.index("| Level |"))
-        self.assertIn("Level 1 is the highest and the steadiest", block.split("| 5\ufe0f\u20e3")[1])
+        self.assertIn("Level 1 is the highest and the most stable", block.split("| 5\ufe0f\u20e3")[1])
         self.assertNotIn("<img", block)
         self.assertFalse(set(block) & set("🟩🟦🟨🟪🟥"))
 
@@ -259,7 +259,7 @@ class Pieces(unittest.TestCase):
         self.assertTrue(block.startswith(readme_figures.CREDITS_START) and block.endswith(readme_figures.CREDITS_END))
         lines = block.splitlines()
         items = [line for line in lines if line.startswith("- ")]
-        self.assertEqual(items, ["- [a/lib](https://github.com/a/lib): the reader; a set of games.",
+        self.assertEqual(items, ["- [a/lib](https://github.com/a/lib): the reader and a set of games.",
                                  "- [b/idea](https://github.com/b/idea): one plugin."])  # owner, #429
         self.assertIn("Licences are in NOTICE.md.", lines)
         self.assertFalse([line for line in lines if "|" in line or line.startswith("###")])

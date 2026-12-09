@@ -17,7 +17,7 @@ tablet, and installs the other tools ([#373](https://github.com/martonpaulo/ink-
 
 <!-- risk-notice:start: written by scripts/risk_notice.py from docs/risk-notice.md -->
 <p><strong>Ink Tools is independent.</strong> It is not made, affiliated with, endorsed or reviewed by Ratta. «Supernote» is a trademark of its owner and names the device only.</p>
-<p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until we fix it. Each tool on the tablet checks for that when it starts, and says which of its features an update turned off.</p>
+<p>Some tools use parts of the tablet's software that Ratta does not document. A firmware update can change those parts and break a feature until we fix it. Each tool on the tablet checks for that when it starts. It then says which of its features an update turned off.</p>
 <p>No tool needs root or modified firmware. Use these tools at your own risk, and keep a backup of your notes before you install or update one.</p>
 <!-- risk-notice:end -->
 

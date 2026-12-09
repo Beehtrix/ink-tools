@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Privacy policy · Ink Tools</title>
+  <title>Privacy policy | Ink Tools</title>
   <meta name="description" content="What each Ink Tools plugin sends, to which service, and where your account tokens are kept. Ink Tools runs no server and collects no data.">
   <link rel="canonical" href="https://inktools.martonpaulo.com/privacy/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Ink Tools">
   <meta property="og:url" content="https://inktools.martonpaulo.com/privacy/">
-  <meta property="og:title" content="Privacy policy · Ink Tools">
+  <meta property="og:title" content="Privacy policy | Ink Tools">
   <meta property="og:description" content="What each Ink Tools plugin sends, to which service, and where your account tokens are kept. Ink Tools runs no server and collects no data.">
   <meta property="og:image" content="https://inktools.martonpaulo.com/social-card.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -53,10 +53,10 @@
       <p class="lead">Last updated 9 December 2026. Ink Tools runs no server. It collects no analytics, has no account of its own and sells nothing. Each tool below sends data only to the service named, and only when you use that feature.</p>
 
       <h2 id="account-sync">Account Sync</h2>
-      <p>Account Sync brings your to-dos and calendars onto the tablet. Every account is off until you connect it in the plugin's Settings. The tablet talks to each service directly; nothing passes through a server of ours.</p>
+      <p>Account Sync brings your to-dos and calendars onto the tablet. Every account is off until you connect it in the plugin's Settings. The tablet connects to each service directly. Nothing passes through a server of ours.</p>
       <ul>
-        <li><strong>Todoist</strong> (<code>api.todoist.com</code>, <code>app.todoist.com</code>): reads your tasks and projects, and sends back the tasks you add, change, complete or delete on the tablet. You connect it by signing in to Todoist on your phone, where Todoist's own page asks you to give Ink Tools full access to your tasks and projects. Todoist then sends its one-time answer to this site's <a href="/callback/todoist/">Connect Todoist</a> page, which only passes it to your tablet on your Wi-Fi; the tablet finishes the sign-in with Todoist. The access lasts until you sign out in Account Sync's Settings, which also ends it at Todoist, or until you remove Ink Tools in Todoist's settings. You can use a Todoist API token you create instead.</li>
-        <li><strong>Google Calendar</strong> (<code>www.googleapis.com</code>, <code>oauth2.googleapis.com</code>): reads the events of the calendars you choose, and sends back the events you add, change or delete on the tablet. The sign-in also lets Ink Tools create calendars of its own in your account, use them and delete them; it cannot change or delete your other calendars this way. It uses a Google sign-in you make on your Mac with <code>inkctl</code>.</li>
+        <li><strong>Todoist</strong> (<code>api.todoist.com</code>, <code>app.todoist.com</code>): reads your tasks and projects, and sends back the tasks you add, change, complete or delete on the tablet. To connect it, sign in to Todoist on your phone. Todoist's own page then asks you to give Ink Tools full access to your tasks and projects. Todoist then sends its one-time answer to this site's <a href="/callback/todoist/">Connect Todoist</a> page. That page only passes it to your tablet on your Wi-Fi. The tablet then finishes the sign-in with Todoist. The access lasts until you sign out in Account Sync's Settings or remove Ink Tools in Todoist's settings. Signing out also ends the access at Todoist. You can use a Todoist API token you create instead.</li>
+        <li><strong>Google Calendar</strong> (<code>www.googleapis.com</code>, <code>oauth2.googleapis.com</code>): reads the events of the calendars you choose, and sends back the events you add, change or delete on the tablet. The sign-in also lets Ink Tools create calendars of its own in your account, use them and delete them. It cannot change or delete your other calendars this way. It uses a Google sign-in you make on your Mac with <code>inkctl</code>.</li>
         <li><strong>iCloud Calendar</strong> (<code>caldav.icloud.com</code>): reads and writes the events of your iCloud calendars over CalDAV, with your Apple ID and an app-specific password.</li>
         <li><strong>ICS calendars</strong>: reads each calendar feed address you enter. Nothing is sent to it.</li>
         <li><strong>Telegram</strong> (planned, not yet released): the Digest module will sync the tablet's Digest with your own Telegram «Saved Messages» through the official Telegram API, after you sign in. This policy will say exactly what it sends before it ships.</li>
@@ -65,16 +65,16 @@
 
       <h3 id="sign-in-services">Sign-in services</h3>
       <ul>
-        <li><strong>Todoist</strong>: the sign-in reads your Todoist account's name, to show which account is connected, and gives access to your tasks and projects. The tablet keeps the sign-in (an access token that works for one hour, the token that renews it, and the access you allowed), your account's name in Account Sync's settings, and a copy of your tasks for the next sync, all in Account Sync's private folder. Signing out deletes the sign-in and the account's name and ends the access at Todoist.</li>
+        <li><strong>Todoist</strong>: the sign-in reads your Todoist account's name, to show which account is connected, and gives access to your tasks and projects. Account Sync's private folder on the tablet keeps the sign-in (an access token that works for one hour, the token that renews it, and the access you allowed) and a copy of your tasks for the next sync. Account Sync's settings, in the same folder, keep your account's name. Signing out deletes the sign-in and the account's name and ends the access at Todoist.</li>
       </ul>
 
       <h3 id="google-limited-use">Google user data</h3>
       <p>Ink Tools' use and transfer of information received from Google APIs to any other app will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Account Sync reads and writes Google Calendar events only to show them in the tablet's Calendar and to carry your tablet edits back. It does not transfer them to anyone else, does not use them for advertising, and no person reads them. You can remove its access at any time in your Google Account's security settings.</p>
 
       <h2 id="lasso-actions">Lasso Actions</h2>
-      <p>When you press a Lasso Actions button, the word you lassoed, as recognised text, is sent to the public service that button uses. Nothing else from your note is sent, and no account is used.</p>
+      <p>When you press a Lasso Actions button, the word you lassoed, as recognized text, is sent to the public service that button uses. Nothing else from your note is sent, and no account is used.</p>
       <ul>
-        <li><strong>Pictures</strong>: Wikimedia Commons, Wikidata and Wikipedia (<code>wikimedia.org</code>, <code>wikidata.org</code>, <code>wikipedia.org</code>) and Openclipart (<code>openclipart.org</code>). Emoji pictures download from OpenMoji's files on GitHub (<code>raw.githubusercontent.com</code>), which receives only the emoji's code.</li>
+        <li><strong>Images</strong>: Wikimedia Commons, Wikidata and Wikipedia (<code>wikimedia.org</code>, <code>wikidata.org</code>, <code>wikipedia.org</code>) and Openclipart (<code>openclipart.org</code>). Emoji images download from OpenMoji's files on GitHub (<code>raw.githubusercontent.com</code>), which receives only the emoji's code.</li>
         <li><strong>Definitions</strong>: Wiktionary (<code>wiktionary.org</code>).</li>
         <li><strong>Summaries</strong>: Wikipedia (<code>wikipedia.org</code>).</li>
         <li><strong>Translations</strong>: Apertium (<code>apertium.org</code>).</li>
@@ -82,22 +82,22 @@
       <p>Each service receives your tablet's network address, as with any web request, and handles it under its own privacy policy.</p>
 
       <h2 id="device-link">Import &amp; Export</h2>
-      <p>Import &amp; Export sends a page, a selection or text to a LocalSend device you pick, and receives from one, only on your local network. It finds devices with LocalSend's discovery on that network and sends over an encrypted connection straight to the device. Nothing goes over the internet, except when you connect Todoist for Account Sync: then the tablet sends Todoist's one-time answer back to Todoist (<code>api.todoist.com</code>) to finish the sign-in.</p>
+      <p>Import &amp; Export sends a page, a selection or text to a LocalSend device you pick, and receives from one, only on your local network. It finds devices with LocalSend's discovery on that network and sends over an encrypted connection straight to the device. Nothing goes over the internet, with one exception. When you connect Todoist for Account Sync, the tablet sends Todoist's one-time answer back to Todoist (<code>api.todoist.com</code>) to finish the sign-in.</p>
 
       <h2 id="language-packs">Language pack downloads</h2>
-      <p>Planned, not yet released. When you choose to add a handwriting language pack, the app downloads it from GitHub Releases (<code>github.com</code>). Only the request for the file is sent; GitHub sees your network address, as with any web request, and handles it under its own privacy policy. Nothing is downloaded until you ask. To remove a pack, delete it in the app's language list.</p>
+      <p>Planned, not yet released. When you choose to add a handwriting language pack, the app downloads it from GitHub Releases (<code>github.com</code>). Only the request for the file is sent. GitHub sees your network address, as with any web request, and handles it under its own privacy policy. Nothing is downloaded until you ask. To remove a pack, delete it in the app's language list.</p>
 
       <h2 id="supernote-cloud">Supernote Cloud password</h2>
-      <p>This feature is planned and not yet released. Note Editor can reach your notes through Supernote Cloud, only if you connect it in Settings. Your Supernote Cloud password is sent to Supernote's own service to sign in and is kept in your Mac's login Keychain, never in a file or a log. To remove it, disconnect Supernote Cloud in Settings, or delete the item in Keychain Access.</p>
+      <p>This feature is planned and not yet released. Note Editor can reach your notes through Supernote Cloud, only if you connect it in Settings. Your Supernote Cloud password goes only to Supernote's own service, to sign in. It is kept in your Mac's login Keychain, never in a file or a log. To remove it, disconnect Supernote Cloud in Settings, or delete the item in Keychain Access.</p>
 
       <h2 id="browse-and-access">Browse &amp; Access</h2>
-      <p>This mode is planned and not yet released. Browse &amp; Access is the Supernote's own feature that serves your files over your local network. Note Editor reads your notes from it over plain HTTP, with no password and no encryption, so anyone on the same network can read what it sends. Use it only on a network you trust. It is off until you turn it on in the tablet's settings and choose it in Note Editor's Settings; turn it off on the tablet to remove access.</p>
+      <p>This mode is planned and not yet released. Browse &amp; Access is the Supernote's own feature that serves your files over your local network. Note Editor reads your notes from it over plain HTTP, with no password and no encryption. So anyone on the same network can read what it sends. Use it only on a network you trust. It is off until you turn it on in the tablet's settings and choose it in Note Editor's Settings. To remove access, turn it off on the tablet.</p>
 
       <h2 id="device-link-token">Sign-in token sent through Import &amp; Export</h2>
-      <p>Import &amp; Export carries an Account Sync sign-in from your phone to the tablet: Todoist's answer after you sign in, or a Todoist API token you paste. It travels once over your local network to a one-time page the tablet opens for 5 minutes, over plain HTTP, so use it only on a network you trust. The tablet keeps it in Account Sync's private folder like any other sign-in. To remove it, sign out of that account in Account Sync's Settings.</p>
+      <p>Import &amp; Export carries an Account Sync sign-in from your phone to the tablet: Todoist's answer after you sign in, or a Todoist API token you paste. It travels once over your local network, over plain HTTP, to a one-time page the tablet opens for 5 minutes. So send it only on a network you trust. The tablet keeps it in Account Sync's private folder like any other sign-in. To remove it, sign out of that account in Account Sync's Settings.</p>
 
       <h2 id="ink-tools-probe">Ink Tools Probe</h2>
-      <p>Ink Tools Probe is a developer tool for testing Ink Tools on a tablet; it is never released to users. It holds the network permission only so that a test can try a network call. It sends no data of yours to any service, and writes its results to the tablet's own log.</p>
+      <p>Ink Tools Probe is a developer tool for testing Ink Tools on a tablet. It is never released to users. It holds the network permission only so that a test can try a network call. It sends no data of yours to any service, and writes its results to the tablet's own log.</p>
 
       <h2 id="no-network">Tools that use no network</h2>
       <ul>

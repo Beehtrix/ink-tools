@@ -26,7 +26,7 @@
     },
     {
       "name": "Lasso Actions", "section": "tools", "kind": "plugin", "status": "Beta",
-      "network": ["Wikimedia Commons and Wikidata: the word you look up, to find an image", "Openclipart: the word you look up, to find a drawing", "Wiktionary and Wikipedia: the word you look up, for its definition, translation or summary", "Apertium: the word you translate, when Wiktionary has no Portuguese and Spanish translation", "GitHub: to download the word lists and emoji images it uses; nothing of yours is sent"],
+      "network": ["Wikimedia Commons and Wikidata: the word you look up, to find an image", "Openclipart: the word you look up, to find a drawing", "Wiktionary and Wikipedia: the word you look up, for its definition, translation or summary", "Apertium: the word you translate, when Wiktionary has no Portuguese and Spanish translation", "GitHub: to download the word lists and emoji images it uses. Nothing of yours is sent"],
       "icon": "design/icons/readme/lasso-actions.png",
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=lasso-actions&expanded=true",
       "features": [
@@ -73,7 +73,7 @@
     },
     {
       "name": "Import & Export", "section": "tools", "kind": "plugin", "status": "Working",
-      "network": ["LocalSend devices you pick on your own local network; nothing goes to the internet"],
+      "network": ["LocalSend devices you pick on your own local network. Nothing goes to the internet"],
       "icon": "design/icons/readme/device-link.png",
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=device-link&expanded=true",
       "features": [
@@ -220,8 +220,8 @@
     }
   ],
   "credits": {
-    "intro": "A special thank-you to the authors of these Supernote projects. Ink Tools stands on their work: some of their code runs inside it, and some of their ideas shaped it.",
-    "closing": "Each project's licence, and what Ink Tools took from it, is in the `NOTICE.md` of the part that uses it.",
+    "intro": "A special thank-you to the authors of these Supernote projects. Some of their code runs inside Ink Tools, and some of their ideas shaped it.",
+    "closing": "Each project's license, and what Ink Tools took from it, is in the `NOTICE.md` of the part that uses it.",
     "groups": [
       {"title": "Code we use", "rows": [
         {"project": "supernote-tool", "url": "https://github.com/jya-dev/supernote-tool", "author": "jya", "text": "the `.note` reader and RLE decoder, ported to Swift", "where": "apps/note-editor/NOTICE.md"},

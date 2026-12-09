@@ -336,7 +336,7 @@ def credits_block(credits):
             lines.setdefault(row["url"], []).append(row["text"])
     out = ["", f"<p>{inline(credits['intro'])}</p>", '<ul class="credits">']
     out += [f'  <li><a href="{esc(url)}" {EXTERNAL}>{esc(readme_figures.repository_name(url))}</a>: '
-            f"{inline('; '.join(texts))}.</li>" for url, texts in lines.items()]
+            f"{inline(' and '.join(texts))}.</li>" for url, texts in lines.items()]
     # The licence is said once, in the footer of every page (#439).
     return out + ["</ul>", f"<p>{inline(credits['closing'])}</p>", ""]
 

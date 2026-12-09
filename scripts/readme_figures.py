@@ -237,7 +237,7 @@ def credits_block(credits):
         for row in group["rows"]:
             lines.setdefault(row["url"], []).append(row["text"])
     out = [CREDITS_START, "", "## Credits", "", credits["intro"], ""]
-    out += [f"- [{repository_name(url)}]({url}): {'; '.join(texts)}." for url, texts in lines.items()]
+    out += [f"- [{repository_name(url)}]({url}): {' and '.join(texts)}." for url, texts in lines.items()]
     out += ["", credits["closing"], ""]
     return "\n".join(out + [CREDITS_END])
 
@@ -282,7 +282,7 @@ def levels_block(levels, rule, counts):
         count = str(counts[n]) if counts[n] else "none needed"
         out.append(f"| {KEYCAPS[n]} {lv['Public name']} | {lv['Public examples']} | {breaks}; {impact} "
                    f"| {lv['Tested by']} | {count} |")
-    out += ["", "Level 1 is the highest and the steadiest; level 5 is the lowest and changes with no error.", "",
+    out += ["", "Level 1 is the highest and the most stable. Level 5 is the lowest and changes with no error.", "",
             LEVELS_END]
     return "\n".join(out)
 
