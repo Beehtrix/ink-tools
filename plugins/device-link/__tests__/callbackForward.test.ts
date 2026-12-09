@@ -15,7 +15,7 @@ const PATH = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
 const STATE = callbackState(`http://192.168.1.5:40000/${PATH}`)!;
 
 /** Runs the script on a page opened with `search`; answers where it went and what it showed. */
-function open(search: string, navigation = 'navigate', pathname = '/callback/todoist/') {
+function open(search: string, navigation = 'navigate', pathname = '/callback/todoist/', readyState = 'complete') {
   const status = {textContent: 'no script', getAttribute: (name: string) => name};
   const link = {href: null as string | null, setAttribute: (_: string, value: string) => (link.href = value)};
   const row = {hidden: true};
@@ -24,11 +24,13 @@ function open(search: string, navigation = 'navigate', pathname = '/callback/tod
   const window = {
     location: {search, pathname, assign: (url: string) => went.push(url)},
     performance: {getEntriesByType: () => [{type: navigation}]},
+    addEventListener: (name: string, listener: () => void) => (loaded[name] = listener),
   };
-  const document = {getElementById: (id: string) => elements[id]};
+  const loaded: Record<string, () => void> = {};
+  const document = {readyState, getElementById: (id: string) => elements[id]};
   // A fresh context, as a browser page: only the globals the script may use.
   runInNewContext(SOURCE, {window, document, URL, URLSearchParams});
-  return {went, status: status.textContent, shown: !row.hidden, href: link.href};
+  return {went, status: status.textContent, shown: !row.hidden, href: link.href, load: () => loaded.load?.()};
 }
 
 const query = (fields: Record<string, string>) => `?${new URLSearchParams(fields).toString()}`;
@@ -94,4 +96,11 @@ test("the page's own words come from the sign-in result states, the one place th
     'href="/privacy/',
   ];
   expect(parts.filter(part => !page.includes(part))).toEqual([]);
+});
+
+test('a page still loading goes only once it has loaded, so the logo is not cut off', () => {
+  const page = open(query({code: 'synthetic-code-1', state: STATE}), 'navigate', '/callback/todoist/', 'interactive');
+  expect(page.went).toEqual([]);
+  page.load();
+  expect(page.went).toHaveLength(1);
 });

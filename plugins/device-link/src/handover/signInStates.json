@@ -3,8 +3,6 @@
   "brand": "Ink Tools",
   "site": "https://inktools.martonpaulo.com",
   "privacyPath": "/privacy/",
-  "stylesheetPath": "/styles/main.css",
-  "iconPath": "/favicon.svg",
   "skipLink": "Skip to content",
   "nothingSaved": "Nothing was saved.",
   "privacyLink": "How Ink Tools uses your data",

@@ -80,5 +80,14 @@
     return;
   }
   status.textContent = status.getAttribute('data-opening');
-  window.location.assign(link);
+  // Only once the page has loaded: a navigation stops the loads still running, and the phone then
+  // showed the logo as a broken image while the tablet answered (#770).
+  var go = function () {
+    window.location.assign(link);
+  };
+  if (document.readyState === 'complete') {
+    go();
+  } else {
+    window.addEventListener('load', go);
+  }
 })();
