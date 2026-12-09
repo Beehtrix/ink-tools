@@ -8,6 +8,10 @@
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true,
+    // Incremental type checks (#797), one build info per workspace under its own folder's
+    // node_modules/.cache, which Git ignores; ${configDir} is the workspace that extends this file.
+    "incremental": true,
+    "tsBuildInfoFile": "${configDir}/node_modules/.cache/tsc/tsconfig.tsbuildinfo",
     "types": ["jest"],
     // The packages' own tests run without the SDK or React Native: these stand-ins answer for them
     // (#142); Jest maps the names to its mocks (jest.config.js). A plugin's tsconfig checks the real ones.

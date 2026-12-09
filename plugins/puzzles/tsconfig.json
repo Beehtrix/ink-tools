@@ -1,6 +1,10 @@
 {
   "extends": "@react-native/typescript-config/tsconfig.json",
   "compilerOptions": {
+    // Incremental type checks (#797): the build info lives with the installed modules, which Git ignores
+    // and `npm ci` clears, so a fresh install checks from scratch.
+    "incremental": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsc/tsconfig.tsbuildinfo",
     // The shared packages live outside this folder (#93); their react and react-native imports
     // resolve from this plugin's node_modules, as packages/ui-kit/plugin-config.js does for Metro.
     "paths": {
