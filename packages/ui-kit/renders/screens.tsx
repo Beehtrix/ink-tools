@@ -755,7 +755,7 @@ const DEVELOPER_ON = developerTools(true);
 const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF, lastPass}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF, lastPass, notice}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; notice?: string}) {
   const titles = useAccountSyncTitles(marks, noop);
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
@@ -763,7 +763,7 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing,
   const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer, pages: [testMode.page]});
   return (
     <AccountSyncSettings
-      state={{kind: 'ready', sync}}
+      state={{kind: 'ready', sync, notice}}
       banner={testMode.banner}
       sections={onConnect => accountSyncSections({settings, onChange: noop, modules, onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, developer: developerSections})}
       onClose={noop}
@@ -997,6 +997,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, {running: false, onSyncNow: noop, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)})},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
   /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
+  // Sign Out whose revoke Todoist refused: the one line saying where to end the access (#770, #789).
+  {name: 'account-sync-signed-out-not-revoked', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedOut'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} notice={accountSyncCopy['signOut.notRevoked'].replace(/\{provider\}/g, 'Todoist')} />)},
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},

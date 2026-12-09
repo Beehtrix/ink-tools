@@ -357,6 +357,8 @@ test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remo
   expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked'].replace(/\{provider\}/g, 'Todoist'));
   expect(texts(tree)).toContain(copy['signIn.out']);
   expect(lines.join('\n')).not.toMatch(/synthetic-(access|refresh)/);
+  // The log holds the revoke's status only (owner, 2026-12-09).
+  expect(lines).toContain('[Bridge] sign-out: todoist: not revoked at the service, revoke status unreachable');
 });
 
 test('Settings takes a token sent from the phone as it opens, so Todoist reads connected (#714)', async () => {

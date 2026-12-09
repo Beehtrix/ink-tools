@@ -15,7 +15,7 @@ import {
   SecretProvider,
   SecretStore,
 } from '@ink-tools/sync-core/secrets';
-import type {HttpFetch} from '@ink-tools/sync-core';
+import {UnreachableError, type HttpFetch} from '@ink-tools/sync-core';
 import {revokeTodoistSignIn} from '@ink-tools/sync-core/todoistSignIn';
 import {callFiles, TextFiles} from './files';
 import {Folder} from './settingsStore';
@@ -174,6 +174,15 @@ export async function importSecretDrops(
   return done;
 }
 
+/** A failed revoke's status, for the log: the HTTP status, or whether the service was reached. */
+function revokeStatus(e: unknown): string {
+  const status = (e as {status?: unknown}).status;
+  if (typeof status === 'number') {
+    return `HTTP ${status}`;
+  }
+  return e instanceof UnreachableError ? 'unreachable' : 'failed';
+}
+
 /** The services whose sign-in Sign Out ends at the service first (#770), each its adapter's call. */
 const REVOKE: Partial<Record<SecretProvider, (fetch: HttpFetch, stored: string) => Promise<boolean>>> = {
   todoist: revokeTodoistSignIn,
@@ -182,8 +191,9 @@ const REVOKE: Partial<Record<SecretProvider, (fetch: HttpFetch, stored: string) 
 /**
  * Sign Out (#90, #770): a sign-in its service can revoke is revoked there first, then the file is
  * deleted. A revoke that fails still deletes the file, so the tablet keeps no sign-in the person
- * asked to remove, and answers why, so the screen can say the service still lists the access. A
- * delete that fails throws, as `remove` does.
+ * asked to remove, and answers its status only (`HTTP 403`, `unreachable`, `failed`), never an
+ * error's text, so the screen can say the service still lists the access and the log holds no part
+ * of the sign-in. A delete that fails throws, as `remove` does.
  */
 export async function signOutOf(
   store: SecretStore,
@@ -199,7 +209,7 @@ export async function signOutOf(
         await revoke(fetch, stored);
       }
     } catch (e) {
-      notRevoked = (e as Error).message;
+      notRevoked = revokeStatus(e);
     }
   }
   await store.remove(provider);

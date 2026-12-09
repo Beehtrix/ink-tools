@@ -139,9 +139,12 @@ export const copy = {
   'connect.todoist.step.send':
     'Scan its code with your phone, sign in to Todoist and allow access.',
   'connect.todoist.step.back': 'Come back to these Settings. Account Sync takes the connection when they open.',
-  /** Sign Out revokes a Todoist sign-in; a pasted personal token has no revoke call (#714, #770). */
+  /**
+   * Sign Out asks Todoist to revoke the sign-in, which Todoist refuses for now (#789); a pasted
+   * personal token has no revoke call (#714, #770).
+   */
   'connect.todoist.reset':
-    'Sign Out also ends the access at Todoist. A token you pasted instead keeps working until you reset it in Todoist > Settings > Integrations > Developer.',
+    "Sign Out deletes the sign-in from this tablet only. To end Ink Tools' access, remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
   'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
@@ -156,12 +159,16 @@ export const copy = {
   'signOut.label': 'Sign out of {provider}',
   'signOut.confirm': 'Sign out of {provider}? Account Sync deletes its sign-in from the tablet.',
   'signOut.confirm.todoist':
-    "Sign out of Todoist? Account Sync ends Ink Tools' access at Todoist and deletes the sign-in from this tablet. A token you pasted instead keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+    "Sign out of Todoist? Account Sync deletes the sign-in from this tablet. To end Ink Tools' access, also remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
   'signOut.yes': 'Sign Out',
   'signOut.problem': 'The {provider} sign-out did not finish. Try again.',
-  /** A revoke that failed (#770): the tablet is signed out, the service still lists the access. */
-  'signOut.notRevoked':
-    'Signed out on this tablet, but {provider} did not confirm that the access ended. To end it there too, remove Ink Tools in {provider} > Settings > Integrations.',
+  /**
+   * A revoke that failed (#770): the tablet is signed out, the service still lists the access. One
+   * line, shown after Sign Out while Todoist refuses the revoke for a URL client id (#789). Its menu
+   * path is Todoist's, the one service Sign Out revokes (`REVOKE` in secretStore.ts). The line goes
+   * with the next settings write, so the Connect page and the Sign Out question say it too.
+   */
+  'signOut.notRevoked': "Signed out on this tablet. To end Ink Tools' access to {provider}, remove it in {provider} > Settings > Integrations.",
   'sendTabletOnly.button': 'Send Tablet-Only Items',
   /** The tablet-only notice, said once, at its own setting (#411). */
   'sendTabletOnly.kept.one': '{items} exists only on the tablet. Turn this on to send it to {providers}.',

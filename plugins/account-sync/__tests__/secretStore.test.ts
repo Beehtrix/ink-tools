@@ -232,8 +232,17 @@ describe('an OAuth sign-in (#770)', () => {
     const {server, files, store} = await signedIn();
     server.log.offline = true;
     const result = await signOutOf(store, 'todoist', server.fetch);
-    expect(result.notRevoked).toMatch(/Todoist could not be reached/);
-    expect(result.notRevoked).not.toContain('synthetic');
+    expect(result.notRevoked).toBe('unreachable');
+    expect(files[`${DIR}todoist.secret`]).toBeUndefined();
+  });
+
+  test('a revoke Todoist refuses still deletes the file, and answers its status only (#770, #789)', async () => {
+    const {server, files, store} = await signedIn();
+    // A sign-in Todoist no longer holds: both revoke routes answer 403, as a URL client id gets today.
+    const gone = credentialText({...JSON.parse(files[`${DIR}todoist.secret`]).data, accessToken: 'synthetic-access-9'});
+    files[`${DIR}todoist.secret`] = gone;
+    const result = await signOutOf(store, 'todoist', server.fetch);
+    expect(result).toEqual({notRevoked: 'HTTP 403'});
     expect(files[`${DIR}todoist.secret`]).toBeUndefined();
   });
 

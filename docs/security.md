@@ -158,9 +158,13 @@ person pastes a personal token ([#714](https://github.com/martonpaulo/ink-tools/
   (`plugins/device-link/native/src/com/relay/localsend/Handover.java`, `src/handover/handover.ts`).
   The code crosses the Wi-Fi in clear too, but it is worthless without the verifier, which never
   leaves the tablet.
-- **Sign Out.** Account Sync's Sign Out revokes an OAuth sign-in at Todoist (`POST /api/v1/revoke`
-  with Basic `client_id:`), then deletes it; a revoke that cannot reach Todoist still deletes it and
-  says to remove Ink Tools in Todoist's settings. A personal token has no revoke call, so Sign Out
+- **Sign Out.** Account Sync's Sign Out asks Todoist to revoke an OAuth sign-in (`POST /api/v1/revoke`
+  with Basic `client_id:`, then `DELETE /api/v1/access_tokens` when that is refused), then deletes it
+  from the tablet; a revoke that fails still deletes it, logs only the revoke's status and shows one
+  line: remove Ink Tools in Todoist › Settings › Integrations. Limit: Todoist refuses both routes for
+  the URL client id today, so Sign Out ends the sign-in on the tablet only until
+  [#789](https://github.com/martonpaulo/ink-tools/issues/789) lands, before Account Sync is Stable
+  (owner, 2026-12-09). A personal token has no revoke call, so Sign Out
   deletes it from the tablet only, and its question says to reset it in Todoist › Settings ›
   Integrations › Developer to stop it working.
 
