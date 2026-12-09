@@ -178,13 +178,20 @@ export async function refreshCredential(fetch: HttpFetch, client: PublicClient, 
 }
 
 /**
+ * The user-id of a client's HTTP Basic credentials: form-urlencoded, as RFC 6749 section 2.3.1
+ * requires. A Client ID Metadata Document's id is a URL, and its raw `:` would end the user-id
+ * (RFC 7617), so the service would read the client as `https` and refuse the revoke with 403 (#770).
+ */
+const basicClientId = (clientId: string): string => form({id: clientId}).slice('id='.length);
+
+/**
  * Revokes the sign-in at the service: the access token, then the refresh token, each with Basic
- * `client_id:` and an empty secret, the form the prototype proved (docs/research/2026-12-todoist-oauth.md).
- * Throws when the access token's revoke fails, so the caller can say so.
+ * `client_id:` and an empty secret, the form the prototype proved (docs/research/2026-12-todoist-oauth.md),
+ * the client id form-urlencoded. Throws when the access token's revoke fails, so the caller can say so.
  */
 export async function revokeCredential(fetch: HttpFetch, client: PublicClient, credential: OAuthCredential): Promise<void> {
   const url = requireHttps(client.revokeUrl, `${client.service} revoke URL`);
-  const headers = {...FORM, Authorization: `Basic ${basicCredentials(client.clientId, '')}`};
+  const headers = {...FORM, Authorization: `Basic ${basicCredentials(basicClientId(client.clientId), '')}`};
   const send = async (token: string, hint: string) => {
     try {
       return await fetch(url, {method: 'POST', headers, body: form({token, token_type_hint: hint})});

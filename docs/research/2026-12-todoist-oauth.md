@@ -85,6 +85,14 @@ Nothing was published for this study.
   server metadata lists no authentication methods for it. A public client has no secret, so this
   is not settled. The prototype tries Basic with an empty secret, then `client_id` in the body.
   [documented]
+- **Revoke with a URL client id.** The prototype's client id had no `:`; the tablet's is the
+  metadata document's URL. Sent raw in Basic, its first `:` ends the user-id (RFC 7617), so
+  Todoist reads the client as `https` and answers HTTP 403 (Manta, 2026-12-09,
+  [#770](https://github.com/martonpaulo/ink-tools/issues/770#issuecomment-7563925806)). Account
+  Sync now form-urlencodes the client id first, as RFC 6749 section 2.3.1 requires. [measured
+  failure; fix not yet checked on the device] Todoist answers HTTP 403 to any token its client does
+  not hold and HTTP 401 to `client_id` in the body with no Basic header. [measured with a made-up
+  token, 2026-12-09]
 - **`resource` parameter.** The authorize page adds `resource=https://todoist.com` to the sign-in
   redirect by itself. [measured] The plan does not need to send it. [inference]
 - **Authorize address.** The guide names `https://app.todoist.com/oauth/authorize`; the server

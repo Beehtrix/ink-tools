@@ -3,9 +3,11 @@
  * `docs/research/2026-12-todoist-oauth.md`: a code taken once with its S256 verifier and no secret,
  * access tokens that live 3600 s on the test's clock, a new refresh token on each refresh, a used
  * refresh token sent again after 60 s revoking every token of the grant, and revoke with Basic
- * `client_id:`. `api` wraps another fake's fetch and answers 401 to a Bearer token that is not live.
+ * `client_id:` read as RFC 7617 and RFC 6749 2.3.1 say, answering 403, as Todoist does, to a client
+ * or a token it does not know. `api` wraps another fake's fetch and answers 401 to a Bearer token that is not live.
  * Every token is synthetic.
  */
+import {fromBase64} from '../../base64/src';
 import services from '../src/services.json';
 import {NETWORK_FAILURE} from './todoist';
 
@@ -20,6 +22,7 @@ const MS = 1000;
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 
 type Answer = {ok: boolean; status: number; json(): Promise<unknown>; text(): Promise<string>};
@@ -42,7 +45,7 @@ export function fakeTodoistOAuth(options: {now: () => number; grant?: string}) {
   const access = new Map<string, number>();
   /** Every refresh token: live, or used at a time. */
   const refresh = new Map<string, {usedAt?: number}>();
-  const log = {token: [] as Record<string, string>[], revoked: [] as string[], revokedAll: 0, offline: false};
+  const log = {token: [] as Record<string, string>[], revoked: [] as string[], revokeAuth: [] as string[], revokedAll: 0, offline: false};
   let serial = 0;
 
   const issue = () => {
@@ -102,12 +105,19 @@ export function fakeTodoistOAuth(options: {now: () => number; grant?: string}) {
       return answer(HTTP_BAD_REQUEST, {error: 'unsupported_grant_type'});
     }
     if (url === signIn.revoke) {
-      if (init.headers.Authorization !== `Basic ${Buffer.from(`${signIn.clientId}:`).toString('base64')}`) return answer(HTTP_UNAUTHORIZED, {});
+      const basic = (init.headers.Authorization ?? '').match(/^Basic (.+)$/);
+      if (!basic) return answer(HTTP_UNAUTHORIZED, {error: 'Unauthorized'});
+      // RFC 7617: the user-id ends at the first colon; RFC 6749 2.3.1: it is form-urlencoded.
+      const pair = String.fromCharCode(...fromBase64(basic[1]));
+      const user = pair.slice(0, pair.indexOf(':'));
+      const clientId = decodeURIComponent(user.replace(/\+/g, ' '));
+      log.revokeAuth.push(user);
+      // Todoist answers 403 to a token its client does not hold, measured for #770.
+      if (clientId !== signIn.clientId) return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
       log.revoked.push(body.token_type_hint);
-      if (access.delete(body.token) || refresh.delete(body.token)) {
-        // Revoking the access token ends the grant, as the prototype's API call after it got 401.
-        if (body.token_type_hint === 'access_token') revokeAll();
-      }
+      if (!access.delete(body.token) && !refresh.delete(body.token)) return answer(HTTP_FORBIDDEN, {error: 'Forbidden'});
+      // Revoking the access token ends the grant, as the prototype's API call after it got 401.
+      if (body.token_type_hint === 'access_token') revokeAll();
       return answer(HTTP_OK, {});
     }
     return answer(HTTP_NOT_FOUND, {});
