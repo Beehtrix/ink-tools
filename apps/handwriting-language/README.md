@@ -24,8 +24,7 @@ A build from source signed by another key needs Handwriting Language uninstalled
 Tap «Handwriting Language» in the sidebar to open the app: it shows the active language with «Switch to
 Next Language» and the languages in the cycle.
 
-The floating button was removed ([#740](https://github.com/martonpaulo/ink-tools/issues/740), owner, 2026-12-06), so the app asks for
-no overlay or accessibility permission.
+The app asks for no overlay or accessibility permission ([#740](https://github.com/martonpaulo/ink-tools/issues/740)).
 
 How it works and how to change it: [`AGENTS.md`](AGENTS.md).
 

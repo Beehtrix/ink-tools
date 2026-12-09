@@ -1166,20 +1166,19 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
 - **A sideloaded app switches the language through its own permission.** With `MANAGE_EXTERNAL_STORAGE`
   (`appops set … allow`), a test app created the new code file, deleted the old one and broadcast
   `hw_type_change` in 6 to 10 ms [measured, 2026-11-16]. Two surfaces work:
-  - A **floating button** (`TYPE_APPLICATION_OVERLAY`, `SYSTEM_ALERT_WINDOW` by `appops`) stays
+  - An overlay button (`TYPE_APPLICATION_OVERLAY`, `SYSTEM_ALERT_WINDOW` by `appops`) stays
     visible and tappable over Note, Digest, To-Do, Email, Settings, a plugin view and the
-    keyboard; each tap cycled the file [measured].
+    keyboard; each tap cycled the file [measured]. History: the app shipped it until it was
+    removed ([#740](https://github.com/martonpaulo/ink-tools/issues/740)).
   - The app's **launcher icon** is added to the Supernote sidebar by itself (Settings › Apps ›
     Customize Sidebar listed it, and removed it on uninstall) [measured]; a tap runs the switch.
     The sidebar opens from the side touch strip (`fts_slide_ts`), which ADB cannot drive, so the
     tap from the sidebar itself is a pen-round step.
-  - The Lingo app ([`apps/handwriting-language/`](../apps/handwriting-language/AGENTS.md), [#157](https://github.com/martonpaulo/ink-tools/issues/157), named Dialect until [#160](https://github.com/martonpaulo/ink-tools/issues/160)) ships both surfaces.
-    Its floating button came back by itself after a tablet restart [measured, 2026-11-16]. Setting
-    `MANAGE_EXTERNAL_STORAGE` to deny restarts the app's process, and the button shows again.
+  - The Lingo app ([`apps/handwriting-language/`](../apps/handwriting-language/AGENTS.md), [#157](https://github.com/martonpaulo/ink-tools/issues/157), named Dialect until [#160](https://github.com/martonpaulo/ink-tools/issues/160)) ships the launcher surface only.
     Customize Sidebar lists a newly installed app only when that screen is opened again; it showed
     one entry, «Lingo» [measured].
-- **A plugin can float a button over every app too.** SnapMark's optional «Floating capture
-  button» is a `TYPE_APPLICATION_OVERLAY` window owned by `com.ratta.supernote.pluginhost`
+- **A plugin can float a button over every app too.** SnapMark's optional capture overlay
+  is a `TYPE_APPLICATION_OVERLAY` window owned by `com.ratta.supernote.pluginhost`
   (uid 1000, appop `SYSTEM_ALERT_WINDOW`) that stays over Email with no plugin view open
   [measured, 2026-11-16]. `sn-plugin-lib` has no such call (button types are only 1 sidebar,
   2 lasso, 3 document selection), so it is the plugin's own native code adding a window in the
@@ -1187,7 +1186,7 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   (`PluginHostService.initWindowManager`) [source].
 - **The next recognition follows a switch, with no restart.** The Note app's TXT export
   recognised the same page as «Maa» in `en_US`, «magá» in `es_ES` and «maçã» in `pt_BR`, one
-  export right after each floating-button tap, in 2.7 to 2.8 s each, the first no slower
+  export right after each tap of the overlay button, in 2.7 to 2.8 s each, the first no slower
   [measured, 2026-11-16]. The keyboard re-reads the file each time it opens
   (`onStartInputView` → `SkbContainer` → `Recognition.binderEvent` sets `recognizer.lang`; same
   process, no restart), and its label then shows the new language; while it stays open it keeps
@@ -1196,7 +1195,7 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
 - **The pen confirms it** [measured, pen round, 2026-11-16, Lingo app 0.1.0 beta 2,
   [#157](https://github.com/martonpaulo/ink-tools/issues/157)]: lasso «Recognize as Text» on
   a handwritten «maçã» gave «mass» in `en_US` and «maçã» in `pt_BR`, right after each
-  floating-button tap. The handwriting keyboard in To-Do gave «~ Maga» in `en_US` and «maçã» in
+  tap of the overlay button. The handwriting keyboard in To-Do gave «~ Maga» in `en_US` and «maçã» in
   `pt_BR`; its bar showed the new language only after the keyboard was opened again. A tap on the
   app's entry in the Supernote sidebar switched the language with nothing on screen.
 - Uninstalling a plugin from Settings («Its data will also be deleted») left its

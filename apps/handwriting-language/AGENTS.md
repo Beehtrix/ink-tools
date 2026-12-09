@@ -11,9 +11,8 @@ handwriting recognition language for every app. Its internal name is «Lingo» (
 [#160](https://github.com/martonpaulo/supernote-tools/issues/160)); it was «Dialect» until `0.1.0-beta.1`. The tablet shows the feature name «Handwriting
 Language» and «Handwriting Language Settings» ([#176](https://github.com/martonpaulo/supernote-tools/issues/176)). The folder, gate, workflow
 and tag prefix say `handwriting-language` ([#194](https://github.com/martonpaulo/ink-tools/issues/194)).
-Its one surface is the app's screen. The floating button and its writing detection were removed
-(owner, 2026-12-06, [#740](https://github.com/martonpaulo/ink-tools/issues/740)), after being off since 2026-11-28
-([#617](https://github.com/martonpaulo/ink-tools/issues/617)); Git history keeps their code.
+Its one surface is the app's screen ([#740](https://github.com/martonpaulo/ink-tools/issues/740), owner, 2026-12-06); Git history keeps the
+overlay surface removed there.
 
 - **The app's screen** (`SettingsActivity`, the one launcher entry, «Handwriting Language»,
   with its icon `res/drawable/ic_launcher.xml`): the sidebar lists it by itself and opens it

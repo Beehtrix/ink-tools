@@ -213,9 +213,8 @@ folder that names the active language is outside the plugin sandbox ([#151](http
 [the study](research/2026-11-handwriting-language.md)). The name Lingo moved here from the
 translation plugin, which is removed ([#161](https://github.com/martonpaulo/ink-tools/issues/161)); the app was called Dialect before ([#160](https://github.com/martonpaulo/ink-tools/issues/160)).
 
-- **The app's sidebar entry and screen switch the language**: the floating button that showed
-  where you write was removed (owner, [#740](https://github.com/martonpaulo/ink-tools/issues/740), 2026-12-06), after being off since
-  2026-11-28 ([#617](https://github.com/martonpaulo/ink-tools/issues/617): it is not pretty).
+- **The app's sidebar entry and screen switch the language**, the one surface (owner,
+  [#740](https://github.com/martonpaulo/ink-tools/issues/740), 2026-12-06).
 - **No language line in the other tools**: the plugins that recognise ink do not show the active
   language; the app's screen shows it.
 - **Installed languages only**: the cycle holds the tablet's installed language packs, by default
