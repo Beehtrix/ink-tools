@@ -222,11 +222,7 @@ test('a module that is off is never probed (#43)', async () => {
   const probe = jest.fn(async (capabilities: string[]) =>
     ON.filter(status => capabilities.includes(status.capability)),
   );
-  const todoOnly = setProvider(
-    setModule(defaultSettings(), 'todo', true),
-    'todoist',
-    true,
-  );
+  const todoOnly = setModule(defaultSettings(), 'todo', true);
   await createSyncRunner(
     device({probe, loadSettings: async () => ({ok: true, value: todoOnly})}),
   ).syncNow();

@@ -179,7 +179,6 @@ test('an edit whose push failed stays pending: its source keeps its mark and the
 
 test('runBridgeSync runs only what the plan allows, and a module with no sign-in says so', async () => {
   let s = setModule(defaultSettings(), 'calendar', true);
-  s = setModule(s, 'todo', true);
   s = setProvider(s, 'google', true);
   const plan = activePlan(s, {calendar: {available: true, canWrite: true}, todo: {available: true, canWrite: true}});
   const t = tablet();
@@ -190,13 +189,21 @@ test('runBridgeSync runs only what the plan allows, and a module with no sign-in
   const {runs, state} = await runBridgeSync(plan, {calendar: {sources, store: t.store, window: W}}, initialBridgeState(), () => 5);
   expect(t.log).toEqual(['create Talk']);
   expect(runs.calendar?.counts.added).toBe(1);
-  expect(runs.todo).toMatchObject({notRun: true, errors: ['todoist-off']});
+  expect(runs.todo).toBeUndefined();
   expect(state.calendar.lastSync).toBe(5);
 });
 
+test('To-Do on syncs Todoist with no provider switch (#779)', async () => {
+  const s = setModule(defaultSettings(), 'todo', true);
+  const plan = activePlan(s, {todo: {available: true, canWrite: true}});
+  expect(plan.providers).toEqual(['todoist']);
+  const {runs} = await runBridgeSync(plan, {}, initialBridgeState(), () => 3);
+  // It reaches the sign-in, never a «Todoist is off» stop.
+  expect(runs.todo?.errors).toEqual(['todoist-signed-out']);
+});
+
 test('a to-do module that is on with no sign-in is not run, with its reason code (#88, #295)', async () => {
-  let s = setModule(defaultSettings(), 'todo', true);
-  s = setProvider(s, 'todoist', true);
+  const s = setModule(defaultSettings(), 'todo', true);
   const plan = activePlan(s, {todo: {available: true, canWrite: true}});
   const {runs, state} = await runBridgeSync(plan, {}, initialBridgeState(), () => 3);
   expect(runs.todo).toEqual({
@@ -235,8 +242,7 @@ test('a calendar pass where no source reads is not run, and keeps the tablet edi
 });
 
 test('a to-do module that throws gets a failed run and keeps its links (#44)', async () => {
-  let s = setModule(defaultSettings(), 'todo', true);
-  s = setProvider(s, 'todoist', true);
+  const s = setModule(defaultSettings(), 'todo', true);
   const plan = activePlan(s, {todo: {available: true, canWrite: true}});
   const provider = {list: async () => { throw new Error('token refused'); }} as unknown as TaskProvider;
   const store = {list: async () => []} as unknown as DeviceTaskStore;

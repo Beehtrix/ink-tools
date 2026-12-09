@@ -52,7 +52,6 @@ const state = (tree: ReactTestRenderer, label: string) =>
 // Each module's switch says «Sync <module>», so it never repeats the group caption above it (#411).
 const ALL = [
   'Sync To-Do',
-  'Todoist',
   'Sync Calendar',
   'Google',
   'iCloud',
@@ -91,7 +90,7 @@ describe('SettingsForm (#40)', () => {
     expect(state(off, 'Google').disabled).toBe(true);
     const on = render(setModule(defaultSettings(), 'calendar', true)).tree;
     expect(state(on, 'Google').disabled).toBe(false);
-    expect(state(on, 'Todoist').disabled).toBe(true);
+    expect(state(off, 'iCloud').disabled).toBe(true);
   });
 
   it('turns a module on, then a provider, through the model', () => {
@@ -110,17 +109,24 @@ describe('SettingsForm (#40)', () => {
 
   it('turning a module off keeps its provider switches, shown disabled (#565)', () => {
     const on = setProvider(
-      setModule(defaultSettings(), 'todo', true),
-      'todoist',
+      setModule(defaultSettings(), 'calendar', true),
+      'icloud',
       true,
     );
     const {tree, onChange} = render(on);
-    expect(state(tree, 'Todoist').checked).toBe(true);
-    act(() => toggle(tree, 'Sync To-Do').props.onPress());
+    expect(state(tree, 'iCloud').checked).toBe(true);
+    act(() => toggle(tree, 'Sync Calendar').props.onPress());
     const off = onChange.mock.calls[0][0];
-    expect(off.modules.todo).toBe(false);
-    expect(off.providers.todoist).toBe(true);
-    expect(state(render(off).tree, 'Todoist').disabled).toBe(true);
+    expect(off.modules.calendar).toBe(false);
+    expect(off.providers.icloud).toBe(true);
+    expect(state(render(off).tree, 'iCloud').disabled).toBe(true);
+  });
+
+  it('To-Do has one switch: Todoist follows it, with no row of its own (#779)', () => {
+    const {tree, onChange} = render(defaultSettings());
+    expect(toggle(tree, 'Todoist')).toBeUndefined();
+    act(() => toggle(tree, 'Sync To-Do').props.onPress());
+    expect(onChange.mock.calls[0][0].providers.todoist).toBe(true);
   });
 
   it('gives each module a section of its name, with no caption on its rows (#275, #274, #30, #705, #715)', () => {

@@ -91,7 +91,6 @@ export const BLOCKED_REASONS = [
   'device-check-pending',
   'calendar-signed-out',
   'calendar-none-on',
-  'todoist-off',
   'todoist-signed-out',
 ] as const;
 export type BlockedReason = (typeof BLOCKED_REASONS)[number];

@@ -5,7 +5,7 @@
  */
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import {fail, ok} from '@ink-tools/sn-adapter/official';
-import {defaultSettings, setModule, setProvider, type BridgeSettings} from '@ink-tools/sync-core/settings';
+import {defaultSettings, setModule, type BridgeSettings} from '@ink-tools/sync-core/settings';
 import {memoryFiles} from '../../../packages/plugin-files/testing/durableFiles';
 import {fakeTodoist} from '../../../packages/sync-core/testing/todoist';
 import {createDeviceStores} from '../src/deviceStores';
@@ -25,7 +25,7 @@ const ON: CapabilityStatus[] = (['calendar', 'todo', 'digest'] as const).map(cap
 }));
 
 function todoSettings(over: Partial<BridgeSettings> = {}): BridgeSettings {
-  const s = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
+  const s = setModule(defaultSettings(), 'todo', true);
   return {...s, sendTabletOnly: {...s.sendTabletOnly, todo: true}, ...over};
 }
 

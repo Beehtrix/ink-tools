@@ -402,7 +402,7 @@ test('a sent token that did not read asks to send it again, with the reason in t
 describe('Ink Tools Helper and the app in front (#771)', () => {
   const todoOn = () => {
     const base = defaultSettings();
-    files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}});
+    files[`${DIR}/settings.json`] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
   };
   const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
 
@@ -613,7 +613,6 @@ describe('a reopened view reads the settings again (#737)', () => {
     // A device round's restore writes the file while the view is closed.
     const outside = JSON.parse(files[SETTINGS]);
     outside.modules.calendar = false;
-    outside.providers.todoist = false;
     files[SETTINGS] = JSON.stringify(outside);
     expect(toggle(tree, 'Sync Calendar').props.accessibilityState.checked).toBe(true);
     await act(async () => openedBy[name]()());
@@ -621,8 +620,9 @@ describe('a reopened view reads the settings again (#737)', () => {
     await press(tree, 'Sync To-Do');
     const saved = JSON.parse(files[SETTINGS]);
     expect(saved.modules.calendar).toBe(false);
-    expect(saved.providers.todoist).toBe(false);
     expect(saved.modules.todo).toBe(!outside.modules.todo);
+    // Todoist follows the To-Do switch, with none of its own (#779).
+    expect(saved.providers.todoist).toBe(saved.modules.todo);
   });
   test('a sign-in sent from the phone while the view was closed moves in on the reopen (#737, #714)', async () => {
     const stored: Partial<Record<SecretProvider, string>> = {};

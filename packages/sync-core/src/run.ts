@@ -282,7 +282,6 @@ export async function runBridgeSync(
         if (!done.run.notRun) next.firstLinked.calendar ??= done.run.at;
       } else if (id === 'todo') {
         const todo = modules.todo;
-        if (!plan.providers.includes('todoist')) { runs.todo = notRun('todo', 'todoist-off'); continue; }
         if (!todo) { runs.todo = notRun('todo', 'todoist-signed-out'); continue; }
         const done = await runTodoModule(todo, state.links, now, policy('todo'), state.listLinks, state.deleted);
         runs.todo = done.run;

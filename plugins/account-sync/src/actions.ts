@@ -10,7 +10,6 @@ import type {ModuleId} from '@ink-tools/sync-core';
 import {
   setDefaultCalendar,
   setModule,
-  setProvider,
   setSendTabletOnly,
   setTestMode,
   type BridgeSettings,
@@ -65,21 +64,20 @@ export function syncAction(runner: SyncRunner, now: () => number = Date.now): Ac
 
 /**
  * The settings a device round sets by command (#29), as the Settings view would: the calendar that
- * receives an event made on the tablet, the To-Do switches, and Test Mode with its «Send Tablet-Only
+ * receives an event made on the tablet, the To-Do switch, and Test Mode with its «Send Tablet-Only
  * Items» switches, the same Test Mode as the Developer Tools row (#768). `set` keeps the values it
  * replaces in `ROUND_FILE`, beside `settings.json` in the private folder, and `restore` puts them
  * back and removes the file; the Settings switch never writes that file, so a restore after it puts
  * back the value from before the round. No value is logged or answered: a calendar id names a
  * person's calendar.
  */
-// In the order they are applied: the module before its provider, which needs it on.
+// In the order they are applied. To-Do has no Todoist switch: Todoist follows the module (#779).
 export const ROUND_SETTINGS = [
   'defaultCalendarId',
   'sendTabletOnly.calendar',
   'sendTabletOnly.todo',
   'testMode',
   'modules.todo',
-  'providers.todoist',
 ] as const;
 export type RoundSetting = (typeof ROUND_SETTINGS)[number];
 type RoundValue = string | boolean | null;
@@ -92,7 +90,7 @@ const isRoundSetting = (key: string): key is RoundSetting => (ROUND_SETTINGS as 
 
 const moduleOf = (key: RoundSetting): TwoWayModule => (key === 'sendTabletOnly.calendar' ? 'calendar' : 'todo');
 
-/** The keys in `ROUND_SETTINGS` order, so a module goes on before its provider and off after it. */
+/** The keys in `ROUND_SETTINGS` order. */
 const inOrder = (keys: RoundSetting[]): RoundSetting[] => ROUND_SETTINGS.filter(key => keys.includes(key));
 
 function valueOf(settings: BridgeSettings, key: RoundSetting): RoundValue {
@@ -103,8 +101,6 @@ function valueOf(settings: BridgeSettings, key: RoundSetting): RoundValue {
       return settings.testMode === true;
     case 'modules.todo':
       return settings.modules.todo;
-    case 'providers.todoist':
-      return settings.providers.todoist;
     default:
       return settings.sendTabletOnly[moduleOf(key)];
   }
@@ -139,13 +135,6 @@ function withValue(settings: BridgeSettings, key: RoundSetting, value: unknown):
   if (key === 'modules.todo') {
     return setModule(settings, 'todo', value);
   }
-  if (key === 'providers.todoist') {
-    try {
-      return setProvider(settings, 'todoist', value);
-    } catch (e) {
-      throw new ActionRefused((e as Error).message);
-    }
-  }
   return setSendTabletOnly(settings, moduleOf(key), value);
 }
 
@@ -165,13 +154,18 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
     if (text === null) {
       return null;
     }
-    const values = JSON.parse(text) as RoundValues & {todoistProject?: string | null};
+    const values = JSON.parse(text) as RoundValues & {todoistProject?: string | null; 'providers.todoist'?: boolean};
     // A round file written before Test Mode (#423) keeps the project from before the round: a name
     // was Test Mode on, none was off (#768).
     if (values.todoistProject !== undefined && values.testMode === undefined) {
       values.testMode = values.todoistProject !== null;
     }
     delete values.todoistProject;
+    // A round file from before To-Do's one switch (#779) kept Todoist apart: To-Do was on only with both.
+    if (values['providers.todoist'] === false) {
+      values['modules.todo'] = false;
+    }
+    delete values['providers.todoist'];
     return values;
   };
   return async (args): Promise<ActionResult> => {
@@ -182,7 +176,6 @@ export function settingsAction(folder: Folder, files?: TextFiles): Action {
         throw new ActionRefused('no round settings to restore');
       }
       let settings = await load();
-      // In order: a module back on before its provider; turning a provider off never needs its module.
       const keys = inOrder(Object.keys(before).filter(isRoundSetting));
       for (const key of keys) {
         settings = withValue(settings, key, before[key]);

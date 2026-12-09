@@ -44,7 +44,6 @@ export const copy = {
   'reason.device-check-pending': 'the device check runs with the next sync',
   'reason.calendar-signed-out': 'no calendar source is signed in',
   'reason.calendar-none-on': 'no calendar source is turned on',
-  'reason.todoist-off': 'Todoist is not turned on',
   'reason.todoist-signed-out': 'Todoist is not connected in Settings',
   /**
    * Why the device check blocks a module, one sentence per kind of probe problem (#417); each

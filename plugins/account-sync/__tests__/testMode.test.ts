@@ -5,7 +5,7 @@
  */
 import type {CapabilityStatus} from '@ink-tools/sn-adapter';
 import {ok} from '@ink-tools/sn-adapter/official';
-import {defaultSettings, setModule, setProvider, setTestMode, type BridgeSettings} from '@ink-tools/sync-core/settings';
+import {defaultSettings, setModule, setTestMode, type BridgeSettings} from '@ink-tools/sync-core/settings';
 import {credentialText, TEST_FILL_TASKS, TEST_OBJECT_NAME, TODOIST_REQUESTS_PER_15_MINUTES} from '@ink-tools/sync-core';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 import {lastSyncLine} from '../src/TestMode';
@@ -30,7 +30,7 @@ const stateFile = (mode: string) => `${DIR}/${STATE_FILE_PREFIX}${mode}.json`;
 
 /** One tablet, one Todoist account with the person's task and the test project, one private folder. */
 function world({testProject = true, secret = 'token', wrap = (f: SyncDevice['fetch']) => f} = {}) {
-  let settings: BridgeSettings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
+  let settings: BridgeSettings = setModule(defaultSettings(), 'todo', true);
   const disk = memoryFiles();
   const todoist = fakeTodoist({
     projects: [{id: 'inbox', name: 'Inbox', inbox_project: true}, ...(testProject ? [{id: 'tp', name: TEST_OBJECT_NAME}] : [])],

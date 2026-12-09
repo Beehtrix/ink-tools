@@ -5,6 +5,7 @@ import {
   parseSettings,
   serializeSettings,
   setDefaultCalendar,
+  setModule,
   setTestMode,
   type BridgeSettings,
 } from '@ink-tools/sync-core/settings';
@@ -133,14 +134,15 @@ describe('settings', () => {
     const own = {...defaultSettings(), sendTabletOnly: {todo: true, calendar: false}};
     const files = start(own);
     const action = settingsAction(folder, files);
-    // The provider is named first: it is still applied after its module, which it needs on.
-    const set = await action({set: {'providers.todoist': true, 'modules.todo': true, testMode: true}});
-    expect(set.keys).toEqual(['testMode', 'modules.todo', 'providers.todoist']);
-    expect(set.now).toMatchObject({testMode: true, 'modules.todo': true, 'providers.todoist': true, defaultCalendarId: false});
+    const set = await action({set: {'modules.todo': true, testMode: true}});
+    expect(set.keys).toEqual(['testMode', 'modules.todo']);
+    expect(set.now).toMatchObject({testMode: true, 'modules.todo': true, defaultCalendarId: false});
     expect(stored(files.files).testMode).toBe(true);
-    expect(JSON.parse(files.files[`${DIR}/${ROUND_FILE}`])).toEqual({testMode: false, 'modules.todo': false, 'providers.todoist': false});
+    // Todoist follows the To-Do module, with no switch of its own (#779).
+    expect(stored(files.files).providers.todoist).toBe(true);
+    expect(JSON.parse(files.files[`${DIR}/${ROUND_FILE}`])).toEqual({testMode: false, 'modules.todo': false});
     const back = await action({restore: true});
-    expect(back.now).toMatchObject({testMode: false, 'modules.todo': false, 'providers.todoist': false, 'sendTabletOnly.todo': true});
+    expect(back.now).toMatchObject({testMode: false, 'modules.todo': false, 'sendTabletOnly.todo': true});
     expect(stored(files.files)).toEqual(own);
     expect(files.files[`${DIR}/${ROUND_FILE}`]).toBeUndefined();
   });
@@ -166,6 +168,16 @@ describe('settings', () => {
     expect(stored(files.files).testMode).toBe(true);
     const back = await settingsAction(folder, files)({restore: true});
     expect(back.keys).toEqual(['testMode', 'modules.todo']);
+    expect(stored(files.files)).toEqual(defaultSettings());
+  });
+
+  test('a round file from before the one To-Do switch, with Todoist off, restores To-Do off (#779)', async () => {
+    const files = memory({
+      [`${DIR}/settings.json`]: serializeSettings(setModule(defaultSettings(), 'todo', true)),
+      [`${DIR}/${ROUND_FILE}`]: JSON.stringify({'modules.todo': true, 'providers.todoist': false}),
+    });
+    const back = await settingsAction(folder, files)({restore: true});
+    expect(back.keys).toEqual(['modules.todo']);
     expect(stored(files.files)).toEqual(defaultSettings());
   });
 

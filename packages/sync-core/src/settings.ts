@@ -188,6 +188,15 @@ export function parseSettings(raw: string): BridgeSettings {
       (target as Record<string, boolean>)[k] = flag;
     }
   }
+  // A file from before #779 holds two switches for a module with one provider: it was on only when
+  // both were. The provider stays in the file, equal to its module, so an older build reads the same.
+  for (const module of MODULES) {
+    const only = singleProvider(module);
+    if (only) {
+      out.modules[module] = out.modules[module] && out.providers[only];
+      out.providers[only] = out.modules[module];
+    }
+  }
   // Both keys came after schema 1 shipped: absent is the safe default, a wrong type throws.
   for (const [key, kind] of [['sendTabletOnly', 'boolean'], ['firstLinked', 'number']] as const) {
     const part = v[key];
@@ -359,8 +368,16 @@ export const serializeSettings = (s: BridgeSettings): string => JSON.stringify(s
  * brings them back (#565). An off module's providers never run: `activePlan` takes a provider only
  * from a module that is on, and Settings shows its switches disabled.
  */
+/**
+ * A module with exactly one provider, To-Do and Todoist, has no switch of its own for it (#779):
+ * the provider follows the module.
+ */
+export const singleProvider = (id: ModuleId): ProviderId | undefined =>
+  MODULE_PROVIDERS[id].length === 1 ? MODULE_PROVIDERS[id][0] : undefined;
+
 export function setModule(s: BridgeSettings, id: ModuleId, on: boolean): BridgeSettings {
-  return {...s, modules: {...s.modules, [id]: on}};
+  const only = singleProvider(id);
+  return {...s, modules: {...s.modules, [id]: on}, ...(only ? {providers: {...s.providers, [only]: on}} : {})};
 }
 
 /** Turns Test Mode on or off (#768); off leaves no key, as before it existed. */
@@ -414,6 +431,8 @@ export function removeIcsFeed(s: BridgeSettings, url: string): BridgeSettings {
 
 export function setProvider(s: BridgeSettings, id: ProviderId, on: boolean): BridgeSettings {
   const owner = MODULES.find(m => MODULE_PROVIDERS[m].includes(id));
+  // Its module's switch sets it (#779), so the two never disagree.
+  if (owner && singleProvider(owner) === id && on !== s.modules[owner]) throw new Error(`settings: ${id} follows the ${owner} module`);
   if (on && owner && !s.modules[owner]) throw new Error(`settings: turn on the ${owner} module before ${id}`);
   return {...s, providers: {...s.providers, [id]: on}};
 }

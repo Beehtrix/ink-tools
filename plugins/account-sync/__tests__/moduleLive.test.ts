@@ -44,8 +44,8 @@ describe('changedModules (#774)', () => {
   const base = defaultSettings();
   it('names the module whose switch, or whose provider, changed', () => {
     expect(changedModules(base, setModule(base, 'calendar', true))).toEqual(['calendar']);
-    const todo = setModule(base, 'todo', true);
-    expect(changedModules(todo, setProvider(todo, 'todoist', true))).toEqual(['todo']);
+    const calendar = setModule(base, 'calendar', true);
+    expect(changedModules(calendar, setProvider(calendar, 'icloud', true))).toEqual(['calendar']);
   });
   it('names none for a change of no switch', () => {
     expect(changedModules(base, {...base, icsFeeds: ['https://example.com/a.ics']})).toEqual([]);

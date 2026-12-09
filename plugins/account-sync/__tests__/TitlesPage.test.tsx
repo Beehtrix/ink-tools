@@ -9,7 +9,7 @@ import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {CLOSE_TEXT, PREVIEW_FRAME_ID} from '@ink-tools/ui-kit';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
-import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
+import {defaultSettings, setModule} from '@ink-tools/sync-core/settings';
 import {useTitlesSection} from '../src/TitlesPage';
 import {SettingsShell} from '../src/SettingsShell';
 import {settingsSections} from '../src/SettingsForm';
@@ -128,7 +128,7 @@ test('Restore Defaults asks first, then brings back exactly #680 set', async () 
 
 /** Account Sync's Settings with the «Task Titles» section, as App draws them on the Manta. */
 function Settings({saved, ask, onClose = () => {}}: {saved: TitleMarks[]; ask?: Ask; onClose?: () => void}) {
-  const settings = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
+  const settings = setModule(defaultSettings(), 'todo', true);
   const titles = useTitlesSection(DEFAULT_TITLE_MARKS, next => saved.push(next), ask);
   return (
     <SettingsShell

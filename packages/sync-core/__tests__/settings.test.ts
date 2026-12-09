@@ -40,12 +40,26 @@ test('a provider needs its module on; an off module keeps its providers but runs
   expect(activePlan(s, {calendar: proof, todo: proof}).providers).toEqual([]);
 });
 
-test('«Sync To-Do» off, then on again, leaves «Todoist» as it was (#565)', () => {
-  const on = setProvider(setModule(defaultSettings(), 'todo', true), 'todoist', true);
-  const again = setModule(setModule(on, 'todo', false), 'todo', true);
-  expect(again.providers.todoist).toBe(true);
-  const off = setProvider(on, 'todoist', false);
-  expect(setModule(setModule(off, 'todo', false), 'todo', true).providers.todoist).toBe(false);
+test('setModule turns To-Do\'s one provider on and off with it (#779)', () => {
+  const on = setModule(defaultSettings(), 'todo', true);
+  expect(on.providers.todoist).toBe(true);
+  expect(setModule(on, 'todo', false).providers.todoist).toBe(false);
+  // Calendar has several services, so its module never sets them.
+  expect(setModule(defaultSettings(), 'calendar', true).providers).toMatchObject({google: false, icloud: false, ics: false});
+  // Todoist follows To-Do, so a switch that would disagree is refused.
+  expect(() => setProvider(on, 'todoist', false)).toThrow(/follows the todo module/);
+  expect(setProvider(on, 'todoist', true)).toEqual(on);
+});
+
+test('an old file with To-Do on and Todoist off reads To-Do off; both on reads on (#779)', () => {
+  const file = (todo: boolean, todoist: boolean) =>
+    parseSettings(JSON.stringify({schema: 1, modules: {todo}, providers: {todoist}}));
+  expect(file(true, false).modules.todo).toBe(false);
+  expect(file(true, false).providers.todoist).toBe(false);
+  expect(file(false, true).modules.todo).toBe(false);
+  expect(file(false, true).providers.todoist).toBe(false);
+  expect(file(true, true).modules.todo).toBe(true);
+  expect(file(true, true).providers.todoist).toBe(true);
 });
 
 test('serialize then parse round-trips; unknown keys drop; bad input throws', () => {
@@ -60,7 +74,7 @@ test('serialize then parse round-trips; unknown keys drop; bad input throws', ()
 
 test('the plan runs only opted-in modules the probe proved, and reports the blocked ones', () => {
   let s = setProvider(setModule(defaultSettings(), 'calendar', true), 'google', true);
-  s = setProvider(setModule(s, 'todo', true), 'todoist', true);
+  s = setModule(s, 'todo', true);
   const proved = {available: true, canWrite: true};
   expect(activePlan(s, {calendar: proved, todo: {available: false, canWrite: false}})).toEqual({
     modules: ['calendar'],
@@ -76,7 +90,7 @@ test('the plan blocks a module whose reads pass but whose writes are refused (#6
   const s = setModule(setModule(defaultSettings(), 'calendar', true), 'todo', true);
   expect(activePlan(s, {calendar: {available: true, canWrite: false}, todo: {available: true, canWrite: true}})).toEqual({
     modules: ['todo'],
-    providers: [],
+    providers: ['todoist'],
     blocked: ['calendar'],
     sendTabletOnly: {todo: true, calendar: true},
   });

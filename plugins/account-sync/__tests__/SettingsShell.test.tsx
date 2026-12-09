@@ -212,7 +212,7 @@ describe('SettingsShell (#93)', () => {
   });
 
   describe('each account as one row with its action (#90, #411)', () => {
-    const settings = setProvider(setProvider(setProvider(ON, 'todoist', true), 'icloud', true), 'google', true);
+    const settings = setProvider(setProvider(ON, 'icloud', true), 'google', true);
     const withSignIns = (onSignOut: () => void): ModuleRow[] => [
       {
         id: 'calendar',

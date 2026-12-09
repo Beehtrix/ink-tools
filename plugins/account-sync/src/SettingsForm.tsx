@@ -26,6 +26,7 @@ import {
   setModule,
   setProvider,
   setTodoIntervals,
+  singleProvider,
   TODO_INTERVAL_STEPS,
   todoIntervalsOf,
   TodoIntervals,
@@ -140,7 +141,8 @@ export function settingsSections({
           {MODULE_PROVIDERS[module].flatMap(provider => {
             const signIn = signIns.find(s => s.id === provider);
             return [
-              <SwitchRow
+              // A module with one provider has no switch for it: the provider follows the module (#779).
+              !singleProvider(module) && <SwitchRow
                 key={provider}
                 title={copy[`provider.${provider}`]}
                 value={settings.providers[provider]}
