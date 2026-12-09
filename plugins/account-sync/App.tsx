@@ -216,8 +216,17 @@ export default function App({
   // account reads connected at once. A drop that did not read is deleted, so the screen asks to send
   // it again; the reason goes to the log only.
   const [dropNotice, setDropNotice] = useState<string | null>(null);
-  const live = useRef(true);
+  const mounted = useRef(true);
+  // One check at a time: a reopen can send two events, and two checks of one drop file would both
+  // read it and one would fail to delete it (#737).
+  const taking = useRef(false);
   const takeDrops = useCallback(() => {
+    if (taking.current) {
+      return;
+    }
+    taking.current = true;
+    // A notice from an earlier opening is stale once the folder is checked again (#737).
+    setDropNotice(null);
     (importDrops ?? (() => importSecretDrops(folder)))()
       .then(drops => {
         drops.forEach(drop =>
@@ -228,7 +237,7 @@ export default function App({
           ),
         );
         const failed = drops.find(drop => !drop.moved);
-        if (!live.current) {
+        if (!mounted.current) {
           return;
         }
         if (failed) {
@@ -238,15 +247,18 @@ export default function App({
           setDropsIn(count => count + 1);
         }
       })
-      .catch(e => log(`[Bridge] secrets: the drop folder check failed: ${(e as Error).message}`));
+      .catch(e => log(`[Bridge] secrets: the drop folder check failed: ${(e as Error).message}`))
+      .finally(() => {
+        taking.current = false;
+      });
     // Once per opening of Settings, the mount or a reopen (#737); a later drop waits for the next pass.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    live.current = true;
+    mounted.current = true;
     takeDrops();
     return () => {
-      live.current = false;
+      mounted.current = false;
     };
   }, [takeDrops]);
 

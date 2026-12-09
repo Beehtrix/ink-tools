@@ -13,6 +13,7 @@ import App from '../App';
 import {copy} from '../src/copy';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
 import type {SecretProvider, SecretStore} from '@ink-tools/sync-core/secrets';
+import type {SecretDrop} from '../src/secretStore';
 import {defaultSettings} from '@ink-tools/sync-core/settings';
 import {credentialText} from '@ink-tools/sync-core/oauth';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
@@ -639,5 +640,23 @@ describe('a reopened view reads the settings again (#737)', () => {
     expect(importDrops).toHaveBeenCalledTimes(2);
     expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
     expect(log).toHaveBeenCalledWith('[Bridge] settings: view reopened by the config click: reading the settings and the drop folder again');
+  });
+
+  test('a reopen clears an old drop notice, and both reopen events check the folder once (#737)', async () => {
+    const secrets: SecretStore = {read: async () => null, remove: async () => {}, write: async () => {}};
+    let answer: () => Promise<SecretDrop[]> = async () => [{provider: 'todoist', moved: false, problem: 'the drop file is empty'}];
+    const importDrops = jest.fn(() => answer());
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={jest.fn()} />);
+    const notice = 'The Todoist sign-in sent from the phone did not read';
+    expect(texts(tree).join(' ')).toContain(notice);
+    let finish: (drops: SecretDrop[]) => void = () => {};
+    answer = () => new Promise(resolve => (finish = resolve));
+    await act(async () => {
+      openedBy['lifecycle start']()();
+      openedBy['config click']()();
+    });
+    expect(importDrops).toHaveBeenCalledTimes(2);
+    await act(async () => finish([]));
+    expect(texts(tree).join(' ')).not.toContain(notice);
   });
 });
