@@ -3,6 +3,9 @@ import {
   armBackKey,
   closePluginView,
   getPluginDirPath,
+  LifeState,
+  onConfigClick,
+  onLifecycle,
 } from '@ink-tools/sn-adapter/official';
 import {useArmOnRoot, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
@@ -279,7 +282,10 @@ export default function App({
     setProblem(null);
     const loaded = await loadSettings(folder);
     if (loaded.ok) {
-      setSettings(loaded.value);
+      // The same file keeps the same state, so a reload that finds nothing new draws nothing (#737).
+      setSettings(prev =>
+        prev && JSON.stringify(prev) === JSON.stringify(loaded.value) ? prev : loaded.value,
+      );
     } else {
       setProblem(loaded.message);
     }
@@ -287,6 +293,22 @@ export default function App({
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // PluginHost keeps this component mounted while the view is closed, so the copy in memory can be
+  // older than the file: read it again whenever the view starts, by whichever event the host sends
+  // on a reopen (lifecycle state 2, or the config click), as a press would save the old copy (#737).
+  useEffect(() => {
+    const stopLife = onLifecycle(state => {
+      if (state === LifeState.start) {
+        load();
+      }
+    });
+    const stopConfig = onConfigClick(load);
+    return () => {
+      stopLife();
+      stopConfig();
+    };
   }, [load]);
 
   // A pass keeps each service's account in the settings file (#433): read it again after each

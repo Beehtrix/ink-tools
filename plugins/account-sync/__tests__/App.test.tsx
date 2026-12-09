@@ -7,7 +7,8 @@ import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {BANNER_ID, CLOSE_TEXT, DEVELOPER_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, openSection, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
-import {fail, FOREGROUND_PATH, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
+import {fail, FOREGROUND_PATH, ok, startConfigQueue, THROWN_CODE} from '@ink-tools/sn-adapter/official';
+import {PluginManager} from 'sn-plugin-lib';
 import App from '../App';
 import {copy} from '../src/copy';
 import type {SyncRunner, SyncSnapshot} from '../src/sync';
@@ -576,5 +577,39 @@ describe('Test Mode in the Developer Tools (#768)', () => {
     await pressNamed(tree, DEVELOPER_TEXT.turnOff);
     expect(stored().testMode).toBeUndefined();
     expect(banner(tree)).toHaveLength(0);
+  });
+});
+
+describe('a reopened view reads the settings again (#737)', () => {
+  const SETTINGS = `${DIR}/settings.json`;
+  const openedBy = {
+    'lifecycle start': () => {
+      const [{onMsg}] = (PluginManager.registerPluginLifeListener as jest.Mock).mock.calls.at(-1)!;
+      return () => onMsg({state: 2});
+    },
+    'config click': () => {
+      // The host entry listens once at startup; its click reaches the mounted view.
+      startConfigQueue();
+      const [{onClick}] = (PluginManager.registerConfigButtonListener as jest.Mock).mock.calls.at(-1)!;
+      return onClick;
+    },
+  };
+
+  test.each(['lifecycle start', 'config click'] as const)('settings changed in the file while closed show on %s, and a switch saves them', async name => {
+    const tree = await mount();
+    await press(tree, 'Sync Calendar');
+    // A device round's restore writes the file while the view is closed.
+    const outside = JSON.parse(files[SETTINGS]);
+    outside.modules.calendar = false;
+    outside.providers.todoist = false;
+    files[SETTINGS] = JSON.stringify(outside);
+    expect(toggle(tree, 'Sync Calendar').props.accessibilityState.checked).toBe(true);
+    await act(async () => openedBy[name]()());
+    expect(toggle(tree, 'Sync Calendar').props.accessibilityState.checked).toBe(false);
+    await press(tree, 'Sync To-Do');
+    const saved = JSON.parse(files[SETTINGS]);
+    expect(saved.modules.calendar).toBe(false);
+    expect(saved.providers.todoist).toBe(false);
+    expect(saved.modules.todo).toBe(!outside.modules.todo);
   });
 });
