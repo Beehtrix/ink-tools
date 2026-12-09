@@ -19,6 +19,10 @@ class Regressions(unittest.TestCase):
                                  {"number": 5, "title": "Ink Tools Helper stops after the update",
                                   "tool": "Ink Tools Helper"}])
 
+    def test_the_feature_issues_are_the_numbers_the_features_name_once_each(self):
+        tools = [{"features": [{"issue": 5}, {"issue": 2}, {}]}, {"features": [{"issue": 5}]}, {}]
+        self.assertEqual(tool_facts.feature_issues(tools), [2, 5])
+
 
 if __name__ == "__main__":
     unittest.main()

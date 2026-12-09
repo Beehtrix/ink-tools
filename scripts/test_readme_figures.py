@@ -130,6 +130,15 @@ class Pieces(unittest.TestCase):
         for gone in ("<ul>", "<li>", "planned,", "issues/270"):
             self.assertNotIn(gone, row)
 
+    def test_a_coming_feature_whose_issue_is_closed_fails(self):
+        # #781: the page lists a feature as coming only while its issue is open.
+        tool = {"name": "A", "status": "Beta", "features": [{"name": "F", "status": "Planned", "issue": 680},
+                                                           {"name": "G", "status": "Planned", "issue": 764}]}
+        found = readme_figures.closed_issue_problems({"tools": [tool]}, {"featureIssues": {"680": "closed", "764": "open"}})
+        self.assertEqual(len(found), 1)
+        self.assertIn("A › F: issue 680 is closed", found[0])
+        self.assertEqual(readme_figures.closed_issue_problems({"tools": [tool]}, {}), [])
+
     def test_a_feature_status_and_its_issue_must_agree(self):
         def problems(feature):
             tool = {"name": "A", "status": "Beta", "icon": "", "features": [feature]}

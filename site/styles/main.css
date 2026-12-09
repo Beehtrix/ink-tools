@@ -24,6 +24,7 @@
   /* The one exception (owner, on #444): the centered hero subtitle under the page title, .hero-summary. */
   --width-subtitle: 42rem;
   --control-height: 3rem;
+  --control-height-compact: 2.25rem;
   --glyph-tile: 3rem;
   /* One even padding for every card and install box (#443). */
   --box-padding: var(--space-m);
@@ -310,88 +311,113 @@ main {
   font-size: var(--text-sm);
 }
 
-/* One tool per full-width row (#781): the tool on the left, its features on the right, one per line
-   with its own status dot, in two columns while each fits 15rem. Stacks at 820 px. */
+/* Two columns of cards, each as tall as its content (#781): the next card sits right under the one
+   above, in the same column; one column at 820 px. */
 .tools {
-  display: grid;
-  gap: var(--space-s);
+  columns: 2;
+  column-gap: var(--space-s);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.tool {
-  display: grid;
-  grid-template-columns: 15rem 1fr;
-  gap: var(--space-m);
-  align-items: start;
+.tools > li {
+  break-inside: avoid;
+  margin-bottom: var(--space-s);
 }
 
-.tool-side {
+.tool {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-xs);
+  padding: var(--space-s);
 }
 
-.tool-side img {
+/* A store-listing row (an app store's): the icon, the name over one meta line, and the action at the
+   right; the action drops under the header below 480 px (#781). */
+.tool-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-xs) var(--space-s);
+}
+
+.tool-head img {
   flex: none;
 }
 
-/* The kind and its status on one line, never wrapped apart (#781). */
 .tool-meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2xs);
+  gap: var(--space-3xs) var(--space-2xs);
+  margin: var(--space-3xs) 0 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+/* The dot between kind, status and version is drawn here, and left out at phone width, where the line
+   wraps and a dot would end a line alone. */
+.kind::after,
+.tool-meta .version::before {
+  content: "·";
+}
+
+.kind::after {
+  margin-left: var(--space-2xs);
+}
+
+.tool-meta .version::before {
+  margin-right: var(--space-2xs);
+}
+
+.tool-note {
   margin: 0;
+}
+
+.tool-action .button,
+.chip {
+  min-height: var(--control-height-compact);
+  padding: var(--space-3xs) var(--space-s);
+  font-size: var(--text-sm);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--secondary);
   white-space: nowrap;
 }
 
 .features {
-  columns: 2 15rem;
-  column-gap: var(--space-m);
   margin: 0;
   padding: 0;
   list-style: none;
   color: var(--secondary);
 }
 
-.features li {
-  break-inside: avoid;
-}
-
 .features li + li {
   margin-top: var(--space-3xs);
 }
-
-.dot {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.5em;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.dot-working { background: var(--status-working-fg); }
-.dot-beta { background: var(--status-beta-fg); }
-.dot-in-progress { background: var(--status-in-progress-fg); }
-.dot-planned { background: var(--status-planned-fg); opacity: 0.45; }
-.dot-internal { background: var(--status-internal-fg); }
-.dot-broken { background: var(--status-broken-fg); }
 
 .features strong {
   color: var(--text);
   font-weight: 600;
 }
 
-/* The button right under the bullets, its version on the next line, on every card (#688). */
-.download {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2xs);
+.features.coming {
+  opacity: 0.75;
+}
+
+.coming-title {
   margin: 0;
+  color: var(--secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 /* The version is quiet grey text at rest; its release-notes link shows only on hover or keyboard
@@ -700,7 +726,7 @@ a.version:focus-visible::after {
   font-size: var(--text-md);
 }
 
-/* 9 Responsive. Breakpoints: 1024, 820 and 520 px. */
+/* 9 Responsive. Breakpoints: 1024, 820, 520 and 480 px. */
 @media (max-width: 1024px) {
   .flow {
     columns: 2;
@@ -716,8 +742,8 @@ a.version:focus-visible::after {
     --page-width: calc(100% - 2rem);
   }
 
-  .tool {
-    grid-template-columns: 1fr;
+  .tools {
+    columns: 1;
   }
 
   .flow {
@@ -731,6 +757,17 @@ a.version:focus-visible::after {
   .site-header .container {
     justify-content: center;
     padding-block: var(--space-2xs);
+  }
+}
+
+@media (max-width: 480px) {
+  .kind::after,
+  .tool-meta .version::before {
+    content: none;
+  }
+
+  .tool-action {
+    grid-column: 1 / -1;
   }
 }
 

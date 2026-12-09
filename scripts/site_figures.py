@@ -204,33 +204,52 @@ def flow_class(count, extra):
     return " ".join([extra, "flow"] + ([f"flow-{count}"] if count < MAX_COLUMNS else []))
 
 
-UNRELEASED = "Not released yet"
+COMING_SOON = "Coming soon"
+
+
+def release_row(tool, releases):
+    """The newest release of a tool, from docs/releases.json, or None."""
+    return releases.get(prefix_of(tool) or "")
+
+
+def version_link(tool, releases):
+    """The version in the meta line, linked to its release notes; empty with no release."""
+    row = release_row(tool, releases)
+    if not row:
+        return ""
+    return f'<a class="version" href="{esc(REPO_URL)}/releases/tag/{esc(row["tag"])}" {EXTERNAL}>v{esc(row["version"])}</a>'
 
 
 def download(tool, releases):
-    """The card's Download link with its version under it, in one place and one format on every card
-    (#688); a tool for people who use the tablet with no release says so in that place, and a
-    developer tool with none shows nothing."""
-    row = releases.get(prefix_of(tool) or "")
-    if tool["status"] == "Internal":
-        return []
-    if not row:
-        if tool["section"] != "tools":
-            return []
-        return ['      <p class="download">', f'        <span class="version">{UNRELEASED}</span>', "      </p>"]
-    url = f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
-    notes = f"{REPO_URL}/releases/tag/{row['tag']}"
-    return ['      <p class="download">',
-            f'        <a class="button primary" href="{esc(url)}" {EXTERNAL}>Download<span class="visually-hidden"> {esc(tool["name"])}</span></a>',
-            f'        <a class="version" href="{esc(notes)}" {EXTERNAL}>Version {esc(row["version"])}</a>',
-            "      </p>"]
+    """The action at the right of a card's header, one shape on every card (#688, #781): Download for a
+    tool with a release (an Internal one too), «Coming soon» for a tool of people who use the tablet
+    with none, the source for a tool that ships as source, and nothing else, so no empty gap."""
+    row = release_row(tool, releases)
+    if row:
+        url = f"{REPO_URL}/releases/download/{row['tag']}/{row['file']}"
+        return [f'<a class="button secondary" href="{esc(url)}" {EXTERNAL}>Download<span class="visually-hidden"> {esc(tool["name"])}</span></a>']
+    if tool["section"] == "tools":
+        return [f'<span class="chip">{COMING_SOON}</span>']
+    link = tool.get("link", "")
+    if link and not link.startswith("http"):
+        return [f'<a class="button secondary" href="{esc(REPO_URL)}/tree/main/{esc(link)}" {EXTERNAL}>View source<span class="visually-hidden"> of {esc(tool["name"])}</span></a>']
+    return []
 
 
-def feature_dot(tool, feature):
-    """The dot before a feature, in its own status (#781); the word stays for a screen reader. Its issue
-    stays in docs/tools.json, never on the page."""
-    status = readme_figures.feature_status(tool, feature)
-    return f'<span class="dot dot-{slug(status)}"><span class="visually-hidden">{esc(status)}: </span></span>'
+def feature_items(features):
+    """One feature per line, its name in bold and its description after it."""
+    return "".join(f"<li><strong>{esc(f['name'])}</strong>: {inline(f['text'])}</li>" for f in features)
+
+
+def features_block(tool):
+    """The tool's features, always shown (#781): the available ones first, then a grey «Coming» subheading
+    with the planned and in-progress ones. The page has these two states only; the README keeps its six."""
+    ready = [f for f in tool["features"] if readme_figures.feature_status(tool, f) not in readme_figures.UNSHIPPED]
+    soon = [f for f in tool["features"] if readme_figures.feature_status(tool, f) in readme_figures.UNSHIPPED]
+    out = [f'      <ul class="features">{feature_items(ready)}</ul>'] if ready else []
+    if soon:
+        out += ['      <h4 class="coming-title">Coming</h4>', f'      <ul class="features coming">{feature_items(soon)}</ul>']
+    return out
 
 
 def card(tool, releases, classes="card", broken=None):
@@ -239,21 +258,25 @@ def card(tool, releases, classes="card", broken=None):
     if not kind:
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
     status = readme_figures.BROKEN if broken else tool["status"]
-    items = "".join(f"<li>{feature_dot(tool, f)}<strong>{esc(f['name'])}</strong>: {inline(f['text'])}</li>"
-                    for f in tool["features"])
+    version = version_link(tool, releases)
+    meta = [f'<span class="kind">{kind}</span>', f'<span class="badge status-{slug(status)}">{esc(status)}</span>']
+    if version:
+        meta.append(version)
+    action = download(tool, releases)
     out = [f'    <li class="{classes}">',
-           '      <div class="tool-side">',
-           f'      <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
-           f"      <h3>{esc(tool['name'])}</h3>",
-           '      <p class="tool-meta">',
-           f'        <span class="kind">{kind}</span>',
-           f'        <span class="badge status-{slug(status)}">{esc(status)}</span>',
-           "      </p>"]
+           '      <div class="tool-head">',
+           f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
+           '        <div class="tool-title">',
+           f"          <h3>{esc(tool['name'])}</h3>",
+           '          <p class="tool-meta">' + "".join(meta) + "</p>",
+           "        </div>"]
+    if action:
+        out += ['        <div class="tool-action">' + "".join(action) + "</div>"]
+    out.append("      </div>")
     if broken:
         reason, number = broken
-        out.append(f'      <p>{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
-    out += download(tool, releases)
-    return out + ["      </div>", f'      <ul class="features">{items}</ul>', "    </li>"]
+        out.append(f'      <p class="tool-note">{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
+    return out + features_block(tool) + ["    </li>"]
 
 
 def gallery(media):

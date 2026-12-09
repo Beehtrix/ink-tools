@@ -429,6 +429,17 @@ def data_problems(root, data):
     return problems
 
 
+def closed_issue_problems(data, facts):
+    """A feature listed as coming whose issue is closed (#781): it shipped, or the work was dropped, so the page
+    must list it as available or remove it. The reverse, an available feature that still names an issue, is
+    data_problems's «names no open issue». The states come from docs/tool-facts.json (tool_facts.py)."""
+    states = facts.get("featureIssues", {})
+    return [f"docs/tools.json: {tool['name']} › {f['name']}: issue {f['issue']} is closed, so the feature is not "
+            "coming; drop `status` and `issue` if it shipped, or remove it (run scripts/tool_facts.py to refresh)"
+            for tool in data["tools"] for f in tool.get("features", [])
+            if feature_status(tool, f) in UNSHIPPED and states.get(str(f.get("issue"))) == "closed"]
+
+
 # «formerly Word Lookup», «formerly Device Transfer, then Device Link» in docs/product.md › Display names.
 FORMERLY = re.compile(r"formerly ([A-Z][\w&]*(?: [A-Z&][\w&]*)*)(?:, then ([A-Z][\w&]*(?: [A-Z&][\w&]*)*))?")
 PUBLIC_PAGES = ("README.md", "site/index.html")
@@ -481,7 +492,8 @@ def status_problems(tools, tags_of):
 def generate(root):
     """{relative path: expected text} for every file this script owns."""
     data = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))
-    problems = (data_problems(root, data) + credit_problems(root, data["credits"])
+    facts = json.loads((root / FACTS).read_text(encoding="utf-8"))
+    problems = (data_problems(root, data) + closed_issue_problems(data, facts) + credit_problems(root, data["credits"])
                 + status_problems(data["tools"], lambda prefix: release_tags(root, prefix)))
     if problems:
         raise SystemExit("\n".join(problems))
@@ -492,7 +504,6 @@ def generate(root):
     counts, registry_tools = load_registry(root)
     readme = (root / "README.md").read_text(encoding="utf-8")
     readme = with_block(readme, credits_block(data["credits"]), CREDITS_START, CREDITS_END)
-    facts = json.loads((root / FACTS).read_text(encoding="utf-8"))
     broken = broken_tools(data["tools"], facts, load_off(root))
     readme = with_block(readme, readme_block(data, values, broken), TOOLS_START, TOOLS_END)
     readme = with_block(readme, map_block(data, registry_tools), MAP_START, MAP_END)

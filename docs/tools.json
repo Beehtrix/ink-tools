@@ -101,7 +101,7 @@
       "link": "https://github.com/martonpaulo/ink-tools/releases?q=account-sync&expanded=true",
       "features": [
         {"name": "To-Do", "text": "sync the tablet's to-dos with Todoist."},
-        {"name": "To-Do both ways", "text": "sync Todoist and To-Do both ways, with projects and subtasks.", "status": "Planned", "issue": 680},
+        {"name": "To-Do both ways", "text": "sync Todoist and To-Do both ways, with projects and subtasks."},
         {"name": "Background To-Do sync", "text": "read Todoist every few minutes with the plugin closed.", "status": "In progress", "issue": 764},
         {"name": "Calendar", "text": "sync Google and iCloud calendars, or any calendar link, with the tablet's calendar."},
         {"name": "Digest", "text": "sync the Digest both ways with your Telegram «Saved Messages».", "status": "Planned", "issue": 42}

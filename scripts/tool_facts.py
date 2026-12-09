@@ -5,7 +5,9 @@
 
 docs/tool-facts.json is generated, never edited by hand. It holds `regressions`: every open issue
 labelled `regression` whose title names a tool of docs/tools.json, as {number, title, tool}, which
-turns that released tool Broken in the README (readme_figures.py). The GitHub API is read with the
+turns that released tool Broken in the README (readme_figures.py), and `featureIssues`: the state
+(open or closed) of the issue each planned or in-progress feature names, so the gate fails when one is
+closed but its feature is still listed as coming (#781). The GitHub API is read with the
 token in $GITHUB_TOKEN when one is set, else without one, which is enough for a public repository.
 The file is committed, so readme_figures.py --check reads it offline and stays deterministic.
 
@@ -27,7 +29,8 @@ REGRESSION_LABEL = "regression"
 API = "https://api.github.com/"
 TIMEOUT_SECONDS = 30
 ABOUT = ("Written by scripts/tool_facts.py from GitHub; never edit it by hand. regressions: each open issue "
-         "labelled regression whose title names a tool, which turns that released tool Broken (#436).")
+         "labelled regression whose title names a tool, which turns that released tool Broken (#436). "
+         "featureIssues: the state of each issue a feature of docs/tools.json names (#781).")
 
 
 def get(path):
@@ -54,7 +57,12 @@ def regressions(issues, names):
     return sorted(out, key=lambda r: r["number"])
 
 
-def fetch(repo, names):
+def feature_issues(tools):
+    """The issue numbers the features of `tools` name, sorted, each once."""
+    return sorted({f["issue"] for t in tools for f in t.get("features", []) if isinstance(f.get("issue"), int)})
+
+
+def fetch(repo, names, numbers=()):
     issues, page = [], 1
     while True:
         batch = get(f"repos/{repo}/issues?state=open&labels={REGRESSION_LABEL}&per_page=100&page={page}")
@@ -62,7 +70,8 @@ def fetch(repo, names):
         if len(batch) < 100:
             break
         page += 1
-    return {"about": ABOUT, "regressions": regressions(issues, names)}
+    states = {str(n): get(f"repos/{repo}/issues/{n}")["state"] for n in numbers}
+    return {"about": ABOUT, "regressions": regressions(issues, names), "featureIssues": states}
 
 
 def main():
@@ -71,10 +80,10 @@ def main():
     parser.add_argument("--repo", default=REPOSITORY)
     args = parser.parse_args()
     root = Path(args.root)
-    names = [t["name"] for t in json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))["tools"]]
-    facts = fetch(args.repo, names)
+    tools = json.loads((root / "docs/tools.json").read_text(encoding="utf-8"))["tools"]
+    facts = fetch(args.repo, [t["name"] for t in tools], feature_issues(tools))
     (root / FACTS).write_text(json.dumps(facts, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"{FACTS}: {len(facts['regressions'])} regression(s)")
+    print(f"{FACTS}: {len(facts['regressions'])} regression(s), {len(facts['featureIssues'])} feature issue(s)")
     return 0
 
 

@@ -1,4 +1,22 @@
 {
-  "about": "Written by scripts/tool_facts.py from GitHub; never edit it by hand. regressions: each open issue labelled regression whose title names a tool, which turns that released tool Broken (#436).",
-  "regressions": []
+  "about": "Written by scripts/tool_facts.py from GitHub; never edit it by hand. regressions: each open issue labelled regression whose title names a tool, which turns that released tool Broken (#436). featureIssues: the state of each issue a feature of docs/tools.json names (#781).",
+  "regressions": [],
+  "featureIssues": {
+    "42": "open",
+    "270": "open",
+    "376": "open",
+    "509": "open",
+    "514": "open",
+    "516": "open",
+    "519": "open",
+    "616": "open",
+    "618": "open",
+    "619": "open",
+    "678": "open",
+    "711": "open",
+    "712": "open",
+    "752": "open",
+    "761": "open",
+    "764": "open"
+  }
 }

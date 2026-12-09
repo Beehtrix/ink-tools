@@ -60,32 +60,37 @@ class Page(unittest.TestCase):
         page = site_figures.generate(self.tmp)
         self.assertIn('<span class="badge status-planned">Planned</span>', page)
 
-    def test_a_feature_status_change_reaches_the_page_without_its_issue(self):
-        # #781: one feature's status in docs/tools.json changes its line on the page.
+    def test_the_page_has_two_feature_states_ready_then_coming_and_no_issue(self):
+        # #781: a not-yet feature moves under the «Coming» subheading, after the ready ones, with no dot,
+        # no pill and no issue link; the README keeps its six statuses.
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
         feature = data["tools"][0]["features"][0]
         feature.update(status="In progress", issue=901)
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
-        end = page.index(f"<strong>{feature['name']}</strong>")
-        line = page[page.rindex("<li>", 0, end):page.index("</li>", end)]
-        self.assertIn('<span class="dot dot-in-progress"><span class="visually-hidden">In progress: </span></span>', line)
-        self.assertNotIn("badge", line)
-        self.assertNotIn("issues/901", line)
+        card = page[page.index("<h3>" + data["tools"][0]["name"] + "</h3>"):]
+        card = card[:card.index("    </li>")]
+        self.assertNotIn("<details", card)
+        self.assertNotIn("<summary", card)
+        self.assertLess(card.index("Coming</h4>"), card.index(f"<strong>{feature['name']}</strong>"))
+        self.assertLess(card.index('<ul class="features">'), card.index("Coming</h4>"))
+        for gone in ("dot", "badge status-in-progress", "issues/901"):
+            self.assertNotIn(gone, card)
 
-    def test_each_tool_is_one_full_width_row_with_its_features_beside_it(self):
+    def test_each_tool_is_one_full_width_card_with_its_features_under_the_header(self):
         # #781: the Tools section reads in order, one tool per row; only the install boxes flow in columns.
         page = site_figures.generate(self.tmp)
         self.assertIn('<ul class="tools">', page)
         self.assertNotIn("cards flow", page)
         card = page[page.index('<li class="card tool">'):]
         card = card[:card.index("    </li>")]
-        self.assertLess(card.index('class="tool-side"'), card.index('class="features"'))
-        # The left column reads icon, name, one kind-and-status line, then the download (#781).
-        order = ["<img ", "<h3>", 'class="tool-meta"', 'class="download"']
+        self.assertLess(card.index('class="tool-head"'), card.index('class="features"'))
+        # The header reads icon, name over one meta line, then the action at the right (#781).
+        order = ["<img ", "<h3>", 'class="tool-meta"', 'class="tool-action"']
         self.assertEqual([card.index(part) for part in order], sorted(card.index(part) for part in order))
         meta = card[card.index('class="tool-meta"'):card.index("</p>", card.index('class="tool-meta"'))]
         self.assertLess(meta.index('class="kind"'), meta.index('class="badge'))
+        self.assertLess(meta.index('class="badge'), meta.index('class="version"'))
 
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
         # #436: the README showed Broken with its reason and issue; the page kept the typed status.
@@ -117,9 +122,9 @@ class Page(unittest.TestCase):
         self.assertIn("<!-- media:gallery:", rest)
         self.assertLess(rest.index("<!-- /media:gallery -->"), rest.index('id="developer"'))
 
-    def test_an_internal_tool_offers_no_download(self):
+    def test_every_released_tool_offers_its_download_internal_ones_too(self):
         page = site_figures.generate(self.tmp)
-        self.assertNotIn("ink-tools-helper-v", page)
+        self.assertIn("releases/download/ink-tools-helper-v", page)
         self.assertIn("releases/download/smart-pen-v0.1.0/SmartPen-0.1.0.snplg", page)
 
 
@@ -218,18 +223,22 @@ class Layout(unittest.TestCase):
             with self.subTest(bad):
                 self.assertTrue(site_figures.box_problems(bad))
 
-    def test_one_download_place_and_label(self):
-        """#688: a stable and a beta release share one label; a tool with no release says so, a developer tool shows nothing."""
+    def test_one_action_shape(self):
+        """#688, #781: a stable and a beta release share one label; a tool of the tablet with no release shows
+        «Coming soon»; a developer tool with none shows its source, or nothing; an Internal one with a release downloads."""
         releases = {"a": {"tag": "a-v1.0.0", "version": "1.0.0", "file": "A.snplg", "stable": True},
                     "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg", "stable": False}}
-        def tool(prefix, section="tools", status="Beta"):
-            return {"name": "T", "status": status, "section": section, "link": f"https://x/releases?q={prefix}&e=1"}
-        self.assertIn(">Version 1.0.0</a>", "".join(site_figures.download(tool("a"), releases)))
-        self.assertIn(">Version 1.0.0-beta.2</a>", "".join(site_figures.download(tool("b"), releases)))
+        def tool(prefix, section="tools", status="Beta", link=None):
+            return {"name": "T", "status": status, "section": section, "link": link or f"https://x/releases?q={prefix}&e=1"}
+        self.assertIn("releases/download/a-v1.0.0/A.snplg", "".join(site_figures.download(tool("a"), releases)))
+        self.assertIn(">v1.0.0</a>", site_figures.version_link(tool("a"), releases))
+        self.assertIn(">v1.0.0-beta.2</a>", site_figures.version_link(tool("b"), releases))
         self.assertNotIn("Beta build", "".join(site_figures.download(tool("b"), releases)))
-        self.assertIn(site_figures.UNRELEASED, "".join(site_figures.download(tool("c"), releases)))
+        self.assertIn(site_figures.COMING_SOON, "".join(site_figures.download(tool("c"), releases)))
+        self.assertEqual(site_figures.version_link(tool("c"), releases), "")
         self.assertEqual(site_figures.download(tool("c", "developer"), releases), [])
-        self.assertEqual(site_figures.download(tool("a", status="Internal"), releases), [])
+        self.assertIn("/tree/main/cli/inkctl/", "".join(site_figures.download(tool("c", "developer", link="cli/inkctl/"), releases)))
+        self.assertIn("releases/download/a-v1.0.0", "".join(site_figures.download(tool("a", "developer", "Internal"), releases)))
 
     def test_the_version_is_quiet_until_hover(self):
         """#758: the version under the button has no underline or arrow at rest, both on hover or focus."""
@@ -245,11 +254,10 @@ class Layout(unittest.TestCase):
                     "b": {"tag": "b-v1.0.0-beta.2", "version": "1.0.0-beta.2", "file": "B.snplg"}}
         def card(prefix):
             tool = {"name": "T", "status": "Beta", "section": "tools", "link": f"https://x/releases?q={prefix}&e=1"}
-            return "".join(site_figures.download(tool, releases))
+            return site_figures.version_link(tool, releases)
         for prefix in ("a", "b"):  # the same link on a stable and a beta; the arrow comes from the stylesheet alone
             self.assertIn(f'<a class="version" href="{site_figures.REPO_URL}/releases/tag/{releases[prefix]["tag"]}"', card(prefix))
             self.assertNotIn("\u2197", card(prefix))
-        self.assertIn(f'<span class="version">{site_figures.UNRELEASED}</span>', card("c"))
 
     def test_the_hero_counts(self):
         """#751: one link per count, to the releases and to the repository; a count under its threshold is left out."""
