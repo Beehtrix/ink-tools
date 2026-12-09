@@ -39,7 +39,7 @@ test('each change event starts one extra pass; the timer is untouched', async ()
   const events = fakeEvents();
   const watch = jest.fn(async () => 2);
   const log = jest.fn();
-  await watchProviders(runner, log, {watch}, events.subscribe);
+  await watchProviders(runner.syncNow, log, {watch}, events.subscribe);
   expect(watch).toHaveBeenCalledWith(watchedUris(), CHANGE_DEBOUNCE_SECONDS * 1000);
   expect(runner.syncNow).not.toHaveBeenCalled();
   events.emit(CHANGED_EVENT);
@@ -50,7 +50,7 @@ test('each change event starts one extra pass; the timer is untouched', async ()
 test('the stop function removes the listener', async () => {
   const runner = fakeRunner();
   const events = fakeEvents();
-  const stop = await watchProviders(runner, () => {}, {watch: async () => 2}, events.subscribe);
+  const stop = await watchProviders(runner.syncNow, () => {}, {watch: async () => 2}, events.subscribe);
   stop();
   events.emit(CHANGED_EVENT);
   expect(runner.syncNow).not.toHaveBeenCalled();
@@ -60,7 +60,7 @@ test('a refused watch leaves the timer alone, and says so', async () => {
   const runner = fakeRunner();
   const events = fakeEvents();
   const log = jest.fn();
-  await watchProviders(runner, log, {watch: async () => Promise.reject(new Error('no provider'))}, events.subscribe);
+  await watchProviders(runner.syncNow, log, {watch: async () => Promise.reject(new Error('no provider'))}, events.subscribe);
   expect(events.listeners.size).toBe(0);
   expect(log).toHaveBeenCalledWith('[Bridge] watch: not started: no provider: the timer syncs alone');
 });
@@ -69,7 +69,7 @@ test('a module that cannot watch is said once, with no listener', async () => {
   const runner = fakeRunner();
   const events = fakeEvents();
   const log = jest.fn();
-  await watchProviders(runner, log, undefined, events.subscribe);
+  await watchProviders(runner.syncNow, log, undefined, events.subscribe);
   expect(events.listeners.size).toBe(0);
   expect(log).toHaveBeenCalledWith('[Bridge] watch: the BridgeProviders module cannot watch yet: the timer syncs alone');
 });

@@ -11,9 +11,10 @@ import {
   MAX_ICS_FEEDS,
   setModule,
   setProvider,
+  setTodoIntervals,
 } from '@ink-tools/sync-core/settings';
 import {allSections} from '@ink-tools/ui-kit/splitSettingsTest';
-import {defaultCalendarChoices, settingsSections, tabletOnlyNotice, type SettingsFormProps} from '../src/SettingsForm';
+import {defaultCalendarChoices, intervalRows, intervalText, settingsSections, tabletOnlyNotice, type SettingsFormProps} from '../src/SettingsForm';
 import {copy, format} from '../src/copy';
 
 /** Every section's rows at once, as the two panes show them one at a time (#705). */
@@ -368,5 +369,68 @@ describe('the calendar for new tablet events (#29)', () => {
     expect(onChange).toHaveBeenLastCalledWith(calendarOn);
     const off = render(defaultSettings()).tree;
     expect(radio(off, copy['defaultCalendar.none'])).toBeUndefined();
+  });
+});
+
+/** The automatic sync's two intervals at the end of the To-Do section (#764). */
+describe('the interval pages', () => {
+  const todoOn = setModule(defaultSettings(), 'todo', true);
+  function page(settings: BridgeSettings, key: 'backgroundMinutes' | 'openSeconds') {
+    const onChange = jest.fn();
+    const close = jest.fn();
+    const rows = intervalRows(settings, onChange);
+    const found = rows.pages?.find(p => p.key === key);
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<>{typeof found?.content === 'function' ? found.content(close) : found?.content}</>);
+    });
+    const radio = (label: string) =>
+      tree.root.findAll(node => node.props.accessibilityRole === 'radio' && node.props.accessibilityLabel === `${found?.label}: ${label}` && typeof node.props.onPress === 'function')[0];
+    const radios = () => [...new Set(tree.root.findAll(node => node.props.accessibilityRole === 'radio' && typeof node.props.onPress === 'function').map(node => node.props.accessibilityLabel as string))];
+    return {found, radio, radios, onChange, close};
+  }
+
+  it('are two pages of the To-Do section, each showing its value under its row', () => {
+    const todo = settingsSections({settings: todoOn, onChange: jest.fn()}).find(s => s.key === 'todo');
+    expect(todo?.pages?.map(p => [p.label, p.value])).toEqual([
+      ['Background Interval', '5 minutes'],
+      ['Interval With To-Do Open', '20 seconds'],
+    ]);
+  });
+
+  it('a pick saves the interval through the sync-core rule and returns to the section', () => {
+    const {radio, onChange, close} = page(todoOn, 'openSeconds');
+    expect(radio('20 seconds').props.accessibilityState.checked).toBe(true);
+    act(() => radio('60 seconds').props.onPress());
+    expect(onChange).toHaveBeenCalledWith(setTodoIntervals(todoOn, {backgroundMinutes: 5, openSeconds: 60}));
+    expect(close).toHaveBeenCalled();
+  });
+
+  it('offers only allowed steps, and a saved value outside them stays a choice', () => {
+    const odd = setTodoIntervals(todoOn, {backgroundMinutes: 7, openSeconds: 20});
+    const {radios, found} = page(odd, 'backgroundMinutes');
+    expect(found?.value).toBe('7 minutes');
+    expect(radios().map(label => label.replace(`${found?.label}: `, ''))).toEqual(
+      ['2 minutes', '5 minutes', '7 minutes', '10 minutes', '15 minutes', '30 minutes', '60 minutes'],
+    );
+  });
+
+  it('Restore Default Intervals is off at the defaults and puts them back after a change', () => {
+    const restore = (settings: BridgeSettings) => {
+      const onChange = jest.fn();
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(<>{intervalRows(settings, onChange).after}</>);
+      });
+      const button = tree.root.findAll(node => node.props.accessibilityLabel === copy['interval.restore'] && typeof node.props.onPress === 'function')[0];
+      return {button, onChange};
+    };
+    expect(restore(todoOn).button.props.disabled).toBe(true);
+    const changed = setTodoIntervals(todoOn, {backgroundMinutes: 30, openSeconds: 10});
+    const {button, onChange} = restore(changed);
+    expect(button.props.disabled).toBe(false);
+    act(() => button.props.onPress());
+    expect(onChange).toHaveBeenCalledWith(todoOn);
+    expect(intervalText('backgroundMinutes', 1)).toBe('1 minute');
   });
 });

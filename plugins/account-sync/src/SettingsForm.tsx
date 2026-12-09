@@ -6,11 +6,12 @@
  * «Remove What Account Sync Wrote» as a row action, asked once more (#89). Every control is a ui-kit
  * row, whose switch a screen reader hears as checked or not (#274). A destructive action asks in
  * the host's own confirm dialog (#273, #296). The Calendar module's ICS feed
- * addresses follow its group (#30). A provider stays disabled while its module is off, and every
- * change goes through the sync-core rules.
+ * addresses follow its group (#30). The To-Do section ends with the automatic sync's two
+ * intervals and their Restore Default Intervals (#764). A provider stays disabled while its module
+ * is off, and every change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
@@ -20,10 +21,15 @@ import {
   ModuleId,
   ProviderId,
   READ_ONLY_PROVIDERS,
+  restoreTodoIntervals,
   setDefaultCalendar,
   setModule,
   setProvider,
   setSendTabletOnly,
+  setTodoIntervals,
+  TODO_INTERVAL_STEPS,
+  todoIntervalsOf,
+  TodoIntervals,
   TWO_WAY_MODULES,
   TwoWayModule,
 } from '@ink-tools/sync-core/settings';
@@ -117,7 +123,7 @@ export function settingsSections({
       )};
     }
     // The calendar section holds the ICS feeds and the calendars, lists the person grows (#715).
-    return {key: module, label: name, grows: module === 'calendar', content: (
+    return {key: module, label: name, grows: module === 'calendar', ...(module === 'todo' ? intervalRows(settings, onChange) : {}), content: (
       <>
         <RowGroup note={module === 'todo' && on && helperMissing ? copy['todo.needsHelper'] : undefined}>
           <SwitchRow
@@ -216,6 +222,70 @@ export function settingsSections({
         ]),
     ...developer,
   ];
+}
+
+/** An interval in words: «5 minutes», «20 seconds». */
+export function intervalText(key: keyof TodoIntervals, value: number): string {
+  return plural(key === 'backgroundMinutes' ? 'interval.minutes' : 'interval.seconds', value);
+}
+
+const INTERVAL_PAGES: {key: keyof TodoIntervals; label: 'interval.background' | 'interval.open'; note: 'interval.background.note' | 'interval.open.note'}[] = [
+  {key: 'backgroundMinutes', label: 'interval.background', note: 'interval.background.note'},
+  {key: 'openSeconds', label: 'interval.open', note: 'interval.open.note'},
+];
+
+/**
+ * The automatic sync's two intervals (#764): a page each, its value under its row, whose pick
+ * saves and returns to the section; then Restore Default Intervals. The values offered are
+ * sync-core's steps, and a saved value outside them stays a choice, never dropped in silence.
+ */
+export function intervalRows(
+  settings: BridgeSettings,
+  onChange: (next: BridgeSettings) => void,
+): Pick<SettingsSection, 'pages' | 'after'> {
+  const intervals = todoIntervalsOf(settings);
+  const pages = INTERVAL_PAGES.map(({key, label, note}): SettingsSubPage => {
+    const values = [...new Set([...TODO_INTERVAL_STEPS[key], intervals[key]])].sort((a, b) => a - b);
+    return {
+      key,
+      label: copy[label],
+      value: intervalText(key, intervals[key]),
+      content: close => (
+        <ChoiceList
+          title={copy[label]}
+          captioned={false}
+          choices={values.map(value => ({value, label: intervalText(key, value)}))}
+          value={intervals[key]}
+          onChange={value => {
+            onChange(setTodoIntervals(settings, {...intervals, [key]: value}));
+            close();
+          }}
+          note={copy[note]}
+        />
+      ),
+    };
+  });
+  const defaults = todoIntervalsOf(restoreTodoIntervals(settings));
+  return {
+    pages,
+    after: (
+      <RowGroup>
+        <ActionRow
+          title={copy['interval.restore']}
+          subtitle={format('interval.restore.about', {
+            background: intervalText('backgroundMinutes', defaults.backgroundMinutes),
+            open: intervalText('openSeconds', defaults.openSeconds),
+          })}
+          action={{
+            label: copy['interval.restore.button'],
+            accessibilityLabel: copy['interval.restore'],
+            disabled: (Object.keys(defaults) as (keyof TodoIntervals)[]).every(k => intervals[k] === defaults[k]),
+            onPress: () => onChange(restoreTodoIntervals(settings)),
+          }}
+        />
+      </RowGroup>
+    ),
+  };
 }
 
 /** The calendars the last pass listed from a service that accepts writes, by `ModuleRun.calendars`. */

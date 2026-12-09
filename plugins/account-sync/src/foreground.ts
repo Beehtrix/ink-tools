@@ -2,8 +2,8 @@
  * Which app is in front, from Ink Tools Helper (#771): sn-adapter's foreground adapter over
  * Bridge's own file module, which already reads the shared folder (`BridgeFilesPackage`'s roots),
  * so Account Sync needs no new permission. Without Helper it reads «not available» and the
- * automatic sync keeps its background interval; the faster pace while To-Do is open is wired
- * to `startAutoSync`'s `foreground` by #764.
+ * automatic sync keeps its background interval; `index.js` feeds each change to the automatic
+ * sync's `foreground` (`autoSync.ts`, #764).
  */
 import {FOREGROUND_PATH, readForeground, type ForegroundState} from '@ink-tools/sn-adapter/official';
 import {callFiles, type TextFiles} from './files';

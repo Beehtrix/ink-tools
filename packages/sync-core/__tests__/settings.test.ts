@@ -16,7 +16,10 @@ import {
   MAX_EARLIER_TITLE_MARKS,
   titleMarksOf,
   DEFAULT_TODO_INTERVALS,
+  restoreTodoIntervals,
   setTodoIntervals,
+  TODO_INTERVAL_STEPS,
+  todoIntervalProblems,
   todoIntervalsOf,
 } from '../src/settings';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '../src/titles';
@@ -192,5 +195,17 @@ describe('To-Do intervals (#764)', () => {
     expect(() => parseSettings(stored({backgroundMinutes: 1, openSeconds: 20}))).toThrow(/from 2 to 60/);
     expect(() => parseSettings(stored({backgroundMinutes: '5', openSeconds: 20}))).toThrow(/todoIntervals/);
     expect(() => parseSettings(stored(null))).toThrow(/todoIntervals/);
+  });
+
+  test('every step Settings offers is allowed and the defaults are steps; Restore Defaults stores none', () => {
+    for (const key of ['backgroundMinutes', 'openSeconds'] as const) {
+      expect(TODO_INTERVAL_STEPS[key]).toContain(DEFAULT_TODO_INTERVALS[key]);
+      for (const step of TODO_INTERVAL_STEPS[key]) {
+        expect(todoIntervalProblems({...DEFAULT_TODO_INTERVALS, [key]: step})).toEqual([]);
+      }
+    }
+    const restored = restoreTodoIntervals(setTodoIntervals(defaultSettings(), {backgroundMinutes: 30, openSeconds: 10}));
+    expect('todoIntervals' in restored).toBe(false);
+    expect(restored).toEqual(defaultSettings());
   });
 });

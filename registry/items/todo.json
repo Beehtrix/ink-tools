@@ -119,6 +119,36 @@
       }
     },
     {
+      "id": "todo.app",
+      "title": "The To-Do app's package, which Ink Tools Helper's foreground file names while the app is in front",
+      "level": 3,
+      "impact": "user",
+      "owner": "sn-adapter",
+      "readers": [
+        "sn-adapter"
+      ],
+      "reason": "no API tells a plugin that the To-Do app is open; Helper's accessibility service sees the window in front, by its package",
+      "evidence": {
+        "source": "the To-Do app's window in front, com.ratta.supernote.task/.TaskActivity, observed on a Manta (#764, #771)",
+        "version": "Chauvet.E103.2610191001.2559",
+        "date": "2026-12-09"
+      },
+      "upgradePath": "an official event when a system app comes to the front",
+      "lastVerified": "2026-12-09",
+      "publicApiRequest": "not asked",
+      "probe": {
+        "unprobed": "the package shows only while the To-Do app is in front; a renamed package leaves Account Sync at its background interval, never wrong"
+      },
+      "active": "sn-adapter src/official/foreground.ts",
+      "issues": [
+        764,
+        771
+      ],
+      "values": {
+        "package": "com.ratta.supernote.task"
+      }
+    },
+    {
       "id": "todo.row-rules",
       "title": "The To-Do app's row rules: deleted, the insert defaults, hasSync, the Inbox list, the soft delete, the longest text its cloud sync takes",
       "level": 5,

@@ -82,6 +82,12 @@ export const TODO_INTERVAL_RANGE: Record<keyof TodoIntervals, {min: number; max:
   openSeconds: {min: 10, max: 120},
 };
 
+/** The values Settings offers for each interval, inside its range and with its default. */
+export const TODO_INTERVAL_STEPS: Record<keyof TodoIntervals, readonly number[]> = {
+  backgroundMinutes: [2, 5, 10, 15, 30, 60],
+  openSeconds: [10, 20, 30, 60, 120],
+};
+
 /** Each interval outside its range, with the reason; empty when both are allowed. */
 export function todoIntervalProblems(value: TodoIntervals): string[] {
   return (Object.keys(TODO_INTERVAL_RANGE) as (keyof TodoIntervals)[]).flatMap(key => {
@@ -98,6 +104,12 @@ export function setTodoIntervals(s: BridgeSettings, next: TodoIntervals): Bridge
   const problems = todoIntervalProblems(next);
   if (problems.length) throw new RangeError(`settings: ${problems.join('; ')}`);
   return {...s, todoIntervals: {backgroundMinutes: next.backgroundMinutes, openSeconds: next.openSeconds}};
+}
+
+/** Restore Defaults: no stored intervals, so `DEFAULT_TODO_INTERVALS` applies, and a later default change too. */
+export function restoreTodoIntervals(s: BridgeSettings): BridgeSettings {
+  const {todoIntervals: _dropped, ...rest} = s;
+  return rest;
 }
 
 /** The most earlier title-mark sets kept; an older one drops out, as a pass rewrites titles at once. */

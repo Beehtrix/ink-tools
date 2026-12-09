@@ -6,8 +6,10 @@ import {AppRegistry} from 'react-native';
 import App from './App';
 import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
-import {bridgeSync, todoCadence} from './src/service';
-import {startAutoSync} from './src/sync';
+import {bridgePace, bridgeSync} from './src/service';
+import {deviceOnline, startAutoSync, todoInFront} from './src/autoSync';
+import {readForegroundFile} from './src/foreground';
+import {onSettingsSaved} from './src/settingsStore';
 import {watchProviders} from './src/providerWatch';
 import {
   getPluginDirPath,
@@ -15,6 +17,7 @@ import {
   registerSettingsEntry,
   showPluginView,
   startActionChannel,
+  watchForeground,
 } from '@ink-tools/sn-adapter/official';
 import {readActionFile, settingsAction, syncAction} from './src/actions';
 
@@ -32,11 +35,23 @@ registerSettingsEntry(() => showPluginView()).catch(error => {
 // BridgeTicks module (BridgeFilesPackage.TICKS_MODULE) instead.
 const timers = nativeTimers('BridgeTicks');
 
-// The automatic sync (#28, #44, #370, #764): one pass when PluginHost loads Bridge, then one every
-// Settings' background interval while the host process lives, view or not (docs/supernote.md: every
-// enabled plugin loads into one PluginHost process at its start). Its `foreground` takes the To-Do
-// app's open and close from Ink Tools Helper (src/foreground.ts, #771) once #764 wires it.
-startAutoSync(bridgeSync, timers, todoCadence);
+// The automatic sync (#28, #44, #370, #764): sync-core's one scheduler. One pass when PluginHost
+// loads Bridge, then one every Settings' background interval while the host process lives, view or
+// not (docs/supernote.md: every enabled plugin loads into one PluginHost process at its start), and
+// every open interval while the To-Do app is in front, which Ink Tools Helper tells (#771); without
+// Helper the background interval alone runs. A saved Settings change sets the pace at once.
+const autoSync = startAutoSync({runner: bridgeSync, timers, pace: bridgePace, online: () => deviceOnline()});
+onSettingsSaved(() => autoSync.paceChanged());
+watchForeground({
+  read: () => readForegroundFile(),
+  timers,
+  onChange: next => {
+    if (next.status === 'not-available') {
+      console.log(`[Bridge] foreground: not available: ${next.reason}: the background interval alone runs`);
+    }
+    autoSync.foreground(todoInFront(next));
+  },
+});
 
 // «Sync Now» by command from inkctl, with no screen (#283): `inkctl plugin action account-sync sync`;
 // and the settings a device round sets and restores (#29): `… account-sync settings --set K=V`.
@@ -47,5 +62,5 @@ startActionChannel({
   timers,
 });
 
-// A tablet edit of the Calendar or the To-Do syncs at once, beside the timer (#296).
-watchProviders(bridgeSync);
+// A tablet edit of the Calendar or the To-Do asks for a pass at once, beside the timer (#296).
+watchProviders(() => autoSync.request());

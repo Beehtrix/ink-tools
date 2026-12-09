@@ -83,6 +83,9 @@ export async function readForeground(read: () => Promise<string | null>): Promis
   }
 }
 
+/** The system apps a plugin may wait for in front, by package (the registry's `todo.app`, #764). */
+export const SYSTEM_APPS = {todo: REGISTRY.todoApp.package} as const;
+
 /** Whether `app` is in front in this state: false when Helper is not available. */
 export function inFront(state: ForegroundState, app: string): boolean {
   return state.status === 'available' && state.app?.package === app;

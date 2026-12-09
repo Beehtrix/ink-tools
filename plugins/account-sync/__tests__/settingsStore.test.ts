@@ -5,7 +5,7 @@ import {
 } from '@ink-tools/sync-core/settings';
 import {ok, fail, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {callFiles, TextFiles} from '../src/files';
-import {loadSettings, saveSettings} from '../src/settingsStore';
+import {loadSettings, onSettingsSaved, saveSettings} from '../src/settingsStore';
 
 const folder = async () => ok('/data/plugins/bridge/');
 
@@ -61,4 +61,18 @@ test('a folder or module that fails is reported with its reason', async () => {
     {ok: false, message: 'disk full', moduleCode: 'IO'},
   );
   expect(serializeSettings(defaultSettings())).toContain('"schema":1');
+});
+
+test('each saved change tells its listeners, so the automatic sync takes a new interval at once (#764)', async () => {
+  const {native} = disk();
+  const listener = jest.fn();
+  const stop = onSettingsSaved(listener);
+  await saveSettings(folder, defaultSettings(), native);
+  expect(listener).toHaveBeenCalledTimes(1);
+  const refused: TextFiles = {...native, writeText: async () => Promise.reject(new Error('disk full'))};
+  await saveSettings(folder, defaultSettings(), refused);
+  expect(listener).toHaveBeenCalledTimes(1);
+  stop();
+  await saveSettings(folder, defaultSettings(), native);
+  expect(listener).toHaveBeenCalledTimes(1);
 });

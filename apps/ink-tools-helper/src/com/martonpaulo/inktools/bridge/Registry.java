@@ -87,6 +87,7 @@ public final class Registry {
       new Item("system.plugin-log-tag", 5, "tests", "inkctl", "inkctl logs", null, "inkctl logs", null),
       new Item("system.screen", 1, "user", "sn-adapter", "inkctl status", null, "sn-adapter registry.generated.ts", null),
       new Item("todo.provider", 2, "user", "sn-adapter", "sn-adapter probeCapability(todo)", null, "sn-adapter internals/todo.ts", null),
+      new Item("todo.app", 3, "user", "sn-adapter", null, "the package shows only while the To-Do app is in front; a renamed package leaves Account Sync at its background interval, never wrong", "sn-adapter src/official/foreground.ts", null),
       new Item("todo.row-rules", 5, "user", "sn-adapter", "inkctl firmware check", null, "sn-adapter internals/rules.ts", null),
       new Item("todo.twin-repair", 5, "user", "account-sync", null, "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "account-sync deviceStores.ts", null),
       new Item("todo.sync-trigger", 5, "tests", "inkctl", "inkctl routes", null, "inkctl sync tasks", null),

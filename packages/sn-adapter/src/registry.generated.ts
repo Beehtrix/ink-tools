@@ -45,6 +45,7 @@ export const REGISTRY_ITEMS: readonly RegistryItem[] = [
   {id: 'storage.shared-folder', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeSharedFolder', unprobed: null, active: 'sn-adapter src/official/storage.ts', off: null},
   {id: 'system.screen', level: 1, impact: 'user', owner: 'sn-adapter', probe: 'inkctl status', unprobed: null, active: 'sn-adapter registry.generated.ts', off: null},
   {id: 'todo.provider', level: 2, impact: 'user', owner: 'sn-adapter', probe: 'sn-adapter probeCapability(todo)', unprobed: null, active: 'sn-adapter internals/todo.ts', off: null},
+  {id: 'todo.app', level: 3, impact: 'user', owner: 'sn-adapter', probe: null, unprobed: 'the package shows only while the To-Do app is in front; a renamed package leaves Account Sync at its background interval, never wrong', active: 'sn-adapter src/official/foreground.ts', off: null},
   {id: 'todo.row-rules', level: 5, impact: 'user', owner: 'sn-adapter', probe: 'inkctl firmware check', unprobed: null, active: 'sn-adapter internals/rules.ts', off: null},
   {id: 'todo.twin-repair', level: 5, impact: 'user', owner: 'account-sync', probe: null, unprobed: 'a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal', active: 'account-sync deviceStores.ts', off: null},
   {id: 'ui.measured-tokens', level: 5, impact: 'user', owner: 'ui-kit', probe: null, unprobed: 'a look is checked by a side-by-side screenshot in a device round (#299)', active: 'ui-kit src/tokens.json', off: null},
@@ -149,6 +150,9 @@ export const REGISTRY = {
     authority: 'com.ratta.supernote.task.provider',
     tasksUri: 'content://com.ratta.supernote.task.provider/tasks_table',
     groupsUri: 'content://com.ratta.supernote.task.provider/task_group_table',
+  },
+  todoApp: {
+    package: 'com.ratta.supernote.task',
   },
   todoRowRules: {
     ruleColumns: ['deleted', 'hasSync', 'taskListId'],

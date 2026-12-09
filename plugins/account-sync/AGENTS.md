@@ -54,10 +54,10 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   stays blocked with the reason.
 - **Sync runner** ([#28](https://github.com/martonpaulo/ink-tools/issues/28), [#44](https://github.com/martonpaulo/ink-tools/issues/44)): `src/sync.ts` runs sync-core's `runBridgeSync`, one
   pass when PluginHost loads Bridge (`index.js`), one every Background Interval (`todoIntervals` in Settings, 5 minutes by default, [#764](https://github.com/martonpaulo/ink-tools/issues/764)) while the host
-  lives, and every open interval while the To-Do app is open (`startAutoSync`'s `foreground`), on the native `BridgeTicks` timer, since a JS timer stops while no view shows
+  lives, and every open interval while the To-Do app is open, paced by sync-core's one scheduler (`scheduler.ts`, bound in `src/autoSync.ts`: one pass at a time, a backoff after errors, none offline), on the native `BridgeTicks` timer, since a JS timer stops while no view shows
   ([#283](https://github.com/martonpaulo/ink-tools/issues/283)), the same runner behind Settings' «Sync Now» and inkctl's `plugin action account-sync sync`
   (`src/actions.ts`, a request in the sign-in drop folder, [#283](https://github.com/martonpaulo/ink-tools/issues/283)), and one after a tablet edit:
-  `src/providerWatch.ts` starts a pass on `BridgeProviders`' change event, a `ContentObserver` on the
+  `src/providerWatch.ts` asks the scheduler for a pass on `BridgeProviders`' change event, a `ContentObserver` on the
   Calendar and To-Do, debounced and blind to our own writes (`ChangeGate`, JVM tests in
   `native/tests/`), beside the timer, never instead ([#296](https://github.com/martonpaulo/ink-tools/issues/296)). The load pass moves the sign-in drops in
   and runs nothing, since it never probes. The Calendar and To-Do are written through
@@ -92,7 +92,7 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
 - **The app in front** ([#771](https://github.com/martonpaulo/ink-tools/issues/771)): `src/foreground.ts` reads Ink Tools Helper's foreground file
   through sn-adapter's adapter and `BridgeFiles`, whose roots already hold the shared folder, so no
   permission is new. Settings reads it once as it opens; without Helper, the To-Do group, while on,
-  says the faster sync needs it, and the pace stays the background one. [#764](https://github.com/martonpaulo/ink-tools/issues/764) wires it to `foreground`.
+  says the faster sync needs it, and the pace stays the background one. `index.js` watches it and feeds the scheduler's `foreground` ([#764](https://github.com/martonpaulo/ink-tools/issues/764)).
 - **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
   (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
   each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's

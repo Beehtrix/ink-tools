@@ -19,3 +19,4 @@ export * from './scope';
 export * from './state';
 export * from './outbox';
 export * from './merge';
+export * from './scheduler';

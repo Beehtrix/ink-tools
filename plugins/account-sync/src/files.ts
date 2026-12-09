@@ -25,6 +25,8 @@ export type TextFiles = {
   listSizes?: (path: string) => Promise<{name: string; bytes: number}[] | null>;
   /** Moves a file over another, the last step of the sync state's atomic write (#765). */
   moveFile?: (from: string, to: string) => Promise<null>;
+  /** The active network, which the automatic sync checks before a pass (#764). */
+  networkState?: () => Promise<{online: boolean; metered: boolean}>;
 };
 
 /** The Java module's name: one golden file the Java test reads too (#295). */

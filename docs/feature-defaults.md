@@ -145,8 +145,9 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar for new tablet events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
 | Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
-| Automatic sync › Background Interval | at plugin start, then every 5 minutes (2 to 60) | fixed: no Settings row until [#764](https://github.com/martonpaulo/ink-tools/issues/764) adds it; «Sync Now» runs one by hand | `todoIntervals.backgroundMinutes` |
-| Automatic sync › Interval With To-Do Open | a pass when the To-Do app opens, then every 20 seconds (10 to 120), once the tablet's signal is wired | fixed: no Settings row until [#764](https://github.com/martonpaulo/ink-tools/issues/764) adds it | `todoIntervals.openSeconds` |
+| Automatic sync › Background Interval | at plugin start, then every 5 minutes (2, 5, 10, 15, 30 or 60) | Account Sync › To-Do › Background Interval; Restore Default Intervals | `todoIntervals.backgroundMinutes` |
+| Automatic sync › Interval With To-Do Open | a pass when the To-Do app opens, then every 20 seconds (10, 20, 30, 60 or 120), while the To-Do module is on and Ink Tools Helper is installed | Account Sync › To-Do › Interval With To-Do Open; Restore Default Intervals | `todoIntervals.openSeconds` |
+| Automatic sync › After an error | the next pass waits 1, 2, 4… up to 30 minutes, until a pass ends with no error; with no network no pass starts | fixed: the owner's rule ([#764](https://github.com/martonpaulo/ink-tools/issues/764)); «Sync Now» runs a pass at once | - |
 
 ## Puzzles
 

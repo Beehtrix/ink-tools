@@ -203,6 +203,7 @@ REGISTRY_ITEMS = (
     {"id": "system.plugin-log-tag", "level": 5, "impact": "tests", "owner": "inkctl", "probe": "inkctl logs", "unprobed": None, "active": "inkctl logs", "off": None},
     {"id": "system.screen", "level": 1, "impact": "user", "owner": "sn-adapter", "probe": "inkctl status", "unprobed": None, "active": "sn-adapter registry.generated.ts", "off": None},
     {"id": "todo.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(todo)", "unprobed": None, "active": "sn-adapter internals/todo.ts", "off": None},
+    {"id": "todo.app", "level": 3, "impact": "user", "owner": "sn-adapter", "probe": None, "unprobed": "the package shows only while the To-Do app is in front; a renamed package leaves Account Sync at its background interval, never wrong", "active": "sn-adapter src/official/foreground.ts", "off": None},
     {"id": "todo.row-rules", "level": 5, "impact": "user", "owner": "sn-adapter", "probe": "inkctl firmware check", "unprobed": None, "active": "sn-adapter internals/rules.ts", "off": None},
     {"id": "todo.twin-repair", "level": 5, "impact": "user", "owner": "account-sync", "probe": None, "unprobed": "a twin appears only after a cloud sync; the accepted risk is a real task soft-deleted, so the repair logs each removal", "active": "account-sync deviceStores.ts", "off": None},
     {"id": "todo.sync-trigger", "level": 5, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl sync tasks", "off": None},

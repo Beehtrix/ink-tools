@@ -67,6 +67,7 @@ Statuses: `ok` (the probe found the item), `broken` (the probe found it changed 
 | `system.plugin-log-tag` | 5 | inkctl | unprobed |
 | `system.screen` | 1 | sn-adapter | not checked |
 | `todo.provider` | 2 | sn-adapter | ok |
+| `todo.app` | 3 | sn-adapter | not checked |
 | `todo.row-rules` | 5 | sn-adapter | unprobed |
 | `todo.twin-repair` | 5 | account-sync | unprobed |
 | `todo.sync-trigger` | 5 | inkctl | ok |

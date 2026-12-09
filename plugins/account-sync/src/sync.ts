@@ -1,6 +1,6 @@
 /**
  * What runs a sync on the tablet (#28, #44): the Settings view's «Sync Now» (#40) and the automatic
- * pass, one at PluginHost start and then at the pace of `startAutoSync` while the host lives, on the
+ * pass, one at PluginHost start and then at the pace of `autoSync.ts` while the host lives, on the
  * timers `index.js` passes (the native ones, #283). Before
  * this, no code on the tablet called `runBridgeSync`. This file binds sync-core's runner to the
  * device: the saved Settings, the sign-in files (#90), the device probe (#43) and the Calendar and
@@ -25,8 +25,6 @@ import {
   syncMode,
   SyncMode,
   todoistCacheCodec,
-  DEFAULT_TODO_INTERVALS,
-  TodoIntervals,
   createCalDavProvider,
   createCalDavWriter,
   createGoogleCalendarProvider,
@@ -779,81 +777,4 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     },
   };
   return runner;
-}
-
-export interface Timers {
-  setInterval(fn: () => void, ms: number): unknown;
-  clearInterval(handle: unknown): void;
-}
-
-/** What sets the automatic pass's pace (#764): the saved intervals and whether the To-Do module is on. */
-export interface Cadence {
-  intervals: TodoIntervals;
-  todoOn: boolean;
-}
-
-export interface AutoSync {
-  stop(): void;
-  /** The tablet's To-Do app came to the foreground (`true`) or left it (`false`). */
-  foreground(open: boolean): void;
-}
-
-/**
- * The automatic sync (#28, #764): the load pass now, which never probes (`PassOptions.load`), then
- * one full pass every background interval; while the To-Do app is open and the To-Do module is on,
- * one pass at once and one every open interval. One timer only: each change of pace replaces it.
- * The intervals are read again after each tick, so a change in Settings takes effect at the next one.
- * Until the first read answers, and when a read fails, the pace stays as it was: the defaults at start.
- */
-export function startAutoSync(
-  runner: SyncRunner,
-  timers: Timers = {
-    setInterval: (fn, ms) => setInterval(fn, ms),
-    clearInterval: h => clearInterval(h as ReturnType<typeof setInterval>),
-  },
-  cadence: () => Promise<Cadence> = async () => ({intervals: DEFAULT_TODO_INTERVALS, todoOn: false}),
-): AutoSync {
-  let known: Cadence = {intervals: DEFAULT_TODO_INTERVALS, todoOn: false};
-  let open = false;
-  let handle: unknown;
-  let armedMs = 0;
-  let stopped = false;
-  const fast = () => open && known.todoOn;
-  const paceMs = () => (fast() ? known.intervals.openSeconds * SECOND : known.intervals.backgroundMinutes * MINUTE);
-  const arm = () => {
-    const ms = paceMs();
-    if (stopped || (handle !== undefined && ms === armedMs)) {return;}
-    if (handle !== undefined) {timers.clearInterval(handle);}
-    armedMs = ms;
-    handle = timers.setInterval(tick, ms);
-  };
-  const reread = () =>
-    cadence().then(
-      next => {
-        known = next;
-        arm();
-      },
-      () => {},
-    );
-  function tick() {
-    runner.syncNow();
-    reread();
-  }
-  runner.syncNow({load: true});
-  arm();
-  reread();
-  return {
-    stop() {
-      stopped = true;
-      if (handle !== undefined) {timers.clearInterval(handle);}
-      handle = undefined;
-    },
-    foreground(next) {
-      if (stopped || next === open) {return;}
-      open = next;
-      if (open && known.todoOn) {runner.syncNow();}
-      arm();
-      reread();
-    },
-  };
 }

@@ -14,6 +14,18 @@ export const copy = {
   'about.digest': 'Saves messages from a connected account to Digest. No account connects yet.',
   /** Under the To-Do group when Ink Tools Helper's service is not on (#771). */
   'todo.needsHelper': 'Syncing more often while To-Do is open needs the Ink Tools Helper app.',
+  /** The automatic sync's two intervals, pages of the To-Do section (#764). */
+  'interval.background': 'Background Interval',
+  'interval.background.note': 'How often Account Sync syncs every module that is on while To-Do is not open.',
+  'interval.open': 'Interval With To-Do Open',
+  'interval.open.note': 'How often Account Sync syncs To-Do while the To-Do app is open, after one sync as it opens. Needs the Ink Tools Helper app.',
+  'interval.minutes.one': '{count} minute',
+  'interval.minutes.other': '{count} minutes',
+  'interval.seconds.one': '{count} second',
+  'interval.seconds.other': '{count} seconds',
+  'interval.restore': 'Restore Default Intervals',
+  'interval.restore.about': '{background} in the background, {open} with To-Do open.',
+  'interval.restore.button': 'Restore',
   'status.blocked': 'On, but not running: {reasons}.',
   'status.tried': 'Last tried at {time}.',
   /** The places of the Storage group (#645): the private folder, then the shared folder's. */

@@ -1,14 +1,13 @@
 /**
  * A tablet edit syncs at once (#296): `BridgeProviders.watch` observes the Calendar and To-Do
  * providers and emits one `BridgeProvidersChanged` per debounced burst, never for Account Sync's own
- * writes (the Java `ChangeGate`'s echo guard). Each event runs the same runner as the timer and
- * «Sync Now», beside the timer, never instead of it: a failed watch leaves the timer as the only
- * sync, and says why in the log.
+ * writes (the Java `ChangeGate`'s echo guard). Each event asks the automatic sync's scheduler for a
+ * pass (`autoSync.ts`, #764), beside the timer, never instead of it: a failed watch leaves the timer
+ * as the only sync, and says why in the log.
  */
 import {NativeEventEmitter, NativeModules} from 'react-native';
 import {BUNDLED_DESCRIPTOR, contentUri, Descriptor} from '@ink-tools/sn-adapter';
 import {PROVIDERS_MODULE} from './deviceReader';
-import type {SyncRunner} from './sync';
 
 /** The event `BridgeProvidersModule.CHANGED_EVENT` emits. */
 export const CHANGED_EVENT = 'BridgeProvidersChanged';
@@ -40,7 +39,7 @@ function nativeSubscribe(): Subscribe {
 
 /** `module` and `subscribe` are for tests; without them, the module PluginHost loaded. */
 export async function watchProviders(
-  runner: SyncRunner,
+  onEdit: () => void,
   log: (line: string) => void = console.log,
   module: WatchModule | undefined = NativeModules[PROVIDERS_MODULE] as WatchModule | undefined,
   subscribe: Subscribe = nativeSubscribe(),
@@ -50,8 +49,8 @@ export async function watchProviders(
     return () => {};
   }
   const stop = subscribe(CHANGED_EVENT, () => {
-    log('[Bridge] watch: a tablet edit changed the Calendar or the To-Do: a pass starts');
-    runner.syncNow();
+    log('[Bridge] watch: a tablet edit changed the Calendar or the To-Do: a pass is asked');
+    onEdit();
   });
   try {
     const watched = await module.watch(watchedUris(), CHANGE_DEBOUNCE_SECONDS * MS_PER_SECOND);

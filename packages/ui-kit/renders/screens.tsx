@@ -990,6 +990,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-titles-preview', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.preview']])},
   {name: 'account-sync-titles-marks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLE_MARKS)},
   {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.priority']])},
+  // The automatic sync's two intervals, pages of the To-Do section (#764).
+  {name: 'account-sync-interval-background', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.background']])},
+  {name: 'account-sync-interval-open', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.open']])},
   {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.parent']])},
   {name: 'account-sync-titles-time', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.time']], {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h'}})},
   // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).

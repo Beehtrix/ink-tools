@@ -59,8 +59,23 @@ export async function saveSettings(
   if (!dir.ok) {
     return dir;
   }
-  return callFiles(
+  const written = await callFiles(
     f => f.writeText(path(dir.value), serializeSettings(settings)),
     files,
   );
+  if (written.ok) {
+    saved.forEach(listener => listener());
+  }
+  return written;
+}
+
+const saved = new Set<() => void>();
+
+/**
+ * Calls `listener` after each saved change, from Settings, inkctl's settings action or a pass, so
+ * the automatic sync takes a new interval at once (#764); answers the stop function.
+ */
+export function onSettingsSaved(listener: () => void): () => void {
+  saved.add(listener);
+  return () => saved.delete(listener);
 }
