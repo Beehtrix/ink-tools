@@ -3,7 +3,7 @@ name: Validate Renders
 # Runs only when a plugin's screens, the shared packages/ui-kit/ or this file changes (gates.json, #301): the
 # `renders` gate, every plugin screen drawn as the Manta shows it, turned and on the Nomad, checked against
 # packages/ui-kit/renders/rules.ts. On a hosted runner, so a landing on the Mac leaves the gate here (#604);
-# the pictures are kept as the run's artifact.
+# the pictures are kept as the run's artifacts, one per size.
 on:
   push:
     branches: [main]
@@ -28,9 +28,16 @@ env:
 
 jobs:
   validate:
-    name: validate renders
+    # One job per size, in parallel (#792): a size takes about 2.5 min, so the workflow lasts about one size
+    # plus the setup, not three sizes in a row. A rule failure of one size never hides another's.
+    name: validate renders (${{ matrix.window }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The Nomad too, the narrow window where a Settings section opens as its own page (#715).
+        window: [manta, turned, nomad]
     defaults:
       run:
         working-directory: plugins/account-sync
@@ -57,24 +64,37 @@ jobs:
         if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
 
+      # The browsers are shared by the three jobs and by later runs, keyed on the pin (#792).
+      - name: Restore the Playwright browsers
+        id: browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
+
       - name: Install the pinned Playwright and its Chromium
+        env:
+          BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
         run: |
           npm install --global "playwright@$PLAYWRIGHT_VERSION"
-          playwright install --with-deps chromium
+          if [ "$BROWSERS_CACHED" = "true" ]; then
+            playwright install-deps chromium
+          else
+            playwright install --with-deps chromium
+          fi
 
-      # The Nomad too, the narrow window where a Settings section opens as its own page (#715).
-      - name: Run the gate (the Manta, turned, then the Nomad)
+      - name: Run the gate (one size)
+        env:
+          RENDER_WINDOW: ${{ matrix.window }}
         run: |
-          mkdir -p "$RUNNER_TEMP/renders/manta" "$RUNNER_TEMP/renders/turned" "$RUNNER_TEMP/renders/nomad"
-          RENDER_EVIDENCE="$RUNNER_TEMP/renders/manta" npm run renders
-          RENDER_EVIDENCE="$RUNNER_TEMP/renders/turned" RENDER_WINDOW=turned npm run renders
-          RENDER_EVIDENCE="$RUNNER_TEMP/renders/nomad" RENDER_WINDOW=nomad npm run renders
+          mkdir -p "$RUNNER_TEMP/renders/$RENDER_WINDOW"
+          RENDER_EVIDENCE="$RUNNER_TEMP/renders/$RENDER_WINDOW" npm run renders
 
       - name: Upload the renders
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: plugin-renders
-          path: ${{ runner.temp }}/renders
+          name: plugin-renders-${{ matrix.window }}
+          path: ${{ runner.temp }}/renders/${{ matrix.window }}
           if-no-files-found: warn
           retention-days: 14
