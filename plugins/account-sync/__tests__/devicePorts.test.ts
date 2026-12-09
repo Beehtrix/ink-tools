@@ -39,6 +39,12 @@ function memoryRows() {
       hit.forEach(r => Object.assign(r, row));
       return hit.length;
     },
+    updateIn: async (uri, column, ids, row) => {
+      calls.push(`updateIn ${uri}`);
+      const hit = table(uri).filter(r => ids.includes(r[column]));
+      hit.forEach(r => Object.assign(r, row));
+      return hit.length;
+    },
     remove: async (uri, where) => {
       calls.push(`remove ${uri}`);
       const before = table(uri).length;

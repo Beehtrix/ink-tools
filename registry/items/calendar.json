@@ -110,7 +110,8 @@
       "owner": "sn-adapter",
       "readers": [
         "sn-adapter",
-        "inkctl"
+        "inkctl",
+        "account-sync"
       ],
       "reason": "the app shows or hides a row by rules no API states; only observed app behaviour and device rounds show them",
       "evidence": {
@@ -128,7 +129,8 @@
       "issues": [
         28,
         29,
-        43
+        43,
+        685
       ],
       "values": {
         "ruleColumns": [
@@ -136,7 +138,8 @@
           "status",
           "startDate",
           "eventId"
-        ]
+        ],
+        "updateIdsPerCall": 200
       }
     },
     {

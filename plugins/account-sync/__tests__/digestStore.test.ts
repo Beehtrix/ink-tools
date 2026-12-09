@@ -38,6 +38,9 @@ function knowledge(count?: (id: string) => Row[]) {
       hit.forEach(r => Object.assign(r, row));
       return hit.length;
     },
+    updateIn: async () => {
+      throw new Error('the Digest store never updates by a list of ids');
+    },
     remove: async () => {
       throw new Error('Permission denied: you are not authorized to invoke this interface.');
     },

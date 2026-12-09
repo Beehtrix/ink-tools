@@ -40,6 +40,11 @@ function provider(start: Record<string, Row[]> = {}) {
       hit.forEach(r => Object.assign(r, row));
       return hit.length;
     },
+    updateIn: async (uri, column, ids, row) => {
+      const hit = tables[uri].filter(r => ids.includes(r[column]));
+      hit.forEach(r => Object.assign(r, row));
+      return hit.length;
+    },
     remove: async (uri, where) => {
       // The tablet's Calendar provider never deletes a row: its delete is `return 0;` (#43).
       if (uri === EVENTS) {
@@ -828,6 +833,85 @@ describe('removing what Account Sync wrote (#685)', () => {
     // The repair and the listing read the table as before; the removal adds one read, not 50.
     expect(reads() - before).toBeLessThanOrEqual(3);
     expect(live(tables[EVENTS])).toEqual([]);
+  });
+
+  /** The provider with a log of its writes and of the removal's progress, in the order they ran. */
+  const logged = () => {
+    const p = provider();
+    const log: string[] = [];
+    const {update, updateIn} = p.rows;
+    p.rows.update = async (uri, where, row) => {
+      log.push('update');
+      return update(uri, where, row);
+    };
+    p.rows.updateIn = async (uri, column, ids, row) => {
+      log.push(`updateIn ${ids.length}`);
+      return updateIn(uri, column, ids, row);
+    };
+    return {...p, log};
+  };
+
+  test('500 To-Do tasks go in three provider calls of at most 200 ids, and the count moves after each one', async () => {
+    const {tables, rows, log} = logged();
+    const tasks = createDeviceTasks(rows, () => NOW);
+    for (let i = 0; i < 500; i++) {
+      await tasks.create({title: `task ${i}`, detail: '', due: null, completed: false}, undefined, `r${i}`);
+    }
+    log.length = 0;
+    const out = await removeImportedTasks(tasks, [], (done, total) => {
+      if (done % 100 === 0) {log.push(`${done}/${total}`);}
+    });
+    expect(out).toMatchObject({removed: 500, errors: []});
+    expect(log).toEqual([
+      '0/500',
+      'updateIn 200', '100/500', '200/500',
+      'updateIn 200', '300/500', '400/500',
+      'updateIn 100', '500/500',
+    ]);
+    expect(tables[TASKS].every(r => r.deleted === 1 && r.hasSync === 0 && r.lastModified === NOW)).toBe(true);
+  });
+
+  test('a call that changes fewer rows than it names fails only the tasks the table still holds', async () => {
+    const {tables, rows} = provider();
+    const tasks = createDeviceTasks(rows, () => NOW);
+    for (const r of ['r1', 'r2', 'r3']) {
+      await tasks.create({title: `task ${r}`, detail: '', due: null, completed: false}, undefined, r);
+    }
+    // The provider skips the second row, as a row another writer holds would be skipped.
+    const skipped = tables[TASKS][1].id;
+    const {updateIn} = rows;
+    rows.updateIn = async (uri, column, ids, row) => updateIn(uri, column, ids.filter(id => id !== skipped), row);
+    const out = await removeImportedTasks(tasks, []);
+    expect(out.removed).toBe(2);
+    expect(out.errors).toEqual([`remove task r2: remove task ${serviceTaskId('r2')} changed 2 of 3 rows`]);
+    expect(out.links).toEqual([]);
+  });
+
+  test('a refused call fails each task it names, and the count still reaches the total', async () => {
+    const {rows} = provider();
+    const tasks = createDeviceTasks(rows, () => NOW);
+    await tasks.create({title: 'task r1', detail: '', due: null, completed: false}, undefined, 'r1');
+    rows.updateIn = async () => {
+      throw new Error('the provider refused the update');
+    };
+    const steps: string[] = [];
+    const out = await removeImportedTasks(tasks, [], (done, total) => steps.push(`${done}/${total}`));
+    expect(out).toMatchObject({removed: 0, errors: ['remove task r1: the provider refused the update']});
+    expect(steps).toEqual(['0/1', '1/1']);
+  });
+
+  test('the Calendar cancels every row of every event in one provider call, duplicates included', async () => {
+    const {tables, rows, log} = logged();
+    const cal = createDeviceCalendar(rows, () => NOW);
+    for (let i = 0; i < 50; i++) {
+      await cal.create({...event, eventId: `g${i}`});
+    }
+    await cal.create({...event, eventId: 'g0'});
+    log.length = 0;
+    expect(await removeCalendarRows(cal)).toEqual({removed: 50, errors: []});
+    expect(log).toEqual(['updateIn 51']);
+    expect(live(tables[EVENTS])).toEqual([]);
+    expect(cal.takeWarnings()).toEqual(['event g0 had 2 tablet rows: removed them all']);
   });
 });
 

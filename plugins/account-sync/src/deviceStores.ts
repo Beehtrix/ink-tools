@@ -5,8 +5,8 @@
  * with an in-memory table and no device. The native writer behind `ContentRows` builds on the
  * ContentResolver module of #43.
  *
- * Filters are plain column equality; the window and the row match are done here, so the native side
- * stays one query per table.
+ * Filters are plain column equality, or a list of row ids for a removal (#685); the window and the
+ * row match are done here, so the native side stays one query per table.
  */
 import {
   BUNDLED_DESCRIPTOR,
@@ -29,6 +29,7 @@ import {
   todoTaskToRow,
   toTodoInsert,
 } from '@ink-tools/sn-adapter';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {content, fingerprint, listNameOf, withNoteLine, withoutNoteLine, type NoteLink} from '@ink-tools/sync-core';
 // The one base64 package, read from its folder as sync-core reads it (#535).
 import {fromBase64} from '../../../packages/base64/src';
@@ -54,6 +55,11 @@ export interface ContentRows {
   /** The number of rows changed. */
   update(uri: string, where: Row, row: Row): Promise<number>;
   /**
+   * The number of rows changed among those whose `column` is one of `ids`, in one provider call
+   * (#685). Rejects an empty list.
+   */
+  updateIn(uri: string, column: string, ids: Row[string][], row: Row): Promise<number>;
+  /**
    * The number of rows deleted. Never called on the Calendar: its provider's delete is `return 0;`,
    * so a Calendar row is removed by marking it cancelled, as the native app does (#43, #213).
    */
@@ -67,6 +73,69 @@ const overlaps = (e: {start: number; end: number}, w: TimeWindow) =>
 function one(count: number, what: string): void {
   if (count !== 1) {
     throw new Error(`${what} changed ${count} rows, not 1`);
+  }
+}
+
+/** One item of a removal and the ids of the rows it removes. */
+interface Doomed<T> {
+  item: T;
+  ids: Row[string][];
+  what: string;
+}
+
+/**
+ * Writes `values` to every row of every item, `perCall` row ids to one provider update (#685), and
+ * reports each item once its call ends, so the count moves per call. A call that changes fewer rows
+ * than it names reads the table once more and reports each of its items by what the table now holds
+ * (`written`); a refused call fails each of its items. An item's rows never split across two calls.
+ */
+async function writeInCalls<T>(
+  rows: ContentRows,
+  uri: string,
+  rowId: string,
+  doomed: Doomed<T>[],
+  values: () => Row,
+  written: (row: Row) => boolean,
+  perCall: number,
+  done: (item: T, error?: Error) => void,
+): Promise<void> {
+  const calls: Doomed<T>[][] = [];
+  let size = perCall;
+  for (const d of doomed) {
+    if (size + d.ids.length > perCall) {
+      calls.push([]);
+      size = 0;
+    }
+    calls[calls.length - 1].push(d);
+    size += d.ids.length;
+  }
+  for (const call of calls) {
+    const ids = call.flatMap(d => d.ids);
+    let changed: number;
+    try {
+      changed = await rows.updateIn(uri, rowId, ids, values());
+    } catch (err) {
+      call.forEach(d => done(d.item, err as Error));
+      continue;
+    }
+    if (changed === ids.length) {
+      call.forEach(d => done(d.item));
+      continue;
+    }
+    let now: Map<string, Row>;
+    try {
+      now = new Map((await rows.query(uri, {})).map(r => [String(r[rowId]), r]));
+    } catch (err) {
+      call.forEach(d => done(d.item, err as Error));
+      continue;
+    }
+    for (const d of call) {
+      const ok = d.ids.every(id => {
+        const row = now.get(String(id));
+        return row !== undefined && written(row);
+      });
+      done(d.item, ok ? undefined : new Error(`${d.what} changed ${changed} of ${ids.length} rows`));
+    }
   }
 }
 
@@ -254,24 +323,36 @@ export function createDeviceCalendar(
         warnings.push(`event ${eventId} had ${all.length} tablet rows: removed them all`);
       }
     },
-    // One read of our rows for the whole removal, not one per event (#685).
+    // One read of our rows for the whole removal, not one per event, and one update per
+    // `updateIdsPerCall` rows, not one per row (#685).
     async removeAll(events, removed) {
       const live = (await ours()).filter(r => !cancelled(r));
+      const doomed: Doomed<CalendarEvent>[] = [];
       for (const e of events) {
-        try {
-          const all = live.filter(r => isRowOf(r, e.calendarId, e.eventId));
-          if (!all.length) {
-            throw new Error(`event ${e.eventId} has 0 tablet rows`);
-          }
-          await removeRows(all, `remove ${e.eventId}`);
-          if (all.length > 1) {
-            warnings.push(`event ${e.eventId} had ${all.length} tablet rows: removed them all`);
-          }
-          removed(e);
-        } catch (err) {
-          removed(e, err as Error);
+        const all = live.filter(r => isRowOf(r, e.calendarId, e.eventId));
+        if (!all.length) {
+          removed(e, new Error(`event ${e.eventId} has 0 tablet rows`));
+          continue;
         }
+        doomed.push({item: e, ids: all.map(r => r[rowId]), what: `remove ${e.eventId}`});
       }
+      const count = new Map(doomed.map(x => [x.item, x.ids.length]));
+      await writeInCalls(
+        rows,
+        uri,
+        rowId,
+        doomed,
+        () => ({[col('status')]: d.calendar.rules.cancelledStatus, [col('modified')]: now()}),
+        cancelled,
+        REGISTRY.calendarReadingRules.updateIdsPerCall,
+        (e, err) => {
+          const n = count.get(e) ?? 0;
+          if (!err && n > 1) {
+            warnings.push(`event ${e.eventId} had ${n} tablet rows: removed them all`);
+          }
+          removed(e, err);
+        },
+      );
     },
     async relink(from, to) {
       // The tablet-made row is found by its content, as it has no id of ours yet (#65). A cancelled
@@ -354,19 +435,13 @@ export function createDeviceTasks(
     return row;
   };
   /** Soft delete with hasSync=0, as the native app does, so its sync uploads the delete. */
+  const softDeleted = (): Row => ({
+    [col('deleted')]: 1,
+    [col('modified')]: now(),
+    [col('hasSync')]: d.todo.rules.writeHasSync,
+  });
   const softDelete = async (row: Row, localId: string) => {
-    one(
-      await rows.update(
-        tasks,
-        {[rowId]: row[rowId]},
-        {
-          [col('deleted')]: 1,
-          [col('modified')]: now(),
-          [col('hasSync')]: d.todo.rules.writeHasSync,
-        },
-      ),
-      `remove task ${localId}`,
-    );
+    one(await rows.update(tasks, {[rowId]: row[rowId]}, softDeleted()), `remove task ${localId}`);
   };
   /**
    * The id of the open tablet list named `name`, created when missing (#212). A list is matched by
@@ -712,21 +787,29 @@ export function createDeviceTasks(
     async remove(localId) {
       await softDelete(await find(localId), localId);
     },
-    // One read of the table for the whole removal, not one per task (#685).
+    // One read of the table for the whole removal, not one per task, and one soft delete per
+    // `updateIdsPerCall` tasks, not one per task (#685).
     async removeAll(localIds, removed) {
       const table = await rows.query(tasks, {});
+      const doomed: Doomed<string>[] = [];
       for (const localId of localIds) {
-        try {
-          const row = rowOf(table, localId);
-          if (!row) {
-            throw new Error(`the tablet has no task ${localId}`);
-          }
-          await softDelete(row, localId);
-          removed(localId);
-        } catch (err) {
-          removed(localId, err as Error);
+        const row = rowOf(table, localId);
+        if (!row) {
+          removed(localId, new Error(`the tablet has no task ${localId}`));
+          continue;
         }
+        doomed.push({item: localId, ids: [row[rowId]], what: `remove task ${localId}`});
       }
+      await writeInCalls(
+        rows,
+        tasks,
+        rowId,
+        doomed,
+        softDeleted,
+        r => Number(r[col('deleted')]) === 1,
+        REGISTRY.todoRowRules.updateIdsPerCall,
+        removed,
+      );
     },
   };
 }

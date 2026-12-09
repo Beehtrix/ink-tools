@@ -559,9 +559,6 @@
     "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": {
      "number": 2
     },
-    "plugins/account-sync/native/com/bridge/providers/BridgeProvidersModule.java": {
-     "number": 2
-    },
     "plugins/device-link/native/src/com/relay/localsend/Discovery.java": {
      "number": 2
     },

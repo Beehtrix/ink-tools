@@ -33,7 +33,8 @@ import java.util.concurrent.Executors;
  * so a changed provider is a descriptor update, never a native build.
  *
  * <p>It is also the native writer of Account Sync's `ContentRows` (#28, #44, src/deviceRows.ts):
- * query, insert, update and delete, each filter a plain column equality the JavaScript side builds.
+ * query, insert, update and delete, each filter a plain column equality the JavaScript side builds,
+ * and {@link #updateIn}, an update of a list of row ids in one call (#685).
  * Every value crosses as text, a number or null; a provider that refuses a write rejects, and an
  * insert the provider ignored is a rejection, never an id.
  *
@@ -104,6 +105,18 @@ public final class BridgeProvidersModule extends ReactContextBaseJavaModule {
     return out.length() == 0 ? null : out.toString();
   }
 
+  /** A double holds every whole number below 2^53 exactly; a larger one is not read as a long. */
+  private static final double EXACT_WHOLE = 9.007199254740992E15;
+
+  private static boolean whole(double n) {
+    return n == Math.rint(n) && Math.abs(n) < EXACT_WHOLE;
+  }
+
+  /** A number as SQLite compares it: a whole number without a fraction. */
+  private static String numberText(double n) {
+    return whole(n) ? Long.toString((long) n) : Double.toString(n);
+  }
+
   /** A filter value as SQLite compares it: a whole number without a fraction, a flag as 1 or 0. */
   private static String text(ReadableMap map, String key) {
     switch (map.getType(key)) {
@@ -112,8 +125,7 @@ public final class BridgeProvidersModule extends ReactContextBaseJavaModule {
       case Boolean:
         return map.getBoolean(key) ? "1" : "0";
       case Number:
-        double n = map.getDouble(key);
-        return n == Math.rint(n) && Math.abs(n) < 9.007199254740992E15 ? Long.toString((long) n) : Double.toString(n);
+        return numberText(map.getDouble(key));
       case String:
         return map.getString(key);
       default:
@@ -135,7 +147,7 @@ public final class BridgeProvidersModule extends ReactContextBaseJavaModule {
           break;
         case Number:
           double n = row.getDouble(key);
-          if (n == Math.rint(n) && Math.abs(n) < 9.007199254740992E15) {
+          if (whole(n)) {
             values.put(key, (long) n);
           } else {
             values.put(key, n);
@@ -217,22 +229,76 @@ public final class BridgeProvidersModule extends ReactContextBaseJavaModule {
   /** Resolves with the number of rows changed. */
   @ReactMethod
   public void update(String uri, ReadableMap where, ReadableMap row, Promise promise) {
+    write(uri, row, promise, args -> selection(where, args));
+  }
+
+  /** Builds a selection and fills its arguments; it may refuse with an exception. */
+  private interface Selection {
+    String build(List<String> args);
+  }
+
+  /** One provider update on the worker, marked as our own write; resolves with the rows changed. */
+  private void write(String uri, ReadableMap row, Promise promise, Selection selection) {
     worker.execute(
         () -> {
           try {
             List<String> args = new ArrayList<>();
-            String selection = selection(where, args);
+            String where = selection.build(args);
             markOwnWrite();
             int changed =
                 getReactApplicationContext()
                     .getContentResolver()
-                    .update(Uri.parse(uri), values(row), selection, args.toArray(new String[0]));
+                    .update(Uri.parse(uri), values(row), where, args.toArray(new String[0]));
             markOwnWrite();
             promise.resolve(changed);
           } catch (Throwable error) {
             promise.reject("update_refused", String.valueOf(error.getMessage()), error);
           }
         });
+  }
+
+  /** The selection of a list of ids: {@code column IN (?, ?, ?)}, one argument per id. */
+  static String inSelection(String column, int count) {
+    StringBuilder out = new StringBuilder(column).append(" IN (");
+    for (int i = 0; i < count; i++) {
+      out.append(i == 0 ? "?" : ", ?");
+    }
+    return out.append(')').toString();
+  }
+
+  /**
+   * Writes the same values to every row whose {@code column} is one of {@code ids}, in one provider
+   * update (#685): a removal of hundreds of rows is one call, not one bridge round trip per row. The
+   * caller keeps each list under the provider's limit of bound values. Resolves with the number of
+   * rows changed; an empty list is refused, never an update of all.
+   */
+  @ReactMethod
+  public void updateIn(String uri, String column, ReadableArray ids, ReadableMap row, Promise promise) {
+    write(
+        uri,
+        row,
+        promise,
+        args -> {
+          if (ids.size() == 0) {
+            throw new IllegalArgumentException("an update by ids needs at least one id");
+          }
+          for (int i = 0; i < ids.size(); i++) {
+            args.add(idText(ids, i));
+          }
+          return inSelection(column, ids.size());
+        });
+  }
+
+  /** An id as SQLite compares it, as {@link #text} reads a filter value. */
+  private static String idText(ReadableArray ids, int i) {
+    switch (ids.getType(i)) {
+      case Number:
+        return numberText(ids.getDouble(i));
+      case String:
+        return ids.getString(i);
+      default:
+        throw new IllegalArgumentException("id " + i + " is not text or a number");
+    }
   }
 
   /** Resolves with the number of rows deleted; an empty filter is refused, never a delete of all. */

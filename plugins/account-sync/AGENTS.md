@@ -61,7 +61,8 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   Calendar and To-Do, debounced and blind to our own writes (`ChangeGate`, JVM tests in
   `native/tests/`), beside the timer, never instead ([#296](https://github.com/martonpaulo/ink-tools/issues/296)). The load pass moves the sign-in drops in
   and runs nothing, since it never probes. The Calendar and To-Do are written through
-  `BridgeProviders`' query, insert, update and delete (`src/deviceRows.ts`, `src/deviceStores.ts`);
+  `BridgeProviders`' query, insert, update and delete (`src/deviceRows.ts`, `src/deviceStores.ts`),
+  and a removal sends its rows as lists of row ids, `updateIdsPerCall` to one `updateIn` call ([#685](https://github.com/martonpaulo/ink-tools/issues/685));
   a Calendar event is removed by `status='cancelled'`, never a delete, which that provider ignores. The Google OAuth client is its own file,
   `google-client.secret`, from `inkctl secret set google-client` ([#200](https://github.com/martonpaulo/ink-tools/issues/200)); iCloud reads the `icloud` sign-in, `<Apple ID>:<app-specific password>`, finds its calendars by CalDAV discovery from `services.json`'s `icloudCalDav` each pass and gets the CalDAV writer; ICS reads the `icsFeeds` addresses in `settings.json`, read-only ([#30](https://github.com/martonpaulo/ink-tools/issues/30)); Settings adds and removes them under Calendar (`src/IcsFeeds.tsx`), each row named by its place and the calendar name the feed gave at the last pass, else its host (`icsFeedLabel`), while the tablet calendar keeps `icsFeedName` ([#433](https://github.com/martonpaulo/ink-tools/issues/433)). Not yet run on the tablet.
   A module's first pass only pulls: tablet-only items stay local unless its «Send Tablet-Only Items»

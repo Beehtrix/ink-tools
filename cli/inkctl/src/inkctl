@@ -217,6 +217,7 @@ REGISTRY = {
     },
     "calendar.reading-rules": {
         "ruleColumns": ("tag", "status", "startDate", "eventId",),
+        "updateIdsPerCall": 200,
     },
     "calendar.sync-broadcast": {
         "action": "com.ratta.supernote.calendar.notify.sync",
@@ -338,6 +339,7 @@ REGISTRY = {
     },
     "todo.row-rules": {
         "ruleColumns": ("deleted", "hasSync", "taskListId",),
+        "updateIdsPerCall": 200,
     },
     "todo.sync-trigger": {
         "title": "supernote-sync-trigger",

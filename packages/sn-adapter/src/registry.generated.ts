@@ -59,6 +59,7 @@ export const REGISTRY = {
   },
   calendarReadingRules: {
     ruleColumns: ['tag', 'status', 'startDate', 'eventId'],
+    updateIdsPerCall: 200,
   },
   diagnosticsProviderProbes: {
     digestRootPath: '',
@@ -150,5 +151,6 @@ export const REGISTRY = {
   },
   todoRowRules: {
     ruleColumns: ['deleted', 'hasSync', 'taskListId'],
+    updateIdsPerCall: 200,
   },
 } as const;

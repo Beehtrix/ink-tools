@@ -14,10 +14,11 @@ export type ProviderRows = {
   query: (uri: string, where: Row) => Promise<Row[]>;
   insert: (uri: string, row: Row) => Promise<string>;
   update: (uri: string, where: Row, row: Row) => Promise<number>;
+  updateIn: (uri: string, column: string, ids: Row[string][], row: Row) => Promise<number>;
   remove: (uri: string, where: Row) => Promise<number>;
 };
 
-const WRITE_CALLS: (keyof ProviderRows)[] = ['query', 'insert', 'update', 'remove'];
+const WRITE_CALLS: (keyof ProviderRows)[] = ['query', 'insert', 'update', 'updateIn', 'remove'];
 
 /** `providers` is for tests; without it, each call reads the module PluginHost loaded. */
 export function deviceRows(providers?: ProviderRows): ContentRows {
@@ -39,6 +40,7 @@ export function deviceRows(providers?: ProviderRows): ContentRows {
     query: async (uri, where) => loaded().query(uri, where),
     insert: async (uri, row) => loaded().insert(uri, row),
     update: async (uri, where, row) => loaded().update(uri, where, row),
+    updateIn: async (uri, column, ids, row) => loaded().updateIn(uri, column, ids, row),
     remove: async (uri, where) => loaded().remove(uri, where),
   };
 }

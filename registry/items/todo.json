@@ -126,7 +126,8 @@
       "owner": "sn-adapter",
       "readers": [
         "sn-adapter",
-        "inkctl"
+        "inkctl",
+        "account-sync"
       ],
       "reason": "the app lists a row by rules no API states (a NULL deleted hides it); only observed app behaviour shows them",
       "evidence": {
@@ -142,14 +143,16 @@
       },
       "active": "sn-adapter internals/rules.ts",
       "issues": [
-        212
+        212,
+        685
       ],
       "values": {
         "ruleColumns": [
           "deleted",
           "hasSync",
           "taskListId"
-        ]
+        ],
+        "updateIdsPerCall": 200
       }
     },
     {

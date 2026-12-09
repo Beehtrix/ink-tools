@@ -47,6 +47,7 @@ function rows(): ContentRows & {inserted: Row[]} {
       return String(inserted.length);
     },
     update: async () => 1,
+    updateIn: async (_uri, _column, ids) => ids.length,
     remove: async () => 1,
   };
 }
