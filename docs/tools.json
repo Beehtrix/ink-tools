@@ -32,7 +32,6 @@
       "features": [
         {"name": "Lookup", "text": "lasso a handwritten word, then add a sticker, a photo, a definition or a short Wikipedia summary, or translate it."},
         {"name": "Headings", "text": "turn a lassoed handwritten line into a typed heading, from level 1 to 4."},
-        {"name": "Collection", "text": "Add to Collection and Cut to Collection gather lasso selections; Paste Collection puts them together on another page.", "hidden": {"flag": "`bash buildPlugin.sh --collection` or `LASSO_COLLECTION=1`", "issue": 671}},
         {"name": "To Hanzi and To Pinyin", "text": "turn lassoed Chinese handwriting into Hanzi or Pinyin text.", "status": "Planned", "issue": 678},
         {"name": "To Handwriting", "text": "turn a lassoed picture or text box into handwriting strokes in its place.", "status": "Planned", "issue": 711},
         {"name": "Merge into Picture", "text": "turn a lassoed mix of strokes, shapes, text and pictures into one picture in its place.", "status": "Planned", "issue": 712},
@@ -103,7 +102,7 @@
       "features": [
         {"name": "To-Do", "text": "sync the tablet's to-dos with Todoist."},
         {"name": "To-Do both ways", "text": "sync Todoist and To-Do both ways, with projects and subtasks.", "status": "Planned", "issue": 680},
-        {"name": "Background To-Do sync", "text": "read Todoist every few minutes with the plugin closed.", "status": "Planned", "issue": 764},
+        {"name": "Background To-Do sync", "text": "read Todoist every few minutes with the plugin closed.", "status": "In progress", "issue": 764},
         {"name": "Calendar", "text": "sync Google and iCloud calendars, or any calendar link, with the tablet's calendar."},
         {"name": "Digest", "text": "sync the Digest both ways with your Telegram «Saved Messages».", "status": "Planned", "issue": 42}
       ],

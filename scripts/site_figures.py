@@ -226,14 +226,11 @@ def download(tool, releases):
             "      </p>"]
 
 
-def feature_badge(tool, feature):
-    """A feature whose status differs from its card's badge shows its own, with its issue (#781)."""
+def feature_dot(tool, feature):
+    """The dot before a feature, in its own status (#781); the word stays for a screen reader. Its issue
+    stays in docs/tools.json, never on the page."""
     status = readme_figures.feature_status(tool, feature)
-    if status == tool["status"]:
-        return ""
-    number = feature.get("issue")
-    issue = f' (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)' if number else ""
-    return f' <span class="badge status-{slug(status)}">{esc(status)}</span>{issue}'
+    return f'<span class="dot dot-{slug(status)}"><span class="visually-hidden">{esc(status)}: </span></span>'
 
 
 def card(tool, releases, classes="card", broken=None):
@@ -242,21 +239,21 @@ def card(tool, releases, classes="card", broken=None):
     if not kind:
         raise SystemExit(f"docs/tools.json: {tool['name']}: kind {tool['kind']!r} has no page label")
     status = readme_figures.BROKEN if broken else tool["status"]
-    items = "".join(f"<li><strong>{esc(f['name'])}</strong>: {inline(f['text'])}{feature_badge(tool, f)}</li>"
-                    for f in readme_figures.shown(tool))
+    items = "".join(f"<li>{feature_dot(tool, f)}<strong>{esc(f['name'])}</strong>: {inline(f['text'])}</li>"
+                    for f in tool["features"])
     out = [f'    <li class="{classes}">',
+           '      <div class="tool-side">',
            '      <p class="card-head">',
            f'        <img src="/{icon_path(tool)}" width="48" height="48" alt="">',
            f'        <span class="kind">{kind}</span>',
            f'        <span class="badge status-{slug(status)}">{esc(status)}</span>',
            "      </p>",
-           f"      <h3>{esc(tool['name'])}</h3>",
-           f"      <ul class=\"features\">{items}</ul>"]
+           f"      <h3>{esc(tool['name'])}</h3>"]
     if broken:
         reason, number = broken
         out.append(f'      <p>{esc(reason)} (<a href="{readme_figures.ISSUES}{number}" {EXTERNAL}>#{number}</a>)</p>')
     out += download(tool, releases)
-    return out + ["    </li>"]
+    return out + ["      </div>", f'      <ul class="features">{items}</ul>', "    </li>"]
 
 
 def gallery(media):
@@ -278,9 +275,9 @@ def tools_block(data, releases, media, broken=None):
         if section["intro"]:
             out.append(f'  <p class="lead">{inline(section["intro"])}</p>')
         tools = [t for t in data["tools"] if t["section"] == section["id"]]
-        out.append(f'  <ul class="{flow_class(len(tools), "cards")}">')
+        out.append('  <ul class="tools">')
         for tool in tools:
-            out += card(tool, releases, "card", broken.get(tool["name"]))
+            out += card(tool, releases, "card tool", broken.get(tool["name"]))
         out += ["  </ul>", "  </div>", "</section>"]
         if section["id"] == GALLERY_AFTER:
             out += gallery(media)

@@ -67,12 +67,6 @@ class Drift(unittest.TestCase):
         self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="In progress"))
         self.assert_fails("README.md: differs")
 
-    def test_a_hidden_feature_change_without_regeneration_fails(self):
-        def hide(data):
-            data["tools"][0]["features"][0]["hidden"] = {"flag": "`X=1`", "issue": 1}
-        self.edit_json("docs/tools.json", hide)
-        self.assert_fails("README.md: differs")
-
     def test_a_registry_change_without_regeneration_fails(self):
         self.edit_json("registry/items/pen.json",
                        lambda data: data["items"].append(dict(data["items"][0], id="pen.extra", level=4)))
@@ -101,7 +95,8 @@ class Drift(unittest.TestCase):
         self.edit_json("docs/tools.json", lambda data: data["tools"][0].update(status="Working"))
         with mock.patch.object(readme_figures, "release_tags", lambda root, prefix: [f"{prefix}-v1.0.0"] if prefix == "smart-pen" else []):
             readme = readme_figures.generate(self.tmp)["README.md"]
-        self.assertIn("<sub><sup>🔴</sup></sub>&nbsp;<b>Smart Pen</b>", readme)
+        self.assertIn("<b>Smart Pen</b><br>", readme)
+        self.assertIn("Broken: The pen menu does not open.", readme)
         agents = self.tmp / "AGENTS.md"
         agents.write_text(agents.read_text(encoding="utf-8").replace(", `🔴 Broken`.", "."), encoding="utf-8")
         with self.assertRaises(SystemExit) as stop:  # a Broken tool with no Broken value: a plain stop
@@ -120,29 +115,20 @@ class Pieces(unittest.TestCase):
         tool = {"map": {"registry": ["a"], "supernote": "java"}}
         self.assertEqual(readme_figures.row_levels(tool, {"a": {3}}), [3])
 
-    def test_a_hidden_feature_leaves_the_tools_table_for_the_hidden_features_section(self):
-        hidden = {"name": "Collection", "text": "gathers selections.", "hidden": {"flag": "`LASSO_COLLECTION=1`", "issue": 671}}
-        tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "plugin", "link": "x",
-                "features": [{"name": "Lookup", "text": "looks up."}, hidden]}
-        data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
-        table = readme_figures.readme_block(data, ["🟡 Beta"])
-        self.assertIn("<b>Lookup</b>", table)
-        self.assertNotIn("Collection", table)
-        section = readme_figures.hidden_block([tool])
-        self.assertIn("| A | Collection: gathers selections. | `LASSO_COLLECTION=1` | "
-                      "[#671](https://github.com/martonpaulo/ink-tools/issues/671) |", section)
-        self.assertNotIn("Lookup", section)
-
-    def test_each_feature_shows_its_own_status_and_a_planned_one_its_issue(self):
-        # #781: a reader tells a working feature from a planned one, and finds the planned one's issue.
+    def test_each_feature_shows_its_own_dot_and_the_name_none(self):
+        # #781: one dot per feature, none before the tool's name, no list bullet, no planned note or issue link.
         tool = {"name": "A", "section": "tools", "status": "Beta", "kind": "plugin", "link": "x",
                 "features": [{"name": "Lookup", "text": "looks up."},
                              {"name": "Gestures", "text": "taps.", "status": "Planned", "issue": 270}]}
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}], "tools": [tool]}
         table = readme_figures.readme_block(data, ["🟡 Beta", "⚪ Planned"])
-        self.assertIn("<sub><sup>🟡</sup></sub>&nbsp;<b>Lookup</b>: looks up.</li>", table)
-        self.assertIn('<sub><sup>⚪</sup></sub>&nbsp;<b>Gestures</b>: taps. (planned, '
-                      '<a href="https://github.com/martonpaulo/ink-tools/issues/270">issue 270</a>)</li>', table)
+        row = table[table.index("  <tr><td"):table.index("</table>")]
+        self.assertTrue(row.startswith('  <tr><td align="center"><br><b>A</b>'))
+        self.assertIn("<td><br><sub><sup>🟡</sup></sub>&nbsp;<b>Lookup</b>: looks up."
+                      "<br><sub><sup>⚪</sup></sub>&nbsp;<b>Gestures</b>: taps.<br><br></td>", row)
+        self.assertEqual(row.count("🟡"), 1)
+        for gone in ("<ul>", "<li>", "planned,", "issues/270"):
+            self.assertNotIn(gone, row)
 
     def test_a_feature_status_and_its_issue_must_agree(self):
         def problems(feature):
@@ -295,12 +281,12 @@ class Pieces(unittest.TestCase):
         with self.assertRaises(SystemExit):
             readme_figures.broken_tools(tools, {}, [({"smart-pen"}, {"reason": "x", "review": "2026-12-01"}, [], "pen.a")])
 
-    def test_a_broken_tool_shows_the_broken_dot_reason_and_issue(self):
+    def test_a_broken_tool_shows_the_broken_reason_and_issue(self):
         data = {"sections": [{"id": "tools", "title": "Tools", "intro": ""}],
                 "tools": [{"name": "Pen", "section": "tools", "status": "Working", "kind": "plugin", "link": "x",
                            "features": []}]}
         block = readme_figures.readme_block(data, ["🟢 Working", "🔴 Broken"], {"Pen": ("It fails", 9)})
-        self.assertIn("<sub><sup>🔴</sup></sub>&nbsp;<b>Pen</b>", block)
+        self.assertIn("<b>Pen</b><br>", block)
         self.assertIn('Broken: It fails (<a href="https://github.com/martonpaulo/ink-tools/issues/9">#9</a>)', block)
 
     def test_a_status_behind_its_releases_fails(self):

@@ -60,17 +60,27 @@ class Page(unittest.TestCase):
         page = site_figures.generate(self.tmp)
         self.assertIn('<span class="badge status-planned">Planned</span>', page)
 
-    def test_a_feature_status_change_reaches_the_page_with_its_issue(self):
+    def test_a_feature_status_change_reaches_the_page_without_its_issue(self):
         # #781: one feature's status in docs/tools.json changes its line on the page.
         data = json.loads((self.tmp / "docs/tools.json").read_text(encoding="utf-8"))
         feature = data["tools"][0]["features"][0]
         feature.update(status="In progress", issue=901)
         (self.tmp / "docs/tools.json").write_text(json.dumps(data), encoding="utf-8")
         page = site_figures.generate(self.tmp)
-        line = page[page.index(f"<strong>{feature['name']}</strong>"):]
-        line = line[:line.index("</li>")]
-        self.assertIn('<span class="badge status-in-progress">In progress</span>', line)
-        self.assertIn("issues/901", line)
+        end = page.index(f"<strong>{feature['name']}</strong>")
+        line = page[page.rindex("<li>", 0, end):page.index("</li>", end)]
+        self.assertIn('<span class="dot dot-in-progress"><span class="visually-hidden">In progress: </span></span>', line)
+        self.assertNotIn("badge", line)
+        self.assertNotIn("issues/901", line)
+
+    def test_each_tool_is_one_full_width_row_with_its_features_beside_it(self):
+        # #781: the Tools section reads in order, one tool per row; only the install boxes flow in columns.
+        page = site_figures.generate(self.tmp)
+        self.assertIn('<ul class="tools">', page)
+        self.assertNotIn("cards flow", page)
+        card = page[page.index('<li class="card tool">'):]
+        card = card[:card.index("    </li>")]
+        self.assertLess(card.index('class="tool-side"'), card.index('class="features"'))
 
     def test_a_regression_issue_turns_a_released_tool_broken_with_its_reason(self):
         # #436: the README showed Broken with its reason and issue; the page kept the typed status.

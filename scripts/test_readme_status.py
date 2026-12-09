@@ -66,14 +66,14 @@ class Vocabulary(unittest.TestCase):
         html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr><td><b>A</b> (app)</td><td>x</td></tr>\n</table>\n'
         self.assertEqual(readme_status.bad_cells(html, ["🟡 Beta"]), (False, []))
 
-    def test_a_status_dot_before_the_name_passes(self):
-        # The Tools table holds each status at the end of its Name cell (owner, 2026-11-25).
-        row = '<td align="center"><p align="center"><img src="i.png"></p>{}&nbsp;<a href="r"><b>A</b></a><br>(plugin)</td>'
-        html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr>' + row + '<td>x</td></tr>\n</table>\n'
-        self.assertEqual(readme_status.bad_cells(html.format("🟡"), ["🟡 Beta"]), (True, []))
-        self.assertEqual(readme_status.bad_cells(html.format("🟣"), ["🟡 Beta"]), (True, [(3, "🟣")]))
-        # A smaller dot is the emoji inside <sub><sup> (owner, 2026-11-25).
-        self.assertEqual(readme_status.bad_cells(html.format("<sub><sup>🟡</sup></sub>"), ["🟡 Beta"]), (True, []))
+    def test_each_feature_line_starts_with_a_status_dot(self):
+        # The Tools table holds each status at the start of its feature's line (owner, 2026-12-09, #781).
+        row = '<td align="center"><p align="center"><img src="i.png"></p><b>A</b></td><td><br>{}<br><br></td>'
+        html = '<table>\n  <tr><th>Name</th><th>What it does</th></tr>\n  <tr>' + row + '</tr>\n</table>\n'
+        ok = "<sub><sup>🟡</sup></sub>&nbsp;<b>F</b>: x.<br><sub><sup>🟡</sup></sub>&nbsp;<b>G</b>: y."
+        self.assertEqual(readme_status.bad_cells(html.format(ok), ["🟡 Beta"]), (True, []))
+        self.assertEqual(readme_status.bad_cells(html.format(ok.replace("🟡", "🟣", 1)), ["🟡 Beta"]), (True, [(3, "🟣")]))
+        self.assertEqual(readme_status.bad_cells(html.format("<b>F</b>: no dot."), ["🟡 Beta"]), (True, [(3, "<b>F</b>:")]))
 
     def test_a_table_without_status_is_ignored(self):
         self.assertEqual(readme_status.bad_cells("| A | B |\n| :--- | :--- |\n| x | y |\n", ["🟡 Beta"]), (False, []))
