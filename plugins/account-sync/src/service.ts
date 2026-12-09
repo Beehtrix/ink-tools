@@ -19,6 +19,7 @@ import {createSecretStore, importSecretDrops, readGoogleClient} from './secretSt
 import {loadSettings, saveSettings} from './settingsStore';
 import {todoIntervalsOf} from '@ink-tools/sync-core';
 import {Cadence, createSyncRunner, SyncDevice, SyncRunner, SyncSnapshot} from './sync';
+import {deviceSyncState} from './syncState';
 
 const secrets = createSecretStore(getPluginDirPath);
 
@@ -32,6 +33,8 @@ export const device: SyncDevice = {
   probe: capabilities => probeAll(BUNDLED_DESCRIPTOR, deviceReader(), capabilities),
   fetch: (url, init) => fetch(url, init),
   now: () => Date.now(),
+  // Links, unconfirmed writes and the Todoist cache survive a restart (#765).
+  syncState: deviceSyncState(),
 };
 
 export const bridgeSync: SyncRunner = createSyncRunner(device);

@@ -23,6 +23,8 @@ export type TextFiles = {
   deleteFile?: (path: string) => Promise<unknown>;
   /** Each file of a folder with its bytes, null for a folder that is not there (#645). */
   listSizes?: (path: string) => Promise<{name: string; bytes: number}[] | null>;
+  /** Moves a file over another, the last step of the sync state's atomic write (#765). */
+  moveFile?: (from: string, to: string) => Promise<null>;
 };
 
 /** The Java module's name: one golden file the Java test reads too (#295). */

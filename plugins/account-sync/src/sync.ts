@@ -4,8 +4,10 @@
  * timers `index.js` passes (the native ones, #283). Before
  * this, no code on the tablet called `runBridgeSync`. This file binds sync-core's runner to the
  * device: the saved Settings, the sign-in files (#90), the device probe (#43) and the Calendar and
- * To-Do stores over the content providers. It keeps the state between passes and the runs Settings
- * shows (#88), in memory: «last synced» is the last run since the plugin host started (#39).
+ * To-Do stores over the content providers. It keeps the state between passes on disk, one state and
+ * one Todoist cache per mode (`syncState.ts`, #765), read once per mode while the host lives, so a
+ * restart never makes a task again; the runs Settings shows stay in memory: «last synced» is the
+ * last run since the plugin host started (#39).
  */
 import {
   ACCOUNT_PROVIDERS,
@@ -16,6 +18,13 @@ import {
   BridgeSettings,
   BridgeState,
   CalendarSource,
+  createOutbox,
+  jsonBytes,
+  Outbox,
+  SYNC_CACHE_MAX_BYTES,
+  syncMode,
+  SyncMode,
+  todoistCacheCodec,
   DEFAULT_TODO_INTERVALS,
   TodoIntervals,
   createCalDavProvider,
@@ -63,6 +72,7 @@ import type {SecretDrop} from './secretStore';
 import {capabilitiesOf, probeDetails, probeProblems} from './probe';
 import {createPassTracker, LastError, lastErrorOf, PassTracker, watched} from './progress';
 import {logBlocked, logRun} from './statusText';
+import type {SyncStateFiles} from './syncState';
 
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
@@ -113,6 +123,8 @@ export interface SyncDevice {
   log?: (line: string) => void;
   /** A new, unique UID for an event made on the tablet and sent to iCloud (#30); tests fix it. */
   newUid?: () => string;
+  /** The state and cache files of each mode (#765); absent, the state lives in memory until the host stops. */
+  syncState?: SyncStateFiles;
 }
 
 /** A UID for an iCloud event made on the tablet: the time and a random part, never a person's data. */
@@ -266,6 +278,8 @@ export async function buildModules(
   titles?: TitleSettings,
   /** A device round's one Todoist project (`BridgeSettings.todoistProject`, #423); absent is the whole account. */
   todoistProject?: string,
+  /** The mode's Todoist writes not confirmed yet (#765); absent, one in memory. */
+  outbox?: Outbox,
 ): Promise<BridgeModules> {
   const modules: BridgeModules = {};
   // Without the content providers the probe cannot have passed, so no module is in the plan.
@@ -311,7 +325,7 @@ export async function buildModules(
       provider =
         token === null
           ? null
-          : createTodoistProvider({token, fetch: device.fetch, cache: todoist, titles});
+          : createTodoistProvider({token, fetch: device.fetch, cache: todoist, titles, outbox});
       if (token !== null) {
         const options = {token, fetch: device.fetch};
         accounts.readers.todoist = () => fetchTodoistAccount(options);
@@ -326,7 +340,7 @@ export async function buildModules(
       const [todoProvider, todoStore] = todoistProject
         ? [scopedProvider(provider, todoistProject), scopedStore(stores.tasks, todoistProject)]
         : [provider, stores.tasks];
-      modules.todo = {provider: watch(todoProvider), store: watch(todoStore), progress: tracker?.sink};
+      modules.todo = {provider: watch(todoProvider), store: watch(todoStore), progress: tracker?.sink, outbox};
     }
   }
   return modules;
@@ -445,11 +459,82 @@ async function keepSettings(
   }
 }
 
+/** One mode's state between passes (#765): its links and times, its Todoist cache and its unconfirmed writes. */
+interface ModeState {
+  state: BridgeState;
+  /** Todoist's tasks and sync token between passes, so a pass reads only what changed (#680). */
+  cache: TodoistCache;
+  outbox: Outbox;
+  /** The cache's sync token when it was last read or written, so an unchanged cache is not written again. */
+  savedToken?: string;
+}
+
 export function createSyncRunner(device: SyncDevice): SyncRunner {
   const log = device.log ?? console.log;
-  let state: BridgeState = initialBridgeState();
-  /** Todoist's tasks and sync token between passes, so a pass reads only what changed (#680). */
-  const todoist = todoistCache();
+  const files = device.syncState;
+  /** Each mode's state, read from its files once while the host lives. */
+  const modes = new Map<SyncMode, ModeState>();
+  const saveState = async (mode: SyncMode, m: ModeState) => {
+    await files?.state(mode).save({...m.state, outbox: m.outbox.entries()});
+  };
+  /**
+   * The mode's state, read once. An unreadable state file is the pass's problem, and nothing runs:
+   * a pass with no links would make every linked task again (#765). An unreadable cache is only
+   * rebuilt: it is deleted and the pass reads Todoist in full.
+   */
+  const modeState = async (mode: SyncMode): Promise<ModeState | {problem: string}> => {
+    const known = modes.get(mode);
+    if (known) {
+      return known;
+    }
+    let state = initialBridgeState();
+    let cache = todoistCache();
+    if (files) {
+      const loaded = await files.state(mode).load();
+      if (!loaded.ok) {
+        return {problem: `the saved sync state did not read, so nothing was synced: ${loaded.message}`};
+      }
+      state = loaded.value;
+      const cached = await files.cache(mode).load();
+      if (cached.ok) {
+        cache = cached.value;
+      } else {
+        log(`[Bridge] sync: the Todoist cache did not read, so it is read in full: ${cached.message}`);
+        await files.cache(mode).clear().catch(e => log(`[Bridge] sync: the Todoist cache was not removed: ${(e as Error).message}`));
+      }
+    }
+    const m: ModeState = {state, cache, outbox: createOutbox(state.outbox ?? [], () => saveState(mode, m)), savedToken: cache.syncToken};
+    modes.set(mode, m);
+    return m;
+  };
+  /**
+   * Writes the mode's state, then its cache when its token moved and it fits its bound. A failure is
+   * logged; the state stays in memory for the host's life.
+   */
+  const keep = async (mode: SyncMode, m: ModeState) => {
+    if (!files) {
+      return;
+    }
+    try {
+      await saveState(mode, m);
+    } catch (e) {
+      log(`[Bridge] sync: the sync state was not saved: ${(e as Error).message}`);
+    }
+    if (m.cache.syncToken === m.savedToken) {
+      return;
+    }
+    const bytes = jsonBytes(todoistCacheCodec.encode(m.cache));
+    if (bytes > SYNC_CACHE_MAX_BYTES) {
+      log(`[Bridge] sync: the Todoist cache holds ${bytes} bytes, past its ${SYNC_CACHE_MAX_BYTES}, so it is not kept; the next start reads Todoist in full`);
+      return;
+    }
+    try {
+      await files.cache(mode).save(m.cache);
+      m.savedToken = m.cache.syncToken;
+    } catch (e) {
+      log(`[Bridge] sync: the Todoist cache was not saved: ${(e as Error).message}`);
+    }
+  };
   let current: SyncSnapshot = {running: false, runs: {}, probe: {}};
   let pass: Promise<SyncSnapshot> | null = null;
   /** True while `pass` holds a removal, not a sync pass. */
@@ -519,6 +604,12 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         log(`[Bridge] sync: the device check failed: ${(e as Error).message}`);
       }
     }
+    const mode = syncMode(settings.value);
+    const kept = await modeState(mode);
+    if ('problem' in kept) {
+      log(`[Bridge] sync: not run: ${kept.problem}`);
+      return {...current, running: false, step: undefined, problem: kept.problem};
+    }
     const plan = activePlan(settings.value, availability(statuses));
     // The log keeps the probe's details; the status shows only its sentences (#417).
     const details = probeDetails(statuses);
@@ -541,20 +632,22 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         settings.value.defaultCalendarId,
         accounts,
         tracker,
-        todoist,
+        kept.cache,
         titles,
         settings.value.todoistProject,
+        kept.outbox,
       );
       if (settings.value.todoistProject && plan.modules.includes('todo')) {
         log(`[Bridge] sync todo: only the project «${settings.value.todoistProject}» and its lists, a device round's setting`);
       }
-      const done = await runBridgeSync(plan, modules, state, device.now);
-      state = done.state;
+      const done = await runBridgeSync(plan, modules, kept.state, device.now);
+      kept.state = done.state;
+      await keep(mode, kept);
       lastError = lastErrorOf(tracker.failures(), Object.values(done.runs) as ModuleRun[]);
       tracker.phase('accounts');
       const todo = done.runs.todo;
       const rewrote = todo && !todo.notRun && !todo.errors.length ? titles.earlier ?? [] : [];
-      await keepSettings(device, state, accounts, movedIn, log, rewrote);
+      await keepSettings(device, kept.state, accounts, movedIn, log, rewrote);
       log(tracker.finish());
       for (const [id, r] of Object.entries(done.runs) as [
         ModuleId,
@@ -566,7 +659,7 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     } else if (movedIn.length) {
       // A sign-in moved in on a pass that runs no module (the load pass, or every module blocked):
       // forget the replaced account's name now, so its row never names the account signed out of.
-      await keepSettings(device, state, noAccountReads(), movedIn, log);
+      await keepSettings(device, kept.state, noAccountReads(), movedIn, log);
     }
     return {running: false, runs, probe, lastError};
   };
@@ -584,23 +677,30 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     if (!stores) {
       return {removed: 0, errors: ['the Calendar and To-Do are not reachable in this build']};
     }
-    if (module === 'calendar') {
-      const result = await removeCalendarRows(stores.calendar, progress);
-      state = {...state, calendar: {lastSync: device.now(), baseline: []}};
-      return result;
-    }
-    // A device round's project limits the removal as it limits the sync (#423).
+    // A device round's project limits the removal as it limits the sync (#423), in its own mode's state.
     const loaded = await device.loadSettings();
     if (!loaded.ok) {
       return {removed: 0, errors: [`the settings did not load: ${loaded.message}`]};
+    }
+    const mode = syncMode(loaded.value);
+    const kept = await modeState(mode);
+    if ('problem' in kept) {
+      return {removed: 0, errors: [kept.problem]};
+    }
+    if (module === 'calendar') {
+      const result = await removeCalendarRows(stores.calendar, progress);
+      kept.state = {...kept.state, calendar: {lastSync: device.now(), baseline: []}};
+      await keep(mode, kept);
+      return result;
     }
     const project = loaded.value.todoistProject;
     if (project) {
       log(`[Bridge] remove todo: only the project «${project}» and its lists, a device round's setting`);
     }
     const tasks = project ? scopedStore(stores.tasks, project) : stores.tasks;
-    const {links, ...result} = await removeImportedTasks(tasks, state.links, progress);
-    state = {...state, links};
+    const {links, ...result} = await removeImportedTasks(tasks, kept.state.links, progress);
+    kept.state = {...kept.state, links};
+    await keep(mode, kept);
     return result;
   };
 

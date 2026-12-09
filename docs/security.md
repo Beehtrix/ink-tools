@@ -109,6 +109,13 @@ how to rotate it ([#277](https://github.com/martonpaulo/ink-tools/issues/277)). 
 | `ACCOUNT_SYNC_GOOGLE_OAUTH_CLIENT` | `inkctl google login` and `inkctl secret set google-client` | Create a new «Desktop app» client in the Google Cloud console, store its JSON here, delete the old client the same day. |
 | `ACCOUNT_SYNC_GOOGLE_REFRESH_TOKEN` | Written by `inkctl google login`, sent by `inkctl secret set google`; with `calendar.app.created`, `inkctl sandbox google` makes and deletes only the calendars it made ([#297](https://github.com/martonpaulo/ink-tools/issues/297)) | Revoke it at myaccount.google.com/permissions, then run `inkctl google login`. The Google app is published, so the token does not expire after 7 days ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); the consent screen shows «Google hasn't verified this app», and the app is capped at 100 users. |
 
+Account Sync's sync state files, `sync-state.<mode>.json` and `sync-cache.<mode>.json` in the
+private plugin folder, hold task titles, ids and the Todoist sync token, never a sign-in secret: the
+cache names its account by a digest of the token (`accountKey`), so a changed token reads Todoist
+in full and nothing is written in its place ([#765](https://github.com/martonpaulo/ink-tools/issues/765)).
+Each file is read through a versioned codec that checks every field, and one that does not read
+stops the sync with its reason instead of starting with no links.
+
 ## Tokens sent from the phone
 
 A Todoist token reaches the tablet with nothing typed on it and no relay (owner D173 B,

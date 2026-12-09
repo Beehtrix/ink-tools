@@ -79,6 +79,16 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   `inkctl plugin action account-sync settings --set todoistProject=… --set modules.todo=true --set providers.todoist=true`
   makes the sync and the removal see only that project, its subprojects and their tablet lists
   (sync-core's `scope.ts`, no repair), and `--restore` puts every switch back; the answer's `now` is the read-back.
+- **Sync state on disk** ([#765](https://github.com/martonpaulo/ink-tools/issues/765)): `src/syncState.ts` keeps, per mode (normal, and
+  Test Mode while `todoistProject` is set), `sync-state.<mode>.json` (links, the deleted record, the
+  Todoist writes not confirmed yet, the Calendar's times) and `sync-cache.<mode>.json` (Todoist's
+  items and sync token, at most `SYNC_CACHE_MAX_BYTES`) in the private folder, through plugin-files'
+  durable store: each write goes to `<file>.tmp`, then `moveFile` over the file. The runner reads
+  them once per mode, writes the state after each pass and each removal, and the outbox writes it
+  before a Todoist command is sent, so a restart re-sends the same command id and Todoist runs it once.
+  A state file that does not read stops the sync with its reason; a cache that does not read is
+  removed and Todoist is read in full. Settings › Storage shows «Sync State» (kept) and «Todoist
+  Cache», which Free removes.
 - **Progress and timing** ([#675](https://github.com/martonpaulo/ink-tools/issues/675)): sync-core reports each Calendar step with its count
   (`progress.ts`), and `src/progress.ts` wraps the To-Do calls for theirs; a pass logs one `[Bridge] timing:` line,
   each step's time in the order it ran. Settings shows the step («Sending to Google, 12 of 40») with ui-kit's
