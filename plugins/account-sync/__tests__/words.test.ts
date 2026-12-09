@@ -8,7 +8,7 @@ import {namesBreakingRule, namesByKey} from '@ink-tools/ui-kit/wordsTest';
 import {copy} from '../src/copy';
 
 const NAMES =
-  /^(title|settings\.error|storage\.[a-z]+|app\.[a-z]+|module\.(todo|calendar|digest|switch)|provider\.(?!icloud)[a-z]+|sync\.button|remove\.title|account\.title|connect\.(button|label|title|save|todoist\.token|icloud\.appleId|icloud\.appSpecific)|signOut\.(button|yes)|sendTabletOnly\.button|defaultCalendar\.title|ics\.(caption|add)|titles\.(title|discard\.yes|preview|priority|repeat|comments|attachments|labels|time|timeFormat|parent|parent\.min|parent\.max|show\.[a-z]+|count\.[a-z]+|field\.[a-zA-Z]+|restore|restore\.button))$/;
+  /^(title|settings\.error|storage\.(?!removed)[a-z]+|app\.[a-z]+|module\.(todo|calendar|digest|switch)|provider\.(?!icloud)[a-z]+|sync\.button|remove\.title|account\.title|connect\.(button|label|title|save|todoist\.token|icloud\.appleId|icloud\.appSpecific)|signOut\.(button|yes)|sendTabletOnly\.button|defaultCalendar\.title|ics\.(caption|add)|titles\.(title|discard\.yes|preview|priority|repeat|comments|attachments|labels|time|timeFormat|parent|parent\.min|parent\.max|show\.[a-z]+|count\.[a-z]+|field\.[a-zA-Z]+|restore|restore\.button))$/;
 
 test('names take title case and no closing mark', () => {
   const names = Object.fromEntries(
