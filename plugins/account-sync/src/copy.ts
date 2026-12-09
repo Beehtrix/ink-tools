@@ -1,4 +1,4 @@
-import {CANCEL_TEXT, CLEAR_LABEL, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, CLEAR_LABEL, PREVIEW_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
@@ -265,7 +265,7 @@ export const copy = {
   'titles.marks': 'Todoist Titles: Marks',
   'titles.discard': 'Discard changes that were not saved?',
   'titles.discard.yes': 'Discard',
-  'titles.preview': 'Preview',
+  'titles.preview': PREVIEW_TEXT,
   'titles.marks.preview': 'Marks Preview',
   'titles.preview.note': 'Titles change on the tablet with the next sync.',
   'titles.priority': 'Priority',
