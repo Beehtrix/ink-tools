@@ -20,10 +20,12 @@ import {
   type StorageMeasure,
 } from '@ink-tools/ui-kit';
 import plugin from './PluginConfig.json';
+import nativeModules from './native-modules.json';
 import {
   armBackKey,
   closePluginView,
   confirm,
+  languageNames,
   probeSharedFolder,
   requestPermission,
 } from '@ink-tools/sn-adapter/official';
@@ -89,9 +91,26 @@ type StorageProps = {
   developer?: DeveloperToolsPort;
 };
 
+/**
+ * The tablet's own name of each language (#500), from sn-adapter's language facts module; on a
+ * failure, logged, ink-core's table names them, so the screen still lists every language.
+ */
+export function platformLanguageNames(
+  tags: readonly string[],
+  modules?: Record<string, unknown>,
+  log: (line: string) => void = line => console.log(line),
+): Readonly<Record<string, string>> {
+  const names = languageNames(nativeModules.languages, tags, modules);
+  if (names.ok) {
+    return names.value;
+  }
+  log(`INKTOOLS ${nativeModules.languages}: language names: ${names.message}`);
+  return {};
+}
+
 /** The tablet's My Languages file, through Lookup's files module, and the shared folder's probe (#726). */
 const deviceMyLanguages = (): MyLanguagesDeps => ({
-  ...myLanguagesStore({readText, writeText}),
+  ...myLanguagesStore({readText, writeText}, tags => platformLanguageNames(tags)),
   check: myLanguagesCheck(probeSharedFolder, permission => requestPermission(permission)),
 });
 

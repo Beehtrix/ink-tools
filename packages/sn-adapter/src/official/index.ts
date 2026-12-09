@@ -17,6 +17,7 @@ export * from './foreground';
 export * from './headings';
 export * from './hostCopies';
 export * from './image';
+export * from './languageFacts';
 export * from './lasso';
 export * from './note';
 export * from './noteEdit';

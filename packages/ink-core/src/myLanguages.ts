@@ -130,14 +130,29 @@ export function myLanguageName(language: string): string {
 /**
  * What ui-kit's My Languages section reads and writes (`useMyLanguagesSection`), bound to a
  * plugin's file host: the list, its write, the languages one can add and each one's name.
+ * `platformNames`, called once with the offered tags, is the platform's {tag: own name}
+ * (sn-adapter's `languageNames`, #500) on the tablet: a language it names shows that name; one it
+ * does not, and every language when it is not given (Jest, the renders, the Mac), shows
+ * `MY_LANGUAGE_NAMES`', which stays the set offered.
  */
-export function myLanguagesStore(host: MyLanguagesHost) {
+export function myLanguagesStore(
+  host: MyLanguagesHost,
+  platformNames: (tags: readonly string[]) => Readonly<Record<string, string>> = () => ({}),
+) {
+  const names = platformNames(Object.keys(MY_LANGUAGE_NAMES).map(code => languageTag(code)));
+  const nameOf = (language: string): string => {
+    try {
+      return names[languageTag(language)] ?? myLanguageName(language);
+    } catch {
+      return myLanguageName(language);
+    }
+  };
   return {
     read: () => readMyLanguages(host),
     write: (languages: readonly string[]) => writeMyLanguages(host, languages),
-    offered: Object.entries(MY_LANGUAGE_NAMES)
-      .map(([code, label]) => ({value: languageTag(code), label}))
+    offered: Object.keys(MY_LANGUAGE_NAMES)
+      .map(code => ({value: languageTag(code), label: nameOf(code)}))
       .sort((a, b) => a.label.localeCompare(b.label)),
-    nameOf: myLanguageName,
+    nameOf,
   };
 }

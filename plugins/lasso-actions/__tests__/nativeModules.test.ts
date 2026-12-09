@@ -10,6 +10,7 @@ test('the Java registers every module under its golden name', () => {
   const java = {
     files: 'native/com/lookup/files/LookupFilesPackage.java',
     image: 'native/com/lookup/files/LookupFilesPackage.java',
+    languages: 'native/com/lookup/files/LookupFilesPackage.java',
   };
   expect(unregisteredNames(path.join(__dirname, '..'), nativeModules, java)).toEqual([]);
 });
