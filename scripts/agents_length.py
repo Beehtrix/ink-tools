@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse an AGENTS.md over the line cap the root AGENTS.md › Route map sets for it.
+"""Refuse an AGENTS.md over its line cap, and a root AGENTS.md that names a missing `docs/` path.
 
     agents_length.py [--root DIR]
 
@@ -7,7 +7,9 @@ Every session loads these files whole, so the route map caps a module's own AGEN
 file; this gate reads both caps from that sentence, the one owner of the numbers, on every change,
 so a long file never lands (`apps/note-editor/AGENTS.md` reached 175 lines unseen). An AGENTS.md
 below a `fixtures` or `testdata` folder is test input, not guidance. Reads `git ls-files`, so
-untracked files never count. Prints one `path: N lines, over CAP` line per file.
+untracked files never count. Prints one `path: N lines, over CAP` line per file. The root file also
+fails on a `docs/...` path, linked or in code, that is no tracked file or folder, so a rule never
+points at a register nobody wrote (`docs/answered-suspicions.md`, 2026-12-09).
 Exit 0 with none, 1 with findings, 2 on a bad root or a route map with no caps.
 """
 import argparse
@@ -21,7 +23,17 @@ from case_check import tracked  # noqa: E402  one reader of the tracked files
 
 MODULE_CAP = re.compile(r"own `AGENTS\.md` of at most (\d+) lines")
 ROOT_CAP = re.compile(r"this file stays at most (\d+) lines")
+DOCS_PATH = re.compile(r"(?<![\w/.-])docs/[\w./-]*[\w/]")
 FIXTURE_DIRS = {"fixture", "fixtures", "testdata"}
+
+
+def missing_docs(text, tracked_paths):
+    """The sorted `docs/` paths `text` names that are no tracked file or folder."""
+    known = {"docs"}
+    for path in tracked_paths:
+        known.add(path)
+        known.update(str(parent) for parent in PurePosixPath(path).parents)
+    return sorted({found.rstrip("/") for found in DOCS_PATH.findall(text)} - known)
 
 
 def caps(root_text):
@@ -50,7 +62,8 @@ def main(argv=None):
     given = parser.parse_args(argv).root
     try:
         root = Path(given).resolve()
-        paths = [path for path in tracked(root) if PurePosixPath(path).name == "AGENTS.md"]
+        every = list(tracked(root))
+        paths = [path for path in every if PurePosixPath(path).name == "AGENTS.md"]
         files = {path: (root / path).read_text(encoding="utf-8") for path in paths}
     except (OSError, RuntimeError) as error:
         print("agents-length: cannot read %s: %s" % (given, error), file=sys.stderr)
@@ -62,7 +75,10 @@ def main(argv=None):
     found = over(files, *limits)
     for path, count, cap in found:
         print("%s: %d lines, over %d" % (path, count, cap))
-    return 1 if found else 0
+    absent = missing_docs(files["AGENTS.md"], every)
+    for path in absent:
+        print("AGENTS.md: names %s, which does not exist" % path)
+    return 1 if found or absent else 0
 
 
 if __name__ == "__main__":

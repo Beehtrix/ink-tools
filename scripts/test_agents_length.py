@@ -39,6 +39,21 @@ class Caps(unittest.TestCase):
             "apps/a/Tests/Fixtures/AGENTS.md": lines(9), "apps/a/README.md": lines(9),
         }, 5, 3), [])
 
+    def test_a_named_docs_path_must_exist(self):
+        """AGENTS.md named docs/answered-suspicions.md while the file did not exist."""
+        text = "Read `docs/answered-suspicions.md`, [a](docs/a.md#x), docs/sub/ and docs/gone.md."
+        self.assertEqual(agents_length.missing_docs(text, ["docs/a.md", "docs/sub/b.md"]),
+                         ["docs/answered-suspicions.md", "docs/gone.md"])
+        self.assertEqual(agents_length.missing_docs("see docs/a.md.", ["docs/a.md"]), [])
+
+    def test_main_fails_on_a_missing_docs_path(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            (root / "AGENTS.md").write_text(ROUTE_MAP + "Read `docs/gone.md`.\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "AGENTS.md"], check=True)
+            self.assertEqual(agents_length.main(["--root", str(root)]), 1)
+
     def test_reads_only_tracked_files(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
