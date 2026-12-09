@@ -15,11 +15,12 @@ import React from 'react';
 // the module's default export; the deep path's typings name a `Clipboard` export the file does not
 // have, so a named import there is undefined at run time (#405). shortcut: the core module is marked
 // for removal in a later React Native; move to its successor package when the pinned version drops it.
-import {Clipboard, ScrollView, StyleSheet, Text, ToastAndroid, useWindowDimensions, View} from 'react-native';
+import {Clipboard, ScrollView, StyleSheet, Text, useWindowDimensions, View} from 'react-native';
 import {Button} from './Button';
 import {COPIED_TEXT, COPY_LABEL} from './controlsCopy';
 import {metrics, textStyles} from './metrics';
 import {shared} from './styles';
+import {showToast} from './toast';
 
 /** The testID the renders find a code block by (`rawBreaks`, #405). */
 export const CODE_BLOCK_ID = 'code-block';
@@ -27,7 +28,7 @@ export const CODE_BLOCK_ID = 'code-block';
 /** Puts `text` on the tablet's clipboard and says so in a short toast, both public React Native API. */
 export const copyToClipboard = (text: string): void => {
   Clipboard.setString(text);
-  ToastAndroid.show(COPIED_TEXT, ToastAndroid.SHORT);
+  showToast(COPIED_TEXT);
 };
 
 export type CodeBlockProps = {

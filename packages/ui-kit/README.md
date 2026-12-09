@@ -221,6 +221,10 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
   `row` button outside a row, another button inside one, and two screen actions more than a row
   apart. While a finger is down, an ink bar lies along its bottom edge (`pressBar`), as the
   native button shows a press: one change, no animation ([#287](https://github.com/martonpaulo/ink-tools/issues/287)).
+- A passing result, such as «Copied.» or «Synced at 14:02.», is `showToast` (the entry
+  `@ink-tools/ui-kit/toast`): the system's own short toast, never a redrawn copy and never a
+  failure's only place. No other code calls `ToastAndroid`; `scripts/boundaries.py` rule
+  `toast-entry` fails one that does ([#775](https://github.com/martonpaulo/ink-tools/issues/775)).
 - Black fill marks the one primary action of a screen, such as Save or Start (`kind="primary"`).
 - A control that cannot act, a `Button` or a tile, is a dashed outline with its label in `#444444`
   on paper, never a black fill (`shared.disabledOutline`, `shared.disabledText`), and a line next

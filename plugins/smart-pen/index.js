@@ -2,7 +2,8 @@
  * @format
  */
 
-import {AppRegistry, Image, ToastAndroid} from 'react-native';
+import {AppRegistry, Image} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import App from './App';
 import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
@@ -64,7 +65,7 @@ const buttons = new Buttons({
   makeConverter: () =>
     converterFor({...DEVICE_CONVERT, onPenUp: router.onTextPenUp}),
   undo: DEVICE_UNDO,
-  toast: text => ToastAndroid.show(text, ToastAndroid.SHORT),
+  toast: showToast,
   errorTip,
   fail: problem => working.hold(problem),
   needs: problem => working.hold(problem, 'needs'),

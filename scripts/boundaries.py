@@ -69,6 +69,9 @@ The rules are `docs/architecture.md` › Layer rules:
   shortcut: a failure is told by its words, its `catch` and an `ok: false` it returns; a toast of a
   failure line returned from another function passes; upgrade to a typed failure port when one
   slips through.
+- `toast-entry`: no code under `plugins/` or `packages/` names `ToastAndroid` but ui-kit's one toast
+  entry, `packages/ui-kit/src/toast.ts`, and its own test (#775): a passing result is ui-kit's
+  `showToast`, so every plugin shows the same native toast, and a test spies on that entry.
 - `kit-word`: no plugin's copy module (`plugins/<name>/src/copy.ts`, or a module's own
   `copy.ts` under `src/`, #719) writes a word ui-kit owns as its
   own value (#529): the string constants of `packages/ui-kit/src/controlsCopy.ts` and `problem.ts`,
@@ -206,6 +209,11 @@ FAILURE_WORD = re.compile(r"error|fail|refus|permission", re.IGNORECASE)
 FAILURE_VALUE = re.compile(r"\bok\s*:\s*false\b")
 HELD = re.compile(r"\b(?:hold|fail|needs|ask)\(|\bthrow\b|\bset\w*(?:Problem|Error)\(")
 STRING = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`""")
+# React Native's toast module, used (`ToastAndroid.show`, an import), not named in a comment (#775).
+TOAST_MODULE = re.compile(r"\bToastAndroid\b\s*[.,}]")
+# ui-kit's one toast entry and its test, the only code that calls the system toast (#775).
+TOAST_OWNERS = {"packages/ui-kit/src/toast.ts", "packages/ui-kit/__tests__/toast.test.ts"}
+TOAST_SCOPE = ("plugins/", "packages/")
 # The plugin files whose failure toasts stood alone when the toast rule landed (#259); #428 emptied it.
 PENDING_TOASTS = {}
 # A plugin's Settings (#719): ui-kit's Settings mark, a root view's settings save, and the split layout.
@@ -738,6 +746,8 @@ def findings(root, pending=PENDING_CONTROLS, pending_host=None, pending_toasts=N
                 found.append((rel, number, "url", "uses React Native's URL, whose getters throw; take parseUrl of sync-core"))
             if VENDOR.search(line) and not test and not VENDOR_TEST_PARTS & set(rel.split("/")[:-1]) and rel not in READER_FILES:
                 found.append((rel, number, "vendor", VENDOR_TEXT % VENDOR.search(line).group(0).strip(" /'\"(")))
+            if suffix in SCRIPT and rel.startswith(TOAST_SCOPE) and rel not in TOAST_OWNERS and TOAST_MODULE.search(line):
+                found.append((rel, number, "toast-entry", "calls ToastAndroid; show a passing result with ui-kit's showToast (@ink-tools/ui-kit/toast)"))
             if exempt:
                 continue
             if suffix in SCRIPT:

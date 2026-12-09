@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {Text, ToastAndroid} from 'react-native';
+import {Text} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import {Button, ChoiceList, ConfirmedRow, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
 import type {ConfirmAsk, DeveloperToolsPort, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
@@ -147,7 +148,7 @@ export function SettingsView({
     if (on) {
       requestSettings();
     }
-    const onItem = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
+    const onItem = showToast;
     setBackground({native, host: noteHost, alias: ALIAS, onItem}, on).then(saved => {
       if (!saved) {
         // Not saved: the switch shows what is saved.
@@ -167,7 +168,7 @@ export function SettingsView({
     });
     if (shown.problem !== null) {
       setSettings(current => (current === null ? current : {...current, [key]: shown.on}));
-      ToastAndroid.show(shown.problem, ToastAndroid.SHORT);
+      showToast(shown.problem);
     }
   };
 

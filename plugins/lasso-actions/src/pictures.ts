@@ -8,7 +8,7 @@
  * One press runs at a time across both buttons (the shared press guard, #93). A missing permission
  * opens Lookup's view, which asks for it (App.tsx).
  */
-import {ToastAndroid} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import {checkLookup, LassoPlace, Rect} from '@ink-tools/ink-core';
 import {
   DEFAULT_ADAPTERS,
@@ -85,9 +85,9 @@ export const LOOKUP_PICTURES: PictureStore = {
   find: (result, contour) => findKept(result.id, contour),
   record: recordKept,
   lassoSkipped: () =>
-    ToastAndroid.show(copy['picture.unselected'], ToastAndroid.SHORT),
+    showToast(copy['picture.unselected']),
   stickerRefused: () =>
-    ToastAndroid.show(copy['sticker.pictureDrawing'], ToastAndroid.SHORT),
+    showToast(copy['sticker.pictureDrawing']),
   // Pasted and moved to the word, then laid on the page (#35).
   placeSticker: (path, target) => pasteStickerAt(path, target),
 };

@@ -1,11 +1,12 @@
 /** The one box for raw text (#405): half the window high, up and down only with wrapped lines, a monospaced face, «Copy». */
 import React from 'react';
-import {Clipboard, StyleSheet, ToastAndroid, useWindowDimensions} from 'react-native';
+import {Clipboard, StyleSheet, useWindowDimensions} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {CODE_BLOCK_ID, CodeBlock, metrics} from '../src';
 import {Box, Measured, rawBreaks} from '../renders/rules';
 import {screenBreaks} from '../src/screenBreaks';
 import {COPIED_TEXT} from '../src/controlsCopy';
+import * as toastEntry from '../src/toast';
 
 const LONG = `runtime keys: ${Array.from({length: 40}, (_, i) => `sampleKey${i}`).join(',')}`;
 
@@ -64,13 +65,13 @@ describe('CodeBlock (#405)', () => {
   // passed its own copy let a broken import ship (device round 6, #405).
   it('copies the whole text to the clipboard with «Copy» and says so, and offers no Copy with nothing to copy', () => {
     const setString = jest.spyOn(Clipboard, 'setString');
-    const toast = jest.spyOn(ToastAndroid, 'show');
+    const toast = jest.spyOn(toastEntry, 'showToast').mockImplementation(() => {});
     const tree = mount([LONG, 'probe done']);
     const button = tree.root.find(node => node.props.accessibilityLabel === 'Copy: Sample output' && node.props.nativeID !== undefined);
     expect(button.props.nativeID).toBe('button-secondary');
     act(() => button.props.onPress());
     expect(setString).toHaveBeenCalledWith(`${LONG}\nprobe done`);
-    expect(toast).toHaveBeenCalledWith(COPIED_TEXT, ToastAndroid.SHORT);
+    expect(toast).toHaveBeenCalledWith(COPIED_TEXT);
     expect(mount([]).root.findAll(node => node.props.accessibilityLabel === 'Copy: Sample output')).toHaveLength(0);
   });
 

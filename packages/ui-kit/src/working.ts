@@ -25,7 +25,7 @@ export type WorkingPorts = {
   show: () => Promise<unknown>;
   /** Closes the plugin view (`closePluginView`). */
   close: () => Promise<unknown>;
-  /** A short message over the note (`ToastAndroid`, docs/supernote.md). */
+  /** A short message over the note: ui-kit's `showToast` (#775, docs/supernote.md). */
   toast: (text: string) => void;
   log: (line: string) => void;
   copy: {

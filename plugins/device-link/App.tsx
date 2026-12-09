@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {ToastAndroid} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import {armBackKey as armModule, closePluginView} from '@ink-tools/sn-adapter/official';
 import {useArmOnRoot, useBackKey, useWorking, WorkingStrip} from '@ink-tools/ui-kit';
 import {relay, Relay} from './src/native';
@@ -68,7 +68,7 @@ export default function App({
   useEffect(() => onSettingsRequested(setSettingsAsked), []);
   useEffect(() => onTextState(setTexting), []);
   useEffect(() => onPickState(setPicking), []);
-  const toast = (line: string) => ToastAndroid.show(line, ToastAndroid.SHORT);
+  const toast = showToast;
   const closeSettings = () => {
     settingsClosed();
     close();

@@ -2,7 +2,7 @@
  * The text box a text button writes below the lassoed word, and the device lasso read it starts
  * from, shared by «Insert definition» (#115) and «Insert translation» (#158).
  */
-import {ToastAndroid} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import {
   charsPerLine,
   checkLookup,
@@ -114,10 +114,7 @@ export async function insertBox(
   return {ok: true, rect};
 }
 
-/** A short toast at the bottom of the note (docs/supernote.md, «What a plugin can show»). */
-export function showToast(text: string): void {
-  ToastAndroid.show(text, ToastAndroid.SHORT);
-}
+export {showToast};
 
 /** The Error state of a lasso that is a pasted piece with no place on the page yet (#165, #428). */
 export const UNPLACED: Problem = {

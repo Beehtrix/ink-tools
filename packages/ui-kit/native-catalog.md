@@ -310,6 +310,7 @@ Read 2026-11-26 from «Real-Time Text on» (Real-Time Conversion). Crop: `811, 2
 - A pill of 297 x 92 px with fully rounded ends, filled grey 240 (`#F0F0F0`), no border.
 - Dark text about 25 px high, centred on x 960.
 - It sits just above the page bar, which starts at y 2444.
+- Ink Tools: `showToast` shows this system toast; nothing redraws it ([#775](https://github.com/martonpaulo/ink-tools/issues/775)).
 
 ## Keyboard
 

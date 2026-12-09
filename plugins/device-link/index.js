@@ -2,7 +2,8 @@
  * @format
  */
 
-import {AppRegistry, Image, ToastAndroid} from 'react-native';
+import {AppRegistry, Image} from 'react-native';
+import {showToast} from '@ink-tools/ui-kit/toast';
 import App from './App';
 import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
@@ -150,7 +151,7 @@ loadSettings(relay())
 
 function showLine(line) {
   closePluginView();
-  ToastAndroid.show(line, ToastAndroid.SHORT);
+  showToast(line);
 }
 
 /**
@@ -227,7 +228,7 @@ report(
       startTextSend(
         textDeps(
           () => closePluginView(),
-          line => ToastAndroid.show(line, ToastAndroid.SHORT),
+          showToast,
         ),
       ).catch(error => console.error(`Relay: send text failed: ${error.message}`));
       return true;

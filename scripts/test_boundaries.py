@@ -318,7 +318,7 @@ class Boundaries(unittest.TestCase):
                 "host.toast(copy['collection.added'](count));\n"
                 "if (missing) {\n  deps.toast(copy['press.permission']);\n  await deps.ask();\n}\n"
                 "} catch (error) {\n  toast(copy.failed);\n  throw error;\n}\n"
-                "export function showToast(text: string): void {\n  ToastAndroid.show(text, ToastAndroid.SHORT);\n}\n"
+                "export function showToast(text: string): void {\n  show(text);\n}\n"
                 "type Deps = {\n  toast(line: string): void;\n};\n"
                 "// toast(copy.failed) is only a comment\n"),
             "plugins/a/__tests__/run.test.ts": "toast(copy['error.unplaced']);\n",
@@ -332,7 +332,23 @@ class Boundaries(unittest.TestCase):
                 "this.host.toast(\n  copy['toast.failed'],\n);\n"),
             "plugins/a/App.tsx": "const done = () => showToast(copy.refused);\n",
         }), [("plugins/a/App.tsx", "toast"), ("plugins/a/src/run.ts", "toast"), ("plugins/a/src/run.ts", "toast"),
-             ("plugins/a/src/run.ts", "toast"), ("plugins/a/src/run.ts", "toast")])
+             ("plugins/a/src/run.ts", "toast"), ("plugins/a/src/run.ts", "toast-entry"), ("plugins/a/src/run.ts", "toast")])
+
+    def test_only_ui_kit_s_entry_calls_the_system_toast(self):
+        # #775: one native toast; a plugin, its test or another package names ToastAndroid only in a comment.
+        self.assertEqual(self.tree({
+            "packages/ui-kit/src/toast.ts": "import {ToastAndroid} from 'react-native';\nToastAndroid.show(text, ToastAndroid.SHORT);\n",
+            "packages/ui-kit/__tests__/toast.test.ts": "jest.spyOn(ToastAndroid, 'show');\n",
+            "plugins/a/src/notes.ts": "// never ToastAndroid.show here\n/** not `ToastAndroid` itself */\n",
+            "plugins/a/src/run.ts": "import {showToast} from '@ink-tools/ui-kit/toast';\nshowToast(copy.synced);\n",
+        }), [])
+        self.assertEqual(self.tree({
+            "plugins/a/index.js": "import {AppRegistry, ToastAndroid} from 'react-native';\n",
+            "plugins/a/__tests__/run.test.ts": "jest.spyOn(ToastAndroid, 'show');\n",
+            "packages/b/src/c.ts": "ToastAndroid.show(copy.synced, 0);\n",
+            "plugins/ink-tools-probe/src/d.ts": "import {ToastAndroid} from 'react-native';\n",
+        }), [("packages/b/src/c.ts", "toast-entry"), ("plugins/a/__tests__/run.test.ts", "toast-entry"),
+             ("plugins/a/index.js", "toast-entry"), ("plugins/ink-tools-probe/src/d.ts", "toast-entry")])
 
     def test_a_toast_of_a_variable_line_that_returns_a_failure_is_found(self):
         # #438: Collection's `stop(` toasted every failure by a variable line the words never named.

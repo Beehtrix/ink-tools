@@ -28,6 +28,7 @@ import {
 } from '../src/profile';
 import {defaultSettings} from '../src/settings';
 import * as insertTier from '@ink-tools/picture-search/insert';
+import * as toast from '@ink-tools/ui-kit/toast';
 
 // The shared insert, watched for the options each button passes (#35); it runs as it is.
 jest.mock('@ink-tools/picture-search/insert', () => {
@@ -403,25 +404,19 @@ describe('a press (#111)', () => {
 });
 
 test('a sticker refused for a drawing of raster images says so in one short toast (#35)', () => {
-  const {ToastAndroid} =
-    jest.requireActual<typeof import('react-native')>('react-native');
-  const show = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
+  const show = jest.spyOn(toast, 'showToast').mockImplementation(() => {});
   LOOKUP_PICTURES.stickerRefused?.();
   expect(show).toHaveBeenCalledWith(
     'This drawing is made of images, not lines, so it went in as an image.',
-    ToastAndroid.SHORT,
   );
   show.mockRestore();
 });
 
 test('an image left unselected over the ink says so in a short toast (#168)', () => {
-  const {ToastAndroid} =
-    jest.requireActual<typeof import('react-native')>('react-native');
-  const show = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
+  const show = jest.spyOn(toast, 'showToast').mockImplementation(() => {});
   LOOKUP_PICTURES.lassoSkipped?.();
   expect(show).toHaveBeenCalledWith(
     'The image touches your writing, so it is not selected.',
-    ToastAndroid.SHORT,
   );
   show.mockRestore();
 });
