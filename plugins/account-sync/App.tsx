@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   armBackKey,
   closePluginView,
@@ -216,8 +216,8 @@ export default function App({
   // account reads connected at once. A drop that did not read is deleted, so the screen asks to send
   // it again; the reason goes to the log only.
   const [dropNotice, setDropNotice] = useState<string | null>(null);
-  useEffect(() => {
-    let live = true;
+  const live = useRef(true);
+  const takeDrops = useCallback(() => {
     (importDrops ?? (() => importSecretDrops(folder)))()
       .then(drops => {
         drops.forEach(drop =>
@@ -228,7 +228,7 @@ export default function App({
           ),
         );
         const failed = drops.find(drop => !drop.moved);
-        if (!live) {
+        if (!live.current) {
           return;
         }
         if (failed) {
@@ -239,12 +239,16 @@ export default function App({
         }
       })
       .catch(e => log(`[Bridge] secrets: the drop folder check failed: ${(e as Error).message}`));
-    return () => {
-      live = false;
-    };
-    // Once per opening of Settings; a later drop waits for the next pass.
+    // Once per opening of Settings, the mount or a reopen (#737); a later drop waits for the next pass.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    live.current = true;
+    takeDrops();
+    return () => {
+      live.current = false;
+    };
+  }, [takeDrops]);
 
   // Whether Ink Tools Helper tells the app in front (#771): without it, the To-Do group says the
   // faster sync while To-Do is open needs it. Read once per opening of Settings.
@@ -299,17 +303,23 @@ export default function App({
   // older than the file: read it again whenever the view starts, by whichever event the host sends
   // on a reopen (lifecycle state 2, or the config click), as a press would save the old copy (#737).
   useEffect(() => {
+    const reopened = (by: string) => {
+      log(`[Bridge] settings: view reopened by ${by}: reading the settings and the drop folder again`);
+      load();
+      takeDrops();
+    };
     const stopLife = onLifecycle(state => {
       if (state === LifeState.start) {
-        load();
+        reopened('lifecycle 2');
       }
     });
-    const stopConfig = onConfigClick(load);
+    const stopConfig = onConfigClick(() => reopened('the config click'));
     return () => {
       stopLife();
       stopConfig();
     };
-  }, [load]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, takeDrops]);
 
   // A pass keeps each service's account in the settings file (#433): read it again after each
   // run, so the rows name it and a later switch change never writes the older file back.

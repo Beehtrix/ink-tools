@@ -7,7 +7,7 @@ import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {BANNER_ID, CLOSE_TEXT, DEVELOPER_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, openSection, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
 import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
-import {fail, FOREGROUND_PATH, ok, startConfigQueue, THROWN_CODE} from '@ink-tools/sn-adapter/official';
+import {fail, FOREGROUND_PATH, ok, registerSettingsEntry, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {PluginManager} from 'sn-plugin-lib';
 import App from '../App';
 import {copy} from '../src/copy';
@@ -588,12 +588,17 @@ describe('a reopened view reads the settings again (#737)', () => {
       return () => onMsg({state: 2});
     },
     'config click': () => {
-      // The host entry listens once at startup; its click reaches the mounted view.
-      startConfigQueue();
+      // index.js's own Settings entry listens once at startup; its click must reach the mounted view.
       const [{onClick}] = (PluginManager.registerConfigButtonListener as jest.Mock).mock.calls.at(-1)!;
       return onClick;
     },
   };
+
+  beforeEach(async () => {
+    (PluginManager.init as jest.Mock).mockResolvedValue(true);
+    (PluginManager.registerConfigButton as jest.Mock).mockResolvedValue(true);
+    await registerSettingsEntry(() => {});
+  });
 
   test.each(['lifecycle start', 'config click'] as const)('settings changed in the file while closed show on %s, and a switch saves them', async name => {
     const tree = await mount();
@@ -611,5 +616,28 @@ describe('a reopened view reads the settings again (#737)', () => {
     expect(saved.modules.calendar).toBe(false);
     expect(saved.providers.todoist).toBe(false);
     expect(saved.modules.todo).toBe(!outside.modules.todo);
+  });
+  test('a sign-in sent from the phone while the view was closed moves in on the reopen (#737, #714)', async () => {
+    const stored: Partial<Record<SecretProvider, string>> = {};
+    const secrets: SecretStore = {read: async p => stored[p] ?? null, remove: async () => {}, write: async () => {}};
+    const base = defaultSettings();
+    files[SETTINGS] = JSON.stringify({...base, modules: {...base.modules, todo: true}, providers: {...base.providers, todoist: true}});
+    let sent = false;
+    const importDrops = jest.fn(async () => {
+      if (!sent) {
+        return [];
+      }
+      sent = false;
+      stored.todoist = 'synthetic-token-5678';
+      return [{provider: 'todoist' as const, moved: true as const}];
+    });
+    const log = jest.fn();
+    const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={log} />);
+    expect(texts(tree)).not.toContain(copy['signIn.in']);
+    sent = true;
+    await act(async () => openedBy['config click']()());
+    expect(importDrops).toHaveBeenCalledTimes(2);
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
+    expect(log).toHaveBeenCalledWith('[Bridge] settings: view reopened by the config click: reading the settings and the drop folder again');
   });
 });
