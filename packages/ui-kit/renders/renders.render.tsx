@@ -20,7 +20,7 @@ import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
 import {chooseChromium} from './chromium';
 import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
-import {breaksOf, emptyPageBreaks, menuBreaks, pageCapBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
+import {breaksOf, emptyPageBreaks, menuBreaks, pageCapBreaks, popupBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
 import {KIT_SCREENS} from './kitScreens';
 import type {ReactTestRenderer} from 'react-test-renderer';
@@ -41,6 +41,7 @@ const NATIVE: Native = {
   rowHeight: metrics.rowHeight,
   screenPadding: metrics.screenPadding,
   radioListTrailingMargin: metrics.radioListTrailingMargin,
+  popupInset: metrics.popupInset,
   actionSpread: metrics.rowHeight,
 };
 
@@ -233,6 +234,8 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     report[screen.name].push(...repeatedTitleBreaks(measured.settingsTitles ?? []));
     // Every menu item has a function's name, and the divider runs to the bottom (#773).
     report[screen.name].push(...menuBreaks(measured, SERVICES));
+    // An open popup stays on the screen, off its row, its pointer between them (#777).
+    report[screen.name].push(...popupBreaks(measured));
     // Every later page of a paged list, checked as the first (#548): its next arrow pressed.
     // Each page's room and use are kept, to find a page left mostly empty (#594).
     const usage = [...(measured.pagedPages ?? []).slice(0, 1)];

@@ -61,8 +61,12 @@ export function measurePage() {
       box: shownX(el, boxOf(el.getBoundingClientRect())),
     }));
 
+  // An open tool popup's parts, by ui-kit's TOOL_POPUP_ID and its siblings (#777).
+  const POPUP = '[data-kind="tool-popup"]';
+  const BACKDROP = 'tool-popup-backdrop';
   const targets = [...document.querySelectorAll('[data-target]')]
-    .filter(el => shown(el) && getComputedStyle(el).pointerEvents !== 'none')
+    // The backdrop under an open popup takes a tap anywhere outside it, to close it: not a target of its own.
+    .filter(el => shown(el) && getComputedStyle(el).pointerEvents !== 'none' && el.getAttribute('data-kind') !== BACKDROP)
     .map(el => {
       const rect = el.getBoundingClientRect();
       return {
@@ -75,6 +79,7 @@ export function measurePage() {
         // The ui-kit kind (a button's level, a list row) and whether it sits in a list row (#411).
         kind: el.getAttribute('data-kind') ?? undefined,
         inRow: Boolean(el.parentElement?.closest(ROW)),
+        popup: Boolean(el.closest(POPUP)),
       };
     });
 
@@ -94,7 +99,15 @@ export function measurePage() {
     .map(el => {
       // A row in the right pane of two-pane Settings keeps the inset from that pane's edge (#668).
       const pane = el.closest('[data-kind="section-pane"]');
-      return {name: nameOf(el), box: boxOf(el.getBoundingClientRect()), clip: clipOf(el), pane: pane ? boxOf(pane.getBoundingClientRect()) : undefined};
+      // A row in an open tool popup keeps the popup's inset from its box instead (#777).
+      const popup = el.closest('[data-kind="tool-popup"]');
+      return {
+        name: nameOf(el),
+        box: boxOf(el.getBoundingClientRect()),
+        clip: clipOf(el),
+        pane: pane ? boxOf(pane.getBoundingClientRect()) : undefined,
+        popup: popup ? boxOf(popup.getBoundingClientRect()) : undefined,
+      };
     });
 
   // Each scroll view whose content runs past its end, with the list rows inside it (#548).
@@ -281,5 +294,10 @@ export function measurePage() {
         .map(text => (text.textContent ?? '').trim())
         .filter(Boolean),
     }));
-  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages, settingsTitles, menus};
+  // Each open tool popup, its pointer and the row it opened by (#777).
+  const popups = [...document.querySelectorAll(POPUP)].filter(shown).map(el => {
+    const part = (kind) => boxOf(el.parentElement.querySelector(`[data-kind="${kind}"]`).getBoundingClientRect());
+    return {box: boxOf(el.getBoundingClientRect()), pointer: part('tool-popup-pointer'), anchor: part('tool-popup-anchor')};
+  });
+  return {screen: boxOf(root.getBoundingClientRect()), targets, texts, scrolls, bars, rows, captions, radioLists, scrolled, media, looseImages, rings, pagedPages, settingsTitles, menus, popups};
 }

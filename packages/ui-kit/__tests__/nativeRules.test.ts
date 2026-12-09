@@ -36,6 +36,13 @@ describe('nativeBreaks (#411)', () => {
     expect(nativeBreaks(row(320), NATIVE)).toEqual(['module row is 130 units, over its fixed height 86']);
   });
 
+  it("holds a row in a tool popup to the popup's inset, not the screen's (#777)", () => {
+    const popup = box(600, 300, 960, 800);
+    const row = (left: number) => page({rows: [{name: 'Show Mark', box: box(left, 371, 927, 457), popup}]});
+    expect(nativeBreaks(row(633), {...NATIVE, popupInset: 33})).toEqual([]);
+    expect(nativeBreaks(row(627), {...NATIVE, popupInset: 33})).toEqual(['row «Show Mark» starts off the native inset 33']);
+  });
+
   it('passes a row action in its row, a destructive button across the width and one screen action', () => {
     expect(
       nativeBreaks(

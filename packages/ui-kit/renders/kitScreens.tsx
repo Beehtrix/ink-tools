@@ -3,10 +3,10 @@
  * (#548), a long choice list that pages with its radios at the native end (#546), a fixed part
  * under a paged list (#578) and images centred in their frame (#576). Synthetic data only.
  */
-import React from 'react';
+import React, {useState} from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
-import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, Chevron, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, PopupAction, PopupGrid, ToolPopup, useAnchor, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
 import {QrCode} from '@ink-tools/ui-kit/QrCode';
 import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
@@ -317,6 +317,61 @@ async function splitSettings(opens?: string): Promise<ReactTestRenderer> {
   return tree;
 }
 
+/** The sample marks of the popup's grid: twelve, three rows of four (#777). */
+const POPUP_MARKS = ['!!!', '!!', '!', '↻', '✎', '@', '#', '★', '☆', '✓', '→', '§'];
+/** The sample page's rows, each opening the popup: the renders open a top, a middle and a bottom one (#777). */
+const POPUP_ROWS = ['High Priority', 'Medium Priority', 'Low Priority', 'Repeats', 'Comments', 'Attachments', 'Labels', 'Due Date', 'Subtasks'];
+
+/** A row that opens the sample popup, anchored to it (#777). */
+function PopupRow({title, open, onOpen, onClose}: {title: string; open: boolean; onOpen: () => void; onClose: () => void}): React.JSX.Element {
+  const anchor = useAnchor();
+  const [mark, setMark] = useState(POPUP_MARKS[3]);
+  const [shown, setShown] = useState(true);
+  return (
+    <View ref={anchor.ref} onLayout={anchor.onLayout} collapsable={false}>
+      <ListRow title={title} subtitle={shown ? mark : 'Off'} trailing={<Chevron />} onPress={onOpen} />
+      {open && (
+        <ToolPopup title={title} anchor={anchor} onClose={onClose}>
+          <SwitchRow title="Show Mark" value={shown} onChange={setShown} />
+          <PopupGrid
+            choices={POPUP_MARKS.map(symbol => ({key: symbol, label: symbol, disabled: symbol === '#' ? 'The mark of Labels' : undefined}))}
+            value={mark}
+            onChoose={setMark}
+          />
+          <PopupAction label="Restore Default" onPress={() => setMark(POPUP_MARKS[3])} />
+        </ToolPopup>
+      )}
+    </View>
+  );
+}
+
+function PopupPage({opens}: {opens: string}): React.JSX.Element {
+  const [open, setOpen] = useState<string | null>(opens);
+  return (
+    <RowGroup>
+      {POPUP_ROWS.map(title => (
+        <PopupRow key={title} title={title} open={open === title} onOpen={() => setOpen(title)} onClose={() => setOpen(null)} />
+      ))}
+    </RowGroup>
+  );
+}
+
+/** Settings with the tool popup open on one of its rows (#777); on the Nomad its section shows first. */
+async function toolPopup(opens: string): Promise<ReactTestRenderer> {
+  forgetOpenSections();
+  return mount(
+    <SplitSettings
+      title="Sample Tool"
+      initial="marks"
+      sections={[
+        {key: 'marks', label: 'Sample marks', icon: 'marks', content: <PopupPage opens={opens} />},
+        {key: 'about', label: 'About', icon: 'about', content: <RowGroup note="A sample note about this tool." />},
+      ]}
+      onClose={noop}
+    />,
+  );
+}
+
 const FREED = async () => ({ok: true as const, value: {freedBytes: 0}});
 const NO = async () => ({ok: true as const, value: false});
 const KB = 1024;
@@ -444,6 +499,10 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'ui-kit-split-settings-open', render: () => splitSettings('Sample choices')},
   // A section that grows pages, the one Settings page allowed to (#715).
   {name: 'ui-kit-split-settings-grows', render: () => splitSettings('Sample list')},
+  // A small choice in a popup by its row, at the top, the middle and the bottom of a page (#777).
+  {name: 'ui-kit-tool-popup-top', render: () => toolPopup('High Priority')},
+  {name: 'ui-kit-tool-popup-middle', render: () => toolPopup('Repeats')},
+  {name: 'ui-kit-tool-popup-bottom', render: () => toolPopup('Subtasks')},
   {name: 'ui-kit-media-tall', render: () => mount(<Picture width={1920} height={2560} />)},
 ];
 

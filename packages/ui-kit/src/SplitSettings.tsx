@@ -28,6 +28,7 @@ import {metrics} from './metrics';
 import {NavIcon, type NavIconName} from './NavIcon';
 import {NavList} from './NavList';
 import {PagedColumn} from './PagedList';
+import {PopupLayer, PopupSlot} from './ToolPopup';
 import {RowGroup} from './SettingRows';
 import {shared} from './styles';
 import {TitleBar, type BarAction} from './TitleBar';
@@ -179,6 +180,18 @@ function Banner({text}: {text?: string}): React.JSX.Element | null {
   ) : null;
 }
 
+/** The Settings root, which holds the view's popups (#777): an open one is drawn last, over the rest. */
+function screen(children: React.ReactNode): React.JSX.Element {
+  return (
+    <PopupLayer>
+      <View nativeID={SETTINGS_ID} style={shared.screen}>
+        {children}
+        <PopupSlot />
+      </View>
+    </PopupLayer>
+  );
+}
+
 export function SplitSettings({title, sections, onClose, action, banner, initial, onBack}: SplitSettingsProps): React.JSX.Element {
   const {width} = useWindowDimensions();
   const split = width >= MIN_SPLIT_WIDTH;
@@ -231,8 +244,8 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
   );
 
   if (split) {
-    return (
-      <View nativeID={SETTINGS_ID} style={shared.screen}>
+    return screen(
+      <>
         <TitleBar
           paneTitle={title}
           title={sub?.label ?? shown?.label ?? ''}
@@ -253,12 +266,12 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
             {pageBody}
           </View>
         </View>
-      </View>
+      </>
     );
   }
   if (onPage) {
-    return (
-      <View nativeID={SETTINGS_ID} style={shared.screen}>
+    return screen(
+      <>
         <TitleBar
           title={sub?.label ?? shown.label}
           onClose={onClose}
@@ -267,11 +280,11 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
         />
         <Banner text={banner} />
         {pageBody}
-      </View>
+      </>
     );
   }
-  return (
-    <View nativeID={SETTINGS_ID} style={shared.screen}>
+  return screen(
+    <>
       <TitleBar title={title} onClose={onClose} onBack={onBack} action={action} />
       <Banner text={banner} />
       <PagedColumn>
@@ -287,7 +300,7 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
           ))}
         </RowGroup>
       </PagedColumn>
-    </View>
+    </>
   );
 }
 

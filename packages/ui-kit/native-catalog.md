@@ -27,6 +27,7 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 - [Rename dialog](#rename-dialog)
 - [Note menu](#note-menu)
 - [Eraser menu](#eraser-menu)
+- [Tool popup](#tool-popup)
 - [To-Do list](#to-do-list)
 - [Lasso toolbar](#lasso-toolbar)
 - [Toast](#toast)
@@ -295,6 +296,35 @@ Read 2026-11-26 from a tap on the selected eraser. Crop: `171, 709, 675, 786`.
 - A 1 px separator (`232, 1023, 553, 1`).
 - A pointer of 42 x 19 px (`134, 770, 42, 19`).
 
+## Tool popup
+
+Read 2026-12-10 ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) from two full-screen captures of 2026-12-03, kept
+off the repository: a note's pen popover and the [Eraser menu](#eraser-menu), each read pixel by
+pixel along a row or a column. ui-kit's `ToolPopup` draws it.
+
+- The box: 675 px wide in both (`popupWidth`; the eraser menu `171, 709, 675, 786`, the pen
+  popover `171, 143, 675, 386`), a 2 px ink border (`border`), corners of about 14 px
+  (`popupRadius`), and no shadow: the paper is white right past the border.
+- The title band: 133 px (`popupTitleHeight`), the title centred, then a 1 px line in the pen
+  popover (y 276); the eraser menu draws none there.
+- The content: 61 to 62 px in from the box's outer edge (`popupInset`; the pen popover's first
+  cell at x 233, the eraser's rows at x 232).
+- The pointer: a dot of 19 px (`pointerDot`) and a 5 px line (`markStroke`) on to the box, 42 x
+  19 px in all (`pointerLength`; the pen popover `273, 548, 19, 42`, down to its second box; the
+  eraser `134, 770, 38, 19`, at the box's left). The dot stands 18 px from what opened the popup
+  (`pointerGap`; the eraser's tool ends at x 115, the pen popover's first box at y 529), so the
+  box stands 60 px from it; the pointer is centred on it.
+- A grid cell: a ring of 100 px (`popupCell`) with a 1 px line (`lightLine`), one cell every
+  150 px (`popupCellPitch`; the pen types at x 282, 432, 582 and 733), four to a row. The chosen
+  cell's ring is about 7 px; ui-kit draws it in the selection border's stroke
+  ([Selection border](#selection-border)), as every chosen item.
+- A row action, «Restore Defaults»: 130 px high (`popupActionHeight`, `171, 1220, 675, 130`) under
+  a 1 px line, its label centred.
+- Ink Tools opens it below a Settings row, or above it when it does not fit there, never beside
+  it, since the row spans its pane; the pen popover's second box opens below its first the same
+  way. The renders fail a popup off the screen, over its row, or whose pointer does not stand
+  between them.
+
 ## To-Do list
 
 Read 2026-12-09 from the To-Do app's list of a test project, on the Manta, from a full-screen
@@ -380,7 +410,7 @@ native element met maps to one Ink Tools component, or to «new».
 | Small filled button | Wi-Fi («Scan» 193 x 79) | [Small filled button](#small-filled-button) | `Button` with `kind="primary"`; at a row's trailing edge, `ActionRow`'s `row` button ([#411](https://github.com/martonpaulo/ink-tools/issues/411)) |
 | Confirm dialog | a note's Delete This Page (`parentPanel` 1382 x 445; title «Prompt»; `dialog_tips_img` 75 x 75; `dialog_tips_message`; `dialog_cancel` and `dialog_fix` 198 x 84) | the cancel outlined, the action filled black, both 198 x 84 at the trailing edge | `showRattaDialog` (the host draws it) |
 | Menu popup | a note's sidebar › Page (`tv_title` «Page», items `tv_button` 448 x 139) | bordered box, bold title with a solid line under it, items 141 px, light lines in a group, solid between groups | new |
-| Tool popup | a document's pen menu («Pens»: sizes, a ⊖ slider ⊕, colour swatches, «Restore Defaults») | bordered box with a title, the chosen size ringed | new |
+| Tool popup | a document's pen menu («Pens»: sizes, a ⊖ slider ⊕, colour swatches, «Restore Defaults») | [Tool popup](#tool-popup) | `ToolPopup` with `PopupGrid` and `PopupAction` ([#777](https://github.com/martonpaulo/ink-tools/issues/777)) |
 | Sidebar button | a note (`button_container` 116 x 141, icon 63, `button_tag`); a document (119 x 116) | icon 63 px; the open tool in the selection border | none: plugins register their icon, the host draws it |
 | Selection border | the sidebar's open tool; Manage Pages' current page; the apps' open nav item (To-Do, Digest, Mail) | [Selection border](#selection-border) | tokens only; [#287](https://github.com/martonpaulo/ink-tools/issues/287) |
 | Pager | Add Language (first, previous, «1 / 5», next, last); Mail; Manage Pages; a document's page bar (`side_pageBar` 1920 x 116) | the current page underlined | `Pager` |

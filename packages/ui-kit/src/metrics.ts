@@ -98,6 +98,19 @@ export const metrics = {
   /** A row's leading icon box, as a plugin's icon in Settings › Apps › Plugins (#272, #773). */
   rowIcon: mm(MM.rowIcon.value),
   paneTitleStart: mm(MM.paneTitleStart.value),
+  /** A tool popup's box, its title band, its content's inset and its row action, as the pen popover's (#777). */
+  popupWidth: mm(MM.popupWidth.value),
+  popupRadius: mm(MM.popupRadius.value),
+  popupTitleHeight: mm(MM.popupTitleHeight.value),
+  popupInset: mm(MM.popupInset.value),
+  popupActionHeight: mm(MM.popupActionHeight.value),
+  /** A tool popup's pointer: its dot and line in all, its dot, and its dot's gap to what opened it (#777). */
+  pointerLength: mm(MM.pointerLength.value),
+  pointerDot: mm(MM.pointerDot.value),
+  pointerGap: mm(MM.pointerGap.value),
+  /** A cell of a tool popup's grid, and one cell every `popupCellPitch` (#777). */
+  popupCell: mm(MM.popupCell.value),
+  popupCellPitch: mm(MM.popupCellPitch.value),
   /** The stroke of the drawn marks: ×, ‹, ›, the radio's ring (#272). */
   markStroke: mm(MM.markStroke.value),
   closeMark: mm(MM.closeMark.value),

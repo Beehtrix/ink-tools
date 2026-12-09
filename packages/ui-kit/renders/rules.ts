@@ -29,6 +29,8 @@ export type Measured = {
     kind?: string;
     /** True when the target sits inside a list row. */
     inRow?: boolean;
+    /** True when the target sits in an open tool popup, over the page (#777). */
+    popup?: boolean;
   }[];
   /**
    * Every visible text: its smallest font size in units, the box of its glyphs, and the boxes it
@@ -62,7 +64,7 @@ export type Measured = {
   bars: {name: string; box: Box}[];
   /** Every visible ui-kit list row, by its box (#411). */
   /** `pane`: the right pane of ui-kit's two-pane Settings a row sits in, whose edge its inset starts from (#668). */
-  rows: {name: string; box: Box; clip?: Box; pane?: Box}[];
+  rows: {name: string; box: Box; clip?: Box; pane?: Box; popup?: Box}[];
   /** Every visible section caption's box, ui-kit's `SECTION_CAPTION_ID` (#416). */
   captions: {name: string; box: Box}[];
   /** Every visible list of radio rows, ui-kit's `RADIO_LIST_ID` (#299). */
@@ -84,6 +86,8 @@ export type Measured = {
   rings?: {name: string; box: Box; list: Box}[];
   /** Each two-pane Settings menu: its pane, whose trailing edge is the divider, and its items' labels (#773). */
   menus?: {pane: Box; labels: string[]}[];
+  /** Each open tool popup: its box, its pointer, and the row it opened by (#777). */
+  popups?: {box: Box; pointer: Box; anchor: Box}[];
 };
 
 /** The limits of the screen-layout rules (#548, #575, #576, #578). */
@@ -157,6 +161,30 @@ export function menuBreaks({screen, menus = []}: Pick<Measured, 'screen' | 'menu
       if (service) {
         found.push(`the Settings menu item «${label}» names the service «${service}»: name what the section does (#773)`);
       }
+    }
+  }
+  return found;
+}
+
+/**
+ * The breaks of an open tool popup (#777): it stays on the screen, never covers the row that opened
+ * it, and its pointer stands between that row and its box, so the person sees which row it belongs to.
+ */
+export function popupBreaks({screen, popups = []}: Pick<Measured, 'screen' | 'popups'>): string[] {
+  const found: string[] = [];
+  for (const {box, pointer, anchor} of popups) {
+    if (outside(box, screen)) {
+      found.push('the tool popup runs off the screen (#777)');
+    }
+    if (overlap(box, anchor)) {
+      found.push('the tool popup covers the row that opened it (#777)');
+    }
+    const between: Box =
+      box.top >= anchor.bottom
+        ? {left: anchor.left, right: anchor.right, top: anchor.bottom, bottom: box.top}
+        : {left: anchor.left, right: anchor.right, top: box.bottom, bottom: anchor.top};
+    if (outside(pointer, between)) {
+      found.push("the tool popup's pointer does not stand between its row and its box (#777)");
     }
   }
   return found;
@@ -315,6 +343,8 @@ export type Native = {
   screenPadding: number;
   /** On a list of radio rows, from its end to the screen's other edge (#299). */
   radioListTrailingMargin: number;
+  /** From a tool popup's edge to a row's text in it, the native popup's inset (#777). */
+  popupInset?: number;
   /** The height two screen-level actions stay within, so they read as one place. */
   actionSpread: number;
 };
@@ -373,8 +403,9 @@ export function nativeBreaks(measured: Measured, native: Native): string[] {
     if (row.name === MODULE_ROW_ID && row.box.bottom - row.box.top > native.rowHeight + TOLERANCE) {
       found.push(`module row is ${Math.round(row.box.bottom - row.box.top)} units, over its fixed height ${native.rowHeight}`);
     }
-    if (Math.abs(row.box.left - ((row.pane ?? screen).left + native.screenPadding)) > TOLERANCE) {
-      found.push(`row «${row.name.slice(0, 40)}» starts off the native inset ${native.screenPadding}`);
+    const inset = row.popup ? (native.popupInset ?? native.screenPadding) : native.screenPadding;
+    if (Math.abs(row.box.left - ((row.popup ?? row.pane ?? screen).left + inset)) > TOLERANCE) {
+      found.push(`row «${row.name.slice(0, 40)}» starts off the native inset ${inset}`);
     }
   }
   for (const list of measured.radioLists) {
@@ -450,7 +481,8 @@ export function layoutBreaks(measured: Measured, {textContrast}: LayoutLimits): 
     }
   }
   for (const target of measured.targets) {
-    if (target.bar || target.inRow || target.kind === 'list-row') {
+    // An open popup's targets stand over the page's rows by design (#777).
+    if (target.bar || target.inRow || target.popup || target.kind === 'list-row') {
       continue;
     }
     const under = measured.rows.find(row => overlap(target.box, row.box) && !sameBox(target.box, row.box));
