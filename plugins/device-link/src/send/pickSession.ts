@@ -5,12 +5,24 @@
  * how it went. A selection first asks how to send: as text, in an editable preview, or as an image,
  * preselected by `preselect`. Back or × closes the view, and nothing is sent.
  */
+import {copy} from '../copy';
 import {Device} from '../localsend/protocol';
 import type {Outcome} from './sendPng';
 import type {SelectionRead, SendKind} from '@ink-tools/ink-core/sendKind';
 
-/** What a send captures: the open page, the lasso selection, or the whole open note (#504). */
-export type Capture = 'page' | 'selection' | 'note';
+/**
+ * What a send captures: the open page, the lasso selection, the whole open note (#504), or a file
+ * the person picked on the tablet (#761).
+ */
+export type Capture = 'page' | 'selection' | 'note' | {file: string};
+
+/** The pick view's title for each send (#307, #504, #761). */
+export function captureTitle(capture: Capture): string {
+  if (typeof capture !== 'string') {
+    return copy.sendFile;
+  }
+  return {page: copy.sendPage, selection: copy.sendSelection, note: copy.sendNote}[capture];
+}
 
 export type PickState =
   | {phase: 'idle'}
@@ -91,15 +103,16 @@ export type PickDeps = {
 };
 
 /**
- * A tap on one receiver: a page is sent once to it; a selection is read, then waits for the choice
- * of text or image (`confirmChoice`). A tap with no list open is ignored.
+ * A tap on one receiver: a page, a note or a file is sent once to it; only a selection is read, then
+ * waits for the choice of text or image (`confirmChoice`). A tap with no list open is ignored.
  */
 export async function pickDevice(deps: PickDeps, device: Device): Promise<void> {
   if (state.phase !== 'picking') {
     return;
   }
   const {capture} = state;
-  if (capture === 'page') {
+  // Only a selection asks text or image: a note once went through the lasso read too (#761).
+  if (capture !== 'selection') {
     setState(IDLE);
     await runSend(deps, () => deps.send(capture, device));
     return;

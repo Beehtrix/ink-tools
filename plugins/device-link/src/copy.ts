@@ -64,6 +64,7 @@ export const copy = {
   sendPageButton: 'Send Page…',
   sendSelectionButton: 'Send Selection…',
   sendNoteButton: 'Send Note…',
+  sendFileButton: 'Send File…',
   sendTextButton: 'Send Text…',
   receiveButton: 'Receive…',
   /** Toasts that replace the «Loading…» strip (#103). */
@@ -173,6 +174,9 @@ export const copy = {
   noteNotSaved: (name: string) => `Unable to Save ${name} in Note`,
   sendNote: 'Send Note',
   noNoteFile: 'Unable to Read the Note',
+  /** «Send File…» (#761): the title of the picker and of the device list, and an unreadable pick. */
+  sendFile: 'Send File',
+  noFile: 'Unable to Read the File',
   /** Each requirement `capability-table.json` names (#504): what is missing, then the one step that fixes it. */
   requirements: {
     sameNetwork: {

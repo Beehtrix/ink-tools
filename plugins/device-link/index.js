@@ -36,6 +36,7 @@ import {
   SEND_SELECTION_ID,
   SEND_TEXT_ID,
   SEND_NOTE_ID,
+  SEND_FILE_ID,
   INSERT_PICTURE_ID,
   ADD_PAGE_ID,
   INSERT_PAGE_ID,
@@ -50,6 +51,7 @@ import {ensurePermissions, logPermissions} from './src/permissions';
 import {requestSettings, runReceive} from './src/receive/session';
 import {placePicked, placeRendered} from './src/receive/receive';
 import {insertPicture} from './src/insert/pickPicture';
+import {pickToSend} from './src/send/sendPickedFile';
 import {syncInsertButtons} from './src/insert/buttons';
 import {loadSettings} from './src/settings/device';
 import {addDocPage} from './src/insert/addDocPage';
@@ -119,6 +121,16 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   showType: SHOW_NO_VIEW,
 }, {opensView: true}).then(result => report('send note button', result));
 
+// A file stored on the tablet, such as the Document app's PDF export with its handwriting, goes to
+// the picked device, from a note or a document (#761).
+// shortcut: Send Page's icon stands in until a file icon is drawn; draw one before a release.
+registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE', 'DOC'], {
+  id: SEND_FILE_ID,
+  name: copy.sendFileButton,
+  icon: Image.resolveAssetSource(require('./assets/send-page.png')).uri,
+  showType: SHOW_NO_VIEW,
+}, {opensView: true}).then(result => report('send file button', result));
+
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
   id: RECEIVE_ID,
   name: copy.receiveButton,
@@ -185,6 +197,22 @@ report(
     }
     if (id === SEND_NOTE_ID) {
       send('note');
+      return true;
+    }
+    if (id === SEND_FILE_ID) {
+      // The picker first; cancel there opens no view and searches nothing (#761).
+      pickToSend({pick: pickFile, log})
+        .then(picked => {
+          if (picked === null) {
+            return;
+          }
+          if ('line' in picked) {
+            showLine(picked.line);
+            return;
+          }
+          send({file: picked.path});
+        })
+        .catch(error => console.error(`Relay: send file failed: ${error.message}`));
       return true;
     }
     if (id === SEND_SELECTION_ID) {

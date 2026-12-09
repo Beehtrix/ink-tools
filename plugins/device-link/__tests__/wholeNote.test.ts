@@ -6,7 +6,7 @@ import {decideOffer, Device, noteName, readOffer} from '../src/localsend/protoco
 import {notePath, openNotePath, placeNote} from '../src/receive/noteFile';
 import {NOTE_DIR} from '../src/receive/pdfNote';
 import {NoteHost, receiveOne, resetPlacedForTests} from '../src/receive/receive';
-import {noteFileName, sendNote} from '../src/send/sendNote';
+import {baseName, sendNote} from '../src/send/sendNote';
 import {fakeRelay} from '../test-support/fakeRelay';
 import {fakeNote} from '../test-support/fakeNote';
 
@@ -158,7 +158,7 @@ describe('sending a note', () => {
   });
 
   test('its file name is the note name with no folder', () => {
-    expect(noteFileName(PLAN)).toBe('Plan.note');
+    expect(baseName(PLAN)).toBe('Plan.note');
   });
 });
 

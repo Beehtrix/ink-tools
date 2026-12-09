@@ -234,7 +234,8 @@ export function failureText(
 /**
  * Offers and uploads one file, a PNG unless `fileType` names another (a pulled note, #493), at the
  * device's new address when the saved one does not answer (`relocate`); the answer is the toast
- * line, and a sent file's target goes to `delivered`.
+ * line, and a sent file's target goes to `delivered`. A file over `maxBytes` is refused before any
+ * offer (#761).
  */
 export async function sendFile(
   native: Relay,
@@ -245,14 +246,19 @@ export async function sendFile(
   relocate?: Relocate,
   delivered?: Delivered,
   fileType: string = 'image/png',
+  unread: string = fileType === 'image/png' ? copy.noImage : copy.noNoteFile,
+  maxBytes: number = Number.POSITIVE_INFINITY,
 ): Promise<string> {
   if (!isPrivateAddress(device.ip)) {
     return copy.notLocal(device.alias);
   }
   const info = await native.fileInfo(path);
   if (!info.ok) {
-    // Only a PNG is made for the send; any other file is the person's own note (#493, #504).
-    return fileType === 'image/png' ? copy.noImage : copy.noNoteFile;
+    // Only a PNG is made for the send; any other file is the person's own (#493, #504, #761).
+    return unread;
+  }
+  if (info.value.size > maxBytes) {
+    return copy.tooLarge;
   }
   return withRelocation(
     device,

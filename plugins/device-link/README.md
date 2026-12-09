@@ -30,6 +30,11 @@ from them straight into the open note.
 - «Send Note» in the note's sidebar: the open note's own `.note` file, whole, saved first
   ([#504](https://github.com/martonpaulo/ink-tools/issues/504)). Both note directions are declared
   with what each needs in `src/capability-table.json`.
+- «Send File…» in the note's sidebar and on the Document app's toolbar: pick a file in the tablet's
+  own file picker (PDF, PNG, JPG, TXT, DOCX, EPUB or note), then the device; the file goes whole,
+  under its own name, up to 30 MB. For a document with its handwriting, export it first from the
+  Document app's ⋯ › Export, then send the PDF from `EXPORT`
+  ([#761](https://github.com/martonpaulo/ink-tools/issues/761)).
 
 - Settings › Connect an Account › Todoist for Account Sync: a QR code of a one-time page on the
   tablet's Wi-Fi; paste your Todoist token there on your phone, and Account Sync gets it with

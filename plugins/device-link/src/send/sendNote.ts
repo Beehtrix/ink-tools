@@ -10,9 +10,9 @@ import {Delivered, Relocate, sendFile, sendLog} from './sendPng';
 import type {Device} from '../localsend/protocol';
 import type {Self} from '../settings/device';
 
-/** The file name a note is offered under: its own, with no folder. */
-export function noteFileName(notePath: string): string {
-  return notePath.slice(notePath.lastIndexOf('/') + 1);
+/** The file name a note or a picked file is offered under: its own, with no folder (#504, #761). */
+export function baseName(path: string): string {
+  return path.slice(path.lastIndexOf('/') + 1);
 }
 
 /** Where a note goes, and what to do when its saved address does not answer. */
@@ -33,7 +33,7 @@ export async function sendNote(
     sender,
     device,
     notePath,
-    noteFileName(notePath),
+    baseName(notePath),
     relocate,
     delivered,
     NOTE_FILE_TYPE,

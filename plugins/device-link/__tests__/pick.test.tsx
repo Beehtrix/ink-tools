@@ -17,6 +17,8 @@ import {findForSend, otherReceivers, pinnedSend, sendFailedProblem} from '../src
 import {deviceLabel, labelPool, SettingsView} from '../src/SettingsView';
 import {
   cancelPick,
+  Capture,
+  captureTitle,
   findOthers,
   pickDevice,
   PickDeps,
@@ -341,6 +343,24 @@ describe('the pick', () => {
     expect(d.run).toHaveBeenCalledTimes(1);
     expect(d.toast).toHaveBeenCalledWith('Sent to iPhone.');
     expect(pickState().phase).toBe('idle');
+  });
+
+  // A tap in «Send Note…»'s list read the lasso and offered the selection, never the note (#761).
+  test.each<[string, Capture]>([
+    ['the note', 'note'],
+    ['a picked file', {file: '/storage/emulated/0/EXPORT/Plan.pdf'}],
+  ])('%s is sent at once, with no lasso read', async (_name, capture) => {
+    const d = pickDeps();
+    startPick(capture, [mac]);
+    await pickDevice(d, mac);
+    expect(d.read).not.toHaveBeenCalled();
+    expect(d.send).toHaveBeenCalledWith(capture, mac);
+    expect(pickState().phase).toBe('idle');
+  });
+
+  test('the list is titled by its send', () => {
+    expect(captureTitle('note')).toBe(copy.sendNote);
+    expect(captureTitle({file: '/storage/emulated/0/EXPORT/Plan.pdf'})).toBe(copy.sendFile);
   });
 
   test('Back closes the list and sends nothing', async () => {

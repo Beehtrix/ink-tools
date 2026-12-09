@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import {ToastAndroid} from 'react-native';
 import {armBackKey as armModule, closePluginView} from '@ink-tools/sn-adapter/official';
 import {useArmOnRoot, useBackKey, useWorking, WorkingStrip} from '@ink-tools/ui-kit';
-import {copy} from './src/copy';
 import {relay, Relay} from './src/native';
 import {pickDeps, textDeps} from './src/run';
 import {PickView, SelectionView} from './src/PickDevice';
@@ -11,7 +10,7 @@ import {PageNumberView, usePageAsk} from './src/PageNumberView';
 import {answerPage, pageAskState} from './src/insert/pickPage';
 import {SettingsView} from './src/SettingsView';
 import {TextView} from './src/TextView';
-import {cancelPick, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
+import {cancelPick, captureTitle, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
 import {onPickState, pickDevice, pickState, PickState} from './src/send/pickSession';
 import {cancelTextSend, confirmTextSend, findOtherText, onTextState, TextState, textState} from './src/send/textSession';
 import {working} from './src/working';
@@ -32,8 +31,6 @@ export {deviceLabel, SettingsForm} from './src/SettingsView';
 export {ReceiveView} from './src/ReceiveView';
 export {TextView} from './src/TextView';
 
-/** The pick view's title for each send (#307, #504). */
-const PICK_TITLES = {page: copy.sendPage, selection: copy.sendSelection, note: copy.sendNote};
 /** sn-adapter's Back key module, as `RelayPackage.java` registers it (#300). */
 export const BACK_MODULE = 'DeviceLinkBack';
 
@@ -115,7 +112,7 @@ export default function App({
     const listed = picking.phase === 'picking' ? picking : null;
     // The saved devices end with «Other Devices…», which searches in this view (#670).
     return (
-      <PickView title={PICK_TITLES[picking.capture]} devices={listed?.devices ?? []} searching={!listed} noOthers={listed?.noOthers}
+      <PickView title={captureTitle(picking.capture)} devices={listed?.devices ?? []} searching={!listed} noOthers={listed?.noOthers}
         onPick={device => pickDevice(deps, device)} onOthers={listed?.saved ? () => findOthers(deps) : undefined}
         onClose={() => cancelPick(deps)} />
     );

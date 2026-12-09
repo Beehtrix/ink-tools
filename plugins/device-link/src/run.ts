@@ -54,6 +54,7 @@ import {
 } from './send/sendPng';
 import {sendText} from './send/sendText';
 import {sendNote} from './send/sendNote';
+import {sendPickedFile} from './send/sendPickedFile';
 import {TextDeps} from './send/textSession';
 import {Capture, PickDeps, showNoReceiver, startPick} from './send/pickSession';
 import {working} from './working';
@@ -83,6 +84,7 @@ export const SEND_SELECTION_ID = 101;
 export const RECEIVE_ID = 102;
 export const SEND_TEXT_ID = 103;
 export const SEND_NOTE_ID = 107;
+export const SEND_FILE_ID = 113;
 export const INSERT_PICTURE_ID = 108;
 export const ADD_PAGE_ID = 109;
 export const INSERT_PAGE_ID = 131;
@@ -256,7 +258,7 @@ export async function pinnedSend(
   });
 }
 
-/** The picked device's send of the page or the selection (#307), to the toast line. */
+/** The picked device's send of the page, the selection, the note or a picked file (#307, #761), to the toast line. */
 export async function sendPicked(
   capture: Capture,
   device: Device,
@@ -273,6 +275,11 @@ export async function sendPicked(
     native,
     device,
     async (self, delivered) => {
+      if (typeof capture !== 'string') {
+        // A picked file goes as it is on the tablet (#761).
+        const relocate = findAgain(native, self, pluginDir);
+        return sendPickedFile(native, self, {device, relocate, delivered}, capture.file);
+      }
       if (capture === 'note') {
         // Saved first, as Send Page is (#296): the strokes drawn just before the press are in the file.
         await saveBeforeExport(sendLog);

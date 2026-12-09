@@ -37,7 +37,7 @@ its connect, the found one gave no answer within the 10 s limit). An offer the r
 `prepare-upload` only on the person's accept, so its window is `TIMEOUTS.prepareMs`, 60 s.
 On beta 12 «Send Selection» reached the Mac's LocalSend 1.18.2 and arrived as a PNG of only the
 selection (2026-11-25). Still to come in [#98](https://github.com/martonpaulo/supernote-tools/issues/98): «Send Page», the iPhone, Back reaching the view and an address field for a device
-discovery cannot see.
+discovery cannot see. **Send File built, not yet on the device** ([#761](https://github.com/martonpaulo/ink-tools/issues/761)): «Send File…» (sidebar of a note and of the Document app) opens the tablet's picker (`pickToSend`, `src/send/sendPickedFile.ts`) on `SEND_SUFFIXES`, then the same list, pin and offer as «Send Note…»; the file goes in place under its own name, typed by its suffix (`offerType`), refused over `MAX_FILE_BYTES` before any offer. A tap in the list sends every capture but a selection at once: before [#761](https://github.com/martonpaulo/ink-tools/issues/761), «Send Note…» read the lasso there and sent the selection. To test on the device: whether the picker reaches `EXPORT/` and whether the view opens over the Document app.
 
 **Receive half built, not yet on the device** ([#49](https://github.com/martonpaulo/supernote-tools/issues/49)): «Receive» (sidebar, a view) runs
 `native/.../Receiver.java`, an HTTPS LocalSend v2 receiver with the v3 certificate of
