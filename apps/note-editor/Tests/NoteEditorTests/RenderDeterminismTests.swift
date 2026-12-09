@@ -30,16 +30,60 @@ import Testing
         return bytes
     }
 
+    /// The captures `settledColumns` makes at most.
+    private static let tries = 4
+
+    /// The page columns of the first two captures that settled, of at most `tries` (#725). A capture
+    /// `settled` marks unsettled was still drawing when its wait for the window's draws ended at its
+    /// bound, which a loaded runner reaches: the hosted runner once compared such a capture with a
+    /// settled one, after the test had waited 773 s on the other suites. Only settled captures are
+    /// compared, so two settled windows that draw differently still fail.
+    static func settledColumns(capture: () async throws -> (png: Data, agreed: Bool)) async throws -> [[UInt8]] {
+        var columns: [[UInt8]] = []
+        for _ in 0..<tries where columns.count < 2 {
+            let made = try await capture()
+            if made.agreed { columns.append(try pageColumn(of: made.png)) }
+        }
+        return columns
+    }
+
     @Test func aPageAndItsToolbarWindowDrawTheSameTwice() async throws {
         let note = try Fixtures.note("content.note")
         let pages = PageImages(note: note)
         for index in note.pages.indices { await pages.loadThumbnail(index, scale: 1) }
         await pages.loadPage(1)
-        let first = try await OffscreenWindow.settled(
-            of: { AnyView(NotebookView(pages: pages, page: 1)) }, size: Self.size, dark: false)
-        let second = try await OffscreenWindow.settled(
-            of: { AnyView(NotebookView(pages: pages, page: 1)) }, size: Self.size, dark: false)
-        #expect(try Self.pageColumn(of: first.png) == Self.pageColumn(of: second.png), "the page drew differently")
+        let columns = try await Self.settledColumns {
+            try await OffscreenWindow.settled(
+                of: { AnyView(NotebookView(pages: pages, page: 1)) }, size: Self.size, dark: false)
+        }
+        try #require(columns.count == 2, "the page window settled \(columns.count) times in \(Self.tries)")
+        #expect(columns[0] == columns[1], "the page drew differently")
+    }
+
+    /// A blank capture of `size` in grey `level`.
+    private static func png(_ level: UInt8) throws -> Data {
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height), bitsPerSample: 8,
+                samplesPerPixel: 1, hasAlpha: false, isPlanar: false, colorSpaceName: .deviceWhite, bytesPerRow: 0,
+                bitsPerPixel: 8))
+        let data = try #require(bitmap.bitmapData)
+        data.initialize(repeating: level, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+        return try #require(bitmap.representation(using: .png, properties: [:]))
+    }
+
+    /// An unsettled capture is never compared, and two settled captures that differ still differ (#725).
+    @Test func onlySettledCapturesAreCompared() async throws {
+        let cases: [(captures: [(level: UInt8, agreed: Bool)], same: Bool)] = [
+            ([(0, false), (255, true), (255, true)], true),
+            ([(0, true), (255, true)], false),
+        ]
+        for (captures, same) in cases {
+            var queue = try captures.map { (png: try Self.png($0.level), agreed: $0.agreed) }
+            let columns = try await Self.settledColumns { queue.removeFirst() }
+            #expect(columns.count == 2)
+            #expect((columns.first == columns.last) == same)
+        }
     }
 
     /// A wait the renders show is held: a page that draws in time must never replace it.
