@@ -32,8 +32,9 @@ import org.robolectric.shadows.ShadowSettings;
  * native graphics, on the JVM, with no window and no device. `scripts/renders.cjs` compiles and runs
  * it; it writes `<screen>-light-<small|default|large>.png` into the `render.out` folder. The
  * widths: the Nomad's 1404 px, the Manta's 1920 px and a 2560 px one, all at the tablet's 300 ppi
- * (the tokens are in mm, so a wider window shows a wider page). The picture is the whole page,
- * which scrolls on the tablet. Text uses Robolectric's font, not the tablet's.
+ * (the tokens are in mm, so a wider window shows a wider page). The picture is the whole page;
+ * a page taller than one screen is written, then fails its test, since no Settings page may scroll
+ * or page (#715). Text uses Robolectric's font, not the tablet's.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -160,6 +161,15 @@ public class ScreenRenders {
       }
     }
     controller.pause().stop().destroy();
+    fitsOneScreen(png.getName(), root.getMeasuredHeight(), minHeight(width));
+  }
+
+  /** Fails a page taller than one screen of the tablet: a Settings page never scrolls or pages (#715). */
+  static void fitsOneScreen(String name, int contentHeight, int screenHeight) {
+    if (contentHeight > screenHeight) {
+      throw new AssertionError(name + ": the Settings page is " + contentHeight + " px tall, more than one "
+          + screenHeight + " px screen, so it scrolls (#715)");
+    }
   }
 
   /** The permissions, the language folders and the preferences one state asks for. */
