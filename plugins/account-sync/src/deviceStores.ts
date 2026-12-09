@@ -480,8 +480,21 @@ export function createDeviceTasks(
     }
     return byTask;
   };
+  /**
+   * The rows of the last whole read, by task id (#685). `list` reads the table at a pass's start, so
+   * the pass's updates, moves and removes find their row here, not in a read and scan of the whole
+   * table per task; `create` adds the row it inserts. A task it lacks reads the table again. A row
+   * keeps its id while it lives, so only its id is used. shortcut: a twin the native sync makes
+   * during a pass is weighed at the next pass's read; read again per write if a round shows a write
+   * that reached a twin.
+   */
+  let lastRead = new Map<string, Row>();
   const find = async (localId: string) => {
-    const row = rowsByTask(await rows.query(tasks, {})).get(localId);
+    let row = lastRead.get(localId);
+    if (!row) {
+      lastRead = rowsByTask(await rows.query(tasks, {}));
+      row = lastRead.get(localId);
+    }
     if (!row) {
       throw new Error(`the tablet has no task ${localId}`);
     }
@@ -735,7 +748,9 @@ export function createDeviceTasks(
           names.set(String(g[LIST_ID]), listText(g));
         }
       }
-      return (await rows.query(tasks, {})).map(row => {
+      const table = await rows.query(tasks, {});
+      lastRead = rowsByTask(table);
+      return table.map(row => {
         const read = rowToTodoTask(d, row);
         // A task made from a lasso carries its note page as the detail's last line (#680).
         const task: DeviceTask = {...read, detail: withNoteLine(read.detail, noteLinkOf(row[col('links')]))};
@@ -814,7 +829,7 @@ export function createDeviceTasks(
       // The task is known by the taskId written here. shortcut: that the native sync keeps it is
       // inferred from the lists, which kept theirs (#212); if it does not, `repair` finds the row by
       // its content in a list Account Sync made, and a task with no list is pulled again.
-      await rows.insert(tasks, row);
+      lastRead.set(taskId, {...row, [rowId]: await rows.insert(tasks, row)});
       return saved(taskId, c, at);
     },
     repair: (remotes, links) => repairTasks(remotes, links),

@@ -868,27 +868,64 @@ describe('removing what Account Sync wrote (#685)', () => {
     return () => reads;
   };
 
+  /** 2,000 To-Do rows, the first 705 made from the service, each with a long detail. */
+  const bigTable = (): Row[] =>
+    Array.from({length: 2000}, (_, i) => ({
+      id: i + 1,
+      taskId: i < 705 ? serviceTaskId(`r${i}`) : `own${i}`,
+      taskListId: null,
+      title: `task ${i}`,
+      detail: 'd'.repeat(1800),
+      status: 'needsAction',
+      lastModified: NOW,
+      deleted: 0,
+      hasSync: 0,
+    }));
+
   test('705 tasks in a table of 2,000 are matched to their rows in one pass, not one table scan per task', async () => {
-    const table: Row[] = [];
-    for (let i = 0; i < 2000; i++) {
-      const ours = i < 705;
-      table.push({
-        id: i + 1,
-        taskId: ours ? serviceTaskId(`r${i}`) : `own${i}`,
-        taskListId: null,
-        title: `task ${i}`,
-        detail: 'd'.repeat(1800),
-        status: 'needsAction',
-        lastModified: NOW,
-        deleted: 0,
-        hasSync: 0,
-      });
-    }
-    const {rows} = provider({[TASKS]: table});
+    const {rows} = provider({[TASKS]: bigTable()});
     const reads = countingReads(rows, 'taskId');
     const out = await removeImportedTasks(createDeviceTasks(rows, () => NOW), []);
     expect(out).toMatchObject({removed: 705, errors: []});
-    expect(reads()).toBeLessThan(10 * table.length);
+    expect(reads()).toBeLessThan(10 * 2000);
+  });
+
+  test('a pass that updates, moves and removes 705 tasks reads the table once, at its list, not once per task', async () => {
+    const {tables, rows} = provider({[TASKS]: bigTable()});
+    const reads = countingReads(rows, 'taskId');
+    let tableReads = 0;
+    const query = rows.query;
+    rows.query = async (uri, where) => {
+      if (uri === TASKS) {tableReads++;}
+      return query(uri, where);
+    };
+    const tasks = createDeviceTasks(rows, () => NOW);
+    await tasks.list();
+    for (let i = 0; i < 705; i++) {
+      const localId = serviceTaskId(`r${i}`);
+      if (i % 3 === 0) {
+        await tasks.update(localId, {title: `edited ${i}`, detail: '', due: null, completed: false});
+      } else if (i % 3 === 1) {
+        await tasks.move!(localId, null);
+      } else {
+        await tasks.remove(localId);
+      }
+    }
+    expect(tableReads).toBe(1);
+    expect(reads()).toBeLessThan(10 * 2000);
+    expect(tables[TASKS][0].title).toBe('edited 0');
+    expect(tables[TASKS][2].deleted).toBe(1);
+  });
+
+  test('a task the pass made, or one the tablet made after the list, is still found', async () => {
+    const {tables, rows} = provider();
+    const tasks = createDeviceTasks(rows, () => NOW);
+    await tasks.list();
+    const made = await tasks.create({title: 'new', detail: '', due: null, completed: false}, undefined, 'r1');
+    await tasks.update(made.localId, {title: 'renamed', detail: '', due: null, completed: false});
+    tables[TASKS].push({id: '900', taskId: 'tablet1', title: 'on the tablet', deleted: 0, status: 'needsAction'});
+    await tasks.remove('tablet1');
+    expect(tables[TASKS].map(r => [r.title, r.deleted])).toEqual([['renamed', 0], ['on the tablet', 1]]);
   });
 
   test('705 Calendar events are matched to their rows in one pass, not one scan per event', async () => {
