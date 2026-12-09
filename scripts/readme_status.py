@@ -113,7 +113,7 @@ def main():
         print("README.md: a «Status:» legend line; the statuses are words, so no legend is needed")
         return 1
     for number, cell in bad:
-        print(f"README.md:{number}: {cell!r} is not one of {', '.join(values)}")
+        print(f"README.md:{number}: {cell!r} is not a status ({', '.join(values)})")
     return 1 if bad else 0
 
 

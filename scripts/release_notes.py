@@ -28,7 +28,6 @@ INSTALL_DOC = "docs/install.md"
 # The install guide's table: Tool, Stable release, File, Why not yet.
 TOOL, RELEASED, FILE = 0, 1, 2
 ASSET = re.compile(r'asset="build/outputs/([A-Za-z0-9]+)-\$\{TAG#')
-DEVELOPER = "developer"  # the section of docs/tools.json for tools not made for people who use the tablet
 # Each permission a plugin may ask for: the words the notes use, and whether it reaches the network.
 PERMISSIONS = {
     "plugin.permission.INTERNET": ("Internet: to reach the services listed below", True),
@@ -118,7 +117,7 @@ def check(root):
         config = json.loads(config_path.read_text(encoding="utf-8"))
         folders[config["name"]] = config_path.parent.relative_to(root).as_posix()
         entry = tool_entry(root, config["name"])
-        if entry is not None and entry.get("section") == DEVELOPER:
+        if entry is not None and entry.get("section") == "developer":  # docs/tools.json section for tools not made for people who use the tablet
             continue
         found += problems_of(config_path.parent.relative_to(root).as_posix(), config, entry)
     return found + guide_problems(root, folders)

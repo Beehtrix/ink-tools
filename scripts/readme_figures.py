@@ -189,11 +189,10 @@ def readme_block(data, values, broken=None):
             out += [section["intro"], ""]
         out += ["<table>", "  <tr><th>Name</th><th>What it does</th></tr>"]
         for tool in (t for t in data["tools"] if t["section"] == section["id"]):
-            if tool["status"] not in values:
-                raise SystemExit(f"docs/tools.json: {tool['name']}: status {tool['status']!r} is not one of {', '.join(values)}")
-            for f in tool["features"]:
-                if feature_status(tool, f) not in values:
-                    raise SystemExit(f"docs/tools.json: {tool['name']} › {f['name']}: status {f.get('status')!r} is not one of {', '.join(values)}")
+            for where, value in [(tool["name"], tool["status"])] + [
+                    (f"{tool['name']} › {f['name']}", feature_status(tool, f)) for f in tool["features"]]:
+                if value not in values:
+                    raise SystemExit(f"docs/tools.json: {where}: status {value!r} is not one of {', '.join(values)}")
             icon = (f'<p align="center"><img src="{tool["icon"]}" width="48" height="48" alt=""></p>'
                     if tool.get("icon") else "")
             note = f"<br><sub>{code(tool['note'])}</sub>" if tool.get("note") else ""
