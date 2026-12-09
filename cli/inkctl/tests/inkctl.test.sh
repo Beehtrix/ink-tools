@@ -113,10 +113,10 @@ case "$1" in
                 # other run says on standard error that it waits for this plugin's request (#799).
                 if [ -n "${ADB_PUSH_MEET:-}" ]; then
                     if mkdir "$ADB_FILES/push-first" 2>/dev/null; then
-                        # timing-independent: the loop ends when a second push starts or waits; the bound only ends it when neither comes.
                         for _ in $(seq 30); do
                             [ -d "$ADB_FILES/push-second" ] && break
                             grep -qs 'waiting for another inkctl run to finish with the .*-action$' "$ADB_FILES"/run-err-* && break
+                            # timing-independent: the loop ends when a second push starts or waits; the bound only ends it when neither comes.
                             sleep 0.1
                         done
                     else
