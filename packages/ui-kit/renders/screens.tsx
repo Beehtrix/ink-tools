@@ -738,12 +738,12 @@ const ACCOUNT_SYNC_TODOIST_FORM = (() => {
 })();
 const SYNC = {running: false, onSyncNow: noop};
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean}) {
   const titles = useAccountSyncTitles(marks, noop);
   return (
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles})}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing})}
       onClose={noop}
     />
   );
@@ -957,6 +957,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-syncing', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, {running: true, onSyncNow: noop, progress: {label: accountSyncStep(SENDING), step: accountSyncStepWords(SENDING), done: 12, total: 40}, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'calendar', place: {module: 'calendar', action: 'read', provider: 'icloud'}}, OWNER_AT)})},
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, {running: false, onSyncNow: noop, lastProblem: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)})},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
+  /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
+  {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, accountSyncCopy['module.calendar'])},
