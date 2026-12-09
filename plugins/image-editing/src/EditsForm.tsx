@@ -2,20 +2,23 @@
  * Image Editing's Settings (#136): ui-kit's two panes (#719), by the editor's tabs (#672, design
  * 6.4): one section per tab with a toggle per edit it shows, the Style tab's with one per style of
  * the Styles grid too (#133), then the history pill's edits, each a ui-kit `SwitchRow` (#274),
- * the debug switch that saves each edit's input (#134), off by default, the space it keeps (#645)
- * and About. The view owns Back and the ×.
+ * the space it keeps (#645), About and, behind its switch, the Developer Tools, which hold the
+ * debug switch that saves each edit's input (#134, #766), off by default. The view owns Back and
+ * the ×.
  */
 import React from 'react';
 import {
-  ReportBugGroup,
   RowGroup,
   SplitSettings,
+  useDeveloperTools,
   useStorageGroup,
   SwitchRow,
   type ConfirmAsk,
+  type DeveloperToolsPort,
   type StorageFree,
   type StorageMeasure,
 } from '@ink-tools/ui-kit';
+import {DEVELOPER_TOOLS} from './developerTools';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import plugin from '../PluginConfig.json';
 import {
@@ -47,6 +50,8 @@ export type EditsFormProps = {
   measureStorage?: StorageMeasure;
   freeStorage?: StorageFree;
   ask?: ConfirmAsk;
+  /** The Developer Tools' store, log and export (#766); tests pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
 };
 
 export function EditsForm({
@@ -57,16 +62,22 @@ export function EditsForm({
   measureStorage = measureImageStorage,
   freeStorage = freeImageStorage,
   ask = confirm,
+  developer = DEVELOPER_TOOLS,
 }: EditsFormProps): React.JSX.Element {
-  const toggleDebug = async () =>
-    onChange(
-      await setDebug(
-        settings,
-        !settings.debug,
-        debugDeps.native,
-        debugDeps.log,
-      ),
-    );
+  const turnDebug = async (on: boolean) =>
+    onChange(await setDebug(settings, on, debugDeps.native, debugDeps.log));
+  // «Save Edit Input» is a test option, so it lives in the Developer Tools and turns off with them (#766).
+  const developerSections = useDeveloperTools({
+    config: plugin,
+    tools: developer,
+    log: debugDeps.log,
+    rows: <SwitchRow title={copy['settings.debugSave']} subtitle={copy['note.debugSave']} value={settings.debug} onChange={turnDebug} />,
+    onTurnOff: () => {
+      if (settings.debug) {
+        turnDebug(false);
+      }
+    },
+  });
   // A RowGroup element, so the column splits its rows over pages (#645).
   const storage = useStorageGroup({
     tool: copy.title,
@@ -112,25 +123,8 @@ export function EditsForm({
       label: copy['settings.history'],
       content: <RowGroup>{editRows(HISTORY_EDITS)}</RowGroup>,
     },
-    {
-      key: 'debug',
-      label: copy['settings.debug'],
-      content: (
-        <RowGroup>
-          <SwitchRow
-            title={copy['settings.debugSave']}
-            value={settings.debug}
-            onChange={toggleDebug}
-          />
-        </RowGroup>
-      ),
-    },
     {key: 'storage', label: copy['settings.storage'], content: storage},
-    {
-      key: 'about',
-      label: copy['settings.about'],
-      content: <ReportBugGroup config={plugin} />,
-    },
+    ...developerSections,
   ];
   // Two panes, as the tablet's own Settings (#668, #719); each section's page fits one screen (#715).
   return (

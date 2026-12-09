@@ -4,7 +4,7 @@ const uiKit = require('../../packages/ui-kit/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
 // The shared folder's places for the Storage group (#645).
 const packStore = require('../../packages/pack-store/plugin-config');
-// The durable store the sync state is written through (#765).
+// The durable store the sync state is written through (#765), and the Developer Tools store and run log (#766).
 const pluginFiles = require('../../packages/plugin-files/plugin-config');
 
 /** sync-core's source, so `@ink-tools/sync-core/settings` bundles that one file (#40). */

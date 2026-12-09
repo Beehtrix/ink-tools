@@ -1,6 +1,6 @@
 import {closeThen} from '@ink-tools/ui-kit/problem';
 import {Direction, directionLabel} from '@ink-tools/ink-core';
-import {CANCEL_TEXT, DOWNLOAD_LABEL, ABOUT_TEXT, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, DOWNLOAD_LABEL, GENERAL_TEXT, stoppedText, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Lookup. English only; never inline in components (#93). */
 export const copy = {
@@ -10,7 +10,6 @@ export const copy = {
   /** The two-pane Settings' sections around the modules' own (#705). */
   'settings.general': GENERAL_TEXT,
   'settings.storage': STORAGE_CAPTION,
-  'settings.about': ABOUT_TEXT,
   /** The section that lists the language packs one can download (#728). */
   'settings.packs': SHARED_PACKS_LABEL,
   'module.lookup': 'Lookup',

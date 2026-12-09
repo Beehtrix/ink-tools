@@ -4,6 +4,7 @@
 
 import {AppRegistry, Image, ToastAndroid} from 'react-native';
 import App from './App';
+import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
 import {
   errorTip,
@@ -37,6 +38,12 @@ import {penActions, readActionFile, TICKS_MODULE} from './src/actions';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {penLog, working} from './src/working';
 import {nativeSleep} from './src/ticks';
+import {DEVELOPER_TOOLS} from './src/developerTools';
+
+// Every console line also goes to the run log the Developer Tools show, and the saved Detailed Logs
+// level holds from the start, not only once Settings opened (#766).
+captureConsole();
+DEVELOPER_TOOLS.read();
 
 AppRegistry.registerComponent(appName, () => App);
 

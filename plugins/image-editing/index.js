@@ -4,6 +4,7 @@
 
 import {AppRegistry} from 'react-native';
 import App from './App';
+import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
 import {
   registerSettingsEntry,
@@ -14,6 +15,9 @@ import {registerEditorButton} from './src/buttons';
 import {checkFirmware} from './src/firmware';
 import {openEditor} from './src/editor';
 import {EDITOR_BUTTON_ID, EDITOR_TOOLBAR_ID} from './src/edits';
+
+// Every console line also goes to the run log the Developer Tools show (#766).
+captureConsole();
 
 AppRegistry.registerComponent(appName, () => App);
 

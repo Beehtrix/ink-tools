@@ -35,6 +35,7 @@ import {
   firmwareProblem,
   TitleBar,
   useBackKey,
+  type DeveloperToolsPort,
   type MyLanguagesDeps,
   type Problem,
 } from '@ink-tools/ui-kit';
@@ -46,7 +47,7 @@ import {PuzzlesSettings} from './PuzzlesSettings';
 import {Opening} from './play/GameView';
 import {deviceKept, LIST_KEY, type KeptChoices} from './play/kept';
 import {CATEGORIES, type Category} from './play/puzzle';
-import {devicePages, type PagePorts} from './play/pages';
+import {devicePages, puzzlesLog, type PagePorts} from './play/pages';
 import {deviceSpace, spaceText, type SpaceReader} from './play/space';
 import {
   CHECK_FAILED,
@@ -62,7 +63,7 @@ export const BACK_MODULE = 'PuzzlesBack';
 const DEVICE_PORTS: RequirementPorts = {
   has: hasPermission,
   request: requestPermission,
-  log: line => console.log(`Puzzles: ${line}`),
+  log: puzzlesLog,
 };
 
 /** What the view reads of the page on screen when it opens: the same reads «Check» makes (#601). */
@@ -83,6 +84,8 @@ export type PuzzlesViewProps = {
   kept?: KeptChoices;
   /** The Settings' My Languages file and check (#726); tests and renders pass fakes. */
   myLanguages?: MyLanguagesDeps;
+  /** The Settings' Developer Tools (#766); tests and renders pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
 };
 
 /**
@@ -161,6 +164,7 @@ export function PuzzlesView({
   space: givenSpace,
   kept: givenKept,
   myLanguages,
+  developer,
 }: PuzzlesViewProps): React.JSX.Element {
   const space = useMemo(() => givenSpace ?? deviceSpace(), [givenSpace]);
   const kept = useMemo(() => givenKept ?? deviceKept(), [givenKept]);
@@ -226,7 +230,7 @@ export function PuzzlesView({
     const read = ++reads.current;
     setScreen({kind: 'opening'});
     // A feature a Supernote update turned off shows its Needs notice first, whatever the page (#492).
-    const firmware = brokenFeatures(WATCH, items, line => console.log(`Puzzles: ${line}`)).then(
+    const firmware = brokenFeatures(WATCH, items, puzzlesLog).then(
       broken => firmwareProblem(broken, STILL_WORKS),
       error => {
         console.log(`Puzzles: firmware check failed: ${String(error)}`);
@@ -285,7 +289,7 @@ export function PuzzlesView({
       return <GameView onBack={list} onClose={close} opened={screen.opened} />;
     }
     case 'settings':
-      return <PuzzlesSettings onBack={list} onClose={close} myLanguages={myLanguages} />;
+      return <PuzzlesSettings onBack={list} onClose={close} myLanguages={myLanguages} developer={developer} />;
     case 'list':
       return (
         <GameList

@@ -10,6 +10,7 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {PluginManager} from 'sn-plugin-lib';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import App from '../App';
 import {BUTTONS, resetButtonsForTests} from '../src/buttons';
 import {copy} from '../src/copy';
@@ -335,4 +336,13 @@ test('the Translation section shows only the directions between two languages of
   const none = await translation(null);
   expect(directionsIn(none)).toEqual(DIRECTION_NAMES);
   expect(none).not.toContain(copy['settings.listedDirections']);
+});
+
+test('About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {
+  const developer = memoryDeveloperTools();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<App developer={developer} />);
+  });
+  await expectDeveloperToolsSwitch(tree, developer);
 });

@@ -6,6 +6,7 @@ import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {CLOSE_TEXT, forgetOpenSections} from '@ink-tools/ui-kit';
 import {findInSections, mockMantaWindow, textsOfAllSections} from '@ink-tools/ui-kit/splitSettingsTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import {fail, FOREGROUND_PATH, ok, THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import App from '../App';
 import {copy} from '../src/copy';
@@ -452,4 +453,13 @@ test('the view arms its own Back key module once, so Back never reaches the note
   await act(async () => {});
   expect(module.listen).toHaveBeenCalledTimes(1);
   module.restore();
+});
+
+test('About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {
+  const tools = memoryDeveloperTools();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<App folder={folder as never} developer={tools} />);
+  });
+  await expectDeveloperToolsSwitch(tree, tools);
 });

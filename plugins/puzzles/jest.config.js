@@ -2,6 +2,7 @@ const uiKit = require('../../packages/ui-kit/plugin-config');
 const snAdapter = require('../../packages/sn-adapter/plugin-config');
 const puzzleCore = require('../../packages/puzzle-core/plugin-config');
 const inkCore = require('../../packages/ink-core/plugin-config');
+const pluginFiles = require('../../packages/plugin-files/plugin-config');
 
 module.exports = {
   preset: 'react-native',
@@ -14,6 +15,8 @@ module.exports = {
     ...puzzleCore.jestModuleNameMapper,
     // ink-core's language registry, which the games fold letters through (#500).
     ...inkCore.jestModuleNameMapper,
+    // plugin-files' Developer Tools store and run log (#766).
+    ...pluginFiles.jestModuleNameMapper,
   },
   roots: ['<rootDir>'],
   transformIgnorePatterns: [

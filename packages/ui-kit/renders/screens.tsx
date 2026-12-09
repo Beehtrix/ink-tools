@@ -23,6 +23,10 @@ import {
 } from '@ink-tools/ui-kit';
 import type {Working} from '@ink-tools/ui-kit';
 import {ADD_LANGUAGE_TEXT, forgetOpenSections, myLanguagesCheck, MY_LANGUAGES_TEXT, STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES, type MyLanguagesDeps} from '@ink-tools/ui-kit';
+import {DEVELOPER_TEXT, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
+import {ABOUT_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
+import accountSyncPlugin from '../../../plugins/account-sync/PluginConfig.json';
 import {languageTag, myLanguagesStore} from '@ink-tools/ink-core/languages';
 import type {TitleMarks} from '@ink-tools/sync-core';
 import SmartPenSettings from '../../../plugins/smart-pen/App';
@@ -387,8 +391,8 @@ const pressIn = (tree: ReactTestRenderer, label: string) =>
 const PUZZLES_SPACE = async () => ({ok: true as const, value: 9 * 1024});
 const PUZZLES_SPACE_FAILED = async () => ({ok: false as const, code: 0, message: 'not measured'});
 /** The Puzzles view on this host; `steps` presses the first game, then each label after it. */
-const puzzles = async (host: PuzzlesHost, games: PuzzlesGame[] = [], steps: string[] = [], space: typeof PUZZLES_SPACE | typeof PUZZLES_SPACE_FAILED = PUZZLES_SPACE) => {
-  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} space={space} myLanguages={myLanguagesDeps()} />);
+const puzzles = async (host: PuzzlesHost, games: PuzzlesGame[] = [], steps: string[] = [], space: typeof PUZZLES_SPACE | typeof PUZZLES_SPACE_FAILED = PUZZLES_SPACE, developer: DeveloperToolsPort = DEVELOPER_OFF) => {
+  const tree = await mount(<PuzzlesView close={noop} ports={puzzlesPorts(host)} games={games} pages={PUZZLES_BLANK_PAGE} space={space} myLanguages={myLanguagesDeps()} developer={developer} />);
   for (const label of steps) {
     await pressIn(tree, label);
   }
@@ -737,13 +741,26 @@ const ACCOUNT_SYNC_TODOIST_FORM = (() => {
   return form;
 })();
 const SYNC = {running: false, onSyncNow: noop};
+/** A run log of a few synthetic lines, newest first, as the Developer Tools' Logs page shows it (#766). */
+const developerTools = (show: boolean) => {
+  const tools = memoryDeveloperTools({show, detailed: false});
+  ['+12ms settings: read', '+40ms getPluginDirPath -> ok "/data/plugin" (3 ms)', '+95ms storage: measured 4 places'].forEach(tools.add);
+  return tools;
+};
+/** The two Developer Tools states every plugin's renders take, each made once, as a plugin's own port is (#766). */
+const DEVELOPER_OFF = developerTools(false);
+const DEVELOPER_ON = developerTools(true);
+/** The Developer Tools section, then the sub-page its rows open, as a finger opens them. */
+const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
+const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
-function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean}) {
+function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort}) {
   const titles = useAccountSyncTitles(marks, noop);
+  const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer});
   return (
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
-      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing})}
+      sections={onConnect => accountSyncSections({settings, onChange: noop, modules: accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop), onConnect, now: OWNER_AT, measureStorage: BRIDGE_STORAGE, titles, helperMissing, developer: developerSections})}
       onClose={noop}
     />
   );
@@ -756,8 +773,8 @@ const TITLE_MARKS = accountSyncCopy['titles.marks'];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
-const smartPen = (section?: string | string[]) =>
-  settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} />, section);
+const smartPen = (section?: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF) =>
+  settingsAt(<SmartPenSettings measureStorage={PEN_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} close={noop} load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />, section);
 /** Lasso Actions' Language Packs (#728): the first registry language installed, the others offered, synthetic sizes. */
 const LASSO_PACK = (language: string, version: string, megabytes: number, hash: string): RemotePack => ({
   language, version, size: Math.round(megabytes * 1024 * 1024), sha256: hash.repeat(64), licence: 'CC BY-SA 4.0', url: `https://example.test/${language}.pack`,
@@ -790,8 +807,11 @@ const handoverPorts = (wifi: boolean): HandoverPorts => ({
   log: () => {},
 });
 /** Lasso Actions' Settings with `section` open (#705). */
-const lassoActions = (section?: string | string[], languages = myLanguagesDeps()) =>
-  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} />, section);
+const lassoActions = (section?: string | string[], languages = myLanguagesDeps(), developer: DeveloperToolsPort = DEVELOPER_OFF) =>
+  settingsAt(<LassoActionsSettings close={noop} measureStorage={LASSO_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} packs={LASSO_PACK_DEPS} myLanguages={languages} developer={developer} />, section);
+/** Device Link's Settings with its saved devices and `section` open. */
+const deviceLink = (section: string | string[], developer: DeveloperToolsPort = DEVELOPER_OFF) =>
+  settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} developer={developer} />, section);
 
 // One line per screen, so adding one is one line.
 // prettier-ignore
@@ -1006,21 +1026,29 @@ export const SCREENS: ScreenRender[] = [
   // «Insert PDF Page…»'s page question (#710): a synthetic file name.
   {name: 'device-link-page-number', render: () => mount(<DeviceLinkPageNumber name="Reading list.pdf" count={24} onInsert={noop} onCancel={noop} />)},
   {name: 'device-link-receive', render: () => mount(<DeviceLinkReceive state="ready" onStop={noop} onClose={noop} />)},
-  {name: 'device-link-settings', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.devicesSection)},
+  {name: 'device-link-settings', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.devicesSection)},
   // Every other section of its two panes, each one screen (#715, #710).
-  {name: 'device-link-settings-receiving', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.receiveSection)},
-  {name: 'device-link-settings-buttons', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.insertHeading)},
-  {name: 'device-link-settings-storage', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.storageSection)},
+  {name: 'device-link-settings-receiving', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.receiveSection)},
+  {name: 'device-link-settings-buttons', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.insertHeading)},
+  {name: 'device-link-settings-storage', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.storageSection)},
   // Connect an Account (#714): the section, its Todoist page with the code open, and with no Wi-Fi.
-  {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
-  {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
-  {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
-  {name: 'device-link-settings-about', render: () => settingsAt(<DeviceLinkSettings settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} ask={async () => ({ok: true, value: false})} />, deviceLinkCopy.aboutSection)},
+  {name: 'device-link-settings-connect', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, deviceLinkCopy.connectSection)},
+  {name: 'device-link-handover-open', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(true)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
+  {name: 'device-link-handover-no-wifi', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={SAVED_SETTINGS} devices={TRANSFER_DEVICES} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} handover={handoverPorts(false)} />, [deviceLinkCopy.connectSection, deviceLinkCopy.connectTodoist])},
+  {name: 'device-link-settings-about', render: () => deviceLink(ABOUT_TEXT)},
+  // The Developer Tools in each plugin's Settings, behind About's switch (#766).
+  {name: 'device-link-developer-tools', render: () => deviceLink(DEVELOPER_SECTION, DEVELOPER_ON)},
+  {name: 'lasso-actions-settings-about-on', render: () => lassoActions(ABOUT_TEXT, myLanguagesDeps(), DEVELOPER_ON)},
+  {name: 'lasso-actions-developer-tools', render: () => lassoActions(DEVELOPER_SECTION, myLanguagesDeps(), DEVELOPER_ON)},
+  {name: 'smart-pen-developer-tools', render: () => smartPen(DEVELOPER_SECTION, DEVELOPER_ON)},
+  {name: 'smart-pen-developer-logs', render: () => smartPen(DEVELOPER_LOGS, DEVELOPER_ON)},
+  {name: 'account-sync-developer-tools', render: () => settingsAt(<AccountSyncScreen settings={accountSyncDefaults()} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, DEVELOPER_SECTION)},
+  {name: 'puzzles-developer-tools', render: () => puzzles('granted', PUZZLES_GAMES, [puzzlesCopy.settings, DEVELOPER_TEXT.section], PUZZLES_SPACE, DEVELOPER_ON)},
   // A send that found no receiver while the background receive runs (#636): nothing was sent (#638).
-  {name: 'device-link-settings-no-device', render: () => settingsAt(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},
-  {name: 'device-link-settings-searching', render: () => settingsAt(<DeviceLinkSettings settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />, deviceLinkCopy.devicesSection)},
+  {name: 'device-link-settings-no-device', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: true, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: false}} devices={[]} nothingSent onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},
+  {name: 'device-link-settings-searching', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={{fingerprint: 'self', pins: {}, last: null, saved: [], background: false, deleteRefused: false, insertPicture: true, insertPage: true, addPageToNote: true}} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />, deviceLinkCopy.devicesSection)},
   // The settings file not read yet: the switch with its default, grey (owner D152 A, #528).
-  {name: 'device-link-settings-loading', render: () => settingsAt(<DeviceLinkSettings settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},
+  {name: 'device-link-settings-loading', render: () => settingsAt(<DeviceLinkSettings developer={DEVELOPER_OFF} settings={null} devices={null} onChoose={noop} onRemove={noop} onSearch={noop} onBackground={noop} onInsert={noop} onClose={noop} measureStorage={LINK_STORAGE} freeStorage={async () => ({ok: true, value: {freedBytes: 0}})} />)},
   {name: 'device-link-needs-permission', render: () => mount(<Needs problem={deviceLinkRefused('plugin.permission.FILE:READ')} onClose={noop} />)},
   {name: 'device-link-error', render: () => mount(<ErrorView problem={deviceLinkSendFailed(deviceLinkCopy.noImage)} onClose={noop} />)},
   {name: 'lasso-actions-needs-permission', render: () => mount(<Needs problem={lassoActionsPermission([LASSO_FILE_WRITE], noop)} onClose={noop} />)},

@@ -8,6 +8,8 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {StyleSheet, View} from 'react-native';
 import {Button, ChoiceList, HistoryPill, StatusLine, OPTION_CARD_ID, OptionCard, OptionGrid, SegmentedTabs, forgetOpenSections, ListRow, MediaFrame, PagedColumn, PagedList, RowGroup, SETTINGS_ID, shared, SplitSettings, StorageGroup, SwitchRow, TitleBar, useStorageGroup, useStorageSection} from '@ink-tools/ui-kit';
 import {QrCode} from '@ink-tools/ui-kit/QrCode';
+import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import type {ScreenRender} from './screens';
 import {EditsForm as ImageEditsForm} from '../../../plugins/image-editing/src/EditsForm';
 import {defaultSettings as imageEditingDefaults} from '../../../plugins/image-editing/src/edits';
@@ -76,10 +78,14 @@ function Picture({width, height}: {width: number; height: number}): React.JSX.El
   );
 }
 
-/** Image Editing's Settings (#719): ui-kit's two panes, with `section` open, the first by default. */
-async function imageEditingSettings(section?: string): Promise<ReactTestRenderer> {
+/**
+ * Image Editing's Settings (#719): ui-kit's two panes, with `section` open, the first by default;
+ * the Developer Tools shown or hidden (#766).
+ */
+async function imageEditingSettings(section?: string, developerShown = false): Promise<ReactTestRenderer> {
   forgetOpenSections();
-  const tree = await mount(<ImageEditsForm settings={imageEditingDefaults} onChange={noop} onClose={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} />);
+  const developer = memoryDeveloperTools({show: developerShown, detailed: false});
+  const tree = await mount(<ImageEditsForm settings={imageEditingDefaults} onChange={noop} onClose={noop} measureStorage={IMAGE_STORAGE} freeStorage={FREED} ask={NO} developer={developer} />);
   if (section !== undefined) {
     await act(async () => {
       tree.root.find(node => node.props.accessibilityLabel === section && node.props.accessibilityRole === 'button' && typeof node.props.onPress === 'function').props.onPress();
@@ -416,7 +422,7 @@ export const KIT_SCREENS: ScreenRender[] = [
   {name: 'image-editing-settings-cut', render: () => imageEditingSettings(imageEditingCopy['tab.cut'])},
   {name: 'image-editing-settings-style', render: () => imageEditingSettings(imageEditingCopy['tab.style'])},
   {name: 'image-editing-settings-history', render: () => imageEditingSettings(imageEditingCopy['settings.history'])},
-  {name: 'image-editing-settings-debug', render: () => imageEditingSettings(imageEditingCopy['settings.debug'])},
+  {name: 'image-editing-developer-tools', render: () => imageEditingSettings(DEVELOPER_TEXT.section, true)},
   {name: 'image-editing-settings-storage', render: () => imageEditingSettings(imageEditingCopy['settings.storage'])},
   {name: 'ui-kit-title-bar-cancel-done', render: () => mount(<CancelDone />)},
   {name: 'ui-kit-segmented-tabs', render: () => mount(<Segmented />)},

@@ -29,6 +29,13 @@ test("ui-kit's shared labels, titles and captions are names", () => {
   expect(namesBreakingRule(names)).toEqual([]);
 });
 
+test("the Developer Tools' names are names and their notes sentences (#766)", () => {
+  const {section, show, logs, detailed, export: exportName, exportAction, turnOff, turnOffAction} = controls.DEVELOPER_TEXT;
+  expect(namesBreakingRule({section, show, logs, detailed, exportName, exportAction, turnOff, turnOffAction})).toEqual([]);
+  const {showNote, notSaved, logsEmpty, detailedNote, exportNote, exportFailed} = controls.DEVELOPER_TEXT;
+  expect(sentencesBreakingRule({showNote, notSaved, logsEmpty, detailedNote, exportNote, exportFailed})).toEqual([]);
+});
+
 test('a sentence breaks the rule without its closing mark (#529)', () => {
   expect(
     sentencesBreakingRule({stop: 'Nothing arrived.', ask: 'Remove it?', wait: 'Sending…', bare: 'Receiving stopped'}),

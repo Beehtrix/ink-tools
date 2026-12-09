@@ -4,6 +4,7 @@
 
 import {AppRegistry} from 'react-native';
 import App from './App';
+import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
 import {bridgeSync, todoCadence} from './src/service';
 import {startAutoSync} from './src/sync';
@@ -16,6 +17,9 @@ import {
   startActionChannel,
 } from '@ink-tools/sn-adapter/official';
 import {readActionFile, settingsAction, syncAction} from './src/actions';
+
+// Every console line also goes to the run log the Developer Tools show (#766).
+captureConsole();
 
 AppRegistry.registerComponent(appName, () => App);
 

@@ -4,6 +4,7 @@
 
 import {AppRegistry, Image, ToastAndroid} from 'react-native';
 import App from './App';
+import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
 import {
   BUTTON_TYPE_LASSO,
@@ -67,6 +68,9 @@ import {deviceEditHost, readEditorRequest} from './src/editor/device';
 import {PenGate} from './src/editor/penGate';
 import {EDIT_PEN_MS, serveEdits} from './src/receive/remote';
 import {saveNoteAction} from './src/editor/save';
+
+// Every console line also goes to the run log the Developer Tools show (#766).
+captureConsole();
 
 AppRegistry.registerComponent(appName, () => App);
 

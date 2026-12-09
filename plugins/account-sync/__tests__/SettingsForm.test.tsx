@@ -119,7 +119,6 @@ describe('SettingsForm (#40)', () => {
       'Calendar',
       'Digest',
       'Storage',
-      'About',
     ]);
     const {tree} = render(defaultSettings());
     const headings = tree.root.findAll(

@@ -7,6 +7,7 @@ import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {RowGroup, SwitchRow} from '@ink-tools/ui-kit';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
+import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {SettingsForm} from '../App';
 import {copy} from '../src/copy';
 import {BACKGROUND_DEFAULT, INSERT_DEFAULT} from '../src/settings/device';
@@ -15,6 +16,11 @@ import {BACKGROUND_DEFAULT, INSERT_DEFAULT} from '../src/settings/device';
 jest.mock('@ink-tools/ui-kit', () => require('../test-support/stackedSettings').withStackedSettings());
 
 const noop = () => {};
+
+// About reads the Developer Tools switch once mounted (#766): let that read land before the test ends.
+afterEach(async () => {
+  await act(async () => {});
+});
 
 type Form = React.ComponentProps<typeof SettingsForm>;
 
@@ -41,7 +47,8 @@ function mountForm(settings: Form['settings'], devices: Form['devices'], nothing
 
 test('the switch shows its default, disabled, while the settings are not read (#528)', () => {
   const tree = mountForm(null, null);
-  const [row, ...inserts] = tree.root.findAllByType(SwitchRow);
+  // About's «Show Developer Tools» (#766) is not a device-link setting.
+  const [row, ...inserts] = tree.root.findAllByType(SwitchRow).filter(each => each.props.title !== DEVELOPER_TEXT.show);
   expect(row.props.title).toBe(copy.receiveInBackground);
   expect(row.props.value).toBe(BACKGROUND_DEFAULT);
   expect(row.props.disabled).toBe(true);

@@ -31,6 +31,30 @@ export const stoppedText = (tool: string) => `${tool} stopped with an error.`;
 export const GENERAL_TEXT = 'General';
 /** The last section of a plugin's two-pane Settings, which holds «Report a Bug» (#705). */
 export const ABOUT_TEXT = 'About';
+/**
+ * The Developer Tools every plugin's Settings shows behind one switch in About (#766): the name
+ * keeps it apart from the tablet's own Developer Mode and sideloading, which it needs neither of.
+ */
+export const DEVELOPER_TEXT = {
+  section: 'Developer Tools',
+  show: 'Show Developer Tools',
+  showNote: 'Adds the Developer Tools section with the logs and their options.',
+  notSaved: 'Not saved; the change lasts until the plugin closes. The reason is in the logs.',
+  logs: 'Logs',
+  logsLabel: 'Logs, newest first',
+  logsEmpty: 'No lines yet.',
+  lineCount: (count: number) => (count === 1 ? '1 line' : `${count} lines`),
+  detailed: 'Detailed Logs',
+  detailedNote: "Keeps up to 2,000 characters of each call's answer in the logs.",
+  export: 'Export Logs',
+  exportAction: 'Export',
+  exportNote: 'Saves the logs as a text file in the EXPORT folder, which Supernote Cloud uploads.',
+  exported: (path: string) => `Saved as ${path}`,
+  exportFailed: 'The logs were not saved. The reason is in the logs.',
+  turnOff: 'Turn Off Developer Tools',
+  turnOffAction: 'Turn Off',
+  turnOffNote: 'Hides this section and turns its options off.',
+} as const;
 /** The spoken name of the field's ×, which clears its text (#287). */
 export const CLEAR_LABEL = 'Clear';
 /** The code block's «Copy» and the toast that confirms it (#405). */

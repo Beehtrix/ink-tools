@@ -1,8 +1,9 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {Text} from 'react-native';
 import {
-  ReportBugGroup,
   Choice,
+  useDeveloperTools,
+  type DeveloperToolsPort,
   ChoiceList,
   RowGroup,
   shared,
@@ -28,6 +29,7 @@ import {copy as shapesCopy} from './src/modules/shapes/copy';
 import type {ShapeKind} from './src/modules/shapes/recognize';
 import {MIN_SIZE_CHOICES_MM} from './src/modules/shapes/settings';
 import {getSettings, saveSettings} from './src/profile';
+import {DEVELOPER_TOOLS} from './src/developerTools';
 import {applySettings} from './src/runtime';
 import {DEFAULT_PEN_SETTINGS, type PenSettings} from './src/settings';
 import {copy as gestureCopy} from './src/modules/gestures/copy';
@@ -90,6 +92,8 @@ type SettingsProps = {
   measureStorage?: StorageMeasure;
   freeStorage?: StorageFree;
   ask?: ConfirmAsk;
+  /** The Developer Tools' store, log and export (#766); tests and renders pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
 };
 
 /**
@@ -110,7 +114,10 @@ function Settings({
   measureStorage = measurePenStorage,
   freeStorage = freePenStorage,
   ask = confirm,
+  developer = DEVELOPER_TOOLS,
 }: SettingsProps) {
+  // About and the Developer Tools behind its switch, last (#766).
+  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: penLog, detailedLogs: true});
   const [settings, setLocal] = useState<PenSettings | null>(null);
   const [problem, setProblem] = useState<string | undefined>(undefined);
   const [gestureCheck, setGestureCheck] = useState<GestureCheck | null>(null);
@@ -337,7 +344,7 @@ function Settings({
   }
   sections.push(
     {key: 'storage', label: copy['settings.storage'], content: storage},
-    {key: 'about', label: copy['settings.about'], content: <ReportBugGroup config={plugin} />},
+    ...developerSections,
   );
   // Two panes, as the tablet's own Settings (#668, #705); a change that failed is said under them,
   // whichever section made it.

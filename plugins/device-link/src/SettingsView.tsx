@@ -1,8 +1,9 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {Text, ToastAndroid} from 'react-native';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {Button, ChoiceList, ConfirmedRow, ReportBugGroup, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, WORKING_TEXT} from '@ink-tools/ui-kit';
-import type {ConfirmAsk, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
+import {Button, ChoiceList, ConfirmedRow, shared, RowGroup, SplitSettings, StorageGroup, SwitchRow, useDeveloperTools, WORKING_TEXT} from '@ink-tools/ui-kit';
+import type {ConfirmAsk, DeveloperToolsPort, SettingsSection, StorageFree, StorageMeasure} from '@ink-tools/ui-kit';
+import {DEVELOPER_TOOLS} from './developerTools';
 import {copy} from './copy';
 import {Device} from './localsend/protocol';
 import {Relay} from './native';
@@ -212,7 +213,10 @@ export function SettingsForm({
   onBackground,
   onInsert,
   onClose,
+  developer = DEVELOPER_TOOLS,
 }: {
+  /** The Developer Tools' store, log and export (#766); tests pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
   settings: Settings | null;
   devices: Device[] | null;
   /** A send found no receiver: the empty result says that nothing was sent (#638). */
@@ -236,6 +240,8 @@ export function SettingsForm({
   // Not read yet: every row in its place at once, the switch at its default and grey, so nothing
   // moves on e-ink when the file is read and a press never writes over it (D101 A, D152 A).
   const chosen = settings?.last ?? null;
+  // About and the Developer Tools behind its switch, last (#766).
+  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: line => console.log(`Relay: settings: ${line}`)});
   const pool = labelPool(settings === null ? [] : savedDevices(settings), devices);
   // One section per kind of setting, each fitting one screen, never paging (#715, #710): the
   // devices first, as a send's empty search opens them; they grow with the receivers found.
@@ -359,7 +365,7 @@ export function SettingsForm({
           },
         ]
       : []),
-    {key: 'about', label: copy.aboutSection, content: <ReportBugGroup config={plugin} />},
+    ...developerSections,
   ];
   return (
     <SplitSettings

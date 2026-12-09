@@ -7,6 +7,7 @@ import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {WorkingStrip} from '@ink-tools/ui-kit';
 import {pressables, quietWorking, shownTexts} from '@ink-tools/ui-kit/problemTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
 import App from '../App';
 import {copy} from '../src/copy';
 import {copy as textCopy} from '../src/modules/text/copy';
@@ -333,4 +334,13 @@ test('the ready line waits for the settings file (#686)', async () => {
   } finally {
     log.mockRestore();
   }
+});
+
+test('About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {
+  const developer = memoryDeveloperTools();
+  let tree!: ReactTestRenderer;
+  await act(async () => {
+    tree = renderer.create(<App load={async () => DEFAULT_PEN_SETTINGS} save={async () => {}} apply={async () => {}} checkGestures={async () => ({kind: 'met'})} developer={developer} />);
+  });
+  await expectDeveloperToolsSwitch(tree, developer);
 });

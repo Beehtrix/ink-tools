@@ -15,6 +15,8 @@
       "@ink-tools/puzzle-core/word-lists": ["../../packages/puzzle-core/src/words-data"],
       // The language registry the games fold letters through (#500).
       "@ink-tools/ink-core/languages": ["../../packages/ink-core/languages"],
+      // plugin-files' Developer Tools store and run log (#766).
+      "@ink-tools/plugin-files": ["../../packages/plugin-files/src"],
       "*": ["./node_modules/@types/*", "./node_modules/*"]
     }
   },

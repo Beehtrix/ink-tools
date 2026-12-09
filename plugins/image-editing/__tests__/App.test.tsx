@@ -5,7 +5,11 @@ import {Image, RootTagContext, StyleSheet} from 'react-native';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {ErrorView, HistoryPill, LoadingView, OptionCard, SegmentedTabs, TitleBar} from '@ink-tools/ui-kit';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
-import {findInSections, mockMantaWindow, sectionNames} from '@ink-tools/ui-kit/splitSettingsTest';
+import {findInSections, mockMantaWindow, openSection, sectionNames} from '@ink-tools/ui-kit/splitSettingsTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressNamed} from '@ink-tools/ui-kit/developerToolsTest';
+import {DEVELOPER_TEXT} from '@ink-tools/ui-kit/controlsCopy';
+import {ok} from '@ink-tools/sn-adapter/official';
+import {EditsForm} from '../src/EditsForm';
 import {forgetOpenSections, SETTINGS_ID} from '@ink-tools/ui-kit';
 import App from '../App';
 import {defaultSettings, EDITS, setEdit, STYLES} from '../src/edits';
@@ -71,7 +75,7 @@ describe("Settings, ui-kit's two panes (#719)", () => {
     });
     expect(tree.root.findAll(node => node.props.nativeID === SETTINGS_ID).length).toBeGreaterThan(0);
     expect(screenBreaks(tree.root)).toEqual([]);
-    expect(sectionNames(tree)).toEqual(['Adjust', 'Crop & Rotate', 'Cut Out', 'Style', 'History', 'Debug', 'Storage', 'About']);
+    expect(sectionNames(tree)).toEqual(['Adjust', 'Crop & Rotate', 'Cut Out', 'Style', 'History', 'Storage', 'About']);
     for (const edit of EDITS) {
       expect(findSwitch(tree, edit.name)).toBeTruthy();
     }
@@ -92,7 +96,7 @@ describe("Settings, ui-kit's two panes (#719)", () => {
     expect(changes).toEqual([false]);
   });
 
-  test('it lists a switch per style (#133) and the debug switch (#134)', async () => {
+  test('it lists a switch per style (#133), and the debug switch (#134) only in the Developer Tools (#766)', async () => {
     let tree!: ReactTestRenderer;
     await act(async () => {
       tree = renderer.create(<App />);
@@ -100,7 +104,45 @@ describe("Settings, ui-kit's two panes (#719)", () => {
     for (const style of STYLES) {
       expect(findSwitch(tree, style.name)).toBeTruthy();
     }
-    expect(findSwitch(tree, copy['settings.debugSave'])).toBeTruthy();
+    expect(findSwitch(tree, copy['settings.debugSave'])).toBeUndefined();
+  });
+
+  test('«Save Edit Input» sits in the Developer Tools, and turning them off turns it off (#134, #766)', async () => {
+    const developer = memoryDeveloperTools({show: true, detailed: false});
+    const folders: (string | null)[] = [];
+    const debugDeps = {
+      native: {
+        setDebugFolder: async (folder: string | null) => {
+          folders.push(folder);
+          return ok(true);
+        },
+      },
+      log: () => {},
+    } as unknown as React.ComponentProps<typeof EditsForm>['debugDeps'];
+    let settings = {...defaultSettings, debug: true};
+    const onChange = jest.fn((next: typeof settings) => {
+      settings = next;
+    });
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<EditsForm settings={settings} onChange={onChange} onClose={() => {}} debugDeps={debugDeps} developer={developer} />);
+    });
+    openSection(tree, DEVELOPER_TEXT.section);
+    expect(switchNamed(tree, copy['settings.debugSave']).props.accessibilityState).toMatchObject({checked: true});
+    await pressNamed(tree, DEVELOPER_TEXT.turnOff);
+    expect(folders).toEqual([null]);
+    expect(settings.debug).toBe(false);
+    expect(developer.saved).toEqual([{show: false, detailed: false}]);
+    expect(sectionNames(tree)).not.toContain(DEVELOPER_TEXT.section);
+  });
+
+  test('About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {
+    const developer = memoryDeveloperTools();
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<EditsForm settings={defaultSettings} onChange={() => {}} onClose={() => {}} developer={developer} />);
+    });
+    await expectDeveloperToolsSwitch(tree, developer);
   });
 });
 

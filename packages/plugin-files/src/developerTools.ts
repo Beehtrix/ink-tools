@@ -1,0 +1,183 @@
+/**
+ * The Developer Tools every plugin's Settings shows behind one switch (#766, owner 2026-12-09):
+ * the stored switch and the «Detailed Logs» level, the run log newest first, and «Export Logs».
+ * ui-kit's `useDeveloperTools` draws the section over what `developerTools` returns; each plugin
+ * binds it to its own file module, so this tier names no module.
+ *
+ * The switch lives in `developer-tools.json` in the plugin's private folder, apart from the
+ * plugin's own `settings.json`, so a plugin's reset never turns it off, as Leve's «Show Debug tab»
+ * survives Restore Defaults. A missing file is the defaults; an unreadable one is kept aside and
+ * never written over (`loadSettings`, #94, #99).
+ */
+import {EXPORT_FOLDER, fail, MODULE_CODE, ok, type Result} from '@ink-tools/sn-adapter/official';
+import {readText, writeText} from './files';
+import {log, logLines, onLog, setDetailedLogs} from './log';
+import {safeFileName} from './paths';
+import {pluginFolder} from './session';
+import {loadSettings, type SettingsCodec} from './settings';
+import {StorageError, type TextStore} from './text';
+
+export type DeveloperToolsSettings = {
+  /** «Show Developer Tools» in About: the section shows while it is on. */
+  show: boolean;
+  /** «Detailed Logs»: the log's detailed level (`setDetailedLogs`). */
+  detailed: boolean;
+};
+
+export const DEVELOPER_TOOLS_FILE = 'developer-tools.json';
+
+export const defaultDeveloperTools = (): DeveloperToolsSettings => ({show: false, detailed: false});
+
+const KEYS = ['show', 'detailed'] as const;
+
+/** The file's codec: each key a boolean, a missing or wrong one its default, and the problem logged. */
+export const DEVELOPER_TOOLS_CODEC: SettingsCodec<DeveloperToolsSettings> = {
+  parse: text => {
+    const settings = defaultDeveloperTools();
+    if (text === null) {
+      return {settings, problems: []};
+    }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      return {settings, problems: ['developer tools: the file is not JSON; the defaults are used']};
+    }
+    const problems: string[] = [];
+    for (const key of KEYS) {
+      const value = (raw as Record<string, unknown> | null)?.[key];
+      if (typeof value === 'boolean') {
+        settings[key] = value;
+      } else if (value !== undefined) {
+        problems.push(`developer tools: ${key} ${JSON.stringify(value)} is ignored`);
+      }
+    }
+    return {settings, problems};
+  },
+  serialize: settings => `${JSON.stringify(settings, null, 2)}\n`,
+  describe: settings => `developer tools ${settings.show ? 'shown' : 'hidden'}, detailed logs ${settings.detailed ? 'on' : 'off'}`,
+};
+
+/**
+ * The file calls the tools need, from the plugin's own file module: `readText` answers null for a
+ * file that is not there. Every plugin's module has these three, whatever its name.
+ */
+export type DeveloperToolsFiles = {
+  privateDir: () => Promise<Result<string>>;
+  readText: (path: string) => Promise<Result<string | null>>;
+  writeText: (path: string, text: string) => Promise<Result<unknown>>;
+};
+
+/** The calls of a plugin whose file module is this package's, through its profile (Lasso Actions, Smart Pen). */
+export const PROFILE_DEVELOPER_FILES: DeveloperToolsFiles = {privateDir: pluginFolder, readText, writeText};
+
+/** What ui-kit's Developer Tools section reads and calls (ui-kit's `DeveloperToolsPort`). */
+export type DeveloperTools = {
+  /** The stored switch and level, read once per runtime; the level is set from it. */
+  read: () => Promise<DeveloperToolsSettings>;
+  /** Keeps `next` for the session and writes it; a failure says why, and the change still lasts. */
+  save: (next: DeveloperToolsSettings) => Promise<Result<true>>;
+  /** The run log, newest first. */
+  lines: () => string[];
+  /** Calls `listener` with the run log, newest first, at each new line; returns its stop. */
+  onLines: (listener: (lines: string[]) => void) => () => void;
+  /** Writes the run log to one file in the export folder; answers its path. */
+  exportLogs: () => Promise<Result<string>>;
+};
+
+/** A plugin as its PluginConfig.json names it. */
+export type DeveloperToolsPlugin = {name: string; versionName: string};
+
+const pad = (value: number) => String(value).padStart(2, '0');
+
+/** `20261209-170503`, the local time, for a file name that sorts by time. */
+export function exportStamp(at: Date): string {
+  const day = `${at.getFullYear()}${pad(at.getMonth() + 1)}${pad(at.getDate())}`;
+  return `${day}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}`;
+}
+
+/** The export's path: `<EXPORT>/<plugin>-logs-<stamp>.txt`, the plugin's name in lower case with dashes. */
+export function exportPath(plugin: string, at: Date, folder: string = EXPORT_FOLDER): string {
+  return `${folder}/${safeFileName(plugin.toLowerCase())}-logs-${exportStamp(at)}.txt`;
+}
+
+/** The port's Result calls as the TextStore `loadSettings` reads through: a failure throws. */
+function textStore(files: DeveloperToolsFiles): TextStore {
+  return {
+    readText: async path => {
+      const read = await files.readText(path);
+      if (!read.ok) {
+        throw new StorageError(read);
+      }
+      return read.value;
+    },
+    writeText: async (path, text) => {
+      const written = await files.writeText(path, text);
+      if (!written.ok) {
+        throw new StorageError(written);
+      }
+    },
+  };
+}
+
+export function developerTools(
+  plugin: DeveloperToolsPlugin,
+  files: DeveloperToolsFiles,
+  now: () => Date = () => new Date(),
+): DeveloperTools {
+  let current: DeveloperToolsSettings | null = null;
+  let path: string | null = null;
+  /** Why this runtime could not read the file; while set, nothing is written over it. */
+  let readFailure: string | null = null;
+
+  const read = async (): Promise<DeveloperToolsSettings> => {
+    if (current === null) {
+      const dir = await files.privateDir();
+      if (dir.ok) {
+        path = `${dir.value.replace(/\/+$/, '')}/${DEVELOPER_TOOLS_FILE}`;
+        const loaded = await loadSettings(DEVELOPER_TOOLS_CODEC, textStore(files), path, null);
+        current = loaded.settings;
+        readFailure = loaded.readFailure;
+      } else {
+        readFailure = `no private folder (${dir.message})`;
+        log(`developer tools: ${readFailure}; the defaults are used`);
+        current = defaultDeveloperTools();
+      }
+      setDetailedLogs(current.detailed);
+    }
+    return current;
+  };
+
+  const save = async (next: DeveloperToolsSettings): Promise<Result<true>> => {
+    // The first read finds the file and whether it may be written over.
+    await read();
+    current = next;
+    setDetailedLogs(next.detailed);
+    log(`developer tools: ${DEVELOPER_TOOLS_CODEC.describe(next)}`);
+    if (readFailure !== null || path === null) {
+      return fail(MODULE_CODE, `not saved, the file could not be read (${readFailure}); the change lasts for this session`);
+    }
+    const written = await files.writeText(path, DEVELOPER_TOOLS_CODEC.serialize(next));
+    return written.ok ? ok(true) : written;
+  };
+
+  const newestFirst = (lines: string[]) => [...lines].reverse();
+
+  const exportLogs = async (): Promise<Result<string>> => {
+    const at = now();
+    const target = exportPath(plugin.name, at);
+    const lines = logLines();
+    const header = `${plugin.name} ${plugin.versionName}, logs exported ${exportStamp(at)}, ${lines.length} lines`;
+    const written = await files.writeText(target, [header, ...lines, ''].join('\n'));
+    log(written.ok ? `developer tools: logs exported to ${target}` : `developer tools: export failed: ${written.message}`);
+    return written.ok ? ok(target) : written;
+  };
+
+  return {
+    read,
+    save,
+    lines: () => newestFirst(logLines()),
+    onLines: listener => onLog(lines => listener(newestFirst(lines))),
+    exportLogs,
+  };
+}

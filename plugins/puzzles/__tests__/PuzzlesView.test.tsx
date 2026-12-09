@@ -6,6 +6,8 @@ import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {catchBackKey, fakeBackKeyModule} from '@ink-tools/ui-kit/backKeyTest';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
+import {expectDeveloperToolsSwitch, memoryDeveloperTools} from '@ink-tools/ui-kit/developerToolsTest';
+import {mockMantaWindow} from '@ink-tools/ui-kit/splitSettingsTest';
 import {CLOSE_TEXT, RETRY_TEXT} from '@ink-tools/ui-kit';
 import {PluginManager} from 'sn-plugin-lib';
 import {startButtonQueue, THROWN_CODE} from '@ink-tools/sn-adapter/official';
@@ -305,4 +307,17 @@ test("the game list's Settings opens My Languages, and Back returns to the list 
 test("Settings' device My Languages binds ink-core's store, as the bundle resolves it (#726)", () => {
   // Jest once mapped `@ink-tools/ink-core/languages` to a file without the store, which Metro does not.
   expect(deviceMyLanguages().offered).toEqual(expect.arrayContaining([{value: 'pt-BR', label: 'Português'}]));
+});
+
+test('Settings › About holds the Developer Tools switch, and the section shows only while it is on (#766)', async () => {
+  // The Manta's window, so Settings shows its two panes, as the shared check reads them.
+  mockMantaWindow();
+  try {
+    const developer = memoryDeveloperTools();
+    const tree = await mount({ports: fakePorts(new Set([READ, WRITE, DELETE])), games: [game()], developer});
+    await press(tree, copy.settings);
+    await expectDeveloperToolsSwitch(tree, developer);
+  } finally {
+    jest.restoreAllMocks();
+  }
 });

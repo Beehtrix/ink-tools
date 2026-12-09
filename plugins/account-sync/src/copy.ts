@@ -1,11 +1,10 @@
-import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION} from '@ink-tools/ui-kit/controlsCopy';
 
 /** Every user-facing string of Bridge. English only; never inline in components (#93). */
 export const copy = {
   title: 'Account Sync',
   /** The two-pane Settings' last sections (#705). */
   'settings.storage': STORAGE_CAPTION,
-  'settings.about': ABOUT_TEXT,
   /** The Error state's title (#256); the reason is the read's own message. */
   'settings.error': 'Unable to Load the Settings',
   'settings.saveError': 'The change was not saved, so it is lost when Account Sync restarts: {reason}',

@@ -10,9 +10,8 @@
  * change goes through the sync-core rules.
  */
 import React from 'react';
-import {ActionRow, ChoiceList, ConfirmedRow, ReportBugGroup, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type StorageMeasure} from '@ink-tools/ui-kit';
+import {ActionRow, ChoiceList, ConfirmedRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type StorageMeasure} from '@ink-tools/ui-kit';
 import {BRIDGE_PLACE_LABELS, freeBridgeStorage, measureBridgeStorage} from './storage';
-import plugin from '../PluginConfig.json';
 import type {Choice} from '@ink-tools/ui-kit';
 import {
   BridgeSettings,
@@ -83,6 +82,8 @@ export type SettingsFormProps = {
   helperMissing?: boolean;
   /** The «Todoist Titles» section (#681), listed before Storage; without it, no such section. */
   titles?: Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks?: SettingsSection};
+  /** About and the Developer Tools behind its switch, ui-kit's `useDeveloperTools`, listed last (#766). */
+  developer?: SettingsSection[];
 };
 
 export function settingsSections({
@@ -96,6 +97,7 @@ export function settingsSections({
   measureStorage = measureBridgeStorage,
   helperMissing = false,
   titles,
+  developer = [],
 }: SettingsFormProps): SettingsSection[] {
   const moduleSections = MODULES.map((module): SettingsSection => {
     const on = settings.modules[module];
@@ -212,7 +214,7 @@ export function settingsSections({
             ),
           },
         ]),
-    {key: 'about', label: copy['settings.about'], content: <ReportBugGroup config={plugin} />},
+    ...developer,
   ];
 }
 

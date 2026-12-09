@@ -4,6 +4,7 @@
 
 import {AppRegistry, Image} from 'react-native';
 import App from './App';
+import {captureConsole} from '@ink-tools/plugin-files';
 import {name as appName} from './app.json';
 import {
   BUTTON_TYPE_SIDEBAR,
@@ -15,6 +16,9 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {copy} from './src/copy';
 import {onToolbarPress, PUZZLES_ID} from './src/toolbar';
+
+// Every console line also goes to the run log the Developer Tools show (#766).
+captureConsole();
 
 AppRegistry.registerComponent(appName, () => App);
 

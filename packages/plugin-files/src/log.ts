@@ -86,15 +86,87 @@ export function startLog(keep: string[] = []): void {
   listeners.forEach((listener) => listener(logLines()));
 }
 
-export function log(line: string): void {
+/** Keeps one line with its time since the log started and tells the listeners; returns the entry. */
+function keep(line: string): string {
   const entry = `+${Date.now() - started}ms ${line}`;
   lines.push(entry);
   count += 1;
   if (lines.length > LOG_MAX_LINES) {
     lines.splice(0, lines.length - LOG_MAX_LINES);
   }
-  console.log(`[${profileName() ?? "plugin"}] ${entry}`);
   listeners.forEach((listener) => listener(logLines()));
+  return entry;
+}
+
+/**
+ * Where `log` prints: the console's `log`, read at each call so a test's spy sees it; while
+ * `captureConsole` holds the console, its original, so a line is printed once and kept once.
+ */
+let print: (text: string) => void = (text) => console.log(text);
+
+export function log(line: string): void {
+  const entry = keep(line);
+  print(`[${profileName() ?? "plugin"}] ${entry}`);
+}
+
+const CONSOLE_METHODS = ["log", "warn", "error"] as const;
+let captured = false;
+
+/** One console call's arguments as one line, as the console prints them. */
+function consoleLine(args: unknown[]): string {
+  return args
+    .map((arg) =>
+      typeof arg === "string"
+        ? arg
+        : arg instanceof Error
+        ? `${arg.name}: ${arg.message}`
+        : brief(arg, BRIEF_DETAILED_MAX)
+    )
+    .join(" ");
+}
+
+/**
+ * Keeps every `console.log`, `warn` and `error` line in the run log too, so the lines a plugin
+ * writes under its own tag (`Relay:`, `Retouch:`, `[Bridge]`) show in its Developer Tools' Logs
+ * (#766). The console prints each line as before. The run log holds only what logcat already
+ * holds, so the one rule stays that no secret is ever logged. A plugin calls it once, first in its
+ * `index.js`; a second call changes nothing. Returns what puts the console back, for tests.
+ */
+export function captureConsole(target: Console = console): () => void {
+  if (captured) {
+    return () => {};
+  }
+  captured = true;
+  const saved = CONSOLE_METHODS.map((method) => target[method]);
+  print = saved[0].bind(target);
+  CONSOLE_METHODS.forEach((method, index) => {
+    const write = saved[index].bind(target);
+    target[method] = (...args: unknown[]) => {
+      write(...args);
+      keep(consoleLine(args));
+    };
+  });
+  return () => {
+    CONSOLE_METHODS.forEach((method, index) => {
+      target[method] = saved[index];
+    });
+    print = (text) => console.log(text);
+    captured = false;
+  };
+}
+
+/**
+ * The log's level (#766): at the detailed level, `logged` keeps each answer up to
+ * `BRIEF_DETAILED_MAX` characters instead of `BRIEF_MAX`, for the Developer Tools' «Detailed Logs».
+ */
+let detailed = false;
+
+export function setDetailedLogs(on: boolean): void {
+  detailed = on;
+}
+
+export function detailedLogs(): boolean {
+  return detailed;
 }
 
 export function logLines(): string[] {
@@ -133,6 +205,8 @@ export async function timed<T>(
 
 /** Long enough for a lasso rect or a page size, short enough for the report. */
 const BRIEF_MAX = 160;
+/** At the detailed level: a page's element list or a recognized paragraph whole (#766). */
+export const BRIEF_DETAILED_MAX = 2000;
 
 /** Compact JSON of a value, cut to `max` characters. */
 export function brief(value: unknown, max = BRIEF_MAX): string {
@@ -167,7 +241,7 @@ export async function logged<T>(
   const took = Date.now() - at;
   log(
     result.ok
-      ? `${label} -> ok ${brief(result.value)} (${took} ms)`
+      ? `${label} -> ok ${brief(result.value, detailed ? BRIEF_DETAILED_MAX : BRIEF_MAX)} (${took} ms)`
       : `${label} -> error ${result.code}: ${result.message} (${took} ms)`
   );
   afterCall();

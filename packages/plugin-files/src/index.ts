@@ -12,3 +12,4 @@ export * from "./settings";
 export * from "./text";
 export * from "./durable";
 export * from "./storage";
+export * from "./developerTools";

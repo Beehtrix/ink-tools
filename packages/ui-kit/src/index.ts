@@ -44,6 +44,10 @@ export type {MyLanguagesDeps} from './MyLanguages';
 export {sizeText, StorageGroup, useStorageGroup, useStorageSection} from './StorageGroup';
 export {STORAGE_FREED_PLACES, STORAGE_KEPT_PLACES} from './controlsCopy';
 export type {StorageFree, StorageGroupProps, StorageSection, StorageMeasure, StoragePlaceLabel, StorageShownItem} from './StorageGroup';
+// About and, behind its one switch, the Developer Tools section that ends every plugin's Settings (#766).
+export {ABOUT_KEY, DEVELOPER_KEY, LOGS_KEY, useDeveloperTools} from './DeveloperTools';
+export type {DeveloperToolsPort, DeveloperToolsProps, DeveloperToolsState} from './DeveloperTools';
+export {DEVELOPER_TEXT} from './controlsCopy';
 // «Report a Bug» on every plugin's Settings, opening the prefilled bug form (#659).
 export {REPORT_REPOSITORY, REPORT_SHORT_URL, REPORT_TEXT, ReportBugGroup, ReportBugRow, reportBugUrl} from './ReportBugRow';
 export type {ReportBugRowProps} from './ReportBugRow';

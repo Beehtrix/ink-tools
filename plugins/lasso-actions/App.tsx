@@ -1,9 +1,10 @@
 import React, {useEffect, useState} from 'react';
 import {
-  ReportBugGroup,
   ChoiceList,
   myLanguagesCheck,
   useArmOnRoot,
+  useDeveloperTools,
+  type DeveloperToolsPort,
   useMyLanguagesSection,
   RowGroup,
   SwitchGroup,
@@ -28,6 +29,7 @@ import {
 } from '@ink-tools/sn-adapter/official';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import {copy} from './src/copy';
+import {DEVELOPER_TOOLS} from './src/developerTools';
 import {askStates, BUTTONS, isListed, isOn, LassoButton, Listed, withSwitch} from './src/buttons';
 import {Choice, currentChoice, onChoice} from './src/choose';
 import {ChooseScreen} from './src/ui/ChooseScreen';
@@ -83,6 +85,8 @@ type StorageProps = {
   packs?: PackDeps;
   /** The My Languages section's file and check (#726); tests and renders pass fakes. */
   myLanguages?: MyLanguagesDeps;
+  /** The Developer Tools' store, log and export (#766); tests and renders pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
 };
 
 /** The tablet's My Languages file, through Lookup's files module, and the shared folder's probe (#726). */
@@ -126,7 +130,10 @@ function SettingsScreen({
   ask = confirm,
   packs,
   myLanguages,
+  developer = DEVELOPER_TOOLS,
 }: {close: () => void} & StorageProps) {
+  // About and the Developer Tools behind its switch, last (#766).
+  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: lookupLog, detailedLogs: true});
   const [packDeps] = useState<PackDeps>(() => packs ?? devicePacks(ask));
   // The list the My Languages section read or wrote last, which the directions follow (#726).
   const [listed, setListed] = useState<Listed>(null);
@@ -308,11 +315,7 @@ function SettingsScreen({
     languages,
     {key: 'packs', label: copy['settings.packs'], content: <PacksGroup deps={packDeps} />},
     {key: 'storage', label: copy['settings.storage'], ...storage},
-    {
-      key: 'about',
-      label: copy['settings.about'],
-      content: <ReportBugGroup config={plugin} />,
-    },
+    ...developerSections,
   ];
   // Two panes, as the tablet's own Settings (#668, #705); the view owns Back and the ×.
   return <SplitSettings title={copy.title} sections={sections} onClose={close} />;

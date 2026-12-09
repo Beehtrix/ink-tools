@@ -1,6 +1,6 @@
 /** Every line Relay shows (#98, #49), in one place. */
 import {closeThen} from '@ink-tools/ui-kit/problem';
-import {ABOUT_TEXT, CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
+import {CANCEL_TEXT, REMOVE_LABEL, SHARED_FILES_LABEL, SHARED_PACKS_LABEL, STORAGE_CAPTION, stoppedText} from '@ink-tools/ui-kit/controlsCopy';
 import {SendResult} from './localsend/protocol';
 
 /** `text` as a sentence: with its own closing mark, or a full stop (#529). */
@@ -15,7 +15,6 @@ export const copy = {
   devicesSection: 'Devices',
   receiveSection: 'Receiving',
   storageSection: STORAGE_CAPTION,
-  aboutSection: ABOUT_TEXT,
   /**
    * «Connect an Account» (#714, owner D173 B): a token pasted on the phone reaches a tool through a
    * one-time page the tablet serves on the Wi-Fi, so nothing is typed on the tablet.

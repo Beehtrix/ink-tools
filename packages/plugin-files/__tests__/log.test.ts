@@ -1,5 +1,6 @@
 import {
   brief,
+  captureConsole,
   log,
   logged,
   logLines,
@@ -92,6 +93,58 @@ describe('live log and timeouts (#11)', () => {
       expect(await pending).toEqual({ok: true, value: 2});
     } finally {
       jest.useRealTimers();
+    }
+  });
+});
+
+describe('the console copy (#766)', () => {
+  /** A console of its own, so the test never touches Jest's. */
+  function fakeConsole() {
+    const printed: unknown[][] = [];
+    const write = (...args: unknown[]) => {
+      printed.push(args);
+    };
+    return {target: {log: write, warn: write, error: write} as unknown as Console, printed};
+  }
+
+  it('keeps each console line in the run log and still prints it once', () => {
+    const {target, printed} = fakeConsole();
+    const release = captureConsole(target);
+    try {
+      target.log('Relay: send: to Mac');
+      target.warn('Retouch:', {code: 3});
+      target.error(new Error('boom'));
+      expect(printed).toHaveLength(3);
+      const kept = logLines();
+      expect(kept[0]).toMatch(/^\+\d+ms Relay: send: to Mac$/);
+      expect(kept[1]).toMatch(/Retouch: \{"code":3\}$/);
+      expect(kept[2]).toMatch(/Error: boom$/);
+    } finally {
+      release();
+    }
+  });
+
+  it('prints a log() line once, not again through the copy', () => {
+    const {target, printed} = fakeConsole();
+    const release = captureConsole(target);
+    try {
+      log('settings: read');
+      expect(printed).toHaveLength(1);
+      expect(logLines()).toHaveLength(1);
+    } finally {
+      release();
+    }
+  });
+
+  it('copies once when called twice', () => {
+    const {target} = fakeConsole();
+    const release = captureConsole(target);
+    try {
+      captureConsole(target)();
+      target.log('one line');
+      expect(logLines()).toHaveLength(1);
+    } finally {
+      release();
     }
   });
 });

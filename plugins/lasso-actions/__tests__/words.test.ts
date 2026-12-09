@@ -10,6 +10,6 @@ const NAMES =
 
 test('names take title case and no closing mark', () => {
   const names = namesByKey(copy, NAMES);
-  expect(Object.keys(names).length).toBeGreaterThan(35);
+  expect(Object.keys(names).length).toBeGreaterThan(30);
   expect(namesBreakingRule(names)).toEqual([]);
 });

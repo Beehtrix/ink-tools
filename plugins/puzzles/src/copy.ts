@@ -1,4 +1,3 @@
-import {ABOUT_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 import {PERMISSION_FILE_DELETE, PERMISSION_FILE_READ, PERMISSION_FILE_WRITE} from '@ink-tools/sn-adapter/official';
 import type {Category} from './play/puzzle';
 
@@ -7,7 +6,6 @@ export const copy = {
   title: 'Puzzles',
   /** The game list's bar action and the Settings it opens (#726). */
   settings: 'Settings',
-  'settings.about': ABOUT_TEXT,
   /** The toolbar button, which opens the view (#666). */
   button: 'Puzzles…',
   'games.none': 'No games yet. A newer version of Puzzles adds them.',

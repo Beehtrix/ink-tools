@@ -596,6 +596,16 @@
   "constants": {
    "unrelated": [
     {
+     "rule": "Values that only match: plugin-files' run log cap of 2000 lines and Detailed Logs answer cap of 2000 characters (#766), Image Editing's strip delay, sn-adapter's default pen pressure and picture-search's later-measure limit, each 2000",
+     "pattern": "(?:LOG_MAX_LINES|BRIEF_DETAILED_MAX|STRIP_AFTER_MS|DEFAULT_PRESSURE|LATER_MEASURE_LIMIT_MS) = 2000;",
+     "paths": [
+      "packages/plugin-files/src/log.ts",
+      "plugins/image-editing/src/working.ts",
+      "packages/sn-adapter/src/official/elementValues.ts",
+      "packages/picture-search/src/insert/measure.ts"
+     ]
+    },
+    {
      "rule": "Two values that only match: sn-adapter's geometry element type (sn-plugin-lib TYPE_GEO, 700) and ink-core's word pause of 700 ms (#463)",
      "pattern": "(?:GEOMETRY_TYPE|WORD_PAUSE_MS) = 700;",
      "paths": [
@@ -642,16 +652,16 @@
     "packages/picture-search/src/adapters/commons.ts": 1,
     "packages/picture-search/src/adapters/openclipart.ts": 2,
     "packages/picture-search/src/fetcher.ts": 3,
-    "packages/picture-search/src/insert/measure.ts": 2,
+    "packages/picture-search/src/insert/measure.ts": 1,
     "packages/picture-search/src/insert/strokes.ts": 2,
     "packages/picture-search/src/insert/thumbs.ts": 1,
     "packages/picture-search/src/measures.ts": 3,
     "packages/picture-search/src/picks.ts": 1,
     "packages/picture-search/src/search.ts": 1,
     "packages/plugin-files/native/com/inktools/files/Ink2PicFilesModule.java": 2,
-    "packages/plugin-files/src/log.ts": 2,
+    "packages/plugin-files/src/log.ts": 1,
     "packages/plugin-files/src/settings.ts": 1,
-    "packages/sn-adapter/src/official/elementValues.ts": 3,
+    "packages/sn-adapter/src/official/elementValues.ts": 2,
     "packages/sn-adapter/src/official/elements.ts": 1,
     "packages/sn-adapter/src/official/pen.ts": 1,
     "packages/sn-adapter/src/official/storage.ts": 1,
@@ -661,7 +671,6 @@
     "plugins/device-link/src/run.ts": 2,
     "plugins/image-editing/native/src/com/retouch/image/Retouch.java": 3,
     "plugins/image-editing/src/edits.ts": 2,
-    "plugins/image-editing/src/working.ts": 1,
     "plugins/ink-tools-probe/src/helper.ts": 4,
     "plugins/lasso-actions/src/pictures.ts": 1,
     "plugins/lasso-actions/src/textBox.ts": 1,

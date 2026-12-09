@@ -152,8 +152,11 @@ async function pageFiles<T>(modules: Record<string, unknown>, what: string, call
   }
 }
 
+/** One Puzzles log line, under the plugin's prefix. */
+export const puzzlesLog = (line: string) => console.log(`Puzzles: ${line}`);
+
 export function devicePages(modules: Record<string, unknown> = NativeModules, clock: () => number = Date.now): PagePorts {
-  const log = (line: string) => console.log(`Puzzles: ${line}`);
+  const log = puzzlesLog;
   const since = (start: number) => `${Math.round(clock() - start)} ms`;
   const codeOf = async (here: Here): Promise<Result<string | null>> => {
     const template = await pageTemplate(here.notePath, here.page);

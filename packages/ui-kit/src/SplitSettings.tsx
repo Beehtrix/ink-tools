@@ -16,7 +16,7 @@
  * The view owns the Back key: on a sub-page it returns to its section, on a section's page to the
  * list, else it closes, so a plugin that uses this view does not call `useBackKey` itself.
  */
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {StyleSheet, useWindowDimensions, View} from 'react-native';
 import {useBackKey} from './backKey';
 import {ListRow} from './ListRow';
@@ -55,6 +55,11 @@ export type SettingsSection = {
   pages?: SettingsSubPage[];
   /** Rows after the page rows, such as a reset that acts on every page, as the system Settings ends a page with it (#715). */
   after?: React.ReactNode;
+  /**
+   * The section two panes show when this one leaves the list while open, such as About after
+   * «Turn Off Developer Tools» (#766); the first section without one.
+   */
+  returnTo?: string;
 };
 
 export type SplitSettingsProps = {
@@ -165,7 +170,19 @@ export function SplitSettings({title, sections, onClose, action, footer, initial
     setOpenKey(key);
     setSubKey(undefined);
   };
-  const shownKey = known(openKey) ? openKey : split ? first : undefined;
+  // Where the open section asked to return when it leaves the list (#766), kept while it shows.
+  const returnTo = useRef<string | undefined>(undefined);
+  const openSection = sections.find(section => section.key === openKey);
+  if (openSection) {
+    returnTo.current = openSection.returnTo;
+  }
+  const fallback = known(returnTo.current) ? (returnTo.current as string) : first;
+  // The section shown in place of one that left stays shown when that one comes back, as
+  // «Show Developer Tools» turned on again in About (#766).
+  if (split && openKey !== undefined && !known(openKey) && fallback !== openKey) {
+    setOpenKey(fallback);
+  }
+  const shownKey = known(openKey) ? openKey : split ? fallback : undefined;
   const shown = sections.find(section => section.key === shownKey);
   const sub = shown?.pages?.find(page => page.key === subKey);
   const onPage = !split && shown !== undefined;

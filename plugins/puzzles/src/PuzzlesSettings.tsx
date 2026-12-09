@@ -1,21 +1,25 @@
 /**
  * Puzzles' Settings (#726), opened by «Settings» in the game list's title bar: ui-kit's two panes,
- * with My Languages, the list every Ink Tools tool follows, which the word games read, and About.
- * The view owns Back and the ×; Back on the list returns to the game list.
+ * with My Languages, the list every Ink Tools tool follows, which the word games read, About and,
+ * behind its switch, the Developer Tools (#766). The view owns Back and the ×; Back on the list
+ * returns to the game list.
  */
 import React, {useState} from 'react';
 import {
   myLanguagesCheck,
-  ReportBugGroup,
   SplitSettings,
+  useDeveloperTools,
   useMyLanguagesSection,
+  type DeveloperToolsPort,
   type MyLanguagesDeps,
 } from '@ink-tools/ui-kit';
 import {probeSharedFolder, requestPermission} from '@ink-tools/sn-adapter/official';
 import {myLanguagesStore} from '@ink-tools/ink-core/languages';
 import plugin from '../PluginConfig.json';
 import {copy} from './copy';
+import {DEVELOPER_TOOLS} from './developerTools';
 import {deviceTextFiles} from './play/kept';
+import {puzzlesLog} from './play/pages';
 
 /** The tablet's My Languages file, through the page file module, and the shared folder's probe. */
 export const deviceMyLanguages = (): MyLanguagesDeps => ({
@@ -30,17 +34,13 @@ export type PuzzlesSettingsProps = {
   onClose: () => void;
   /** The My Languages file and check; tests and renders pass fakes. */
   myLanguages?: MyLanguagesDeps;
+  /** The Developer Tools' store, log and export (#766); tests and renders pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
 };
 
-export function PuzzlesSettings({onBack, onClose, myLanguages}: PuzzlesSettingsProps): React.JSX.Element {
+export function PuzzlesSettings({onBack, onClose, myLanguages, developer = DEVELOPER_TOOLS}: PuzzlesSettingsProps): React.JSX.Element {
   const [deps] = useState<MyLanguagesDeps>(() => myLanguages ?? deviceMyLanguages());
   const languages = useMyLanguagesSection(deps);
-  return (
-    <SplitSettings
-      title={copy.title}
-      sections={[languages, {key: 'about', label: copy['settings.about'], content: <ReportBugGroup config={plugin} />}]}
-      onClose={onClose}
-      onBack={onBack}
-    />
-  );
+  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: puzzlesLog});
+  return <SplitSettings title={copy.title} sections={[languages, ...developerSections]} onClose={onClose} onBack={onBack} />;
 }

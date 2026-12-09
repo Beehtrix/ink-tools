@@ -4,6 +4,7 @@
 
 import {AppRegistry} from 'react-native';
 import App from './App';
+import {captureConsole} from './src/profile';
 import {name as appName} from './app.json';
 import {
   registerSettingsEntry,
@@ -28,7 +29,13 @@ import {listedOrAll, removeRetiredButtons} from './src/buttons';
 import {nativeTimers, startActionChannel} from '@ink-tools/sn-adapter/actions';
 import {ACTION_PATH, settingsAction, TICKS_MODULE} from './src/actions';
 import {translateLasso} from './src/translation';
+import {DEVELOPER_TOOLS} from './src/developerTools';
 import {working} from './src/working';
+
+// Every console line also goes to the run log the Developer Tools show, and the saved Detailed Logs
+// level holds from the start, not only once Settings opened (#766).
+captureConsole();
+DEVELOPER_TOOLS.read();
 
 AppRegistry.registerComponent(appName, () => App);
 

@@ -33,6 +33,13 @@ export const STICKER_IMPORT_FOLDERS: readonly string[] =
   REGISTRY.pluginhostFileSandbox.stickerImportFolders;
 
 /**
+ * The tablet's export folder (the registry's `pluginhost.file-sandbox`), which every plugin may
+ * write (#302): a Developer Tools' «Export Logs» file goes there (#766). Supernote Cloud uploads it
+ * at once (docs/supernote.md).
+ */
+export const EXPORT_FOLDER = `${SHARED_ROOT}/${REGISTRY.pluginhostFileSandbox.exportFolder}`;
+
+/**
  * Where a sticker collection goes, and its extension (the registry's `pluginhost.file-sandbox`,
  * #35): the Sticker plugin's «Import» lists `.snstk` collections in this folder, not a lone
  * `.sticker` (docs/supernote.md › Files and sync).

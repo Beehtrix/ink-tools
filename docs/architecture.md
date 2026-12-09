@@ -374,6 +374,19 @@ measures are `packages/picture-search`. A plugin's files and settings, with the 
 `picture-search`; Device Link takes only its Storage report, over its own module's listing ([#645](https://github.com/martonpaulo/ink-tools/issues/645)); `scripts/boundaries.py`'s `purpose` rule keeps picture-search to the plugins that
 insert pictures ([#623](https://github.com/martonpaulo/ink-tools/issues/623)).
 
+### Developer Tools
+
+Every plugin with Settings ends About with «Show
+Developer Tools», off by default; while it is on, a «Developer Tools» section follows About with
+Export Logs, the Logs page, the plugin's own test rows and «Turn Off Developer Tools», and Detailed
+Logs where the plugin's calls go through plugin-files' `logged` (Lasso Actions, Smart Pen). Hiding
+the section, from either control, turns its options off. ui-kit's `useDeveloperTools` draws it
+once; plugin-files' `developerTools` keeps the switch in `developer-tools.json` and writes the
+export to `EXPORT`, over the plugin's own file module; `captureConsole` in each `index.js` copies
+the console lines into the run log. A plugin adds its test rows through `rows` and turns them off
+in `onTurnOff`, as Image Editing's «Save Edit Input» does
+([#766](https://github.com/martonpaulo/ink-tools/issues/766)).
+
 ## The tablet apps
 
 - **Lingo** (`apps/handwriting-language/`) — a sideloaded Android app, not a plugin, that switches the

@@ -4,7 +4,9 @@ import {
   closePluginView,
   getPluginDirPath,
 } from '@ink-tools/sn-adapter/official';
-import {useArmOnRoot} from '@ink-tools/ui-kit';
+import {useArmOnRoot, useDeveloperTools, type DeveloperToolsPort} from '@ink-tools/ui-kit';
+import plugin from './PluginConfig.json';
+import {DEVELOPER_TOOLS} from './src/developerTools';
 import {
   ACCOUNT_PROVIDERS,
   AccountProvider,
@@ -108,10 +110,13 @@ export default function App({
   importDrops,
   foreground = readHelperForeground,
   log = console.log,
+  developer = DEVELOPER_TOOLS,
 }: {
   folder?: Folder;
   /** Ink Tools Helper's state and the app in front (#771), read once as Settings opens; tests pass a fake. */
   foreground?: () => Promise<ForegroundState>;
+  /** The Developer Tools' store, log and export (#766); tests pass ui-kit's in-memory one. */
+  developer?: DeveloperToolsPort;
   /**
    * Moves a sign-in sent from the phone in (#714): Import & Export's one-time page writes the drop
    * file, so Settings takes it when it opens, not only at the next sync. Tests pass a fake.
@@ -318,6 +323,8 @@ export default function App({
       change(setTitleMarks(settings, marks));
     }
   });
+  // About and the Developer Tools behind its switch, last (#766); Test Mode joins it with #768.
+  const developerSections = useDeveloperTools({config: plugin, tools: developer, log: line => log(`[Bridge] ${line}`)});
   return (
     <SettingsShell
       state={state}
@@ -332,8 +339,9 @@ export default function App({
               onConnect,
               helperMissing,
               titles,
+              developer: developerSections,
             })
-          : settingsSections({settings: defaultSettings(), onChange: () => {}, loading: true})
+          : settingsSections({settings: defaultSettings(), onChange: () => {}, loading: true, developer: developerSections})
       }
     />
   );
