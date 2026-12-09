@@ -6,7 +6,7 @@ import React from 'react';
 import {Dimensions, Text, TextInput} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
-import {CLOSE_TEXT} from '@ink-tools/ui-kit';
+import {CLOSE_TEXT, PREVIEW_FRAME_ID} from '@ink-tools/ui-kit';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
 import {defaultSettings, setModule, setProvider} from '@ink-tools/sync-core/settings';
@@ -79,6 +79,19 @@ test('the sample with every mark stays above the pages, and a long parent word i
   // The slot under the bar and the preview's last row both show it.
   expect(texts(tree).filter(t => t === '!!! Book flights ❯ Pack the bags 🔁 💬2 📎2')).toHaveLength(2);
   expect(texts(tree)).toContain('Internationaliz… ❯ Pay with miles');
+});
+
+test("every sample is a task in ui-kit's preview frame, with the To-Do ring before its title (#776)", () => {
+  const {tree} = render();
+  const frames = tree.root.findAll(node => node.props.nativeID === PREVIEW_FRAME_ID && typeof node.type === 'string');
+  // The slot of each page and the two preview pages.
+  expect(frames.length).toBeGreaterThanOrEqual(3);
+  for (const frame of frames) {
+    const rings = frame.findAll(node => node.props.testID === 'task-ring' && typeof node.type === 'string');
+    const titles = frame.findAllByType(Text).slice(1);
+    expect(rings.length).toBe(titles.length);
+    expect(rings.length).toBeGreaterThan(0);
+  }
 });
 
 test('a parent length that is not a whole number in order is refused', () => {

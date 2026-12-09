@@ -60,6 +60,8 @@ export const CLEAR_LABEL = 'Clear';
 /** The code block's «Copy» and the toast that confirms it (#405). */
 export const COPY_LABEL = 'Copy';
 export const COPIED_TEXT = 'Copied';
+/** The caption of every Settings preview's frame, so a sample never reads as a real item (#776). */
+export const PREVIEW_TEXT = 'Preview';
 /**
  * The Storage group of a plugin's Settings (#645): the space it keeps and the one action that frees
  * what can be rebuilt; a place that could not be read says so, never 0 KB.

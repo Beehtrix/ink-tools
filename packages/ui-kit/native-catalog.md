@@ -27,6 +27,7 @@ measured, the variants where two native screens disagree, and the one Ink Tools 
 - [Rename dialog](#rename-dialog)
 - [Note menu](#note-menu)
 - [Eraser menu](#eraser-menu)
+- [To-Do list](#to-do-list)
 - [Lasso toolbar](#lasso-toolbar)
 - [Toast](#toast)
 - [Keyboard](#keyboard)
@@ -291,6 +292,18 @@ Read 2026-11-26 from a tap on the selected eraser. Crop: `171, 709, 675, 786`.
   102 px image of the stroke.
 - A 1 px separator (`232, 1023, 553, 1`).
 - A pointer of 42 x 19 px (`134, 770, 42, 19`).
+
+## To-Do list
+
+Read 2026-12-09 from the To-Do app's list of a test project, on the Manta, from a full-screen
+capture ([#776](https://github.com/martonpaulo/ink-tools/issues/776)). Crop of one task: `591, 551, 330, 50`.
+
+- An open task's ring: 50 px across (`taskRing`), its stroke 4 to 5 px (`markStroke`), centred on
+  the title's first line.
+- The title: `rowTitle` (a cap height of 29 px, as the Settings rows), 33 px after the ring
+  (`taskRingGap`); a date under it in `subtitle`.
+- The dotted light line between two tasks; one task of one line every 118 px.
+- Ink Tools draws it only as a sample inside `PreviewFrame` (`TaskPreview`), never as a real task.
 
 ## Lasso toolbar
 

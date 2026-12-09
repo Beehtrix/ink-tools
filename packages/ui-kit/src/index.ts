@@ -68,6 +68,10 @@ export type {PagerProps} from './Pager';
 export {PAGED_LIST_ID, PagedColumn, PagedList} from './PagedList';
 export type {PagedColumnProps, PagedListProps} from './PagedList';
 export {MEDIA_FRAME_ID, MEDIA_ID, MediaFrame} from './MediaFrame';
+// The one frame of a Settings preview, and a sample task in it (#776).
+export {PREVIEW_FRAME_ID, PreviewFrame, TaskPreview} from './PreviewFrame';
+export type {PreviewFrameProps} from './PreviewFrame';
+export {PREVIEW_TEXT} from './controlsCopy';
 export type {MediaFrameProps} from './MediaFrame';
 export {IconButton} from './IconButton';
 // The one box for raw text: code, JSON and logs (#405).

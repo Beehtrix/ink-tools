@@ -213,6 +213,7 @@ never a redrawn copy; sn-adapter does not wrap them yet, so no plugin calls them
 | `SwitchRow` | an on/off setting: a `ListRow` whose trailing `Switch` speaks the row's title |
 | `SwitchGroup` | an on/off setting with no caption: a `SwitchRow` that is its own `RowGroup`, closed by the solid line |
 | `ChoiceList` | one value out of several: a `RowGroup` with one `ListRow` per value, each `Radio` spoken «setting: value», and an optional `note` |
+| `PreviewFrame`, `TaskPreview` | a Settings preview: the 2 px ink border under a grey «Preview» caption around what the plugin draws, never a button; a sample task is the To-Do ring (`taskRing`) before its title on one line ([#776](https://github.com/martonpaulo/ink-tools/issues/776)) |
 
 - One `Button` for every other action, at least `touchTarget` high: black on white with the native
   2 px ink border. Its `kind` sets its level; only a `destructive` button spans the width, a row's

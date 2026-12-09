@@ -114,6 +114,10 @@ export const metrics = {
    */
   optionCard: mm(MM.smallButtonWidth.value),
   iconSize: mm(MM.iconSize.value),
+  /** The To-Do app's ring before an open task's title (#776). */
+  taskRing: mm(MM.taskRing.value),
+  /** From the To-Do ring to its task's title (#776). */
+  taskRingGap: mm(MM.taskRingGap.value),
   pagerArrow: mm(MM.pagerArrow.value),
   pagerNumberGap: mm(MM.pagerNumberGap.value),
   /** The field's × that clears its text (#287). */

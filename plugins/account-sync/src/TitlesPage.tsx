@@ -9,7 +9,7 @@
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, TextInput, View} from 'react-native';
-import {ChoiceList, ConfirmedRow, ListRow, metrics, RowGroup, shared, SwitchRow, type SettingsSection} from '@ink-tools/ui-kit';
+import {ChoiceList, ConfirmedRow, metrics, PreviewFrame, RowGroup, shared, SwitchRow, TaskPreview, type SettingsSection} from '@ink-tools/ui-kit';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, PRIORITY_LEVELS, tabletTitle, titleMarksProblems} from '@ink-tools/sync-core';
 import type {Mark, TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
@@ -127,9 +127,9 @@ export function useTitlesSection(
   // state, so typing never repaginates. A page names its own fields' problem first (#715).
   const slotFor = (fields: readonly TitleField[]) => (
     <View style={styles.slot}>
-      <Text style={shared.text} numberOfLines={1}>
-        {tabletTitle(everything.parts, draft)}
-      </Text>
+      <PreviewFrame>
+        <TaskPreview title={tabletTitle(everything.parts, draft)} />
+      </PreviewFrame>
       <Text accessibilityRole={problems.length ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
         {problems.length ? refusalText(pageProblemsFirst(problems, fields)) : copy['titles.saved']}
       </Text>
@@ -142,13 +142,16 @@ export function useTitlesSection(
     key: 'preview',
     label,
     content: (
-      <RowGroup note={copy['titles.preview.note']}>
-        {previewParts()
-          .filter(({key}) => shows(key))
-          .map(({key, parts}) => (
-            <ListRow key={key} title={tabletTitle(parts, draft)} />
-          ))}
-      </RowGroup>
+      <View style={styles.slot}>
+        <PreviewFrame>
+          {previewParts()
+            .filter(({key}) => shows(key))
+            .map(({key, parts}) => (
+              <TaskPreview key={key} title={tabletTitle(parts, draft)} />
+            ))}
+        </PreviewFrame>
+        <Text style={shared.subtitle}>{copy['titles.preview.note']}</Text>
+      </View>
     ),
   });
   return {
