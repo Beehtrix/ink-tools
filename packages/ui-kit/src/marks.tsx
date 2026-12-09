@@ -20,7 +20,8 @@ export function CheckMark({checked}: {checked: boolean}): React.JSX.Element {
 
 /**
  * Two strokes at a right angle, pointing `toward`, `height` tall: the native › and ‹. A square with
- * two borders, turned 45°, whose diagonal is the height.
+ * two borders, turned 45°, whose diagonal is the height. The box never clips: each arm ends in the
+ * square's own cut, the same angle on both arms (#599).
  */
 function Angle({
   toward,
@@ -194,7 +195,7 @@ export function SectionCaption({children}: {children: string}): React.JSX.Elemen
 const styles = StyleSheet.create({
   solvedBox: {alignItems: 'center', justifyContent: 'center'},
   check: {minWidth: metrics.iconSize, textAlign: 'center'},
-  angleBox: {overflow: 'hidden'},
+  angleBox: {overflow: 'visible'},
   angle: {position: 'absolute', transform: [{rotate: '45deg'}]},
   closeBox: {justifyContent: 'center', alignItems: 'center'},
   closeStroke: {position: 'absolute', height: metrics.markStroke},

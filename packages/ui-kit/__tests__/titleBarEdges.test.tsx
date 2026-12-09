@@ -3,6 +3,7 @@ import React from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {metrics, shared, TitleBar} from '../src';
+import {BackMark} from '../src/marks';
 import {BAR_ACTION_ID, BAR_CANCEL_ID, TITLE_BAR_ID} from '../src/TitleBar';
 import {CLOSE_TEXT} from '../src/problem';
 import {barBreaks, breaksOf, Box, Measured, missingBarBreaks} from '../renders/rules';
@@ -152,5 +153,16 @@ describe('TitleBar with Cancel and Done (#719)', () => {
       expect(StyleSheet.flatten(text.props.style).color).toBe(metrics.offOnInk);
     }
     expect(pressed).toEqual([]);
+  });
+});
+
+describe('the back mark (#599)', () => {
+  it('is not clipped by its box, so both arms end in the same angle', () => {
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<BackMark />);
+    });
+    const box = tree.root.findAllByType(View)[0];
+    expect(StyleSheet.flatten(box.props.style).overflow).not.toBe('hidden');
   });
 });
