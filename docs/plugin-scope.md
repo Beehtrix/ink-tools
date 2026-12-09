@@ -88,7 +88,7 @@ devices and the LocalSend identity stay ([#718](https://github.com/martonpaulo/i
   the background; the Note Editor helper ([#312](https://github.com/martonpaulo/ink-tools/issues/312), [#493](https://github.com/martonpaulo/ink-tools/issues/493)).
 - Built: «Send File…», in the note's sidebar and on the Document app's toolbar, sends a file stored
   on the tablet whole, under its own name, to the device picked from «Send Page…»'s list: a PDF the
-  Document app exported with its handwriting, or a PNG, JPG, TXT, DOCX, EPUB or note, picked in the
+  Document app exported with its handwriting, or a PNG, JPEG, TXT, DOCX, EPUB or note, picked in the
   tablet's own file picker; up to 30 MB. The tablet's export makes the PDF; the plugin only sends it
   ([#761](https://github.com/martonpaulo/ink-tools/issues/761)).
 - Built: «Insert Picture…» puts a PNG or JPEG stored on the tablet onto the open page, picked in

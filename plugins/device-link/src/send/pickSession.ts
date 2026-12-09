@@ -6,6 +6,7 @@
  * preselected by `preselect`. Back or × closes the view, and nothing is sent.
  */
 import {copy} from '../copy';
+import {baseName} from './sendNote';
 import {Device} from '../localsend/protocol';
 import type {Outcome} from './sendPng';
 import type {SelectionRead, SendKind} from '@ink-tools/ink-core/sendKind';
@@ -22,6 +23,11 @@ export function captureTitle(capture: Capture): string {
     return copy.sendFile;
   }
   return {page: copy.sendPage, selection: copy.sendSelection, note: copy.sendNote}[capture];
+}
+
+/** The list's caption: «Send to», or «Send Plan.pdf to» for a picked file, so the list names it (#761). */
+export function captureCaption(capture: Capture): string {
+  return typeof capture === 'string' ? copy.devices : copy.sendFileTo(baseName(capture.file));
 }
 
 export type PickState =

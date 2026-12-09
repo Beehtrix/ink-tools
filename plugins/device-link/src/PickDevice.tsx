@@ -42,8 +42,11 @@ export function PickDevice({
   onOthers,
   searching = false,
   noOthers = false,
+  caption = copy.devices,
 }: {
   devices: Device[];
+  /** The line above the rows: «Send to», or the picked file's «Send Plan.pdf to» (#761). */
+  caption?: string;
   /** Absent while a send runs: the rows show, and a tap does nothing. */
   onPick?: (device: Device) => void;
   /** «Other Devices…», the last row under the saved devices (#670); absent for a search's list. */
@@ -62,7 +65,7 @@ export function PickDevice({
   }
   // Any number of receivers: the rows page with the native pager, never run off the screen (#548).
   return (
-    <PagedList caption={copy.devices} note={noOthers ? copy.noOtherDevices : undefined}>
+    <PagedList caption={caption} note={noOthers ? copy.noOtherDevices : undefined}>
       {devices.map(device => (
         <ListRow
           key={device.fingerprint}
@@ -86,9 +89,11 @@ export function PickView({
   onOthers,
   searching,
   noOthers,
+  caption,
   onClose,
 }: {
   title: string;
+  caption?: string;
   devices: Device[];
   onPick: (device: Device) => void;
   onOthers?: () => void;
@@ -99,7 +104,7 @@ export function PickView({
   return (
     <View style={shared.screen}>
       <TitleBar title={title} onClose={onClose} />
-      <PickDevice devices={devices} onPick={onPick} onOthers={onOthers} searching={searching} noOthers={noOthers} />
+      <PickDevice devices={devices} onPick={onPick} onOthers={onOthers} searching={searching} noOthers={noOthers} caption={caption} />
     </View>
   );
 }

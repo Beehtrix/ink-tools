@@ -6,7 +6,7 @@
 import type {PickFile, Result} from '@ink-tools/sn-adapter/official';
 import {copy} from '../copy';
 import {MAX_FILE_BYTES} from '../localsend/protocol';
-import {Relay} from '../native';
+import {FileInfo, Relay} from '../native';
 import {NOTE_FILE_TYPE} from '../receive/remote';
 import {baseName, NoteTarget} from './sendNote';
 import {sendFile, sendLog} from './sendPng';
@@ -17,6 +17,7 @@ const OFFER_TYPES: Record<string, string> = {
   pdf: 'application/pdf',
   png: 'image/png',
   jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
   txt: 'text/plain',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   epub: 'application/epub+zip',
@@ -34,17 +35,33 @@ export function offerType(path: string): string {
 
 export type PickToSendDeps = {
   pick(options: PickFile): Promise<Result<string | null>>;
+  /** The picked file's size, read before the device list opens. */
+  info(path: string): Promise<Result<FileInfo>>;
   log(line: string): void;
 };
 
-/** The picked file, a toast line when the picker failed, or null when the person cancelled. */
+/**
+ * The picked file, a toast line when the picker failed or the file is over `MAX_FILE_BYTES`, or null
+ * when the person cancelled. A file too large is refused before the device list opens (#761). A
+ * file whose size cannot be read goes on to the list: before the first tap the file permission may
+ * not be granted yet, and the send asks for it and holds the Needs state; `sendPickedFile` refuses
+ * it there if it still cannot be read.
+ */
 export async function pickToSend(deps: PickToSendDeps): Promise<{path: string} | {line: string} | null> {
   const picked = await deps.pick({suffixes: SEND_SUFFIXES, title: copy.sendFile});
   if (!picked.ok) {
     deps.log(`send file: the picker failed: ${picked.code} ${picked.message}`);
     return {line: copy.pickFailed};
   }
-  return picked.value === null ? null : {path: picked.value};
+  if (picked.value === null) {
+    return null;
+  }
+  const info = await deps.info(picked.value);
+  if (info.ok && info.value.size > MAX_FILE_BYTES) {
+    deps.log('send file: over the size limit');
+    return {line: copy.sendTooLarge};
+  }
+  return {path: picked.value};
 }
 
 /**

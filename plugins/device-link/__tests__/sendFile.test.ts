@@ -26,24 +26,38 @@ const accepted = () =>
     .mockResolvedValueOnce({status: 200, body: ''});
 
 const sized = (size: number) => jest.fn(async () => ({size, sha256: 'abc'}));
+const sizedInfo = (size: number) => jest.fn(async () => ok({size, sha256: 'abc'}));
 
 describe('the picker', () => {
   test('opens on the suffixes a phone or a Mac opens', async () => {
     const pick = jest.fn(async () => ok<string | null>(EXPORTED));
-    await expect(pickToSend({pick, log: jest.fn()})).resolves.toEqual({path: EXPORTED});
+    await expect(pickToSend({pick, info: sizedInfo(2048), log: jest.fn()})).resolves.toEqual({path: EXPORTED});
     expect(pick).toHaveBeenCalledWith({suffixes: SEND_SUFFIXES, title: copy.sendFile});
-    expect(SEND_SUFFIXES).toEqual(['pdf', 'png', 'jpg', 'txt', 'docx', 'epub', 'note']);
+    expect(SEND_SUFFIXES).toEqual(['pdf', 'png', 'jpg', 'jpeg', 'txt', 'docx', 'epub', 'note']);
   });
 
   test('cancel answers null: no view, no search', async () => {
     const pick = jest.fn(async () => ok<string | null>(null));
-    await expect(pickToSend({pick, log: jest.fn()})).resolves.toBeNull();
+    await expect(pickToSend({pick, info: sizedInfo(2048), log: jest.fn()})).resolves.toBeNull();
+  });
+
+  test('a file over the limit is refused before the device list opens', async () => {
+    const pick = jest.fn(async () => ok<string | null>(EXPORTED));
+    await expect(pickToSend({pick, info: sizedInfo(MAX_FILE_BYTES + 1), log: jest.fn()})).resolves.toEqual({
+      line: copy.sendTooLarge,
+    });
+  });
+
+  test('a size not read yet goes on to the list, where the send asks for the permission', async () => {
+    const pick = jest.fn(async () => ok<string | null>(EXPORTED));
+    const info = jest.fn(async (): Promise<Result<{size: number; sha256: string}>> => fail(-1, 'denied'));
+    await expect(pickToSend({pick, info, log: jest.fn()})).resolves.toEqual({path: EXPORTED});
   });
 
   test('a failed picker says so', async () => {
     const pick = jest.fn(async (): Promise<Result<string | null>> => fail(-1, 'no picker'));
     const log = jest.fn();
-    await expect(pickToSend({pick, log})).resolves.toEqual({line: copy.pickFailed});
+    await expect(pickToSend({pick, info: sizedInfo(2048), log})).resolves.toEqual({line: copy.pickFailed});
     expect(log).toHaveBeenCalledWith(expect.stringContaining('the picker failed'));
   });
 });
@@ -73,7 +87,7 @@ describe('the send', () => {
 
   test('one byte over the limit is refused before any offer', async () => {
     const {api, native} = fakeRelay({fileInfo: sized(MAX_FILE_BYTES + 1)});
-    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe(copy.tooLarge);
+    await expect(sendPickedFile(api, sender, {device: mac}, EXPORTED)).resolves.toBe(copy.sendTooLarge);
     expect(native.post).not.toHaveBeenCalled();
   });
 
@@ -90,6 +104,7 @@ describe('the send', () => {
   test.each([
     ['a.png', 'image/png'],
     ['a.jpg', 'image/jpeg'],
+    ['a.JPEG', 'image/jpeg'],
     ['a.txt', 'text/plain'],
     ['a.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
     ['a.epub', 'application/epub+zip'],

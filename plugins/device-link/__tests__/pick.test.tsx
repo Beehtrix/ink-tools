@@ -18,6 +18,7 @@ import {deviceLabel, labelPool, SettingsView} from '../src/SettingsView';
 import {
   cancelPick,
   Capture,
+  captureCaption,
   captureTitle,
   findOthers,
   pickDevice,
@@ -358,9 +359,11 @@ describe('the pick', () => {
     expect(pickState().phase).toBe('idle');
   });
 
-  test('the list is titled by its send', () => {
+  test('the list is titled by its send and names a picked file', () => {
     expect(captureTitle('note')).toBe(copy.sendNote);
     expect(captureTitle({file: '/storage/emulated/0/EXPORT/Plan.pdf'})).toBe(copy.sendFile);
+    expect(captureCaption('page')).toBe(copy.devices);
+    expect(captureCaption({file: '/storage/emulated/0/EXPORT/Plan.pdf'})).toBe('Send Plan.pdf to');
   });
 
   test('Back closes the list and sends nothing', async () => {

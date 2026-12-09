@@ -10,7 +10,7 @@ import {PageNumberView, usePageAsk} from './src/PageNumberView';
 import {answerPage, pageAskState} from './src/insert/pickPage';
 import {SettingsView} from './src/SettingsView';
 import {TextView} from './src/TextView';
-import {cancelPick, captureTitle, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
+import {cancelPick, captureCaption, captureTitle, chooseKind, confirmChoice, editText, findOthers} from './src/send/pickSession';
 import {onPickState, pickDevice, pickState, PickState} from './src/send/pickSession';
 import {cancelTextSend, confirmTextSend, findOtherText, onTextState, TextState, textState} from './src/send/textSession';
 import {working} from './src/working';
@@ -112,7 +112,7 @@ export default function App({
     const listed = picking.phase === 'picking' ? picking : null;
     // The saved devices end with «Other Devices…», which searches in this view (#670).
     return (
-      <PickView title={captureTitle(picking.capture)} devices={listed?.devices ?? []} searching={!listed} noOthers={listed?.noOthers}
+      <PickView title={captureTitle(picking.capture)} caption={captureCaption(picking.capture)} devices={listed?.devices ?? []} searching={!listed} noOthers={listed?.noOthers}
         onPick={device => pickDevice(deps, device)} onOthers={listed?.saved ? () => findOthers(deps) : undefined}
         onClose={() => cancelPick(deps)} />
     );

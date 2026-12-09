@@ -176,7 +176,9 @@ export const copy = {
   noNoteFile: 'Unable to Read the Note',
   /** «Send File…» (#761): the title of the picker and of the device list, and an unreadable pick. */
   sendFile: 'Send File',
+  sendFileTo: (name: string) => `Send ${name} to`,
   noFile: 'Unable to Read the File',
+  sendTooLarge: 'Send a file of 30 MB or less.',
   /** Each requirement `capability-table.json` names (#504): what is missing, then the one step that fixes it. */
   requirements: {
     sameNetwork: {

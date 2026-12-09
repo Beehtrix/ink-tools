@@ -123,11 +123,10 @@ registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE'], {
 
 // A file stored on the tablet, such as the Document app's PDF export with its handwriting, goes to
 // the picked device, from a note or a document (#761).
-// shortcut: Send Page's icon stands in until a file icon is drawn; draw one before a release.
 registerButton(BUTTON_TYPE_SIDEBAR, ['NOTE', 'DOC'], {
   id: SEND_FILE_ID,
   name: copy.sendFileButton,
-  icon: Image.resolveAssetSource(require('./assets/send-page.png')).uri,
+  icon: Image.resolveAssetSource(require('./assets/send-file.png')).uri,
   showType: SHOW_NO_VIEW,
 }, {opensView: true}).then(result => report('send file button', result));
 
@@ -201,7 +200,7 @@ report(
     }
     if (id === SEND_FILE_ID) {
       // The picker first; cancel there opens no view and searches nothing (#761).
-      pickToSend({pick: pickFile, log})
+      pickToSend({pick: pickFile, info: path => relay().fileInfo(path), log})
         .then(picked => {
           if (picked === null) {
             return;

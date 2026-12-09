@@ -258,7 +258,7 @@ export async function sendFile(
     return unread;
   }
   if (info.value.size > maxBytes) {
-    return copy.tooLarge;
+    return copy.sendTooLarge;
   }
   return withRelocation(
     device,

@@ -63,6 +63,17 @@
    ]
   },
   {
+   "out": "plugins/device-link/assets/send-file",
+   "kind": "plugin",
+   "tabler": [
+    "folder",
+    {
+     "name": "arrow-narrow-right",
+     "badge": true
+    }
+   ]
+  },
+  {
    "out": "plugins/device-link/assets/send-selection",
    "kind": "plugin",
    "tabler": [
