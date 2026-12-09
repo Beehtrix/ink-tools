@@ -16,7 +16,7 @@ import {GAMES} from '../src/games';
 import {FUTOSHIKI, futoshikiCopy} from '../src/games/futoshiki';
 import {playCopy} from '../src/play/copy';
 import type {PuzzleGame} from '../src/play/puzzle';
-import {expectSolved, fakePages, HERE, mount, press, readDigits, SEED, writtenCells} from '../testing/gameView';
+import {expectSolved, fakePages, HERE, mount, press, readDigits, SEED, writtenCells, expectSolvedView} from '../testing/gameView';
 
 const PUZZLE: Futoshiki = generateFutoshiki(SEED, 4, 'easy');
 const CODE = puzzleCode(PUZZLE.id);
@@ -140,7 +140,7 @@ describe('the futoshiki game (#390)', () => {
       jest.useRealTimers();
     }
     expect(made).toBe(1);
-    expect(shownTexts(tree.root)).toContain(playCopy['verdict.solved']);
+    expectSolvedView(tree);
     // Back and a second press use the puzzle made once.
     await press(tree, BACK_LABEL);
     await press(tree, playCopy['here.answer']);

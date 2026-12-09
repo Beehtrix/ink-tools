@@ -18,7 +18,7 @@ import {MAZE, mazeCopy} from '../src/games/maze';
 import {playCopy} from '../src/play/copy';
 import {codeOfTemplate, type PagePorts} from '../src/play/pages';
 import {GAMES} from '../src/games';
-import {fakePages, mount as mountGame, press, SEED} from '../testing/gameView';
+import {fakePages, mount as mountGame, press, SEED, expectSolvedView} from '../testing/gameView';
 
 const mount = (pages: PagePorts, onBack = () => {}) => mountGame(MAZE, pages, onBack);
 
@@ -83,7 +83,7 @@ describe('the maze game (#386)', () => {
     const {pages} = fakePages({code, ink: path(maze, maze.solution)});
     const tree = await mount(pages);
     await press(tree, playCopy['here.check']);
-    expect(shownTexts(tree.root)).toContain(playCopy['verdict.solved']);
+    expectSolvedView(tree);
   });
 
   test('«Show Solution» writes nothing to the note', async () => {

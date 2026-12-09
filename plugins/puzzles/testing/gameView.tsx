@@ -6,6 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {pressables, shownTexts} from '@ink-tools/ui-kit/problemTest';
+import {SOLVED_VIEW_ID} from '@ink-tools/ui-kit';
 import {cellCenter, encodePng, PAGE_LAYOUT, placedPageCode, type Grid, type InkStroke, type PageLayoutVersion, type ReadText} from '@ink-tools/puzzle-core';
 import {THROWN_CODE} from '@ink-tools/sn-adapter/official';
 import {GameView, type GameViewDeps} from '../src/play/GameView';
@@ -183,7 +184,14 @@ export async function expectSolved(game: PuzzleGame, code: string, ink: InkStrok
   const right = fakePages({code, ink, read: readDigits});
   const tree = await mount(game, right.pages);
   await press(tree, playCopy['here.check']);
-  expect(shownTexts(tree.root)).toContain(playCopy['verdict.solved']);
+  expectSolvedView(tree);
+}
+
+/** The one solved screen (#753): «Solved», its ✓ and its line, never the «Checked Page» of the other results. */
+export function expectSolvedView(tree: ReactTestRenderer, note: string = playCopy['verdict.solved']) {
+  expect(tree.root.findAll(node => node.props.testID === SOLVED_VIEW_ID && typeof node.type === 'string')).toHaveLength(1);
+  expect(shownTexts(tree.root)).toEqual(expect.arrayContaining([playCopy['solved.title'], note]));
+  expect(shownTexts(tree.root)).not.toContain(playCopy['verdict.title']);
 }
 
 /**

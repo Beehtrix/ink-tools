@@ -19,7 +19,7 @@ import {GAMES, PUZZLE_GAMES} from '../src/games';
 import {JIGSAW} from '../src/games/jigsaw';
 import {SUDOKU, sudokuCopy} from '../src/games/sudoku';
 import {playCopy} from '../src/play/copy';
-import {expectAdded, expectSolved, fakePages, HERE, mount, press, readDigits, SEED, writtenCells} from '../testing/gameView';
+import {expectAdded, expectSolved, fakePages, HERE, mount, press, readDigits, SEED, expectSolvedView, writtenCells} from '../testing/gameView';
 
 const PUZZLE: Sudoku = generateSudoku(SEED, 4, 'easy');
 const CODE = puzzleCode(PUZZLE.id);
@@ -185,10 +185,10 @@ describe('the sudoku game (#383)', () => {
       expect(shownTexts(tree.root)).toContain(`${playCopy['hint.unread'](1)} ${playCopy['hint.fixFirst']}`);
     });
 
-    test('a page filled right says it is solved', async () => {
+    test('a page filled right opens the solved screen, as a solved Check does (#753)', async () => {
       const tree = await mount(SUDOKU, fakePages({code: CODE, ink: written(), read: readDigits}).pages);
       await press(tree, playCopy['here.hint']);
-      expect(shownTexts(tree.root)).toContain(playCopy['hint.solved']);
+      expectSolvedView(tree, playCopy['hint.solved']);
     });
 
     test('only a game whose puzzle gives a hint shows «Hint»: Sudoku, and no other game yet', async () => {

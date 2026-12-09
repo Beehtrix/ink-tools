@@ -15,6 +15,7 @@ export {useArmOnRoot, useBackKey} from './backKey';
 export {CLOSE_TEXT, closeThen, numberedSteps, RETRY_TEXT} from './problem';
 export type {Fix, Problem} from './problem';
 export {ErrorView, LoadingView, Needs} from './ProblemView';
+export {SOLVED_VIEW_ID, SolvedView} from './SolvedView';
 // The native controls (#273), one component each.
 export {TitleBar} from './TitleBar';
 export type {BarAction, TitleBarProps} from './TitleBar';
@@ -71,4 +72,5 @@ export {ActionRow, ChoiceList, ConfirmedRow, RADIO_LIST_ID, RowGroup, SwitchGrou
 export type {ActionRowProps, Choice, ChoiceListProps, ConfirmAsk, ConfirmedRowProps, RowGroupProps, SwitchRowProps} from './SettingRows';
 export type {IconButtonProps, IconKind} from './IconButton';
 export type {ErrorViewProps, NeedsProps} from './ProblemView';
+export type {SolvedViewProps} from './SolvedView';
 export {FIRMWARE_REASON, firmwareProblem, holdFirmwareNotice} from './firmwareProblem';

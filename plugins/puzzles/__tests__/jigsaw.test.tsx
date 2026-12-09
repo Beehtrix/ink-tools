@@ -15,7 +15,7 @@ import {
 import {GAMES} from '../src/games';
 import {JIGSAW, jigsawCopy} from '../src/games/jigsaw';
 import {playCopy} from '../src/play/copy';
-import {fakePages, mount, press, SEED} from '../testing/gameView';
+import {fakePages, mount, press, SEED, expectSolvedView} from '../testing/gameView';
 
 /** Generation takes about a second, so the one puzzle of these tests is made once. */
 const PUZZLE: JigsawSudoku = generateJigsawSudoku(SEED, 'easy');
@@ -76,7 +76,7 @@ describe('the jigsaw sudoku game (#397)', () => {
     const solved = fakePages({code: CODE, ink: solvedInk(null), read: readDigits});
     const tree = await mount(JIGSAW, solved.pages);
     await press(tree, playCopy['here.check']);
-    expect(shownTexts(tree.root)).toContain(playCopy['verdict.solved']);
+    expectSolvedView(tree);
     const half = solvedInk(null).slice(0, 10);
     const open = fakePages({code: CODE, ink: half, read: readDigits});
     const other = await mount(JIGSAW, open.pages);

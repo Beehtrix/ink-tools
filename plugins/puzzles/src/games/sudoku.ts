@@ -81,7 +81,7 @@ function board(puzzle: Sudoku, shape: PageShape): Puzzle {
         case 'mistakes':
           return {kind: 'mistakes', verdict: verdict(found.check, ink)};
         case 'solved':
-          return {kind: 'note', picture: drawCellCheck(page, layout.grid, ink, []), note: playCopy['hint.solved']};
+          return {kind: 'solved', picture: drawCellCheck(page, layout.grid, ink, [])};
         case 'stuck':
           return {kind: 'note', picture: drawCellCheck(page, layout.grid, ink, []), note: playCopy['hint.stuck']};
         case 'step': {

@@ -48,19 +48,24 @@ export const playCopy = {
   /** «Hint»'s words for entries it could not read, which ask for «Hint» again, not «Check». */
   'hint.unread': (count: number) =>
     count === 1 ? 'Puzzles could not read 1 entry, which has a dashed circle.' : `Puzzles could not read ${count} entries, which have dashed circles.`,
-  'hint.solved': 'Solved. There is nothing left to find.',
+  /** Under «Solved» when «Hint» finds the page solved (#753). */
+  'hint.solved': 'There is nothing left to find.',
   'hint.stuck': 'No step can be found from here without guessing. Show Solution shows the answer.',
   /** The wait while a press makes the page's puzzle again from its code, seconds for a large one on the tablet (#595). */
   'here.preparing': 'Preparing the puzzle…',
   /** The titles of the two pictures the view shows. */
   'verdict.title': 'Checked Page',
+  /** The title of the solved screen, after «Check» or «Hint» (#753, D184 A). */
+  'solved.title': 'Solved',
+  /** The solved screen's page picture, for a screen reader (#753). */
+  'solved.picture': 'The checked page',
   'answer.title': 'Solution',
   'here.newer': 'A newer Puzzles made this page. Update Puzzles to check it or see its solution.',
   // «an Arrowword»: the article follows the game name's first letter (#401).
   'here.none': (game: string) => `This page has no ${game}. Open ${/^[AEIOU]/i.test(game) ? 'an' : 'a'} ${game} page to check it or see its solution.`,
   /** The row of the page's puzzle: its game, its size when the game offers sizes (#545), its difficulty; then its code. */
   'here.title': (game: string, band: string, size?: string) => (size === undefined ? `${game}, ${band}` : `${game}, ${size}, ${band}`),
-  'verdict.solved': 'Solved. Nothing is wrong.',
+  'verdict.solved': 'Nothing is wrong.',
   'verdict.open': 'Nothing is wrong so far.',
   'verdict.wrong': (count: number) => (count === 1 ? '1 mistake is circled.' : `${count} mistakes are circled.`),
   /** Added after the verdict when some entries could not be read. */

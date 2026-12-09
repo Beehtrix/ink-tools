@@ -32,6 +32,7 @@ import {
   PagedColumn,
   RowGroup,
   shared,
+  SolvedView,
   TitleBar,
   useBackKey,
   type Problem,
@@ -78,7 +79,7 @@ type Screen =
   | {kind: 'working'; text?: string}
   | {kind: 'verdict'; board: PageBoard; verdict: Verdict}
   | {kind: 'answer'; board: PageBoard; picture: Raster}
-  | {kind: 'hint'; board: PageBoard; picture: Raster; note: string}
+  | {kind: 'hint'; board: PageBoard; picture: Raster; note: string; solved?: boolean}
   | {kind: 'error'; problem: Problem; retry: () => void};
 
 const shapeOf = (here: Here): PageShape => ({orientation: here.orientation, hand: HAND});
@@ -133,8 +134,9 @@ function verdictLine(game: PuzzleGame, verdict: Verdict, unread = game.unread ??
  * The hint screen's picture and line: the mistakes «Check» marks, to fix before pressing «Hint»
  * again, with no word that sends the player to «Check»; or the hint's own note (#661).
  */
-function hintShown(game: PuzzleGame, hint: Hint): {picture: Raster; note: string} {
+function hintShown(game: PuzzleGame, hint: Hint): {picture: Raster; note: string; solved?: boolean} {
   if (hint.kind === 'note') {return {picture: hint.picture, note: hint.note};}
+  if (hint.kind === 'solved') {return {picture: hint.picture, note: playCopy['hint.solved'], solved: true};}
   const {verdict} = hint;
   // The marks alone, as «Nothing is wrong so far.» would contradict them when only unread entries are marked.
   const marks = verdict.wrong === 0 ? playCopy['hint.unread'](verdict.unread) : verdictLine(game, verdict, playCopy['hint.unread']);
@@ -477,7 +479,7 @@ export function GameView({
       if (!done) {return;}
       const {board, found} = done;
       // The kind only: the note names a value, and the log keeps no answer.
-      pages.log(`${game.id}: hint on ${board.code}: ${found.kind === 'mistakes' ? `${found.verdict.wrong} wrong, ${found.verdict.unread} unread` : 'note'}`);
+      pages.log(`${game.id}: hint on ${board.code}: ${found.kind === 'mistakes' ? `${found.verdict.wrong} wrong, ${found.verdict.unread} unread` : found.kind}`);
       setScreen({kind: 'hint', board, ...hintShown(game, found)});
     },
     [game, pages, readInk],
@@ -514,11 +516,20 @@ export function GameView({
       return <ErrorView title={game.title} problem={screen.problem} onRetry={screen.retry} onBack={onBack} onClose={onClose} />;
     case 'verdict': {
       const back = () => setScreen({kind: 'ready', board: screen.board});
-      return <Picture title={playCopy['verdict.title']} note={verdictLine(game, screen.verdict)} raster={screen.verdict.picture} onBack={back} onClose={onClose} />;
+      const note = verdictLine(game, screen.verdict);
+      return screen.verdict.solved ? (
+        <Solved note={note} raster={screen.verdict.picture} onBack={back} onClose={onClose} />
+      ) : (
+        <Picture title={playCopy['verdict.title']} note={note} raster={screen.verdict.picture} onBack={back} onClose={onClose} />
+      );
     }
     case 'hint': {
       const back = () => setScreen({kind: 'ready', board: screen.board});
-      return <Picture title={playCopy['hint.title']} note={screen.note} raster={screen.picture} onBack={back} onClose={onClose} />;
+      return screen.solved ? (
+        <Solved note={screen.note} raster={screen.picture} onBack={back} onClose={onClose} />
+      ) : (
+        <Picture title={playCopy['hint.title']} note={screen.note} raster={screen.picture} onBack={back} onClose={onClose} />
+      );
     }
     case 'answer': {
       const back = () => setScreen({kind: 'ready', board: screen.board});
@@ -686,6 +697,15 @@ function Picture({
       <MediaFrame uri={uri} width={raster.width} height={raster.height} accessibilityLabel={note} />
     </View>
   );
+}
+
+/**
+ * The one solved screen of every game (#753, D184 A): «Check» or «Hint» on a solved page shows
+ * «Solved», a large ✓ and the page smaller under it, never the screen of the other results.
+ */
+function Solved({note, raster, onBack, onClose}: {note: string; raster: Raster; onBack: () => void; onClose: () => void}): React.JSX.Element {
+  const uri = useMemo(() => `data:image/png;base64,${toBase64(encodePng(raster))}`, [raster]);
+  return <SolvedView title={playCopy['solved.title']} note={note} pictureLabel={playCopy['solved.picture']} uri={uri} width={raster.width} height={raster.height} onBack={onBack} onClose={onClose} />;
 }
 
 const styles = StyleSheet.create({
