@@ -3,12 +3,12 @@ import {REDO_TEXT, UNDO_TEXT} from '@ink-tools/ui-kit/controlsCopy';
 /** Every user-facing string of Smart Pen's Gestures module (#270). English only; never inline in components (#93). */
 export const copy = {
   'settings.needs':
-    'Gestures need Handwriting Language with its accessibility service on, and Read Files and Modify Files for Smart Pen.',
+    'Gestures need a helper service that is not available yet, and Read Files and Modify Files for Smart Pen.',
   'settings.unavailable': 'Gestures are unavailable: {missing}.',
   'settings.checkFailed':
     'Could not check what Gestures need, so they are off. Open this view again to check again.',
   'missing.files': 'Smart Pen cannot read and modify files',
-  'missing.service': 'this version of Handwriting Language has no accessibility service',
+  'missing.service': 'the helper service that presses the toolbar is not available yet',
   'step.files': 'Allow Read Files and Modify Files for Smart Pen.',
   'gesture.doubleTap': 'Double Tap',
   'gesture.tripleTap': 'Triple Tap',

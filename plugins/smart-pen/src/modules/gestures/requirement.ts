@@ -1,12 +1,12 @@
 /**
  * What Gestures need, declared in data (the declared-dependency rule of #245): the shared folder's
- * file permissions, from the registry's `storage.shared-folder`, and Handwriting Language's
- * accessibility service, which presses NOTE's toolbar for Smart Pen. The rest of Smart Pen works
+ * file permissions, from the registry's `storage.shared-folder`, and the accessibility service of
+ * [#270](https://github.com/martonpaulo/ink-tools/issues/270), not built yet, which presses NOTE's toolbar for Smart Pen. The rest of Smart Pen works
  * without either. A missing one shows Gestures as unavailable, with what is missing and the step
  * that fixes it; a check the host cannot answer is a failed check, never a met one.
  *
- * The service is known by its ready file in the shared folder, which `WritingWatcher` writes while
- * its service runs (the [mac] Task of #270). shortcut: a ready file left by a service that was
+ * The service is known by its ready file in the shared folder, which it writes while
+ * it runs (the [mac] Task of #270). shortcut: a ready file left by a service that was
  * stopped without its cleanup reads as ready; upgrade with a heartbeat time in the file if a device
  * round sees that.
  */
@@ -14,11 +14,11 @@ import {copy} from './copy';
 
 export type GestureRequirement =
   | {kind: 'permission'; permission: string}
-  | {kind: 'service'; app: string; readyFile: string};
+  | {kind: 'service'; readyFile: string};
 
-/** The ready file's name in the shared folder; WritingWatcher.java writes the same name. */
+/** The ready file's name in the shared folder; the service of #270 writes the same name. */
 export const READY_FILE = 'handwriting-language-ready.json';
-/** The request file's name in the shared folder; WritingWatcher.java reads the same name. */
+/** The request file's name in the shared folder; the service of #270 reads the same name. */
 export const REQUEST_FILE = 'tool-request.json';
 
 export function gestureRequirements(
@@ -29,7 +29,6 @@ export function gestureRequirements(
     ...permissions.map(permission => ({kind: 'permission' as const, permission})),
     {
       kind: 'service',
-      app: 'Handwriting Language',
       readyFile: `${sharedFolder}/${READY_FILE}`,
     },
   ];
@@ -124,9 +123,9 @@ export function describeCheck(check: GestureCheck | null): {
   ].join(', and ');
   return {
     what: copy['settings.unavailable'].replace('{missing}', missing),
-    // shortcut: the shipped Handwriting Language leaves its accessibility service out (#617), so a
-    // missing service has no step a person can take; add the Accessibility step when the default
-    // build includes the service again (the [mac] Task of #270).
+    // shortcut: no build ships the accessibility service yet (#270; Handwriting Language's watcher
+    // was removed in #740), so a missing service has no step a person can take; add the
+    // Accessibility step when #270's service ships.
     steps: files ? [copy['step.files']] : [],
   };
 }

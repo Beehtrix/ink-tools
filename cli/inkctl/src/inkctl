@@ -159,7 +159,6 @@ REGISTRY_ITEMS = (
     {"id": "digest.provider", "level": 2, "impact": "user", "owner": "sn-adapter", "probe": "sn-adapter probeCapability(digest)", "unprobed": None, "active": "sn-adapter internals/digest.ts", "off": None},
     {"id": "handwriting.language-file", "level": 2, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language AndroidFiles.java", "off": None},
     {"id": "handwriting.changed-broadcast", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": None, "unprobed": "sending it is the change itself", "active": "handwriting-language Switcher.java", "off": None},
-    {"id": "handwriting.writing-screens", "level": 3, "impact": "user", "owner": "handwriting-language", "probe": "inkctl firmware check", "unprobed": None, "active": "handwriting-language ButtonRule.java", "off": None},
     {"id": "image-editing.styles", "level": 1, "impact": "user", "owner": "image-editing", "probe": None, "unprobed": "our own names, no device fact; Image Editing's tests and Note Editor's ImageStylesTests read them", "active": "image-editing src/edits.ts and src/native.ts; note-editor NoteEditorKit ImageStyles.swift", "off": None},
     {"id": "note.activity", "level": 3, "impact": "tests", "owner": "inkctl", "probe": "inkctl routes", "unprobed": None, "active": "inkctl note open and note new", "off": None},
     {"id": "note.screen-ids", "level": 4, "impact": "tests", "owner": "inkctl", "probe": None, "unprobed": "finding the controls is the test itself", "active": "inkctl", "off": None},
@@ -231,10 +230,6 @@ REGISTRY = {
     },
     "handwriting.changed-broadcast": {
         "action": "hw_type_change",
-    },
-    "handwriting.writing-screens": {
-        "activities": ("NoteInsidePagesActivity", "KnowledgeActivity", "TaskActivity", "HomeActivity",),
-        "pluginViewPackage": "com.ratta.supernote.pluginhost",
     },
     "note.activity": {
         "package": "com.ratta.supernote.note",
@@ -1793,17 +1788,6 @@ def columns_changed(uri: str, columns: tuple):
     return probe
 
 
-def writing_screens_changed(device: Device, seen: dict):
-    """Each writing screen's activity class is still declared by an installed package (#293); nothing starts."""
-    names = REGISTRY["handwriting.writing-screens"]["activities"]
-    pattern = "|".join(re.escape(name) for name in names)
-    # The device's grep keeps any name that starts so; the exact name is matched here.
-    listed = device.shell(f"dumpsys package | grep -oE '[.]({pattern})[A-Za-z0-9_]*' | sort -u || true")
-    found = {line.strip().removeprefix(".") for line in listed.splitlines()}
-    gone = [name for name in names if name not in found]
-    return f"no activity {', '.join(gone)} on this firmware" if gone else None
-
-
 def file_sandbox_changed(device: Device, seen: dict):
     """The shared folders a plugin may write are still there (#293). It only reads: adb's shell user is
     not a plugin, so a write by it would prove nothing of the plugin's sandbox."""
@@ -1830,7 +1814,6 @@ WATCH_PROBES = {
     "storage.sign-in-drop-folder": sign_in_folder_changed,
     "calendar.reading-rules": columns_changed(REGISTRY["calendar.provider"]["eventsUri"], REGISTRY["calendar.reading-rules"]["ruleColumns"]),
     "todo.row-rules": columns_changed(TASKS_URI, REGISTRY["todo.row-rules"]["ruleColumns"]),
-    "handwriting.writing-screens": writing_screens_changed,
     "pluginhost.file-sandbox": file_sandbox_changed,
 }
 WATCH_STATUSES = ("ok", "broken", "unprobed")
