@@ -587,6 +587,16 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   no link has `links` NULL. Such a row set to `deleted = 1` was gone from the table 17 minutes later
   [measured, Manta, firmware 2559, 2026-12-02,
   [#680](https://github.com/martonpaulo/ink-tools/issues/680)].
+- The native To-Do cloud sync uploads each row with `hasSync = 0`, and Supernote Cloud refuses a
+  task whose `detail` is longer than 255 Unicode code points: it answers
+  `{"success":false,"errorCode":"500"}`, and the tablet stops the whole sync and shows «To-Do Sync
+  Failed». A detail of 255 «a» synced; 256, 500, 1,000 and 1,792 failed; 255 «ç» (510 UTF-8 bytes)
+  and 128 «😀» (256 UTF-16 units) synced, so the limit counts code points, not bytes or UTF-16 units.
+  Every failing sync of 2026-12-01 had a pulled Todoist task with a description of about 1.8 kB
+  queued [measured, Manta, firmware 2559, 2026-12-09,
+  [#676](https://github.com/martonpaulo/ink-tools/issues/676)]. So Account Sync writes a detail cut
+  to the registry's `textMax` with a closing «…», never splitting a character, and keeps the
+  service's whole text; a list title is held to the same limit [inference, not measured].
 - A To-Do row in `tasks_table` or `task_group_table` is removed by `deleted = 1`, which hides it
   from the app's lists: Account Sync's old «Inbox» list, soft-deleted that way, left the app while
   its tasks moved to the unfiled Inbox [measured, Account Sync 0.1.0 beta 18, 2026-11-17,

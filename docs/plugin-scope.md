@@ -430,7 +430,9 @@ Todoist project and its tasks sync both ways with the tablet's To-Do lists. A li
 a task moved on one side follows on the other; Todoist's Inbox is the tablet's «no list». A
 subproject is one tablet list named with its parent, `Casa ❯ Cozinha` (the parent cut as a
 subtask's is); renaming it on the tablet renames only the part after ` ❯ `, and a changed parent
-part is restored. A project deleted in Todoist takes its list and tasks off the tablet; a list
+part is restored. A project deleted in Todoist takes its list and tasks off the tablet in the same
+pass: a task Todoist deleted is deleted, one it moved moves, and one made only on the tablet, done
+or not, moves to «no list», never deleted ([#676](https://github.com/martonpaulo/ink-tools/issues/676)); a list
 deleted on the tablet archives its project, never deletes it. A new tablet list is a top-level
 project, sent under the same «Send Tablet-Only Items» rule as a task.
 
@@ -441,6 +443,21 @@ space at the start (P4 shows nothing), editable on the tablet; the parent task's
 parent and the end marks are never sent back: a changed one is restored on the same pass. A tablet
 name that is the start of the Todoist name changes nothing; an empty one goes as `(untitled)`. A comment
 with text counts in `💬N` and one with a file in `📎N`, read only for a task that has comments.
+
+**To-Do rows the tablet's own sync takes** ([#676](https://github.com/martonpaulo/ink-tools/issues/676), 2026-12-09): a detail or a list
+name past the tablet's limit (`textMax` in `registry/items/todo.json`, measured in
+[`supernote.md`](supernote.md)) reaches the tablet cut with «…», never splitting a character; Todoist keeps
+its whole text, and a tablet detail equal to the cut changes nothing there. A tablet edit of a cut
+detail replaces Todoist's whole detail, as an edited cut title replaces the name. A task pulled
+again after a removal gets a new tablet id, never its deleted row back; the id still starts with
+`inktoolsrt` and the Todoist id, so after a restart or an update a row whose Todoist task is open is
+linked again by its id, and a row Account Sync pulled is never sent to Todoist as a new task. A
+tablet task goes to its project in the create itself, never to the Inbox first, and waits while its
+list is not in Todoist yet; a project at Todoist's task cap takes nothing and Settings says it is
+full. A linked task the tablet
+purged after deleting it is deleted in Todoist when a read of the whole To-Do held it before; a
+read limited to one project never counts as a delete. An empty due or completion time is written
+as the tablet's own insert writes it.
 
 **To-Do scope and dates** ([#680](https://github.com/martonpaulo/ink-tools/issues/680), owner, 2026-12-01): only tasks with no assignee or assigned
 to the account's own user sync; one assigned to someone else leaves the tablet. A task with a
