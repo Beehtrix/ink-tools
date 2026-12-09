@@ -1,5 +1,6 @@
 /** The Calendar and To-Do stores over an in-memory content provider (#28, #29, #44). */
 import type {Row} from '@ink-tools/sn-adapter';
+import {REGISTRY} from '@ink-tools/sn-adapter/registry';
 import {removeCalendarRows, removeImportedTasks} from '@ink-tools/sync-core';
 import {
   ContentRows,
@@ -14,6 +15,8 @@ const TASKS = 'content://com.ratta.supernote.task.provider/tasks_table';
 const GROUPS = 'content://com.ratta.supernote.task.provider/task_group_table';
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
+/** The id a pull of the service task writes: its service id, then a random tail (#676). */
+const pulled = (remoteId: string) => expect.stringMatching(new RegExp(`^${serviceTaskId(remoteId)}[0-9a-f]{8}$`));
 
 /** A provider with one table per URI and equality filters, as the native module answers. */
 function provider(start: Record<string, Row[]> = {}) {
@@ -363,7 +366,7 @@ describe('the To-Do store', () => {
     const tasks = createDeviceTasks(rows, () => NOW);
     const made = await tasks.create(open('Buy milk'), habits, 'r9');
     expect(made).toMatchObject({
-      localId: serviceTaskId('r9'),
+      localId: pulled('r9'),
       title: 'Buy milk',
       deleted: false,
     });
@@ -371,7 +374,7 @@ describe('the To-Do store', () => {
     expect(id).toBe('100');
     expect(row).toEqual({
       taskListId: 'h',
-      taskId: serviceTaskId('r9'),
+      taskId: made.localId,
       title: 'Buy milk',
       detail: '',
       status: 'needsAction',
@@ -387,9 +390,7 @@ describe('the To-Do store', () => {
       plannedSort: 0,
       plannedSortTime: NOW,
     });
-    expect((await tasks.list()).map(t => t.localId)).toEqual([
-      serviceTaskId('r9'),
-    ]);
+    expect((await tasks.list()).map(t => t.localId)).toEqual([made.localId]);
   });
 
   /** A `links` value as the tablet writes it for a lasso task: Base64 of one JSON object (docs/supernote.md). */
@@ -509,6 +510,39 @@ describe('the To-Do store', () => {
     };
     const tasks = createDeviceTasks(rows, () => NOW);
     await expect(tasks.create(open('x'), habits)).rejects.toThrow('refused');
+  });
+
+  test('a removed list files its open and completed tasks under no list first, and leaves deleted ones (#676)', async () => {
+    const task = (id: string, extra: Row) => ({id, taskId: `t${id}`, taskListId: 'h', title: `task ${id}`, status: 'needsAction', deleted: 0, hasSync: 1, ...extra});
+    const {tables, rows} = provider({
+      [GROUPS]: [{...list, taskListId: 'h', title: 'Habits'}],
+      [TASKS]: [task('1', {}), task('2', {status: 'completed'}), task('3', {deleted: 1}), task('4', {taskListId: 'other'})],
+    });
+    await createDeviceTasks(rows, () => NOW).removeList!('h');
+    expect(tables[TASKS].map(r => [r.id, r.taskListId, r.hasSync, r.lastModified ?? null])).toEqual([
+      ['1', null, 0, NOW],
+      ['2', null, 0, NOW],
+      ['3', 'h', 1, null],
+      ['4', 'other', 1, null],
+    ]);
+    expect(tables[GROUPS][0]).toMatchObject({deleted: 1, hasSync: 0});
+  });
+
+  test('an update writes the native insert\'s empty due and completion times, never NULL; reopening empties the completion time (#676)', async () => {
+    const {tables, rows} = provider({
+      [TASKS]: [{id: '5', taskId: 't5', taskListId: null, title: 'Old', status: 'needsAction', deleted: 0, dueTime: 7, completedTime: 0, hasSync: 1}],
+    });
+    const tasks = createDeviceTasks(rows, () => NOW);
+    await tasks.update('t5', {title: 'Old', detail: '', due: null, completed: true});
+    expect(tables[TASKS][0]).toMatchObject({dueTime: 0, completedTime: NOW, status: 'completed'});
+    await tasks.update('t5', {title: 'Old', detail: '', due: null, completed: false});
+    expect(tables[TASKS][0]).toMatchObject({dueTime: 0, completedTime: 0, status: 'needsAction'});
+  });
+
+  test('the store takes the tablet\'s text limit from the device facts and reads the whole table (#676)', () => {
+    const tasks = createDeviceTasks(provider().rows, () => NOW);
+    expect(tasks.limits).toEqual({detail: REGISTRY.todoRowRules.textMax, listName: REGISTRY.todoRowRules.textMax});
+    expect(tasks.readsWholeTable).toBe(true);
   });
 
   test('update and soft delete mark the row for the native sync', async () => {
@@ -644,14 +678,14 @@ describe('the To-Do store', () => {
       const fix = await tasks.repair!(remotes, []);
       expect(fix.moved).toEqual({});
       expect(fix.found).toEqual([
-        {remoteId: 'r1', localId: serviceTaskId('r1')},
-        {remoteId: 'r2', localId: serviceTaskId('r2')},
-        {remoteId: 'r3', localId: serviceTaskId('r3')},
+        {remoteId: 'r1', localId: pulled('r1')},
+        {remoteId: 'r2', localId: pulled('r2')},
+        {remoteId: 'r3', localId: pulled('r3')},
         {remoteId: 'r4', localId: 'n14'},
       ]);
       const byId = (id: string) => tables[TASKS].find(t => t.id === id)!;
       expect(byId('10')).toMatchObject({
-        taskId: serviceTaskId('r1'),
+        taskId: pulled('r1'),
         taskListId: 'inktools19a1',
         deleted: 0,
         hasSync: 0,
@@ -666,7 +700,7 @@ describe('the To-Do store', () => {
         lastModified: NOW,
       });
       expect(byId('12')).toMatchObject({
-        taskId: serviceTaskId('r3'),
+        taskId: pulled('r3'),
         taskListId: null,
         deleted: 0,
       });
@@ -779,12 +813,35 @@ describe('the To-Do store', () => {
     test('a row whose taskId names its service task is found after a restart', async () => {
       const {rows} = provider();
       const tasks = createDeviceTasks(rows, () => NOW);
-      await tasks.create(open('Stretch'), habits, 'r1');
+      const made = await tasks.create(open('Stretch'), habits, 'r1');
       const fix = await tasks.repair!([remote('r1', 'Stretched')], []);
       expect(fix).toEqual({
         moved: {},
-        found: [{remoteId: 'r1', localId: serviceTaskId('r1')}],
+        found: [{remoteId: 'r1', localId: made.localId}],
       });
+    });
+
+    test('a row names its service task by its id, in the old and the new form, and no other row does (#676)', async () => {
+      const {rows} = provider();
+      const tasks = createDeviceTasks(rows, () => NOW);
+      const made = await tasks.create(open('Stretch'), habits, 'r1');
+      const known = new Map([['r1', 1], ['r12', 1]]);
+      const as = (localId: string) => ({...made, localId});
+      expect(tasks.serviceIdOf!(made, known)).toBe('r1');
+      expect(tasks.serviceIdOf!(as(serviceTaskId('r12')), known)).toBe('r12');
+      expect(tasks.serviceIdOf!(as(serviceTaskId('r7')), known)).toBeNull();
+      expect(tasks.serviceIdOf!(as('native1'), known)).toBeNull();
+    });
+
+    test('a row an earlier build pulled, whose taskId is the service id alone, is still found and kept (#676)', async () => {
+      const {tables, rows} = provider({
+        [TASKS]: [{...hidden('10', 'Stretch', 'native'), taskId: serviceTaskId('r1'), deleted: 0, hasSync: 1}],
+      });
+      const tasks = createDeviceTasks(rows, () => NOW);
+      const fix = await tasks.repair!([remote('r1', 'Stretch'), remote('r12', 'Other')], []);
+      expect(fix).toEqual({moved: {}, found: [{remoteId: 'r1', localId: serviceTaskId('r1')}]});
+      expect(tables[TASKS][0].taskId).toBe(serviceTaskId('r1'));
+      expect(tasks.fromService!((await tasks.list())[0])).toBe(true);
     });
   });
 });
@@ -874,8 +931,9 @@ describe('removing what Account Sync wrote (#685)', () => {
   test('a call that changes fewer rows than it names fails only the tasks the table still holds', async () => {
     const {tables, rows} = provider();
     const tasks = createDeviceTasks(rows, () => NOW);
+    const ids: string[] = [];
     for (const r of ['r1', 'r2', 'r3']) {
-      await tasks.create({title: `task ${r}`, detail: '', due: null, completed: false}, undefined, r);
+      ids.push((await tasks.create({title: `task ${r}`, detail: '', due: null, completed: false}, undefined, r)).localId);
     }
     // The provider skips the second row, as a row another writer holds would be skipped.
     const skipped = tables[TASKS][1].id;
@@ -883,7 +941,7 @@ describe('removing what Account Sync wrote (#685)', () => {
     rows.updateIn = async (uri, column, ids, row) => updateIn(uri, column, ids.filter(id => id !== skipped), row);
     const out = await removeImportedTasks(tasks, []);
     expect(out.removed).toBe(2);
-    expect(out.errors).toEqual([`remove task r2: remove task ${serviceTaskId('r2')} changed 2 of 3 rows`]);
+    expect(out.errors).toEqual([`remove task r2: remove task ${ids[1]} changed 2 of 3 rows`]);
     expect(out.links).toEqual([]);
   });
 
@@ -915,15 +973,24 @@ describe('removing what Account Sync wrote (#685)', () => {
   });
 });
 
-test('a task pulled again after its removal takes its deleted row back, and later edits reach that row (#423)', async () => {
+test('a task pulled again after its removal gets a new row and id, its deleted row stays deleted, and later edits reach the new row (#676)', async () => {
   const {tables, rows} = provider();
   const tasks = createDeviceTasks(rows, () => NOW);
   const c = {title: 'Buy milk', detail: '', due: null, completed: false};
-  await tasks.create(c, undefined, 'r1');
+  const first = await tasks.create(c, undefined, 'r1');
   await removeImportedTasks(tasks, []);
-  await tasks.create(c, undefined, 'r1');
-  expect(tables[TASKS]).toHaveLength(1);
-  expect(tables[TASKS][0].deleted).toBe(0);
-  await tasks.update(serviceTaskId('r1'), {...c, title: 'Buy oat milk'});
-  expect((await tasks.list()).map(t => [t.title, t.deleted])).toEqual([['Buy oat milk', false]]);
+  const again = await tasks.create(c, undefined, 'r1');
+  expect(again.localId).toEqual(pulled('r1'));
+  expect(again.localId).not.toBe(first.localId);
+  expect(tables[TASKS].map(r => [r.taskId, r.deleted])).toEqual([
+    [first.localId, 1],
+    [again.localId, 0],
+  ]);
+  await tasks.update(again.localId, {...c, title: 'Buy oat milk'});
+  expect((await tasks.list()).map(t => [t.title, t.deleted])).toEqual([
+    ['Buy milk', true],
+    ['Buy oat milk', false],
+  ]);
+  // «Remove What Account Sync Wrote» still proves the new row is its own after a restart.
+  expect(tasks.fromService!((await tasks.list())[1])).toBe(true);
 });

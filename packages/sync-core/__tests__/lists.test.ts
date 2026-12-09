@@ -27,10 +27,10 @@ function world(remoteLists: RemoteList[], deviceLists: DeviceList[], remote: Rem
   const provider: TaskProvider = {
     list: async () => remote,
     get: async id => remote.find(t => t.remoteId === id) ?? null,
-    create: async x => {
-      const t = {...x, remoteId: `r${n++}`, modified: 1, list: INBOX};
+    create: async (x, listId) => {
+      const t = {...x, remoteId: `r${n++}`, modified: 1, list: listId ? listOf(listId) : INBOX};
       remote.push(t);
-      log.push(`create remote ${x.title}`);
+      log.push(`create remote ${x.title}${listId ? ` in ${listOf(listId).name}` : ''}`);
       return t;
     },
     update: async (id, x) => Object.assign(remote.find(t => t.remoteId === id)!, x),
@@ -192,14 +192,14 @@ test('move a task on either side moves it on the other; no list is the Inbox', a
   expect(back.log).toEqual(['move remote r1 Inbox']);
 });
 
-test('a new tablet task in a list goes to its project; a link made before #680 takes the list with no move', async () => {
+test('a new tablet task in a list is made in its project in one request, never in the Inbox first (#676); a link made before #680 takes the list with no move', async () => {
   const casa = P('p1', 'Casa');
   const w = world([casa], [G('g1', 'Casa')], [{...c('old'), remoteId: 'r0', modified: 1, list: casa}], [
     {...c('new'), localId: 'l1', modified: 1, deleted: false, list: 'Casa'},
     {...c('old'), localId: 'l0', modified: 1, deleted: false, list: null},
   ]);
   const out = await syncTasks(w.provider, w.store, [{remoteId: 'r0', localId: 'l0', fingerprint: fingerprint(c('old'))}], SEND, [pair('p1', 'g1', 'Casa')]);
-  expect(w.log).toEqual(['create remote new', 'move remote r1 Casa']);
+  expect(w.log).toEqual(['create remote new in Casa']);
   expect(out.links.map(l => l.list)).toEqual(['Casa', 'Casa']);
 });
 

@@ -70,18 +70,63 @@ export interface TitleParts {
   labels?: readonly string[];
 }
 
-/** The text cut to at most `max` UTF-16 units, the cut marked with `cut`, never inside a character. */
-export function cutText(text: string, max: number, cut = ELLIPSIS): string {
-  if (text.length <= max) return text;
-  let out = '';
+/** The mark a cut text ends with, unless the title marks name another (#681). */
+export const CUT_MARK = ELLIPSIS;
+
+/** How a limit counts a text: the tablet's title input counts UTF-16 units, its cloud sync code points (#676). */
+export type TextLength = (text: string) => number;
+export const utf16Units: TextLength = text => text.length;
+export const codePoints: TextLength = text => Array.from(text).length;
+
+/** Marks, ZWJ, skin-tone modifiers and tag characters: each joins the character before it. */
+const EXTENDS = /^[\p{M}\u200D\u{1F3FB}-\u{1F3FF}\u{E0020}-\u{E007F}]$/u;
+const REGIONAL = /^[\u{1F1E6}-\u{1F1FF}]$/u;
+
+/**
+ * The text's user-perceived characters, so a cut never splits a surrogate pair, a ZWJ emoji, a flag,
+ * a skin-tone modifier, a letter from its combining accent or a CRLF line break (#676).
+ * shortcut: the plugins' Hermes runtime has no `Intl.Segmenter`, and `Intl.` is the adapters' alone
+ * (`platform-language`), so this keeps the Unicode rules above and not Hangul jamo or Indic conjunct
+ * sequences; take the segmenter from sn-adapter once the runtime has one.
+ */
+export function graphemes(text: string): string[] {
+  const out: string[] = [];
+  let regional = 0;
   for (const char of text) {
-    if (out.length + char.length + cut.length > max) break;
+    const last = out[out.length - 1];
+    const joins =
+      last !== undefined &&
+      (EXTENDS.test(char) || last.endsWith('\u200D') || (char === '\n' && last === '\r') || (REGIONAL.test(char) && regional === 1));
+    if (joins) {
+      out[out.length - 1] = last + char;
+      if (REGIONAL.test(char)) regional++;
+    } else {
+      out.push(char);
+      regional = REGIONAL.test(char) ? 1 : 0;
+    }
+  }
+  return out;
+}
+
+/**
+ * The text cut to at most `max` as `length` counts it, the cut marked with `cut`, never inside a
+ * character (`graphemes`); a text within `max` is returned as it is. The one cut of the tablet's
+ * titles, details and list names (#680, #676).
+ */
+export function cutText(text: string, max: number, cut = CUT_MARK, length: TextLength = utf16Units): string {
+  if (length(text) <= max) return text;
+  const room = max - length(cut);
+  let out = '';
+  let used = 0;
+  for (const char of graphemes(text)) {
+    used += length(char);
+    if (used > room) break;
     out += char;
   }
   return out.trimEnd() + cut;
 }
 
-const chars = (text: string) => Array.from(text).length;
+const chars = codePoints;
 
 /**
  * The parent's name as the title shows it: whole words until at least `min` characters (8), never

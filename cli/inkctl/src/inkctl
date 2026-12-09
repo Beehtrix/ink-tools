@@ -340,6 +340,7 @@ REGISTRY = {
     "todo.row-rules": {
         "ruleColumns": ("deleted", "hasSync", "taskListId",),
         "updateIdsPerCall": 200,
+        "textMax": 255,
     },
     "todo.sync-trigger": {
         "title": "supernote-sync-trigger",

@@ -31,10 +31,12 @@ export function scopedProvider(provider: TaskProvider, project: string): TaskPro
 
 /**
  * The tablet store limited to the project's lists. `repair` is left out: it reads every row of the
- * table to mend older builds' rows, and a round must not touch rows outside the project.
+ * table to mend older builds' rows, and a round must not touch rows outside the project. Its read is
+ * no longer the whole table, so a row it misses, such as one moved out of the project, is never a
+ * purge (#676).
  */
 export function scopedStore(store: DeviceTaskStore, project: string): DeviceTaskStore {
-  const {repair: _whole, ...rest} = store;
+  const {repair: _whole, readsWholeTable: _all, ...rest} = store;
   const scoped: DeviceTaskStore = {
     ...rest,
     list: async () => (await store.list()).filter(t => inProject(project, t.list)),

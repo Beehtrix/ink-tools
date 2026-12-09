@@ -120,7 +120,7 @@
     },
     {
       "id": "todo.row-rules",
-      "title": "The To-Do app's row rules: deleted, the insert defaults, hasSync, the Inbox list, the soft delete",
+      "title": "The To-Do app's row rules: deleted, the insert defaults, hasSync, the Inbox list, the soft delete, the longest text its cloud sync takes",
       "level": 5,
       "impact": "user",
       "owner": "sn-adapter",
@@ -131,7 +131,7 @@
       ],
       "reason": "the app lists a row by rules no API states (a NULL deleted hides it); only observed app behaviour shows them",
       "evidence": {
-        "source": "DataBaseTools.insert, observed device behaviour; device round of #212",
+        "source": "DataBaseTools.insert, observed device behaviour; device round of #212; textMax measured on the tablet, firmware Chauvet.E103.2610191001.2559, 2026-12-09: a task detail of 255 code points syncs, one of 256 makes the cloud answer errorCode 500 and stops the whole To-Do sync (#676); a list title is held to it by inference",
         "version": "1.00.466",
         "date": "2026-11-17"
       },
@@ -144,6 +144,7 @@
       "active": "sn-adapter internals/rules.ts",
       "issues": [
         212,
+        676,
         685
       ],
       "values": {
@@ -152,7 +153,8 @@
           "hasSync",
           "taskListId"
         ],
-        "updateIdsPerCall": 200
+        "updateIdsPerCall": 200,
+        "textMax": 255
       }
     },
     {

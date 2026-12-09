@@ -78,6 +78,7 @@ export const copy = {
   /** The next step: try again; a failure that repeats at a service points at its sign-in (#675). */
   'lastError.tryAgain': 'Try Sync Now.',
   'lastError.signIn': 'Try Sync Now; if it fails again, sign in to {provider} again.',
+  'lastError.listFull': 'The {provider} project is full, so nothing was added to it; complete or remove some of its tasks, then try Sync Now.',
   'lastError.repair': 'could not check the tablet {app}',
   'lastError.read': 'could not read {provider}',
   'lastError.readTablet': 'could not read the tablet {app}',

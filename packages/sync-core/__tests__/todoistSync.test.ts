@@ -1,4 +1,4 @@
-import {applySync, createTodoistProvider, todoistCache} from '../src';
+import {applySync, createTodoistProvider, refusalOf, todoistCache} from '../src';
 
 /** A fake `/sync` that answers each request with the next answer and logs what was asked (#680). */
 function syncing(answers: unknown[], fail = new Set<number>()) {
@@ -90,5 +90,39 @@ describe('Todoist incremental sync (#680)', () => {
     const {fetch} = syncing([{sync_token: 's1', full_sync: true, items: [], projects: [inbox, {id: 'p2', name: 'Casa'}, {id: 'p3', name: 'Cozinha', parent_id: 'p2'}]}]);
     const provider = createTodoistProvider({token: 't', fetch, cache: todoistCache()});
     expect((await provider.lists!()).map(l => l.name)).toEqual(['Inbox', 'Casa', 'Casa ❯ Cozinha']);
+  });
+});
+
+describe('a task made from the tablet (#676)', () => {
+  const answer = (status: number, body: unknown) => ({ok: status < 300, status, json: async () => body, text: async () => JSON.stringify(body)});
+  const made = (answers: ReturnType<typeof answer>[]) => {
+    const asked: {url: string; body: Record<string, unknown>}[] = [];
+    const fetch = async (url: string, init: {method: string; body?: string}) => {
+      asked.push({url: `${init.method} ${url}`, body: init.body ? JSON.parse(init.body) : {}});
+      return answers[asked.length - 1];
+    };
+    return {asked, provider: createTodoistProvider({token: 't', fetch})};
+  };
+  const content = {title: 'Pay rent', detail: '', due: null, completed: false};
+
+  test('is made in its project by the create itself, with no move', async () => {
+    const {asked, provider} = made([answer(200, {id: '9', content: 'Pay rent', project_id: 'p2'})]);
+    await provider.create(content, 'p2');
+    expect(asked).toEqual([{url: 'POST https://api.todoist.com/api/v1/tasks', body: expect.objectContaining({content: 'Pay rent', project_id: 'p2'})}]);
+  });
+
+  test('a project at its task cap refuses it as a full list, and nothing was made', async () => {
+    const {asked, provider} = made([answer(403, {error_tag: 'MAX_ITEMS_LIMIT_REACHED', error: 'Maximum number of items per project limit reached'})]);
+    const error = await provider.create(content, 'p2').catch(e => e);
+    expect(refusalOf(error)).toBe('listFull');
+    expect(error.message).toBe('Todoist POST /tasks failed with HTTP 403: the project holds the most tasks Todoist allows');
+    expect(asked).toHaveLength(1);
+  });
+
+  test('another refusal stays a plain failure', async () => {
+    const {provider} = made([answer(403, {error_tag: 'FORBIDDEN'})]);
+    const error = await provider.create(content, 'p2').catch(e => e);
+    expect(refusalOf(error)).toBeUndefined();
+    expect(error.message).toBe('Todoist POST /tasks failed with HTTP 403');
   });
 });

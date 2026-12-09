@@ -9,5 +9,6 @@
     "testCalendars": "https://www.googleapis.com/auth/calendar.app.created"
   },
   "testObjectName": "teste ink-tools",
-  "todoistNameMax": 500
+  "todoistNameMax": 500,
+  "todoistListFullTag": "MAX_ITEMS_LIMIT_REACHED"
 }

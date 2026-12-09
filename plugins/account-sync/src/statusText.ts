@@ -180,8 +180,10 @@ export function lastErrorLine(error: LastError, now: number = Date.now()): strin
   // A service the person signs in to (not an ICS feed) is the next place to look when the error repeats.
   const provider = error.place?.provider;
   const next =
-    provider && provider !== 'ics'
-      ? format('lastError.signIn', {provider: copy[`provider.${provider}`]})
-      : copy['lastError.tryAgain'];
+    error.reason === 'listFull' && provider
+      ? format('lastError.listFull', {provider: copy[`provider.${provider}`]})
+      : provider && provider !== 'ics'
+        ? format('lastError.signIn', {provider: copy[`provider.${provider}`]})
+        : copy['lastError.tryAgain'];
   return format('lastError.line', {time: shownTime(error.at, now), what, next});
 }

@@ -4,7 +4,8 @@
  * The view redraws at most once a second, or when the step changes: each frame costs an e-ink
  * refresh.
  */
-import type {ModuleId, ProgressSink, SyncStep} from '@ink-tools/sync-core';
+import {refusalOf} from '@ink-tools/sync-core';
+import type {ModuleId, ProgressSink, RefusalReason, SyncStep} from '@ink-tools/sync-core';
 
 /** Where a step happens: the module, what it does and the service, absent for the tablet alone. */
 export type StepPlace = Pick<SyncStep, 'module' | 'action' | 'provider'>;
@@ -15,6 +16,8 @@ export interface LastError {
   module: ModuleId;
   /** The step whose call failed; absent when the run holds an error no call threw, such as a missing calendar. */
   place?: StepPlace;
+  /** Why the service refused the call, when the person can act on it (#676). */
+  reason?: RefusalReason;
 }
 
 /** The shortest gap between two redraws of the same step. */
@@ -22,15 +25,22 @@ export const PROGRESS_REDRAW_MS = 1000;
 
 const keyOf = (p: StepPlace) => [p.module, p.provider, p.action].filter(Boolean).join(' ');
 
+/** A failed call: when, at which step, and why when the person can act on it. */
+export interface Failure {
+  at: number;
+  place: StepPlace;
+  reason?: RefusalReason;
+}
+
 export interface PassTracker {
   /** Takes sync-core's steps (`CalendarModule.progress`, `TodoModule.progress`). */
   sink: ProgressSink;
   /** Times a part of the pass that is not a step of a module, such as reading the settings. */
   phase(name: string): void;
-  /** Records a failed call at the step that runs now. */
-  failed(): void;
+  /** Records a failed call at the step that runs now, with what it threw. */
+  failed(error?: unknown): void;
   /** The failures of this pass, the last one last. */
-  failures(): {at: number; place: StepPlace}[];
+  failures(): Failure[];
   /** Ends the timing and returns the log line: each step's time and items, in the order they ran. */
   finish(): string;
 }
@@ -44,7 +54,7 @@ export function createPassTracker(now: () => number, publish: (step: SyncStep) =
   let current: SyncStep | undefined;
   let since = started;
   let shownAt = -Infinity;
-  const failures: {at: number; place: StepPlace}[] = [];
+  const failures: Failure[] = [];
 
   const enter = (key: string) => {
     if (key === currentKey) {return;}
@@ -73,9 +83,10 @@ export function createPassTracker(now: () => number, publish: (step: SyncStep) =
       enter(name);
       current = undefined;
     },
-    failed() {
+    failed(error) {
       if (current) {
-        failures.push({at: now(), place: {module: current.module, action: current.action, provider: current.provider}});
+        const reason = refusalOf(error);
+        failures.push({at: now(), place: {module: current.module, action: current.action, provider: current.provider}, ...(reason ? {reason} : {})});
       }
     },
     failures: () => failures,
@@ -102,12 +113,12 @@ export function watched<T extends object>(target: T, tracker: PassTracker): T {
         const result = (method as (...a: unknown[]) => unknown).apply(target, args);
         return result instanceof Promise
           ? result.catch(e => {
-              tracker.failed();
+              tracker.failed(e);
               throw e;
             })
           : result;
       } catch (e) {
-        tracker.failed();
+        tracker.failed(e);
         throw e;
       }
     };
@@ -120,11 +131,13 @@ export function watched<T extends object>(target: T, tracker: PassTracker): T {
  * none when every run is clean, which clears the one an earlier pass left.
  */
 export function lastErrorOf(
-  failures: {at: number; place: StepPlace}[],
+  failures: Failure[],
   runs: {module: ModuleId; at: number; errors: string[]}[],
 ): LastError | undefined {
   const failedRun = runs.find(r => r.errors.length);
   if (!failedRun) {return undefined;}
   const last = failures[failures.length - 1];
-  return last ? {at: last.at, module: last.place.module, place: last.place} : {at: failedRun.at, module: failedRun.module};
+  return last
+    ? {at: last.at, module: last.place.module, place: last.place, ...(last.reason ? {reason: last.reason} : {})}
+    : {at: failedRun.at, module: failedRun.module};
 }

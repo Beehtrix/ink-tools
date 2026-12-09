@@ -159,6 +159,10 @@ describe('the step and the last error in plain words (#675)', () => {
       'Last error, at 14:05: could not write to the tablet To-Do. Try Sync Now; if it fails again, sign in to Todoist again.',
     );
     expect(lastErrorLine({at, module: 'calendar'}, at)).toBe('Last error, at 14:05: Calendar did not sync everything. Try Sync Now.');
+    // A full Todoist project says so, and what to do, never «sign in again» (#676).
+    expect(lastErrorLine({at, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}, reason: 'listFull'}, at)).toBe(
+      'Last error, at 14:05: could not send changes to Todoist. The Todoist project is full, so nothing was added to it; complete or remove some of its tasks, then try Sync Now.',
+    );
     expect(lastErrorLine({at, module: 'calendar', place: {module: 'calendar', action: 'write', provider: 'ics'}}, at)).toBe(
       'Last error, at 14:05: could not write to the tablet Calendar. Try Sync Now.',
     );

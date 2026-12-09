@@ -152,5 +152,6 @@ export const REGISTRY = {
   todoRowRules: {
     ruleColumns: ['deleted', 'hasSync', 'taskListId'],
     updateIdsPerCall: 200,
+    textMax: 255,
   },
 } as const;

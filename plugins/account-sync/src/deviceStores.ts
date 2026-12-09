@@ -162,9 +162,36 @@ export function tabletListName(list: TaskList | undefined): string | null {
 const ID_PREFIX = 'inktools';
 /** A task id made from a service task's id: the row names its service task after a restart. */
 const SERVICE_TASK_PREFIX = `${ID_PREFIX}rt`;
+/** Hex digits of a random number below 2^32. */
+const RANDOM_DIGITS = 8;
+const random = (): string =>
+  Math.floor(Math.random() * 0xffffffff)
+    .toString(16)
+    .padStart(RANDOM_DIGITS, '0');
 
+/** The id a pull wrote before #676, the same for every pull of one service task; still read. */
 export const serviceTaskId = (remoteId: string): string =>
   `${SERVICE_TASK_PREFIX}${remoteId}`;
+
+/**
+ * The id of a task pulled from the service, new on each pull (#676): the cloud keeps a deleted id as
+ * deleted, so a task pulled again after a removal never takes its old id back. It still starts with
+ * the service task's id, which `repair` and `fromService` read.
+ */
+export const pulledTaskId = (remoteId: string): string => `${serviceTaskId(remoteId)}${random()}`;
+
+/**
+ * The service task id, among `known` ids, a pulled task id names: the id after the prefix as it is
+ * (a pull before #676), or without its random tail; null for another id or none known.
+ */
+function serviceIdOf(taskId: string, known: ReadonlyMap<string, unknown>): string | null {
+  if (!taskId.startsWith(SERVICE_TASK_PREFIX)) {
+    return null;
+  }
+  const rest = taskId.slice(SERVICE_TASK_PREFIX.length);
+  const head = rest.slice(0, -RANDOM_DIGITS);
+  return known.has(rest) ? rest : head && known.has(head) ? head : null;
+}
 
 const empty = (v: Row[string] | undefined): boolean =>
   v === null || v === undefined || v === '';
@@ -175,10 +202,7 @@ const empty = (v: Row[string] | undefined): boolean =>
  * app's format once a device round reads one.
  */
 function newId(now: number): string {
-  const random = Math.floor(Math.random() * 0xffffffff)
-    .toString(16)
-    .padStart(8, '0');
-  return `${ID_PREFIX}${now.toString(16)}${random}`;
+  return `${ID_PREFIX}${now.toString(16)}${random()}`;
 }
 
 /** The Calendar store, with the warnings of its writes since the last call (`CalendarModule.takeWarnings`). */
@@ -551,9 +575,10 @@ export function createDeviceTasks(
     for (const r of ordered) {
       const taskId = r[col('taskId')];
       const listId = r[col('listId')];
+      // A row that names a service task is ours even when that task is not open: `''` takes none.
       const mark =
         !empty(taskId) && String(taskId).startsWith(SERVICE_TASK_PREFIX)
-          ? String(taskId).slice(SERVICE_TASK_PREFIX.length)
+          ? serviceIdOf(String(taskId), open) ?? ''
           : null;
       const task = rowToTodoTask(d, r);
       if (
@@ -585,7 +610,7 @@ export function createDeviceTasks(
           }
           continue;
         }
-        localId = remoteId === null ? newId(at) : serviceTaskId(remoteId);
+        localId = remoteId === null ? newId(at) : pulledTaskId(remoteId);
         fix[col('taskId')] = localId;
         if (isLinked) {
           moved[task.localId] = localId;
@@ -711,8 +736,23 @@ export function createDeviceTasks(
       return {localId: await listFor(name, at), name, deleted: false, modified: at};
     },
     renameList: (localId, name) => setList(localId, {[LIST_TITLE]: name}, `rename list ${localId}`),
-    // Soft delete, as a task's: the native sync uploads it.
-    removeList: localId => setList(localId, {[DELETED]: 1}, `remove list ${localId}`),
+    // Soft delete, as a task's: the native sync uploads it. Its tasks first leave it for no list,
+    // so the cloud never holds a task whose list it lacks (#676).
+    async removeList(localId) {
+      const at = now();
+      const left = (await rows.query(tasks, {[col('listId')]: localId})).filter(r => !rowToTodoTask(d, r).deleted);
+      for (const r of left) {
+        one(
+          await rows.update(
+            tasks,
+            {[rowId]: r[rowId]},
+            {[col('listId')]: null, [col('modified')]: at, [col('hasSync')]: d.todo.rules.writeHasSync},
+          ),
+          `file task ${rowToTodoTask(d, r).localId} under no list`,
+        );
+      }
+      await setList(localId, {[DELETED]: 1}, `remove list ${localId}`);
+    },
     async move(localId, name) {
       const row = await find(localId);
       const at = now();
@@ -730,26 +770,9 @@ export function createDeviceTasks(
       const at = now();
       const name = tabletListName(list);
       const listId = name === null ? null : await listFor(name, at);
-      const taskId = remoteId ? serviceTaskId(remoteId) : newId(at);
-      // A task pulled again after «Remove What Account Sync Wrote» takes its deleted row back, so the
-      // tablet never holds two rows of one id (#423).
-      const gone = remoteId ? rowOf(await rows.query(tasks, {[col('taskId')]: taskId}), taskId) : undefined;
-      if (gone) {
-        one(
-          await rows.update(
-            tasks,
-            {[rowId]: gone[rowId]},
-            {
-              ...ownRow(c, at),
-              [col('listId')]: listId,
-              [col('deleted')]: 0,
-              [col('hasSync')]: d.todo.rules.writeHasSync,
-            },
-          ),
-          `restore task ${taskId}`,
-        );
-        return saved(taskId, c, at);
-      }
+      // A task pulled again after «Remove What Account Sync Wrote» gets a new row and id, never its
+      // deleted row back, which the cloud holds as deleted (#676).
+      const taskId = remoteId ? pulledTaskId(remoteId) : newId(at);
       const row = toTodoInsert(
         d,
         {
@@ -784,6 +807,11 @@ export function createDeviceTasks(
     },
     // A row made from a service task carries its id in its own id, so a restart keeps the proof (#423).
     fromService: task => task.localId.startsWith(SERVICE_TASK_PREFIX),
+    serviceIdOf: (task, known) => serviceIdOf(task.localId, known),
+    // The device facts' longest text (#676); a list title's limit is the detail's by inference.
+    limits: {detail: REGISTRY.todoRowRules.textMax, listName: REGISTRY.todoRowRules.textMax},
+    // `list` reads every row, so a linked row it misses was purged on the tablet (#676).
+    readsWholeTable: true,
     async remove(localId) {
       await softDelete(await find(localId), localId);
     },

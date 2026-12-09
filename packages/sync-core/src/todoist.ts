@@ -1,6 +1,6 @@
 import {HttpFetch, requireHttps} from './http';
 import services from './services.json';
-import {RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
+import {ListFull, RemoteList, RemoteTask, TaskContent, TaskList, TaskProvider} from './tasks';
 import {cutsOf, DEFAULT_TITLE_MARKS, listPath, readTabletTitle, sameName, serviceName, tabletTitle, type TitleMarks} from './titles';
 
 /**
@@ -288,6 +288,16 @@ export async function fetchTodoistAccount(opts: TodoistOptions): Promise<string>
   return name && name !== email ? `${name} (${email})` : email;
 }
 
+/** The `error_tag` of a refused request's JSON body; undefined when the body says none. */
+async function errorTag(res: {text(): Promise<string>}): Promise<string | undefined> {
+  try {
+    const tag = (JSON.parse(await res.text()) as {error_tag?: unknown} | null)?.error_tag;
+    return typeof tag === 'string' ? tag : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
   const base = requireHttps(opts.baseUrl ?? services.todoistApi, 'Todoist base URL');
   const enc = encodeURIComponent; // an id is one path segment, never a path (#81)
@@ -299,7 +309,13 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (allow404 && res.status === 404) return null;
-    if (!res.ok) throw new Error(`Todoist ${method} ${path} failed with HTTP ${res.status}`);
+    if (!res.ok) {
+      // A project at Todoist's task cap refuses a new task with this tag (#676).
+      if ((await errorTag(res)) === services.todoistListFullTag) {
+        throw new ListFull(`Todoist ${method} ${path} failed with HTTP ${res.status}: the project holds the most tasks Todoist allows`);
+      }
+      throw new Error(`Todoist ${method} ${path} failed with HTTP ${res.status}`);
+    }
     return res.status === 204 ? null : ((await res.json()) as unknown);
   };
   const getRaw = async (id: string) => (await call('GET', `/tasks/${enc(id)}`, undefined, true)) as TodoistTask | null;
@@ -386,8 +402,8 @@ export function createTodoistProvider(opts: TodoistOptions): TaskProvider {
       const t = await getRaw(remoteId);
       return t && (await mine(t)) ? read(t) : null;
     },
-    async create(c) {
-      const t = (await call('POST', '/tasks', toTodoistBody(c, titles))) as TodoistTask;
+    async create(c, listId) {
+      const t = (await call('POST', '/tasks', {...toTodoistBody(c, titles), ...(listId ? {project_id: listId} : {})})) as TodoistTask;
       await setChecked(String(t.id), c.completed, false);
       return {...fromTodoist(t, undefined, undefined, titles), completed: c.completed};
     },
