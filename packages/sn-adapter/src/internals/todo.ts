@@ -41,7 +41,21 @@ export function rowToTodoTask(d: Descriptor, row: Row): TodoTask {
   };
 }
 
-/** The columns to write for a task's content; run the result through toTodoInsert for new rows. */
+/**
+ * The value a native insert writes in an empty time column, from the descriptor's `insertDefaults`
+ * (#676). A descriptor without one throws: a guessed empty value is what the native sync may refuse.
+ */
+function emptyTime(d: Descriptor, col: string): Row[string] {
+  const value = d.todo.rules.insertDefaults[col];
+  if (value === undefined) throw new Error(`the To-Do descriptor has no insert default for ${col}`);
+  return value;
+}
+
+/**
+ * The columns to write for a task's content; run the result through toTodoInsert for new rows. An
+ * empty due or completion time is the native insert's empty value, never NULL, so an update and an
+ * insert leave the same row shape; reopening a task empties its completion time that way (#676).
+ */
 export function todoTaskToRow(
   d: Descriptor,
   task: Pick<TodoTask, 'title' | 'detail' | 'due' | 'completed'>,
@@ -52,9 +66,9 @@ export function todoTaskToRow(
   return {
     [col('title')]: task.title,
     [col('detail')]: task.detail,
-    [col('due')]: task.due,
+    [col('due')]: task.due ?? emptyTime(d, col('due')),
     [col('status')]: task.completed ? r.statusCompleted : r.statusOpen,
-    [col('completedAt')]: task.completed ? now : null,
+    [col('completedAt')]: task.completed ? now : emptyTime(d, col('completedAt')),
     [col('modified')]: now,
   };
 }

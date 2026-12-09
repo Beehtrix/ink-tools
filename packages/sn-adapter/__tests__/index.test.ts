@@ -238,6 +238,17 @@ test('a task reopened on the tablet reads as open, though its row keeps the old 
   expect(rowToTodoTask(D, {...open, completedTime: 9, taskId: 'abc', deleted: 0}).completed).toBe(false);
 });
 
+test('an empty due or completion time is written as the native insert writes it, never NULL, and read back as none (#676)', () => {
+  const {dueTime, completedTime} = D.todo.rules.insertDefaults;
+  const open = todoTaskToRow(D, {title: 'Pay rent', detail: '', due: null, completed: false}, 9);
+  expect(open).toMatchObject({dueTime, completedTime});
+  expect(todoTaskToRow(D, {title: 'Pay rent', detail: '', due: null, completed: true}, 9)).toMatchObject({dueTime, completedTime: 9});
+  expect(rowToTodoTask(D, {...open, taskId: 'abc', deleted: 0})).toMatchObject({due: null, completed: false});
+  const {completedTime: _gone, ...defaults} = D.todo.rules.insertDefaults;
+  const bare = {...D, todo: {...D.todo, rules: {...D.todo.rules, insertDefaults: defaults}}};
+  expect(() => todoTaskToRow(bare, {title: 'Pay rent', detail: '', due: null, completed: false}, 9)).toThrow('no insert default for completedTime');
+});
+
 import {calendarLink, eventToRow, legacyRowRepair, readCalendarLink, rowToDeviceEdit, rowToEvent} from '../src';
 
 test('an event row carries the tag and round-trips', () => {
