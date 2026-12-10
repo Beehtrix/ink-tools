@@ -10,6 +10,7 @@ public struct FileRoute: TabletRoute {
     public let requirements: [RouteRequirement] = [.noteFileOnMac]
     public let registryItems = ["notefile.format-versions"]
     public let speed = RouteSpeed.instant
+    public let memory = RouteMemory.drawnPages
     public let folders: [URL]
 
     /// `index`: the folder of the text index of every note read.
@@ -33,6 +34,7 @@ public struct InkctlRoute: TabletRoute {
     public let requirements: [RouteRequirement] = [.sideloadingOn, .deviceLinkPlugin, .cableOrWiFi]
     public let registryItems = ["notefile.format-versions", "storage.helper-channel"]
     public let speed = RouteSpeed.cableOrWiFi
+    public let memory = RouteMemory.drawnPagesAndInkctl
     public let folders: [URL]
     private let inkctl: @Sendable () -> Bool
 
@@ -60,6 +62,7 @@ public protocol UnbuiltRoute: TabletRoute {
 extension UnbuiltRoute {
     public var registryItems: [String] { [] }
     public var folders: [URL] { [] }
+    public var memory: RouteMemory { .nothing }
     public func status(for capability: RouteCapability) -> RouteStatus { .notBuilt(issue: issue) }
 }
 

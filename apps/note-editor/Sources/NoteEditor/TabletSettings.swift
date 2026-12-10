@@ -101,8 +101,8 @@ enum OpenFromTabletGate: Equatable {
 }
 
 /// Settings › Tablet (#496): how Note Editor reaches the tablet and where an edit is saved, then
-/// one section per route with its status, what it needs and allows, its speed, its disk and its
-/// device-access level, as the owner approved the screen (D124).
+/// one section per route with its status, what it needs and allows, its speed, its disk, its
+/// memory and its device-access level, as the owner approved the screen (D124).
 struct TabletSettingsView: View {
     /// The window's smallest and first size, in points, as the approved screen shows it.
     static let minimum = CGSize(width: 520, height: 420)
@@ -180,6 +180,7 @@ private struct RouteSection: View {
             row(Copy.tabletRow(.allows), Copy.allows(RouteCapability.allCases.filter(route.capabilities.contains)))
             row(Copy.tabletRow(.speed), Copy.speed(route.speed))
             row(Copy.tabletRow(.disk), diskWords)
+            row(Copy.tabletRow(.memory), Copy.memory(route.memory))
             row(Copy.tabletRow(.deviceAccess), level.map(Copy.accessLevel) ?? Copy.diskState(.none))
         }
     }
@@ -231,7 +232,7 @@ private struct RouteStatusDot: View {
 
 /// The rows of Settings › Tablet, each labelled by `Copy.tabletRow`.
 enum TabletSettingsRow {
-    case connectWith, whereEditsAreSaved, status, needs, allows, speed, disk, deviceAccess
+    case connectWith, whereEditsAreSaved, status, needs, allows, speed, disk, memory, deviceAccess
 }
 
 /// What the Disk row says when it shows no size.

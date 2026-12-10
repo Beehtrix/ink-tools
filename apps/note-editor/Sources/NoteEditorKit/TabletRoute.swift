@@ -47,6 +47,16 @@ public enum RouteSpeed: String, Sendable {
     case internet
 }
 
+/// What a route holds in memory while it is used, as a class the screen states (#485, #496).
+public enum RouteMemory: String, Sendable {
+    /// The pages of the open note drawn in the window.
+    case drawnPages
+    /// The drawn pages, and `inkctl` while it reaches the tablet.
+    case drawnPagesAndInkctl
+    /// The route is not built, so it holds nothing yet.
+    case nothing
+}
+
 /// A route's status dot: available now, one step missing, or off.
 public enum RouteStatus: Equatable, Sendable {
     case available
@@ -68,6 +78,7 @@ public protocol TabletRoute: Sendable {
     /// The registry items the route depends on; its device-access level is their most fragile one.
     var registryItems: [String] { get }
     var speed: RouteSpeed { get }
+    var memory: RouteMemory { get }
     /// The folders whose disk the route uses, measured on screen (#485).
     var folders: [URL] { get }
     /// Whether the route can do `capability` now; a capability it does not declare is never asked.

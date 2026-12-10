@@ -16,6 +16,7 @@ nonisolated extension Copy {
         case .allows: String(localized: "Allows")
         case .speed: String(localized: "Speed")
         case .disk: String(localized: "Disk")
+        case .memory: String(localized: "Memory")
         case .deviceAccess: String(localized: "Device access")
         }
     }
@@ -119,6 +120,16 @@ nonisolated extension Copy {
         case "file": String(localized: "Text index \(size)")
         case "advancedAdb": String(localized: "Copies from the tablet \(size)")
         default: size
+        }
+    }
+
+    /// The Memory row; 66 MB is the most the drawn pages took (README › Memory).
+    static func memory(_ memory: RouteMemory) -> String {
+        switch memory {
+        case .drawnPages: String(localized: "Up to 66 MB for the pages on screen")
+        case .drawnPagesAndInkctl:
+            String(localized: "Up to 66 MB for the pages on screen, and inkctl while it reaches the tablet")
+        case .nothing: diskState(.none)
         }
     }
 

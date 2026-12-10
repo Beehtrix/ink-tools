@@ -24,7 +24,7 @@ brew install --cask martonpaulo/tap/note-editor
   `~/.local/bin` (its README), `/opt/homebrew/bin` or `/usr/local/bin`, and the tablet on its cable;
   without a connection to the tablet it says so, with a Tablet Settings… button.
 - **Settings › Tablet** (Note Editor › Settings…, Command-comma). The five ways to reach the tablet,
-  each with its status, needs, allows, speed, disk and device-access level; «Connect with» pins one
+  each with its status, needs, allows, speed, disk, memory and device-access level; «Connect with» pins one
   (Automatic picks the best available), and «Where edits are saved» picks the save place.
 - **Page through it.** The page list beside the page, which scales to the window. The arrow keys,
   Page Up and Page Down turn pages; Home and End go to the first and last page; the Go menu names them.
@@ -228,8 +228,9 @@ zoom or a scroll), so a zoom never ends on a grey placeholder
   window of the page shown, freed after three more moves of the view;
 - thumbnails and the page list are small and stay on top of this.
 
-Where the app tells every feature's disk and memory is [#485](https://github.com/martonpaulo/ink-tools/issues/485);
-until its screen exists, this section is where the number is stated.
+Settings › Tablet states the 66 MB peak in the Memory row of each built connection mode. The screen for
+every other feature's disk and memory is [#485](https://github.com/martonpaulo/ink-tools/issues/485);
+until it exists, this section is where those numbers are stated.
 
 ## The reader
 

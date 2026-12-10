@@ -2423,6 +2423,16 @@
         }
       }
     },
+    "Memory" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Memory"
+          }
+        }
+      }
+    },
     "Mixed" : {
       "comment" : "A Style inspector value the selection does not share",
       "localizations" : {
@@ -4956,6 +4966,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up Arrow"
+          }
+        }
+      }
+    },
+    "Up to 66 MB for the pages on screen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 66 MB for the pages on screen"
+          }
+        }
+      }
+    },
+    "Up to 66 MB for the pages on screen, and inkctl while it reaches the tablet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 66 MB for the pages on screen, and inkctl while it reaches the tablet"
           }
         }
       }

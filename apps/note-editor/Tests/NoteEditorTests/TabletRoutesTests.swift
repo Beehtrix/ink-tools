@@ -66,6 +66,16 @@ final class MemoryPinStore: RoutePinStore {
         #expect(Self.routes(inkctlFound: true).all.last?.status == .available)
     }
 
+    /// The Memory row (D163 A): a built route holds the drawn pages, one not built holds nothing.
+    @Test func eachRouteDeclaresTheMemoryItHolds() {
+        let memory = Self.routes(inkctlFound: true).all.map { "\($0.id) \($0.memory.rawValue)" }
+        #expect(
+            memory == [
+                "file drawnPages", "browseAccess nothing", "supernoteCloud nothing", "deviceLink nothing",
+                "advancedAdb drawnPagesAndInkctl",
+            ])
+    }
+
     @Test func theSaveDestinationsComeFromTheAdaptersAndTheDefaultIsTheTabletThenTheMac() {
         let found = Self.routes(inkctlFound: true)
         #expect(found.destinations == [.saveOnTablet, .saveOnMac, .saveInCloud])
