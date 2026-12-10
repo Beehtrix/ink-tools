@@ -79,8 +79,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: metrics.controlGap,
-    // The native fixed height holds the touch target and two lines; no padding adds to it (#272).
+    // The native fixed height holds the touch target and two lines (#272). The padding sits inside
+    // it, so it adds height only to a row of three lines or more, which then keeps its space above
+    // the line under it, as a two-line row does (#790).
     minHeight: metrics.rowHeight,
+    paddingVertical: metrics.rowPadding,
   },
   target: {minWidth: metrics.touchTarget},
   texts: {flex: 1},

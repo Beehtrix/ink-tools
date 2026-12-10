@@ -75,6 +75,12 @@ const scale = Number(process.env.RENDER_SCALE ?? MANTA_SCALE);
  * width on both tablets; upgrade when a view lays out by screen width.
  */
 const EVIDENCE = process.env.RENDER_EVIDENCE;
+/**
+ * The Manta's evidence in the folder itself, another window's in its own subfolder, as `OUT`
+ * (#790): a turned run wrote over the Manta's pictures, and its large size, 2560 px across the
+ * turned window, is its default scale, so its default and large pictures were the same bytes.
+ */
+const EVIDENCE_DIR = EVIDENCE && path.join(EVIDENCE, WINDOW_NAME === 'manta' ? '' : WINDOW_NAME);
 const EVIDENCE_SCALES = {small: 1404 / WINDOW.width, default: MANTA_SCALE, large: 2560 / WINDOW.width};
 /**
  * A function that runs in the page, read as text so Babel never rewrites it: the shared
@@ -122,8 +128,8 @@ let page: Page;
 
 beforeAll(async () => {
   fs.mkdirSync(OUT, {recursive: true});
-  if (EVIDENCE) {
-    fs.mkdirSync(EVIDENCE, {recursive: true});
+  if (EVIDENCE_DIR) {
+    fs.mkdirSync(EVIDENCE_DIR, {recursive: true});
   }
   const choice = chooseChromium(chromium.executablePath(), process.env.PLAYWRIGHT_BROWSERS_PATH);
   if (choice.note) {
@@ -189,7 +195,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     const keyboard = screen.keyboardFor !== undefined;
     await page.setContent(toHtml(json, scale, keyboard), {waitUntil: 'load'});
     await page.screenshot({path: path.join(OUT, `${screen.name}.png`)});
-    if (EVIDENCE) {
+    if (EVIDENCE_DIR) {
       for (const [size, sized] of Object.entries(EVIDENCE_SCALES)) {
         await page.setViewportSize({
           width: Math.round(WINDOW.width * sized),
@@ -197,7 +203,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
         });
         await page.setContent(toHtml(json, sized, keyboard), {waitUntil: 'load'});
         await page.screenshot({
-          path: path.join(EVIDENCE, `${screen.name}-light-${size}.png`),
+          path: path.join(EVIDENCE_DIR, `${screen.name}-light-${size}.png`),
         });
       }
       await page.setViewportSize({
@@ -257,9 +263,9 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
       const turned = await laidOut(tree);
       await page.setContent(toHtml(turned, scale), {waitUntil: 'load'});
       await page.screenshot({path: path.join(OUT, `${screen.name}-p${shown}.png`)});
-      if (EVIDENCE) {
-        // A later page as the Manta shows it, for the eye check of what only shows there (#645).
-        fs.copyFileSync(path.join(OUT, `${screen.name}-p${shown}.png`), path.join(EVIDENCE, `${screen.name}-p${shown}-light-default.png`));
+      if (EVIDENCE_DIR) {
+        // A later page as the window shows it, for the eye check of what only shows there (#645).
+        fs.copyFileSync(path.join(OUT, `${screen.name}-p${shown}.png`), path.join(EVIDENCE_DIR, `${screen.name}-p${shown}-light-default.png`));
       }
       const later = await page.evaluate<Measured>(MEASURE);
       usage.push(...(later.pagedPages ?? []).slice(0, 1));

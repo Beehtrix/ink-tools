@@ -13,6 +13,12 @@ function render(element: React.JSX.Element): ReactTestRenderer {
   return tree;
 }
 
+test('a row keeps rowPadding above and below its texts, inside its fixed height (#790)', () => {
+  const tree = render(<ListRow title="Verify Sync" subtitle="A result of three lines or more" onPress={() => {}} />);
+  const row = tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')[0];
+  expect(StyleSheet.flatten(row.props.style)).toMatchObject({minHeight: metrics.rowHeight, paddingVertical: metrics.rowPadding});
+});
+
 describe('ListRow with a value (#779)', () => {
   it('draws the value before the control, markGap from it, in the subtitle size, and reads it after the title', () => {
     const onPress = jest.fn();

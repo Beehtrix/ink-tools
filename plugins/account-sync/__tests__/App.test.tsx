@@ -620,9 +620,17 @@ describe('Verify Sync in the Developer Tools (#790)', () => {
     await pressNamed(tree, copy['verify.title']);
     expect(runner.verify).toHaveBeenCalledTimes(1);
     expect(shown(tree)).toContain(
-      '3 on Todoist, 4 on the tablet. 2 matched, 1 duplicated, 1 missing on the tablet, 1 missing on Todoist. Differ: due date 1, repeat 1. Saved to /storage/emulated/0/EXPORT/account-sync-verify-1.txt.',
+      '3 on Todoist, 4 in To-Do. 2 matched, 1 duplicated, 1 missing in To-Do, 1 missing on Todoist. Differ: due date 1, repeat 1. Saved to EXPORT/account-sync-verify-1.txt.',
     );
     expect(exportText).toHaveBeenCalledWith('verify', expect.stringContaining('matched: 2'));
+  });
+
+  test('while the check runs, the row says it verifies, never that a sync waits', async () => {
+    const {tree, runner} = await open(jest.fn());
+    (runner.verify as jest.Mock).mockImplementationOnce(() => new Promise(() => {}));
+    await pressNamed(tree, copy['verify.title']);
+    expect(shown(tree)).toContain(copy['verify.running']);
+    expect(shown(tree)).not.toContain(copy['test.running']);
   });
 
   test('a check that did not run says why, and saves nothing', async () => {

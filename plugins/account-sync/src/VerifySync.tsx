@@ -55,7 +55,7 @@ export function VerifySyncRow({sync, save, plugin, log}: VerifySyncProps): React
       if (!saved.ok) {
         log(`[Bridge] verify: the counts were not saved: ${saved.message}`);
       }
-      setLine(`${verifyLine(counts)} ${saved.ok ? format('verify.saved', {path: saved.value}) : format('verify.unsaved', {reason: saved.message})}`);
+      setLine(`${verifyLine(counts)} ${saved.ok ? format('verify.saved', {file: saved.value.slice(saved.value.lastIndexOf('/') + 1)}) : format('verify.unsaved', {reason: saved.message})}`);
     } catch (e) {
       setLine(format('test.failed', {action: copy['verify.title'], reason: (e as Error).message}));
     } finally {
@@ -65,7 +65,7 @@ export function VerifySyncRow({sync, save, plugin, log}: VerifySyncProps): React
   return (
     <ActionRow
       title={copy['verify.title']}
-      subtitle={busy ? copy['test.running'] : line ?? copy['verify.about']}
+      subtitle={busy ? copy['verify.running'] : line ?? copy['verify.about']}
       action={{label: copy['verify.button'], accessibilityLabel: copy['verify.title'], disabled: busy, onPress: run}}
     />
   );
