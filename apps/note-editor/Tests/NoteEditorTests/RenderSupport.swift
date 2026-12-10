@@ -3,10 +3,21 @@ import Foundation
 import NoteEditorKit
 
 @testable import NoteEditor
+@testable import NoteFormat
 
 // The stand-in tablets and the alert drawing of the render tests, kept apart so RenderTests.swift
 // holds the tests that `make renders` lists.
 extension RenderTests {
+    /// The note's thumbnails and page `page` drawn, as a window that shows that page draws them.
+    static func drawn(_ note: NoteFile, page: Int) async -> PageImages {
+        let pages = PageImages(note: note)
+        for index in pages.note.pages.indices {
+            await pages.loadThumbnail(index, scale: 1)
+        }
+        await pages.loadPage(page)
+        return pages
+    }
+
     /// A tablet's template list as `inkctl note templates` gives it: system templates and a custom one.
     static let tabletTemplates: [PageTemplateChoice] = [
         .system("style_white"), .system("style_5mm_grid"), .system("style_8mm_ruled_line"), .system("style_5mm_dots"),

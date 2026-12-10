@@ -60,6 +60,36 @@ import Testing
         #expect(columns[0] == columns[1], "the page drew differently")
     }
 
+    /// A page or a thumbnail that an earlier window left drawing counts for the next window that asks
+    /// for it, so that window's capture waits for it (#725): on a loaded runner, the first capture here
+    /// caught the page as «Drawing the page…» and called it settled.
+    @Test func aDrawAnEarlierWindowLeftRunningCountsForTheNext() async throws {
+        for thumbnail in [false, true] {
+            let pages = try Self.fourPages()
+            let hold = DrawHold()
+            pages.beforeDraw = { _ in await hold.wait() }
+            func load() async {
+                if thumbnail { await pages.loadThumbnail(0, scale: 1) } else { await pages.loadPage(0) }
+            }
+            let (draw, earlier) = try await OffscreenWindow.exclusive {
+                PageImages.captureScope += 1
+                let draw = Task { await load() }
+                await hold.reached()
+                return (draw, PageImages.captureScope)
+            }
+            try await OffscreenWindow.exclusive {
+                PageImages.captureScope += 1
+                let next = PageImages.captureScope
+                await load()
+                #expect(pages.drawsRunning(in: earlier) == 1)
+                #expect(pages.drawsRunning(in: next) == 1, "the next window does not wait for the draw")
+                hold.release()
+                await draw.value
+                #expect(pages.drawsRunning(in: earlier) == 0 && pages.drawsRunning(in: next) == 0)
+            }
+        }
+    }
+
     /// A blank capture of `size` in grey `level`.
     private static func png(_ level: UInt8) throws -> Data {
         let bitmap = try #require(

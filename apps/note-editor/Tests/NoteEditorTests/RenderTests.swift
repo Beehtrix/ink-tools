@@ -698,7 +698,8 @@ final class RenderTests {
 /// sync line's seconds and the toolbar's glass ([#472](https://github.com/martonpaulo/ink-tools/issues/472)),
 /// so a render holds only what repeats: 326 renders, 30 differing before, 4 after, all in the toolbar.
 /// A wait is drawn held (`PageImages.holdsDraws`), a page is caught once this window's draws, resamples
-/// and decodes have ended (`PageImages.running`, at most 5 s), and the sync line reads «3 s» for a second.
+/// and decodes have ended (`PageImages.running`, at most 5 s, a draw an earlier window left running included,
+/// #725), and the sync line reads «3 s» for a second.
 ///
 /// A render's cost is its windows: each takes about 0.8 s to lay out and draw, and a window with a
 /// toolbar is drawn at least twice (`settled`). A page one window drew stays drawn for the next
@@ -752,24 +753,32 @@ final class OffscreenWindow: NSWindow {
     private static var warmedUp = false
     private static let warmUps = 3
 
-    static func capture(of view: AnyView, size: CGSize, dark: Bool) async throws -> Capture {
+    /// Runs `body` as the only capture in progress, so it may set `PageImages.captureScope`.
+    static func exclusive<Result>(_ body: () async throws -> Result) async throws -> Result {
         while capturing {
             // timing-independent: a turn of the main actor for the capture in progress to end.
             try await Task.sleep(for: .milliseconds(10))
         }
         capturing = true
         defer { capturing = false }
-        if !warmedUp {
-            // The first windows of a process draw a grey band behind the toolbar that later ones do not:
-            // three throwaway windows of the first view go first, so no kept render is one of them (#472).
-            warmedUp = true
-            for _ in 0..<warmUps {
-                PageImages.captureScope += 1
-                _ = try await captureNow(of: view, size: size, dark: dark)
+        return try await body()
+    }
+
+    static func capture(of view: AnyView, size: CGSize, dark: Bool) async throws -> Capture {
+        try await exclusive {
+            if !warmedUp {
+                // The first windows of a process draw a grey band behind the toolbar that later ones do
+                // not: three throwaway windows of the first view go first, so no kept render is one of
+                // them (#472).
+                warmedUp = true
+                for _ in 0..<warmUps {
+                    PageImages.captureScope += 1
+                    _ = try await captureNow(of: view, size: size, dark: dark)
+                }
             }
+            PageImages.captureScope += 1
+            return try await captureNow(of: view, size: size, dark: dark)
         }
-        PageImages.captureScope += 1
-        return try await captureNow(of: view, size: size, dark: dark)
     }
 
     private static func captureNow(of view: AnyView, size: CGSize, dark: Bool) async throws -> Capture {
@@ -839,16 +848,6 @@ final class OffscreenWindow: NSWindow {
 }
 
 extension RenderTests {
-    /// The note's thumbnails and page `page` drawn, as a window that shows that page draws them.
-    static func drawn(_ note: NoteFile, page: Int) async -> PageImages {
-        let pages = PageImages(note: note)
-        for index in pages.note.pages.indices {
-            await pages.loadThumbnail(index, scale: 1)
-        }
-        await pages.loadPage(page)
-        return pages
-    }
-
     /// A Revert to Backup on its way (#530): the status line counts it as a send, where it read the
     /// last sync until the watch's next look. Nothing reaches a tablet: the stand-in never answers.
     @Test func revertStates() async throws {

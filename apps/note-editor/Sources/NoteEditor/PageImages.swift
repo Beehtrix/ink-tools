@@ -78,21 +78,63 @@ final class PageImages {
     }
 
     /// The window the renders are capturing. A draw, resample or decode that starts meanwhile counts
-    /// for it, so a capture waits for its own window's work and never for another test's (#472).
+    /// for it, so a capture waits for its own window's work and never for another test's (#472), and
+    /// so does a draw it asks for that an earlier window started (`drawScopes`, #725).
     static var captureScope = 0
     private static var inFlight: [Int: Int] = [:]
 
-    /// How many draws, resamples and decodes started in `scope` still run.
+    /// How many draws, resamples and decodes `scope` waits for still run.
     static func running(in scope: Int) -> Int { inFlight[scope] ?? 0 }
 
-    /// Runs one draw, resample or decode and counts it while it runs.
+    private static func release(_ scope: Int) {
+        if inFlight[scope] == 1 { inFlight[scope] = nil } else { inFlight[scope, default: 1] -= 1 }
+    }
+
+    /// Runs one resample or decode and counts it while it runs.
     static func counted<Result>(_ work: () async -> Result) async -> Result {
         let scope = captureScope
         inFlight[scope, default: 0] += 1
-        defer {
-            if inFlight[scope] == 1 { inFlight[scope] = nil } else { inFlight[scope, default: 1] -= 1 }
-        }
+        defer { release(scope) }
         return await work()
+    }
+
+    /// A page or a thumbnail being drawn.
+    private enum Draw: Hashable {
+        case page(Int)
+        case thumbnail(ThumbnailSize, Int)
+    }
+
+    /// The scopes each running draw counts for: the one it started in, and each later one that asked
+    /// for the same page or thumbnail while it ran (#725). A window asking for a page that an earlier
+    /// window is still drawing gets no draw of its own, yet shows the page only once that draw ends: a
+    /// loaded runner left a draw running past one capture's bounded wait, and the next capture, counting
+    /// no draw of its own, caught the page as «Drawing the page…».
+    @ObservationIgnored private var drawScopes: [Draw: (scopes: Set<Int>, runs: Int)] = [:]
+
+    /// How many of this note's draws still run for `scope`.
+    func drawsRunning(in scope: Int) -> Int { drawScopes.values.count { $0.scopes.contains(scope) } }
+
+    /// Counts `draw` as running, in the scope being captured.
+    private func begin(_ draw: Draw) {
+        drawScopes[draw, default: ([], 0)].runs += 1
+        join(draw)
+    }
+
+    /// Counts `draw`, when it runs, for the scope being captured too, once.
+    private func join(_ draw: Draw) {
+        guard drawScopes[draw]?.scopes.insert(Self.captureScope).inserted == true else { return }
+        Self.inFlight[Self.captureScope, default: 0] += 1
+    }
+
+    /// Ends one run of `draw`; its scopes stop counting it once no run of it is left.
+    private func end(_ draw: Draw) {
+        guard let running = drawScopes[draw] else { return }
+        guard running.runs == 1 else {
+            drawScopes[draw]?.runs -= 1
+            return
+        }
+        drawScopes[draw] = nil
+        running.scopes.forEach(Self.release)
     }
 
     /// Set by the renders to draw a wait as a fixed state: no page or thumbnail starts to draw, so it
@@ -118,13 +160,18 @@ final class PageImages {
     /// ends, so the page never stays on an older copy waiting for the next user action (#508).
     func loadPage(_ index: Int) async {
         guard !holdsDraws else { return }
+        join(.page(index))
         guard pages[index] == nil || stalePages.contains(index) else { return }
         guard !drawingPages.contains(index) else {
             askedWhileDrawing.insert(index)
             return
         }
         drawingPages.insert(index)
-        defer { drawingPages.remove(index) }
+        begin(.page(index))
+        defer {
+            drawingPages.remove(index)
+            end(.page(index))
+        }
         repeat {
             askedWhileDrawing.remove(index)
             stalePages.remove(index)
@@ -133,9 +180,7 @@ final class PageImages {
             let drawn = note
             let started = generation
             await beforeDraw?(index)
-            let (state, missing) = await Self.counted {
-                await Self.draw(drawn, index, thumbnailPixels: nil, logger: logger)
-            }
+            let (state, missing) = await Self.draw(drawn, index, thumbnailPixels: nil, logger: logger)
             // A page scrolled away while it drew is not kept, nor one whose place a newer copy changed.
             if pages[index] != nil, started >= layoutGeneration {
                 pages[index] = state
@@ -290,11 +335,14 @@ final class PageImages {
     func loadThumbnail(_ index: Int, _ size: ThumbnailSize = .sidebar, scale: CGFloat) async {
         // The task of a row whose page a delete removed may still start once (#329).
         guard note.pages.indices.contains(index), !holdsDraws else { return }
+        join(.thumbnail(size, index))
         let stale = staleThumbnails[size, default: []].contains(index)
         guard thumbnails[size]?[index] == nil || stale else { return }
         if thumbnails[size]?[index] == nil { thumbnails[size, default: [:]][index] = .loading }
         let points = PageFit.fitted(page: self.size(of: index), in: size.box)
         let pixels = PageFit.pixels(for: points, scale: scale)
+        begin(.thumbnail(size, index))
+        defer { end(.thumbnail(size, index)) }
         // A newer copy that changes the page while it draws draws it again, unless a newer draw
         // already started; a draw of an older copy never replaces a newer one's drawing (#508).
         repeat {
@@ -302,9 +350,7 @@ final class PageImages {
             let drawn = note
             let started = generation
             await beforeDraw?(index)
-            let (state, missing) = await Self.counted {
-                await Self.draw(drawn, index, thumbnailPixels: pixels, logger: logger)
-            }
+            let (state, missing) = await Self.draw(drawn, index, thumbnailPixels: pixels, logger: logger)
             if started >= layoutGeneration, started >= thumbnailGenerations[size]?[index] ?? 0 {
                 thumbnails[size, default: [:]][index] = state
                 thumbnailGenerations[size, default: [:]][index] = started
