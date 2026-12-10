@@ -560,6 +560,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
 - PluginHost exports only its launcher `StubActivity`, a `com.ratta.supernote.plugin.action.DEBUG`
   receiver and a messenger service; no intent opens one plugin's view [measured, `dumpsys
   package`, [#139](https://github.com/martonpaulo/ink-tools/issues/139)].
+- A plugin opens a web link with React Native's `Linking.openURL`: it sends a `VIEW` intent, and
+  Android shows its «Open with» chooser (Browser, EinkBro). With Browser picked «Just once», GitHub
+  asked for a sign-in, as the tablet's browser had no GitHub session [measured, Manta, Lasso Actions
+  built from `main` 6622eab, `dumpsys activity`, 2026-12-05,
+  [#659](https://github.com/martonpaulo/ink-tools/issues/659)].
 - So a plugin's own action runs by a file, not an intent: inkctl writes `action.json` in a folder
   the plugin reads, and the plugin reads it on a timer in PluginHost
   (`packages/sn-adapter/src/official/actions.ts`, `inkctl plugin action`); a plugin with no action

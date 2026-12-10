@@ -5,10 +5,11 @@
  */
 import React from 'react';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
-import {BackHandler, Text} from 'react-native';
+import {BackHandler, Linking, Text} from 'react-native';
 import {forgetOpenSections, shared, SplitSettings, SwitchRow, useDeveloperTools, type DeveloperToolsPort, type DeveloperToolsProps} from '../src';
 import {ABOUT_TEXT, DEVELOPER_TEXT} from '../src/controlsCopy';
 import {expectDeveloperToolsSwitch, memoryDeveloperTools, pressableNamed, pressNamed} from '../src/developerToolsTest';
+import {REPORT_TEXT, reportBugUrl} from '../src/ReportBugRow';
 import {mockMantaWindow, openSection, sectionNames} from '../src/splitSettingsTest';
 
 const CONFIG = {name: 'Sample Tool', versionName: '0.1.0 beta 1'};
@@ -40,6 +41,14 @@ beforeEach(() => {
   jest.spyOn(BackHandler, 'addEventListener').mockImplementation(() => ({remove: () => {}}));
 });
 afterEach(() => jest.restoreAllMocks());
+
+test("About holds «Report a Bug», which opens the form with the plugin's name and version (#659)", async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+  const tree = await mount({tools: memoryDeveloperTools()});
+  openSection(tree, ABOUT_TEXT);
+  await pressNamed(tree, REPORT_TEXT.title);
+  expect(open).toHaveBeenCalledWith(reportBugUrl(CONFIG.name, CONFIG.versionName));
+});
 
 test('the switch is off by default; on, the section follows About; Turn Off hides it', async () => {
   const tools = memoryDeveloperTools();
