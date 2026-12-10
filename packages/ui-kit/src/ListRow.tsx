@@ -1,6 +1,7 @@
 /**
  * The native list row (#273): a title, an optional subtitle under it, a leading slot for the ✓
- * of a chosen item and a trailing slot for its control (Chevron, Switch, Radio, an IconButton). A
+ * of a chosen item, an optional value at the trailing edge, «English ›» (the native Value row,
+ * #779), and a trailing slot for its control (Chevron, Switch, Radio, an IconButton). A
  * row with `onPress` is one button, or one radio or switch with `control`; without it, only its
  * control acts. It has the native row's fixed
  * height and draws no line: `RowGroup` draws the line after each row (#272, #275).
@@ -16,6 +17,8 @@ export const LIST_ROW_ID = 'list-row';
 export type ListRowProps = {
   title: string;
   subtitle?: string;
+  /** The current value, drawn before `trailing`, `markGap` from it, and spoken after the title (#779). */
+  value?: string;
   leading?: React.ReactNode;
   trailing?: React.ReactNode;
   onPress?: () => void;
@@ -28,7 +31,7 @@ export type ListRowProps = {
   control?: {role: 'radio' | 'switch'; label: string; checked: boolean; disabled?: boolean};
 };
 
-export function ListRow({title, subtitle, leading, trailing, onPress, control}: ListRowProps): React.JSX.Element {
+export function ListRow({title, subtitle, value, leading, trailing, onPress, control}: ListRowProps): React.JSX.Element {
   const content = (
     <>
       {leading}
@@ -36,7 +39,14 @@ export function ListRow({title, subtitle, leading, trailing, onPress, control}: 
         <Text style={[shared.text, control?.disabled && shared.disabledText]}>{title}</Text>
         {subtitle !== undefined && <Text style={[shared.subtitle, control?.disabled && shared.disabledText]}>{subtitle}</Text>}
       </View>
-      {trailing}
+      {value === undefined ? (
+        trailing
+      ) : (
+        <View style={styles.end}>
+          <Text style={[shared.subtitle, control?.disabled && shared.disabledText]}>{value}</Text>
+          {trailing}
+        </View>
+      )}
     </>
   );
   if (!onPress) {
@@ -49,7 +59,7 @@ export function ListRow({title, subtitle, leading, trailing, onPress, control}: 
   return (
     <Pressable
       accessibilityRole={control?.role ?? 'button'}
-      accessibilityLabel={control?.label ?? (subtitle === undefined ? title : `${title}, ${subtitle}`)}
+      accessibilityLabel={control?.label ?? [title, value, subtitle].filter(text => text !== undefined).join(', ')}
       // The row's label hides the texts inside it, so a control row says its subtitle as the hint.
       accessibilityHint={control ? subtitle : undefined}
       accessibilityState={control ? {checked: control.checked, disabled: control.disabled} : undefined}
@@ -72,4 +82,6 @@ const styles = StyleSheet.create({
   },
   target: {minWidth: metrics.touchTarget},
   texts: {flex: 1},
+  // The native value sits 26 px before its › (packages/ui-kit/native-catalog.md › Value row).
+  end: {flexDirection: 'row', alignItems: 'center', gap: metrics.markGap, flexShrink: 1},
 });

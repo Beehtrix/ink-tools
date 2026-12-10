@@ -117,6 +117,8 @@ export type ActionRowProps = {
   title: string;
   /** The current state in words, such as «Signed in as …dd85», under the title. */
   subtitle?: string;
+  /** The row's value before its action, such as the account a service row is connected as (#779). */
+  value?: string;
   /** The row's action, at its trailing edge, as native Settings puts one (#411). */
   action: {label: string; onPress: () => void; accessibilityLabel?: string; disabled?: boolean};
   /** A second action before it, such as Cancel while the row asks to confirm. */
@@ -130,11 +132,12 @@ export type ActionRowProps = {
  * `ListRow` whose trailing control is a `row` button, so the actions of every row share a column
  * and no action stands apart from the row it belongs to.
  */
-export function ActionRow({title, subtitle, action, secondAction, nearAction}: ActionRowProps): React.JSX.Element {
+export function ActionRow({title, subtitle, value, action, secondAction, nearAction}: ActionRowProps): React.JSX.Element {
   return (
     <ListRow
       title={title}
       subtitle={subtitle}
+      value={value}
       trailing={
         <View style={shared.row}>
           {secondAction && (
@@ -173,6 +176,8 @@ export type ConfirmAsk = (
 export type ConfirmedRowProps = {
   title: string;
   subtitle?: string;
+  /** The row's value before its action (#779), as `ActionRow`'s. */
+  value?: string;
   /** The row's action, such as «Remove». */
   label: string;
   accessibilityLabel?: string;
@@ -198,6 +203,7 @@ export type ConfirmedRowProps = {
 export function ConfirmedRow({
   title,
   subtitle,
+  value,
   label,
   accessibilityLabel,
   question,
@@ -222,6 +228,7 @@ export function ConfirmedRow({
       <ActionRow
         title={title}
         subtitle={subtitle}
+        value={value}
         action={{
           label,
           accessibilityLabel,

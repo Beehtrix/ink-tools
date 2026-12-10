@@ -146,7 +146,7 @@ function SectionPages({
       {pages.length > 0 && (
         <RowGroup>
           {pages.map(page => (
-            <ListRow key={page.key} title={page.label} subtitle={page.value} trailing={<Chevron />} onPress={() => onOpenPage(page.key)} />
+            <ListRow key={page.key} title={page.label} value={page.value} trailing={<Chevron />} onPress={() => onOpenPage(page.key)} />
           ))}
         </RowGroup>
       )}

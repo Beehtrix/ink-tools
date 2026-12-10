@@ -6,7 +6,7 @@
 import React from 'react';
 import renderer, {act, ReactTestInstance, ReactTestRenderer} from 'react-test-renderer';
 import {BackHandler, Dimensions, Text} from 'react-native';
-import {BANNER_ID, forgetOpenSections, GROWS_ID, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
+import {BANNER_ID, forgetOpenSections, GROWS_ID, ListRow, MIN_SPLIT_WIDTH, shared, SECTIONS_PANE_ID, SplitSettings, type SettingsSection} from '../src';
 import {BACK_LABEL} from '../src/controlsCopy';
 import {CLOSE_TEXT} from '../src/problem';
 import {screenBreaks} from '../src/screenBreaks';
@@ -336,7 +336,7 @@ describe('SplitSettings with sub-pages (#738)', () => {
       icon: 'todo',
       content: <Text style={shared.text}>First body</Text>,
       pages: [
-        {key: 'inner', label: 'Inner sample', content: <Text style={shared.text}>Inner body</Text>},
+        {key: 'inner', label: 'Inner sample', value: 'Inner value', content: <Text style={shared.text}>Inner body</Text>},
         {key: 'other', label: 'Other sample', content: <Text style={shared.text}>Other body</Text>},
       ],
     },
@@ -360,13 +360,22 @@ describe('SplitSettings with sub-pages (#738)', () => {
       press(tree, 'First sample');
     }
     expect(texts(tree)).toEqual(expect.arrayContaining(['First body', 'Inner sample', 'Other sample']));
-    press(tree, 'Inner sample');
+    press(tree, 'Inner sample, Inner value');
     expect(texts(tree)).toEqual(expect.arrayContaining(['Inner sample', 'Inner body']));
     expect(texts(tree)).not.toContain('First body');
     press(tree, BACK_LABEL);
     expect(texts(tree)).toEqual(expect.arrayContaining(['First body', 'Inner sample']));
     expect(texts(tree)).not.toContain('Inner body');
     expect(screenBreaks(tree.root)).toEqual([]);
+  });
+
+  it("draws a sub-page's value at the row's trailing edge, before the ›, not as a subtitle (#779)", () => {
+    windowOf(MANTA);
+    const tree = mountPages();
+    const row = tree.root.findAll(n => n.type === ListRow && n.props.title === 'Inner sample')[0];
+    expect(row.props.value).toBe('Inner value');
+    expect(row.props.subtitle).toBeUndefined();
+    expect(pressable(tree, 'Inner sample, Inner value').props.accessibilityRole).toBe('button');
   });
 
   it('goes from a sub-page to its section on the Back key, then to the list, then closes', () => {
@@ -393,7 +402,7 @@ describe('SplitSettings with sub-pages (#738)', () => {
   it('closes the sub-page when another section opens on two panes', () => {
     windowOf(MANTA);
     const tree = mountPages();
-    press(tree, 'Inner sample');
+    press(tree, 'Inner sample, Inner value');
     press(tree, 'Second sample');
     expect(texts(tree)).toContain('Second body');
     press(tree, 'First sample');
