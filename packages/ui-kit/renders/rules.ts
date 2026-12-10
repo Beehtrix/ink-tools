@@ -530,3 +530,16 @@ export const MAX_PAGES = 20;
 export function pageCapBreaks(shown: number, nextRemains: boolean, cap = MAX_PAGES): string[] {
   return shown >= cap && nextRemains ? [`pages go on past page ${cap}, the most the renders turn to: page them shorter or raise MAX_PAGES`] : [];
 }
+
+/**
+ * A control the person presses while typing stays above the keyboard (#567): the target named
+ * `name` must be on the screen and end over the `keyboard` height at its bottom.
+ */
+export function keyboardBreaks(measured: Pick<Measured, 'screen' | 'targets'>, name: string, keyboard: number): string[] {
+  const found = measured.targets.filter(target => target.name === name);
+  if (!found.length) {
+    return [`«${name}» is not on the screen, so the keyboard check proves nothing (#567)`];
+  }
+  const top = measured.screen.bottom - keyboard;
+  return found.some(target => target.box.bottom > top) ? [`«${name}» is under the keyboard (#567)`] : [];
+}

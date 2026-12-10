@@ -142,6 +142,8 @@ export type ScreenRender = {
   notFullView?: string;
   /** The raw lines (code, JSON, a log) the screen is fed: each must show in ui-kit's CodeBlock (#405). */
   raw?: readonly string[];
+  /** The control pressed while the handwriting keyboard is open, drawn over the screen: it must stay above it (#567). */
+  keyboardFor?: string;
 };
 
 async function mount(element: React.ReactElement): Promise<ReactTestRenderer> {
@@ -263,6 +265,8 @@ const ICS_FEEDS = setIcsNames(
   // The first feed gave its calendar name at the last pass (#433); the second shows its host.
   {'webcal://feeds.example.com/private/sample.ics': 'Sample holidays'},
 );
+/** The same with ten more feeds, so the list runs past the keyboard's top (#567). */
+const ICS_FEEDS_MANY = Array.from({length: 10}, (_, i) => `https://feeds.example.com/${i}.ics`).reduce(addIcsFeed, ICS_FEEDS);
 /** The picture's stage height the renders report: under its floor on the Nomad, the smallest window. */
 const STAGE_HEIGHT = 280;
 /** The editor, laid out: the picture's stage reports a size, as on the device, so the picture shows. */
@@ -1025,6 +1029,8 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-signed-in-long', render: () => accountSync(OWNER, {}, {todoist: {state: 'signedIn', account: accountName(`Sample Tester With A Very Long Given Name (${'sample.tester.with.a.long.address'.repeat(2)}@example.com)`)}, google: {state: 'signedIn'}, icloud: {state: 'signedIn', account: 'tester@example.org'}})},
   {name: 'account-sync-connect', render: () => accountSync(accountSyncModule(accountSyncDefaults(), 'calendar', true), {}, {google: {state: 'signedOut'}, icloud: {state: 'signedOut'}}, SYNC, accountSyncCopy['module.calendar'])},
   {name: 'account-sync-ics-feeds', render: () => accountSync(ICS_FEEDS, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
+  // Many feeds and the keyboard open: «Add Feed» stays above it (#567).
+  {name: 'account-sync-ics-feeds-keyboard', keyboardFor: accountSyncCopy['ics.add'], render: () => accountSync(ICS_FEEDS_MANY, {}, {}, SYNC, [accountSyncCopy['module.calendar'], accountSyncCopy['ics.caption']])},
   {name: 'account-sync-loading', render: () => settingsAt(<AccountSyncSettings state={{kind: 'loading'}} sections={() => accountSyncSections({settings: accountSyncDefaults(), onChange: noop, loading: true})} onClose={noop} />)},
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},

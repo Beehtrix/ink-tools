@@ -35,6 +35,12 @@ if (!(WINDOW_NAME in WINDOWS)) {
   throw new Error(`RENDER_WINDOW is one of ${Object.keys(WINDOWS).join(', ')}`);
 }
 export const WINDOW = WINDOWS[WINDOW_NAME];
+/**
+ * The handwriting keyboard's height on the Manta, in layout units: its window starts at y 1745 of
+ * 2560 (native-catalog.md › Keyboard). shortcut: taken as the same on the Nomad and the turned
+ * Manta, never measured there; use their own once read from the device.
+ */
+export const KEYBOARD_HEIGHT = units(815);
 /** The Manta shows 16 grey levels. */
 const GREY_LEVELS = 16;
 const CHANNEL_MAX = 255;
@@ -310,7 +316,11 @@ function element(node: HostNode, inText: boolean): string {
  * The page: React Native's defaults, the 16-level filter for pictures and the screen's tree.
  * `zoom` draws each layout unit as that many pixels: 1.875 for the Manta's 1920 x 2560 px.
  */
-export function toHtml(tree: HostNode | HostNode[] | null, zoom = 1): string {
+export function toHtml(tree: HostNode | HostNode[] | null, zoom = 1, keyboard = false): string {
+  // The keyboard's window over the page's bottom, as the device draws it over a plugin.
+  const covered = keyboard
+    ? `<div style="position:absolute;left:0;right:0;bottom:0;height:${KEYBOARD_HEIGHT}px;background:#bbb;border-top:2px solid #000"></div>`
+    : '';
   const roots = tree === null ? [] : Array.isArray(tree) ? tree : [tree];
   const levels = Array.from(
     {length: GREY_LEVELS},
@@ -337,7 +347,7 @@ html, body { margin: 0; background: #fff; }
 <feComponentTransfer><feFuncR type="discrete" tableValues="${levels}"/>
 <feFuncG type="discrete" tableValues="${levels}"/><feFuncB type="discrete" tableValues="${levels}"/>
 </feComponentTransfer></filter></svg>
-<div id="root">${roots.map(root => element(root, false)).join('')}</div>
+<div id="root">${roots.map(root => element(root, false)).join('')}${covered}</div>
 </body></html>`;
 }
 

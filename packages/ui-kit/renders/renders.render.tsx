@@ -19,8 +19,8 @@ import {textStyles} from '../src/metrics';
 import {NEXT_PAGE_LABEL} from '../src/controlsCopy';
 import {PAGED_LIST_ID} from '../src/PagedList';
 import {chooseChromium} from './chromium';
-import {animationBreaks, toHtml, WINDOW, WINDOW_NAME} from './html';
-import {breaksOf, emptyPageBreaks, menuBreaks, pageCapBreaks, popupBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
+import {animationBreaks, KEYBOARD_HEIGHT, toHtml, WINDOW, WINDOW_NAME} from './html';
+import {breaksOf, emptyPageBreaks, keyboardBreaks, menuBreaks, pageCapBreaks, popupBreaks, settingsPagerBreaks, repeatedTitleBreaks, layoutBreaks, Measured, missingBarBreaks, Native, nativeBreaks, rawBreaks, scrollBreaks} from './rules';
 import {SCREENS as PLUGIN_SCREENS, settle} from './screens';
 import {KIT_SCREENS} from './kitScreens';
 import type {ReactTestRenderer} from 'react-test-renderer';
@@ -186,7 +186,8 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     }
     const tree = await screen.render();
     const json = await laidOut(tree);
-    await page.setContent(toHtml(json, scale), {waitUntil: 'load'});
+    const keyboard = screen.keyboardFor !== undefined;
+    await page.setContent(toHtml(json, scale, keyboard), {waitUntil: 'load'});
     await page.screenshot({path: path.join(OUT, `${screen.name}.png`)});
     if (EVIDENCE) {
       for (const [size, sized] of Object.entries(EVIDENCE_SCALES)) {
@@ -194,7 +195,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
           width: Math.round(WINDOW.width * sized),
           height: Math.round(WINDOW.height * sized),
         });
-        await page.setContent(toHtml(json, sized), {waitUntil: 'load'});
+        await page.setContent(toHtml(json, sized, keyboard), {waitUntil: 'load'});
         await page.screenshot({
           path: path.join(EVIDENCE, `${screen.name}-light-${size}.png`),
         });
@@ -209,6 +210,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
     geometry[screen.name] = measured.targets;
     const contrast = await page.evaluate<ContrastResult>(CONTRAST);
     report[screen.name] = [
+      ...(screen.keyboardFor === undefined ? [] : keyboardBreaks(measured, screen.keyboardFor, KEYBOARD_HEIGHT)),
       ...animationBreaks(json),
       ...breaksOf(measured, metrics),
       ...nativeBreaks(measured, NATIVE),

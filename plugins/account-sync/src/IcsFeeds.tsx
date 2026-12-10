@@ -1,9 +1,10 @@
 /**
- * The ICS feeds of the Calendar module (#30): one row per feed, named by its place and the calendar
- * name the feed gives, else its host (#433), never the address, since a private feed's address is a secret, each with «Remove»; then a field for a new
- * `https:` or `webcal:` address and «Add Feed». A wrong address says why in words and adds
- * nothing; past the limit «Add Feed» is disabled and says why. Every change goes through the
- * sync-core rules, which own the address check and the limit.
+ * The ICS feeds of the Calendar module (#30): a field for a new `https:` or `webcal:` address and
+ * «Add Feed», first on the page so the open keyboard leaves them on the screen (#567); then one row
+ * per feed, named by its place and the calendar name the feed gives, else its host (#433), never the
+ * address, since a private feed's address is a secret, each with «Remove». A wrong address says why
+ * in words and adds nothing; past the limit «Add Feed» is disabled and says why. Every change goes
+ * through the sync-core rules, which own the address check and the limit.
  */
 import React, {useState} from 'react';
 import {StyleSheet, Text, TextInput, View} from 'react-native';
@@ -49,26 +50,8 @@ export function IcsFeeds({
     : undefined;
   return (
     // The page's bar already says «ICS Feeds», so the group has no caption (#715).
-    <RowGroup note={why}>
-      {settings.icsFeeds.length === 0 ? (
-        <ListRow title={copy['ics.empty']} />
-      ) : (
-        settings.icsFeeds.map((url, index) => {
-          const name = icsFeedLabel(settings, url, index);
-          return (
-            <ActionRow
-              key={url}
-              title={name}
-              action={{
-                label: copy['ics.remove'],
-                accessibilityLabel: format('ics.removeLabel', {name}),
-                disabled: !enabled,
-                onPress: () => onChange(removeIcsFeed(settings, url)),
-              }}
-            />
-          );
-        })
-      )}
+    <RowGroup>
+      {/* First on the page, so the handwriting keyboard never covers «Add Feed» (#567). */}
       <View key="add" style={styles.add}>
         <View style={shared.row}>
           <TextInput
@@ -95,12 +78,32 @@ export function IcsFeeds({
             onPress={add}
           />
         </View>
+        {why !== undefined && <Text style={shared.text}>{why}</Text>}
         {problem !== null && (
           <Text accessibilityRole="alert" style={shared.text}>
             {problem}
           </Text>
         )}
       </View>
+      {settings.icsFeeds.length === 0 ? (
+        <ListRow title={copy['ics.empty']} />
+      ) : (
+        settings.icsFeeds.map((url, index) => {
+          const name = icsFeedLabel(settings, url, index);
+          return (
+            <ActionRow
+              key={url}
+              title={name}
+              action={{
+                label: copy['ics.remove'],
+                accessibilityLabel: format('ics.removeLabel', {name}),
+                disabled: !enabled,
+                onPress: () => onChange(removeIcsFeed(settings, url)),
+              }}
+            />
+          );
+        })
+      )}
     </RowGroup>
   );
 }
