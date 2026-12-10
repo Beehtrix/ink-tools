@@ -159,6 +159,9 @@ import Testing
         #expect(try await window.until { viewer.textDraft?.text == "Typed on the page" })
         // The size control lists exactly the registry's sizes, each by its title.
         #expect(InlineTextBox.sizeChoices.map(\.size) == Registry.NotefileTextBoxFontSizes.sizes)
+        // The tablet's own text box list and the size a new box starts at (#509, device round).
+        #expect(InlineTextBox.sizeChoices.map(\.size) == [36, 40, 44, 48, 52, 68, 72, 86])
+        #expect(TextBoxSizes.defaultSize == 72)
         #expect(viewer.textClick(page: 0, at: CGPoint(x: 1500, y: 2200), pageSize: pageSize(editor, 0)))
         #expect(try await window.until { Self.textView(in: window.contentView) == nil })
         let sent = inserted(editor)

@@ -253,6 +253,11 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   register itself.
 - A lasso button registered while the plugin already runs shows in that list at once, and
   `insertText` puts a text box on the page [measured, 2026-11-15, [#115](https://github.com/martonpaulo/ink-tools/issues/115)].
+- The Note app's own text box (toolbar › Text › New Text Box) offers exactly the sizes 36, 40,
+  44, 48, 52, 68, 72 and 86, and a new box starts at 72; its bar has no colour or tone control
+  [observed device behaviour, Manta, firmware 2559, 2026-12-01,
+  [#509](https://github.com/martonpaulo/ink-tools/issues/509)]. The registry item
+  `notefile.text-box-font-sizes` holds the list.
 - A text box wraps a word its frame cannot hold on one line, and the wrapped line is drawn below
   the frame: Smart Pen's lasso box, four average letters (0.55 of the font size each) and one font
   size wide, drew «mes» and «a» on two lines, while «hola» and «luna», narrower letters, stayed on

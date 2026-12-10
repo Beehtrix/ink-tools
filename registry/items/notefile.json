@@ -269,22 +269,23 @@
     {
       "id": "notefile.text-box-font-sizes",
       "title": "The font sizes a typed text box offers in Note Editor, and the one a new box starts at",
-      "level": 1,
+      "level": 5,
       "impact": "user",
       "owner": "note-editor",
       "readers": [
         "note-editor"
       ],
-      "reason": "level 1 is the highest: until a device round reads the list the tablet's own text box offers, the sizes are Device Link's own limits (8 to 200, plugins/device-link/src/editor/operations.ts FONT_SIZES) in steps of 4, and the default is the size inkctl note insert-text writes",
+      "reason": "no API states the sizes the tablet's own text box offers; they are read on the screen of the Note app",
       "evidence": {
-        "source": "Device Link's FONT_SIZES and the Mac's former Insert Text Box stepper (8 to 200 by 4); the default 40 measured by inkctl note insert-text on a Manta (#115)",
-        "date": "2026-11-29"
+        "source": "The size list of the Note app's text box bar (toolbar › Text › New Text Box), read from the screen's view tree on a Manta, observed device behaviour: 36, 40, 44, 48, 52, 68, 72, 86, with 72 for a new box (#509)",
+        "version": "Chauvet.E103.2610191001.2559",
+        "date": "2026-12-01"
       },
-      "upgradePath": "a device round reads the font sizes the tablet's own text box offers and replaces this list with no code change (#509 task 7); the item then moves to level 5, observed device behaviour",
-      "lastVerified": "unverified",
+      "upgradePath": "an API or a document that states the text box sizes",
+      "lastVerified": "2026-12-01",
       "publicApiRequest": "not asked",
       "probe": {
-        "unprobed": "the tablet's own text box size list is read in #509's device round"
+        "unprobed": "the list is only on the Note app's screen; a firmware that changes it leaves the Mac offering the old sizes, which Device Link still accepts"
       },
       "active": "note-editor NoteEditorKit TextDraft.swift",
       "issues": [
@@ -293,57 +294,16 @@
       ],
       "values": {
         "sizes": [
-          8,
-          12,
-          16,
-          20,
-          24,
-          28,
-          32,
           36,
           40,
           44,
           48,
           52,
-          56,
-          60,
-          64,
           68,
           72,
-          76,
-          80,
-          84,
-          88,
-          92,
-          96,
-          100,
-          104,
-          108,
-          112,
-          116,
-          120,
-          124,
-          128,
-          132,
-          136,
-          140,
-          144,
-          148,
-          152,
-          156,
-          160,
-          164,
-          168,
-          172,
-          176,
-          180,
-          184,
-          188,
-          192,
-          196,
-          200
+          86
         ],
-        "defaultSize": 40
+        "defaultSize": 72
       }
     },
     {

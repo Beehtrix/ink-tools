@@ -11,7 +11,7 @@ import Testing
 /// what travels to the helper, and a preview that draws only the style the mapping kept.
 @MainActor
 @Suite final class MarkdownBlocksTests {
-    static let body = 40
+    static let body = MarkdownBlocks.pastedBodySize
 
     static func blocks(_ text: String) -> [MarkdownBlock] {
         MarkdownBlocks.parse(text, bodySize: body, sizes: TextBoxSizes.sizes)
@@ -19,7 +19,7 @@ import Testing
 
     // MARK: The mapping
 
-    @Test(arguments: [("# One", 1, 64), ("## Two", 2, 56), ("### Three", 3, 48), ("#### Four", 4, 44)])
+    @Test(arguments: [("# One", 1, 68), ("## Two", 2, 52), ("### Three", 3, 48), ("#### Four", 4, 44)])
     func aHeadingIsItsOwnBoldBoxAtItsSizeAndAHeading(line: String, level: Int, size: Int) {
         let title = String(line.split(separator: " ")[1])
         #expect(
@@ -73,7 +73,7 @@ import Testing
     @Test func aRuleIsDroppedAndBlocksOfOneStyleJoinWithABlankLine() {
         #expect(
             Self.blocks("# Title\nFirst **x** line\n\n---\n\n- item\n\n**Bold**\n\n**Bold too**") == [
-                MarkdownBlock(text: "Title", style: .init(bold: true), fontSize: 64, heading: 1),
+                MarkdownBlock(text: "Title", style: .init(bold: true), fontSize: 68, heading: 1),
                 MarkdownBlock(text: "First x line\n\n• item", fontSize: Self.body),
                 MarkdownBlock(text: "Bold\n\nBold too", style: .init(bold: true), fontSize: Self.body),
             ])
@@ -124,7 +124,7 @@ import Testing
     }
 
     /// A Heading is never smaller than the text under it, whatever the body's size.
-    @Test(arguments: [40, 64, 120])
+    @Test(arguments: [36, 40, 44])
     func headingSizesStayAboveTheBody(body: Int) {
         let sizes = MarkdownBlocks.headingFontSizes(body: body, sizes: TextBoxSizes.sizes)
         #expect(sizes.count == 4 && sizes[3] > body && zip(sizes, sizes.dropFirst()).allSatisfy { $0 > $1 })

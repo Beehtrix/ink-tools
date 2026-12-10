@@ -196,7 +196,8 @@ extension NoteEditor {
     /// becomes the boxes and Headings `MarkdownBlocks` makes, stacked around the middle (#404).
     func pasteText(_ text: String, page: Int) -> Bool {
         let size = pageSize(page)
-        let blocks = MarkdownBlocks.parse(text, bodySize: TextBoxSizes.defaultSize, sizes: TextBoxSizes.sizes)
+        let blocks = MarkdownBlocks.parse(
+            text, bodySize: MarkdownBlocks.pastedBodySize, sizes: TextBoxSizes.sizes)
         if MarkdownBlocks.formats(blocks, of: text) {
             let width = (Double(size.width) * TextBoxPlacement.widthShare).rounded()
             return insertMarkdown(blocks, page: page, width: width) { height in

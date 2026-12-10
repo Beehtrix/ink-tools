@@ -52,9 +52,12 @@ public struct MarkdownBlock: Sendable, Equatable {
 /// Neighbouring blocks of one style join into one box, a blank line between them. A text with no
 /// Markdown construct is one plain box holding the text unchanged.
 public enum MarkdownBlocks {
-    /// The font size of a Heading of level 1 to 4 under a body of the default size, each one of the
-    /// text box sizes (`notefile.text-box-font-sizes`).
-    public static let headingSizes = [64, 56, 48, 44]
+    /// The body size of a pasted Markdown text with marks: under the tablet's default of 72 every
+    /// Heading level would take the one size above it.
+    public static let pastedBodySize = 40
+    /// The font size of a Heading of level 1 to 4 under that body, each one of the text box sizes
+    /// (`notefile.text-box-font-sizes`).
+    public static let headingSizes = [68, 52, 48, 44]
     /// The Heading levels the tablet has.
     public static let headingLevels = 1...4
     /// The heading levels Markdown has: `#` to `######`.
