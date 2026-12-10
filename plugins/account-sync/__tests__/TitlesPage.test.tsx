@@ -95,7 +95,7 @@ test('Priority shows its three levels as rows of their marks; a row opens its gr
   expect(saved.at(-1)?.priority.p1).toEqual({...DEFAULT_TITLE_MARKS.priority.p1, show: false});
 });
 
-test("a choice another mark already holds, or that prefixes it, is disabled and says why (#681, #779)", () => {
+test('a choice another mark already holds, or that prefixes it, is disabled and says why (#681, #779)', () => {
   const {tree, saved} = render();
   open(tree, ...TODO_TITLES, copy['titles.comments']);
   const taken = cell(tree, DEFAULT_TITLE_MARKS.repeat.text, copy['titles.field.comments']);
