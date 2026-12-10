@@ -30,6 +30,7 @@ import {
   drawTriangleLattice,
   encodePng,
   fillRect,
+  fillRingArc,
   fitCellMm,
   generateFutoshiki,
   generateNonogram,
@@ -564,5 +565,41 @@ describe('toBase64 (#386)', () => {
   test.each([0, 1, 2, 3, 4, 5, 300])('matches Node for %i bytes', length => {
     const bytes = Uint8Array.from({ length }, (_, i) => (i * 37 + 11) & 0xff);
     expect(toBase64(bytes)).toBe(Buffer.from(bytes).toString('base64'));
+  });
+});
+
+describe('a ring arc (#801)', () => {
+  /** The ink of a raster in whole pixels: a grey pixel counts as its share of black. */
+  const ink = (r: Raster, rows?: [number, number]): number => {
+    let sum = 0;
+    const [from, to] = rows ?? [0, r.height];
+    for (let i = from * r.width; i < to * r.width; i++) sum += (255 - r.pixels[i]!) / 255;
+    return sum;
+  };
+
+  test('covers the area of its annulus sector, on its side of the centre only', () => {
+    const r = createRaster(400, 400);
+    fillRingArc(r, 200, 200, 100, 140, 0, Math.PI, 'ink');
+    const sector = (Math.PI * (140 * 140 - 100 * 100)) / 2;
+    expect(Math.abs(ink(r) - sector) / sector).toBeLessThan(0.005);
+    expect(ink(r, [0, 200])).toBe(0);
+  });
+
+  test('two halves make the whole ring, and a quarter is a quarter of it', () => {
+    const whole = createRaster(400, 400);
+    fillRingArc(whole, 200, 200, 100, 140, 0, Math.PI, 'ink');
+    fillRingArc(whole, 200, 200, 100, 140, Math.PI, 2 * Math.PI, 'ink');
+    const ring = Math.PI * (140 * 140 - 100 * 100);
+    expect(Math.abs(ink(whole) - ring) / ring).toBeLessThan(0.005);
+    const quarter = createRaster(400, 400);
+    fillRingArc(quarter, 200, 200, 100, 140, Math.PI / 4, (3 * Math.PI) / 4, 'ink');
+    expect(Math.abs(ink(quarter) - ring / 4) / (ring / 4)).toBeLessThan(0.01);
+  });
+
+  test('refuses more than half a turn, an empty turn and radii out of order', () => {
+    const r = createRaster(40, 40);
+    expect(() => fillRingArc(r, 20, 20, 5, 10, 0, 4, 'ink')).toThrow(RangeError);
+    expect(() => fillRingArc(r, 20, 20, 5, 10, 1, 1, 'ink')).toThrow(RangeError);
+    expect(() => fillRingArc(r, 20, 20, 10, 5, 0, 1, 'ink')).toThrow(RangeError);
   });
 });

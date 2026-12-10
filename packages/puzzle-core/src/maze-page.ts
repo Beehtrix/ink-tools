@@ -14,8 +14,9 @@ import {
   fitCellMm,
   layoutPage,
   strokeLine,
-  fillPolygon,
+  fillRingArc,
   fillRect,
+  RING_ARC_MAX_TURN,
   LINE_PX,
   type CellPreset,
   type Grid,
@@ -28,8 +29,6 @@ import {
 export const MAZE_WALL_PX = 4;
 /** A path point this near a ring or a spoke is in no cell, as for a rectangle (`PATH_MARGIN`). */
 const CIRCLE_MARGIN = 0.2;
-/** An arc is drawn in chords about this share of a cell long. */
-const ARC_CHORD = 0.2;
 /** The middle of a cell or a ring, as a share of its size. */
 const MIDDLE = 0.5;
 const PATH_STEP = 0.1;
@@ -97,19 +96,16 @@ function drawRectangle(raster: Raster, maze: Maze, grid: Grid): void {
 const centreOf = (grid: Grid): [number, number] => [grid.x + (grid.columns * grid.cell) / 2, grid.y + (grid.rows * grid.cell) / 2];
 
 /**
- * The outline of a wall `width` pixels wide along the circle of `radius` from angle `from` to `to`:
- * its outer edge and then its inner edge back, each in chords about `ARC_CHORD` of a cell long.
+ * A wall `width` pixels wide along the circle of `radius` from angle `from` to `to`, filled in as
+ * few ring arcs as `fillRingArc` takes, so a run of closed walls has no joint inside (#801).
  */
-function arcOutline(cx: number, cy: number, radius: number, from: number, to: number, cell: number, width: number): number[] {
-  const steps = Math.max(1, Math.ceil((radius * (to - from)) / (cell * ARC_CHORD)));
-  const outline: number[] = [];
-  for (const r of [radius + width / 2, radius - width / 2]) {
-    for (let i = 0; i <= steps; i++) {
-      const a = r > radius ? from + ((to - from) * i) / steps : to - ((to - from) * i) / steps;
-      outline.push(cx + r * Math.cos(a), cy + r * Math.sin(a));
-    }
+function ringWall(raster: Raster, cx: number, cy: number, radius: number, from: number, to: number, width: number): void {
+  const pieces = Math.ceil((to - from) / RING_ARC_MAX_TURN);
+  for (let i = 0; i < pieces; i++) {
+    const a = from + ((to - from) * i) / pieces;
+    const b = from + ((to - from) * (i + 1)) / pieces;
+    fillRingArc(raster, cx, cy, radius - width / 2, radius + width / 2, a, b, 'ink');
   }
-  return outline;
 }
 
 function drawCircle(raster: Raster, maze: Maze, grid: Grid): void {
@@ -122,24 +118,27 @@ function drawCircle(raster: Raster, maze: Maze, grid: Grid): void {
   const w = MAZE_WALL_PX;
   for (let ring = 1; ring < rings; ring++) {
     const count = maze.ringCells[ring];
-    for (let k = 0; k < count; k++) {
+    // A run of closed walls on this ring, from cell `runFrom`, is filled once it ends.
+    let runFrom = -1;
+    for (let k = 0; k <= count; k++) {
       const cellIndex = starts[ring] + k;
-      const a0 = (k / count) * FULL_TURN;
-      const a1 = ((k + 1) / count) * FULL_TURN;
       const inner = ring === 1 ? 0 : starts[ring - 1] + Math.floor((k * maze.ringCells[ring - 1]) / count);
-      if (closed.has(pairKey(inner, cellIndex))) fillPolygon(raster, [arcOutline(cx, cy, ring * cell, a0, a1, cell, w)], 'ink');
-      if (closed.has(pairKey(cellIndex, starts[ring] + ((k + 1) % count)))) {
+      const wall = k < count && closed.has(pairKey(inner, cellIndex));
+      if (wall && runFrom < 0) runFrom = k;
+      if (!wall && runFrom >= 0) {
+        ringWall(raster, cx, cy, ring * cell, (runFrom / count) * FULL_TURN, (k / count) * FULL_TURN, w);
+        runFrom = -1;
+      }
+      const a1 = ((k + 1) / count) * FULL_TURN;
+      if (k < count && closed.has(pairKey(cellIndex, starts[ring] + ((k + 1) % count)))) {
         strokeLine(raster, cx + ring * cell * Math.cos(a1), cy + ring * cell * Math.sin(a1), cx + (ring + 1) * cell * Math.cos(a1), cy + (ring + 1) * cell * Math.sin(a1), w, 'ink');
       }
     }
   }
-  // The outer frame, open at the exit cell; the centre is the start. Each arc is filled on its own:
-  // one fill of a whole circle blends every pixel inside it on each of its rows (#801).
+  // The outer frame, open at the exit cell; the centre is the start.
   const count = maze.ringCells[rings - 1];
   const exit = maze.end - starts[rings - 1];
-  for (let k = 0; k < count; k++) {
-    if (k !== exit) fillPolygon(raster, [arcOutline(cx, cy, rings * cell, (k / count) * FULL_TURN, ((k + 1) / count) * FULL_TURN, cell, LINE_PX.frame)], 'ink');
-  }
+  ringWall(raster, cx, cy, rings * cell, ((exit + 1) / count) * FULL_TURN, (exit / count) * FULL_TURN + FULL_TURN, LINE_PX.frame);
 }
 
 /** The maze page: its walls and a footer, as a raster in the Manta's greys. */

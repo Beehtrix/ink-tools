@@ -24,6 +24,7 @@ export interface Raster {
 
 /** Sub-rows sampled per pixel row, at their middles; across a row the coverage is exact. */
 const SUB_ROWS = 4;
+const FULL_TURN = 2 * Math.PI;
 const MIDDLE = 0.5;
 /** An edge's four numbers in the flat edge list. */
 const EDGE = { x0: 0, y0: 1, x1: 2, y1: 3, size: 4 } as const;
@@ -367,6 +368,57 @@ export function fillDisc(raster: Raster, cx: number, cy: number, r: number, tone
     if (squared <= 0) return;
     const half = Math.sqrt(squared);
     add(cx - half, cx + half);
+  });
+}
+
+/** The widest turn `fillRingArc` takes: its two end radii then bound one convex wedge. */
+export const RING_ARC_MAX_TURN = Math.PI;
+
+/**
+ * The part of the ring between radii `inner` and `outer` around (cx, cy), from angle `from` to
+ * `to` (y down, at most `RING_ARC_MAX_TURN`), its ends along the radii. Each sub-row's spans come
+ * from the two circles and the two end radii, with no polygon edges to cross: a circular maze
+ * fills hundreds of these, and its walls were most of its drawing time on the tablet (#801).
+ */
+export function fillRingArc(raster: Raster, cx: number, cy: number, inner: number, outer: number, from: number, to: number, tone: Tone): void {
+  if (!(to > from && to - from <= RING_ARC_MAX_TURN && outer > inner && inner >= 0)) {
+    throw new RangeError(`a ring arc runs at most half a turn, not ${from} to ${to}, radii ${inner} to ${outer}`);
+  }
+  const c0 = Math.cos(from);
+  const s0 = Math.sin(from);
+  const c1 = Math.cos(to);
+  const s1 = Math.sin(to);
+  // The rows it reaches: its four corners, and the circle's lowest or highest point when inside it.
+  const turnTo = (angle: number): number => (((angle - from) % FULL_TURN) + FULL_TURN) % FULL_TURN;
+  const top = turnTo((3 * Math.PI) / 2) <= to - from ? -outer : Math.min(inner * s0, outer * s0, inner * s1, outer * s1);
+  const bottom = turnTo(Math.PI / 2) <= to - from ? outer : Math.max(inner * s0, outer * s0, inner * s1, outer * s1);
+  paintSpans(raster, cy + top, cy + bottom, tone, (y, add) => {
+    const dy = y - cy;
+    const outerSquared = outer * outer - dy * dy;
+    if (outerSquared <= 0) return;
+    const o = Math.sqrt(outerSquared);
+    const innerSquared = inner * inner - dy * dy;
+    const i = innerSquared > 0 ? Math.sqrt(innerSquared) : 0;
+    // The wedge on this row: x past the start radius, c0 * dy - s0 * x >= 0, and before the end
+    // radius, s1 * x - c1 * dy >= 0, each a half-line of x, or all or nothing when level.
+    let lo = -Infinity;
+    let hi = Infinity;
+    if (s0 > 0) hi = (c0 * dy) / s0;
+    else if (s0 < 0) lo = (c0 * dy) / s0;
+    else if (c0 * dy < 0) return;
+    if (s1 > 0) lo = Math.max(lo, (c1 * dy) / s1);
+    else if (s1 < 0) hi = Math.min(hi, (c1 * dy) / s1);
+    else if (c1 * dy > 0) return;
+    const span = (a: number, b: number) => {
+      const left = Math.max(a, lo);
+      const right = Math.min(b, hi);
+      if (right > left) add(cx + left, cx + right);
+    };
+    if (i === 0) span(-o, o);
+    else {
+      span(-o, -i);
+      span(i, o);
+    }
   });
 }
 
