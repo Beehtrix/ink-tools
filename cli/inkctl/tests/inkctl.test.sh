@@ -2975,7 +2975,7 @@ signal = shlex.join(["am", "broadcast", "-n", ns["BRIDGE_RECEIVER"], "--es", "op
 other = shlex.join(["am", "broadcast", "-n", ns["BRIDGE_RECEIVER"], "--es", "op", "install"])
 print(ns["device_resource"](("shell", signal)), ns["device_resource"](("shell", other)), ns["device_resource"](("shell", "input tap 1 2")))
 '
-check "a start or end signal takes no lock, so it never waits for another run'"'"'s tap" "$(python3 -c "$resource_check" "$script" 2>&1)" "None screen screen"
+check "a start or end signal takes no lock, so it never waits for another run's tap" "$(python3 -c "$resource_check" "$script" 2>&1)" "None screen screen"
 
 # The start and end signal (#430): every command that reaches the tablet tells the Ink Tools Helper,
 # so its mark shows that inkctl drives the tablet; a Helper that refuses or fails changes nothing.
