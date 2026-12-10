@@ -35,7 +35,7 @@ export function ListRow({title, subtitle, value, leading, trailing, onPress, con
   const content = (
     <>
       {leading}
-      <View style={styles.texts}>
+      <View style={[styles.texts, value !== undefined && styles.textsBesideValue]}>
         <Text style={[shared.text, control?.disabled && shared.disabledText]}>{title}</Text>
         {subtitle !== undefined && <Text style={[shared.subtitle, control?.disabled && shared.disabledText]}>{subtitle}</Text>}
       </View>
@@ -43,7 +43,9 @@ export function ListRow({title, subtitle, value, leading, trailing, onPress, con
         trailing
       ) : (
         <View style={styles.end}>
-          <Text style={[shared.subtitle, control?.disabled && shared.disabledText]}>{value}</Text>
+          <Text numberOfLines={1} style={[shared.subtitle, styles.value, control?.disabled && shared.disabledText]}>
+            {value}
+          </Text>
           {trailing}
         </View>
       )}
@@ -82,6 +84,10 @@ const styles = StyleSheet.create({
   },
   target: {minWidth: metrics.touchTarget},
   texts: {flex: 1},
+  // A long value, such as an account's address, is cut at its end on one line and never takes the
+  // title's room: the title keeps 40% of the row, wrapping inside it (#779).
+  textsBesideValue: {minWidth: '40%'},
+  value: {flexShrink: 1},
   // The native value sits 26 px before its › (packages/ui-kit/native-catalog.md › Value row).
   end: {flexDirection: 'row', alignItems: 'center', gap: metrics.markGap, flexShrink: 1},
 });

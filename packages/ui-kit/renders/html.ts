@@ -226,9 +226,14 @@ function attributes(node: ReactTestRendererJSON): string {
 
 /**
  * A Text cut at `numberOfLines`, as the tablet cuts it, its last line ending in «…» (#774): without
- * it the picture shows a status line wrapping that the tablet never draws.
+ * it the picture shows a status line wrapping that the tablet never draws. One line is cut at the
+ * character that reaches the edge, as Android's single-line ellipsis does, never at the last whole
+ * word, which left a long account «Test User …» before an empty gap (#779).
  */
 export function lineClamp(lines: unknown): string {
+  if (lines === 1) {
+    return '; white-space: nowrap; text-overflow: ellipsis; overflow: hidden';
+  }
   return typeof lines === 'number' && lines > 0
     ? `; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: ${lines}; overflow: hidden`
     : '';

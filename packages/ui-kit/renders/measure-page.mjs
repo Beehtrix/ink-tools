@@ -244,12 +244,19 @@ export function measurePage() {
           tops.push(rect.top);
         }
       }
-      const glyphs = words.reduce((all, rect) => ({
+      const drawn = words.reduce((all, rect) => ({
         left: Math.min(all.left, rect.left),
         top: Math.min(all.top, rect.top),
         right: Math.max(all.right, rect.right),
         bottom: Math.max(all.bottom, rect.bottom),
       }));
+      // A text cut at its numberOfLines hides what runs past its own box behind its «…»: only the
+      // part inside that box is drawn (#779).
+      const own = el.getBoundingClientRect();
+      const cut = getComputedStyle(el).overflow === 'hidden';
+      const glyphs = cut
+        ? {left: Math.max(drawn.left, own.left), top: Math.max(drawn.top, own.top), right: Math.min(drawn.right, own.right), bottom: Math.min(drawn.bottom, own.bottom)}
+        : drawn;
       const within = [];
       const scroll = el.closest('[data-scroll]');
       const end = scroll ?? root.parentElement;

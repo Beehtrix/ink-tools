@@ -1,6 +1,6 @@
 /** The native Value row, «English ›» (#779): a value at the row's trailing edge, before its control. */
 import React from 'react';
-import {Text, View} from 'react-native';
+import {StyleSheet, Text, View} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {Chevron, ListRow, metrics, shared} from '../src';
 import {screenBreaks} from '../src/screenBreaks';
@@ -32,5 +32,15 @@ describe('ListRow with a value (#779)', () => {
     const tree = render(<ListRow title="Todoist" subtitle="The sign-in did not read" value="Connected" onPress={() => {}} />);
     const button = tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')[0];
     expect(button.props.accessibilityLabel).toBe('Todoist, Connected, The sign-in did not read');
+  });
+
+  it('cuts a long value on one line and keeps the title its room (#779)', () => {
+    const address = `sample.tester.with.a.long.address@example.com`;
+    const tree = render(<ListRow title="Todoist" value={address} onPress={() => {}} />);
+    const value = tree.root.findAllByType(Text).find(t => t.props.children === address)!;
+    expect(value.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(value.props.style).flexShrink).toBe(1);
+    const title = tree.root.findAllByType(Text).find(t => t.props.children === 'Todoist')!;
+    expect(StyleSheet.flatten(title.parent!.props.style).minWidth).toBe('40%');
   });
 });
