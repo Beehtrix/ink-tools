@@ -17,6 +17,14 @@ public struct QueuedEdit<Undo: Sendable & Equatable>: Sendable, Equatable {
     }
 }
 
+/// Why queued edits wait on the Mac instead of being taken back: no edit reached the tablet.
+public enum HoldReason: Sendable, Equatable {
+    /// The route to the tablet went away (#520).
+    case unreachable
+    /// Send & Insert, which applies the edits, is turned off on the tablet (#695).
+    case helperOff
+}
+
 /// What the editor does after the tablet answers.
 public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     /// The edit left the queue for the tablet: an undo can no longer drop it.
@@ -28,9 +36,9 @@ public enum SendOutcome<Undo: Sendable & Equatable>: Sendable, Equatable {
     /// the edit went to instead, by its tablet path, so the bar can open it (#475); `keptPart`
     /// says the tablet kept part of the edit before it stopped (#470).
     case refused(undo: Undo, message: String, conflict: String? = nil, keptPart: Bool = false)
-    /// The tablet cannot be reached: no edit is taken back, and these many wait on the Mac until
-    /// `resume` sends them in order (#520).
-    case held(waiting: Int)
+    /// The edits cannot reach the tablet's note: none is taken back, and these many wait on the Mac
+    /// until `resume` sends them in order (#520, #695).
+    case held(waiting: Int, reason: HoldReason = .unreachable)
 }
 
 /// The queue between the editor and the write path; pure, so the sender's rules are tested alone.
@@ -143,10 +151,14 @@ public func pagesToRedraw(after operation: TabletOperation) -> Set<Int>? {
 }
 
 extension WriteFailure {
-    /// The route to the tablet went away: the edit did not reach it, so it waits instead of being
-    /// taken back (#520). Every other failure is the tablet's answer to that edit.
-    public var isUnreachable: Bool {
-        if case .tablet(.notConnected) = self { true } else { false }
+    /// Why the edit waits instead of being taken back: it did not reach the tablet's note (#520,
+    /// #695). Nil for every other failure, which is the tablet's answer to that edit.
+    public var hold: HoldReason? {
+        switch self {
+        case .tablet(.notConnected): .unreachable
+        case .tablet(.helperOff): .helperOff
+        default: nil
+        }
     }
 
     /// The plain message the editor shows when it takes an edit back.
@@ -275,7 +287,7 @@ extension InkctlFailure {
         case .helperOff:
             String(
                 localized:
-                    "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
+                    "Send & Insert is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
             )
         }
     }
@@ -297,8 +309,10 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     let outcome: @Sendable (SendOutcome<Undo>) -> Void
     var queue = EditQueue<Undo>()
     var sending = false
-    /// The tablet could not be reached: the queue waits for `resume` (#520).
-    var held = false
+    /// Why the queue waits for `resume`, nil while it sends (#520, #695).
+    var held: HoldReason?
+    /// A `resume` is asking whether the helper answers.
+    var asking = false
     /// The Mac's copy as each queued edit saw it, by base hash (#317).
     let snapshots: BaseSnapshots
     /// Per base: the edits re-targeted at a newer note and applied, in order.
@@ -343,17 +357,30 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
         await drain()
     }
 
-    /// Sends the edits held while the tablet could not be reached, in order (#520).
+    /// Sends the held edits, in order (#520). With the helper off, it first asks whether it answers,
+    /// as each send keeps a backup first and the watch calls this every few seconds (#695).
     public func resume() async {
-        guard held else { return }
-        held = false
+        guard let reason = held, !asking else { return }
+        if reason == .helperOff, let note = queue.waiting.first?.operation.note {
+            asking = true
+            let still = await path.holdReason(asking: note)
+            asking = false
+            // Dropped while the question ran.
+            guard held != nil else { return }
+            if let still {
+                held = still
+                outcome(.held(waiting: queue.count, reason: still))
+                return
+            }
+        }
+        held = nil
         await drain()
     }
 
     /// Takes every waiting edit off the queue, newest first, for the editor to take back: the
     /// person dropped the edits held for the tablet (#520).
     public func dropAll() -> [Undo] {
-        held = false
+        held = nil
         return queue.takeAll().map(\.undo).reversed()
     }
 
@@ -374,8 +401,8 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
     /// Sends until the queue is empty; a second call while one sends returns at once. While held,
     /// it only tells the editor how many edits wait (#520).
     func drain() async {
-        guard !held else {
-            outcome(.held(waiting: queue.count))
+        if let held {
+            outcome(.held(waiting: queue.count, reason: held))
             return
         }
         guard !sending else { return }
@@ -423,10 +450,10 @@ public actor BackgroundSender<Undo: Sendable & Equatable> {
             } catch {
                 // A conflict note made before the failure stays on the tablet: later edits on that
                 // base join it, and the refusal names it (#317).
-                if error.isUnreachable {
+                if let reason = error.hold {
                     queue.putBack(edit)
-                    held = true
-                    outcome(.held(waiting: queue.count))
+                    held = reason
+                    outcome(.held(waiting: queue.count, reason: reason))
                     return
                 }
                 if let conflict = error.conflictNote { conflicts[operation.baseHash] = conflict }

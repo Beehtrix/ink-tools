@@ -17,9 +17,10 @@ nonisolated extension Copy {
     static let dismiss = String(localized: "Dismiss")
     static let openConflictNote = String(localized: "Open Conflict Note", comment: "Refusal bar button (#475)")
 
-    /// The notice while the tablet cannot be reached (#520): how many edits wait, what happens to
-    /// them, and the step that brings the tablet back.
-    static func editsWaiting(_ count: Int) -> String {
+    /// The notice while edits cannot be sent (#520, #695): why, how many edits wait, what happens
+    /// to them, and the step that sends them.
+    static func editsWaiting(_ count: Int, for reason: HoldReason = .unreachable) -> String {
+        if reason == .helperOff { return editsWaitingForHelper(count) }
         let waiting =
             count == 1
             ? String(
@@ -31,6 +32,22 @@ nonisolated extension Copy {
             )
         return "\(waiting) \(reconnectStep)"
     }
+
+    private static func editsWaitingForHelper(_ count: Int) -> String {
+        let waiting =
+            count == 1
+            ? String(
+                localized:
+                    "Send & Insert is turned off on the tablet. 1 edit waits on this Mac and is sent when it is on.")
+            : String(
+                localized:
+                    "Send & Insert is turned off on the tablet. \(count) edits wait on this Mac and are sent when it is on."
+            )
+        return "\(waiting) \(helperOnStep)"
+    }
+
+    /// Where the person turns the plugin back on.
+    static let helperOnStep = String(localized: "Turn it on in the tablet's Settings › Apps › Plugins.")
 
     /// The step that brings the tablet back over Advanced mode's route, cable or Wi-Fi (#496).
     static let reconnectStep = String(localized: "Connect the tablet by cable or Wi-Fi and unlock it.")

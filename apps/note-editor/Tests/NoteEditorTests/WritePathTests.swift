@@ -69,6 +69,8 @@ import Testing
             let list = (try? JSONSerialization.jsonObject(with: Data(contentsOf: operations))) as? [[String: Any]] ?? []
             let ops = list.compactMap { $0["op"] as? String }
             calls.append("edit \(ops.joined(separator: ","))")
+            // inkctl refuses every request to a plugin turned off, a question too (#579).
+            if failEdit == .helperOff { throw .helperOff }
             if ops != ["openNote"] {
                 if let failEdit, !writesBeforeFailing { throw failEdit }
                 sent.append(contentsOf: list)

@@ -83,14 +83,14 @@ import Testing
             let box = EditRect(left: 200, top: 400 + index * 400, right: 1400, bottom: 700 + index * 400)
             #expect(editor.insertText(page: 0, text: "Held \(index)", rect: box, fontSize: 160))
         }
-        await until { editor.tabletAway && editor.pending.count == 3 }
-        #expect(editor.tabletAway && editor.refusal == nil)
+        await until { editor.hold != nil && editor.pending.count == 3 }
+        #expect(editor.hold != nil && editor.refusal == nil)
         #expect(editor.pending.count == 3 && editor.insertions(on: 0).count == 3)
         #expect(Copy.editsWaiting(editor.pending.count).contains("3 edits wait"))
         tablet.failEdit = nil
         editor.tabletBack()
         await until { editor.pending.isEmpty }
-        #expect(editor.pending.isEmpty && editor.refusal == nil && !editor.tabletAway)
+        #expect(editor.pending.isEmpty && editor.refusal == nil && editor.hold == nil)
         #expect(tablet.calls.filter { $0.hasPrefix("edit") }.count == 4)
     }
 
@@ -101,11 +101,11 @@ import Testing
         let editor = try editor(tablet)
         #expect(editor.insertText(page: 0, text: "Held", rect: Self.box, fontSize: 160))
         #expect(editor.insertText(page: 1, text: "Held", rect: Self.box, fontSize: 160))
-        await until { editor.tabletAway && editor.pending.count == 2 }
+        await until { editor.hold != nil && editor.pending.count == 2 }
         #expect(try NoteFile(data: editor.heldCopy).pages.count == 4)
         editor.dropHeld()
         await until { editor.pending.isEmpty }
-        #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty && !editor.tabletAway)
+        #expect(editor.pending.isEmpty && editor.insertions(on: 0).isEmpty && editor.hold == nil)
         #expect(editor.refusal == Copy.heldEditsDropped(2))
     }
 

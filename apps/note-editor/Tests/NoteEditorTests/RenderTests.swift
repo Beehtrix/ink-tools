@@ -158,8 +158,8 @@ final class RenderTests {
         try await render("page-failed", Self.sizes) { StateView(.pageFailed("page 2: the layer bitmap ends early")) }
     }
 
-    /// The notice while the tablet is away (#520): three edits drawn and waiting, with Save a Copy…
-    /// and Drop Edits…. Nothing reaches a tablet.
+    /// The notice while the tablet is away (#520) and while Send & Insert is off (#695): three edits
+    /// drawn and waiting, with Save a Copy… and Drop Edits…. Nothing reaches a tablet.
     @Test func heldStates() async throws {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         let copy = scratch.appending(path: "Held.note")
@@ -167,18 +167,26 @@ final class RenderTests {
         let live = LiveNote(
             tabletPath: "Note/Held.note", local: copy, inkctl: Inkctl(executable: nil, environment: [:]))
         live.watches = false
-        let editor = NoteEditor(
-            tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"), tablet: AwayTablet(),
-            backups: NoteBackups(folder: scratch.appending(path: "HeldBackups")))
-        for _ in 0..<3 { editor.movePage(from: 0, to: 2) }
-        for _ in 0..<6000 where !(editor.tabletAway && editor.pending.count == 3) {
-            // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
-            try await Task.sleep(for: .milliseconds(10))
-        }
-        #expect(editor.tabletAway && editor.pending.count == 3)
-        let pages = await Self.drawn(editor.shown, page: 2)
-        try await render("edit-held", Self.sizes) {
-            NotebookView(pages: pages, page: 2, live: live, editor: editor)
+        let onTablet = scratch.appending(path: "OnTablet.note")
+        try Fixtures.data("content.note").write(to: onTablet)
+        let tablets: [(String, any TabletWriting)] = [
+            ("edit-held", AwayTablet()), ("edit-helper-off", HelperOffTablet(note: onTablet)),
+        ]
+        for (name, tablet) in tablets {
+            try Fixtures.data("content.note").write(to: copy)
+            let editor = NoteEditor(
+                tabletPath: live.tabletPath, copy: copy, base: try Fixtures.note("content.note"), tablet: tablet,
+                backups: NoteBackups(folder: scratch.appending(path: "\(name)-backups")))
+            for _ in 0..<3 { editor.movePage(from: 0, to: 2) }
+            for _ in 0..<6000 where !(editor.hold != nil && editor.pending.count == 3) {
+                // timing-independent: a poll on the editor's state with a deadline; the expectation below fails a hang.
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(editor.hold != nil && editor.pending.count == 3)
+            let pages = await Self.drawn(editor.shown, page: 2)
+            try await render(name, Self.sizes) {
+                NotebookView(pages: pages, page: 2, live: live, editor: editor)
+            }
         }
     }
 

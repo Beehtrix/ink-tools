@@ -46,10 +46,10 @@ struct EditorRefusalBar: View {
     @State private var askingDrop = false
 
     var body: some View {
-        if editor.tabletAway {
-            // One notice while the tablet is away: the edits stay drawn and wait (#520).
+        if let hold = editor.hold {
+            // One notice while the edits cannot be sent: they stay drawn and wait (#520, #695).
             RefusalBar(
-                message: Copy.editsWaiting(editor.pending.count), button: Copy.dropHeldEdits,
+                message: Copy.editsWaiting(editor.pending.count, for: hold), button: Copy.dropHeldEdits,
                 buttonRole: .destructive,
                 action: (
                     Copy.saveHeldCopy,

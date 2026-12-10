@@ -54,7 +54,7 @@ final class NoteEditor {
 
     /// The tablet could not be reached, so the edits on their way wait on the Mac, drawn, until it
     /// is back (#520): the window shows one notice with `pending.count`, never a refusal per edit.
-    private(set) var tabletAway = false
+    private(set) var hold: HoldReason?
 
     /// The backups of the note, newest first, for File › Revert to Backup.
     private(set) var backups: [URL] = []
@@ -708,10 +708,12 @@ final class NoteEditor {
     private func handle(_ outcome: SendOutcome<Int>) {
         switch outcome {
         case .started(let ticket):
+            // A send starts only once the hold ended (#695).
+            hold = nil
             if let id = pending.first(where: { $0.ticket == ticket })?.history { history.sent(id) }
         case .applied(let ticket, _, let backup):
             // An applied send proves the tablet is back, whatever notice of a hold came before (#520).
-            tabletAway = false
+            hold = nil
             let done = pending.first { $0.ticket == ticket }
             pending.removeAll { $0.ticket == ticket }
             if let id = done?.history {
@@ -736,9 +738,9 @@ final class NoteEditor {
             refreshBackups()
             closeRefusal(applied: ticket)
             if !read { refuse(WriteFailure.copyUnreadable) }
-        case .held:
+        case .held(_, let reason):
             // A notice still in the stream after the held edits were dropped waits for nothing (#520).
-            tabletAway = !pending.isEmpty
+            hold = pending.isEmpty ? nil : reason
         case .refused(let ticket, let message, let conflict, let keptPart):
             guard let refused = pending.first(where: { $0.ticket == ticket }) else { return }
             pending.removeAll { $0.ticket == ticket }
@@ -911,7 +913,7 @@ extension NoteEditor {
     /// The writes still on their way to the tablet, as the sync line counts them: each edit, and a
     /// Revert to Backup while it runs (#530). None while the tablet is away, as the notice counts
     /// the held edits then (#520).
-    var sending: Int { tabletAway ? 0 : pending.count + (restoring ? 1 : 0) }
+    var sending: Int { hold != nil ? 0 : pending.count + (restoring ? 1 : 0) }
 
     /// Shows `message` in the refusal bar, with the conflict note it names, if any (#475).
     func refuse(_ message: String, conflict: String? = nil) {
@@ -919,10 +921,10 @@ extension NoteEditor {
         conflictNote = conflict
     }
 
-    /// The tablet answers again: the edits held for it are sent in order (#520).
+    /// The tablet answers again: the edits held for it are sent in order (#520). The notice stays
+    /// until a send starts, as the watch answers also while the helper is off (#695).
     func tabletBack() {
-        guard tabletAway else { return }
-        tabletAway = false
+        guard hold != nil else { return }
         Task { [sender] in await sender?.resume() }
     }
 
@@ -930,13 +932,13 @@ extension NoteEditor {
     /// refused edit is (#520).
     func dropHeld() {
         let count = pending.count
-        tabletAway = false
+        hold = nil
         Task { [sender] in
             for ticket in await sender?.dropAll() ?? [] {
                 handle(.refused(undo: ticket, message: Copy.heldEditsDropped(count)))
             }
             // A hold notice handled while the edits were taken back waits for nothing now (#520).
-            tabletAway = false
+            hold = nil
         }
     }
 

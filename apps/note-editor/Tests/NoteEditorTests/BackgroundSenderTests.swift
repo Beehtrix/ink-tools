@@ -156,13 +156,38 @@ import Testing
         #expect(await sender.dropAll() == [2, 1])
     }
 
+    /// Send & Insert turned off: the edit waits, a `resume` while it is off keeps no further
+    /// backup and takes nothing back, and once it answers the edit is sent (#695).
+    @Test func anEditWaitsWhileTheHelperIsOffAndIsSentOnceItIsOn() async throws {
+        let (tablet, outcomes, sender) = try sender(failing: .helperOff)
+        await sender.drew(Self.nudge(1), undo: 1)
+        #expect(outcomes.all == [.started(1), .held(waiting: 1, reason: .helperOff)])
+        let backups = try backupCount()
+        await sender.resume()
+        await sender.resume()
+        #expect(outcomes.all.last == .held(waiting: 1, reason: .helperOff))
+        #expect(try backupCount() == backups)
+        tablet.failEdit = nil
+        await sender.resume()
+        #expect(outcomes.all.contains { if case .applied(1, _, _) = $0 { true } else { false } })
+        #expect(!outcomes.all.contains { if case .refused = $0 { true } else { false } })
+    }
+
+    private func backupCount() throws -> Int {
+        let files = try #require(FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil))
+        return files.compactMap { $0 as? URL }.filter {
+            $0.pathExtension == "note" && $0.lastPathComponent.first?.isNumber == true
+        }.count
+    }
+
     /// Any other failure is the tablet's answer to that edit: it is still taken back alone.
     @Test func aFailureOtherThanUnreachableStillRefusesOnlyThatEdit() {
-        #expect(WriteFailure.tablet(.notConnected("gone")).isUnreachable)
+        #expect(WriteFailure.tablet(.notConnected("gone")).hold == .unreachable)
+        #expect(WriteFailure.tablet(.helperOff).hold == .helperOff)
         for failure: WriteFailure in [
             .staleBase, .openOnTablet, .tablet(.failed("no-element")), .tablet(.missing), .untouchedPagesChanged([2]),
         ] {
-            #expect(!failure.isUnreachable, "\(failure)")
+            #expect(failure.hold == nil, "\(failure)")
         }
     }
 

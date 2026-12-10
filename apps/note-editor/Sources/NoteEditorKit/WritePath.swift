@@ -413,10 +413,31 @@ public struct WritePath: Sendable {
         }
     }
 
+    /// Why an edit of `note` would wait, as the helper answers a question that writes nothing and
+    /// keeps no backup (#695); nil when it answers, or fails another way the send then reports.
+    public func holdReason(asking note: String) async -> HoldReason? {
+        do {
+            _ = try await openNote(note)
+            return nil
+        } catch {
+            return error.hold
+        }
+    }
+
     /// A Mac-written note is refused while the tablet has it open: the tablet's next save would
     /// write its own copy over it. The Mac names a note relative to the shared storage and the
     /// helper answers it absolute, so both are compared in one spelling (#316).
     private func refuseWhenOpen(_ note: String) async throws(WriteFailure) {
+        let answer = try await openNote(note)
+        if let open = answer.openNote,
+            TabletCopyLocation.sharedPath(open) == TabletCopyLocation.sharedPath(note)
+        {
+            throw .openOnTablet
+        }
+    }
+
+    /// The note the tablet has open, as its helper answers (#316).
+    private func openNote(_ note: String) async throws(WriteFailure) -> EditAnswer {
         let probe = FileManager.default.temporaryDirectory.appending(path: "open-note-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: probe) }
         do {
@@ -424,16 +445,10 @@ public struct WritePath: Sendable {
         } catch {
             throw .macWrite(error.localizedDescription)
         }
-        let answer: EditAnswer
         do {
-            answer = try await tablet.edit(note: note, operations: probe)
+            return try await tablet.edit(note: note, operations: probe)
         } catch {
             throw .tablet(error)
-        }
-        if let open = answer.openNote,
-            TabletCopyLocation.sharedPath(open) == TabletCopyLocation.sharedPath(note)
-        {
-            throw .openOnTablet
         }
     }
 

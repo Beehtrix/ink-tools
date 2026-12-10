@@ -2099,26 +2099,6 @@
         }
       }
     },
-    "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import & Export is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
-          }
-        }
-      }
-    },
-    "Import & Export plugin (Wi-Fi)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import & Export plugin (Wi-Fi)"
-          }
-        }
-      }
-    },
     "In Supernote Cloud" : {
       "localizations" : {
         "en" : {
@@ -3708,6 +3688,46 @@
         }
       }
     },
+    "Send & Insert is turned off on the tablet. %lld edits wait on this Mac and are sent when it is on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send & Insert is turned off on the tablet. %lld edits wait on this Mac and are sent when it is on."
+          }
+        }
+      }
+    },
+    "Send & Insert is turned off on the tablet. 1 edit waits on this Mac and is sent when it is on." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send & Insert is turned off on the tablet. 1 edit waits on this Mac and is sent when it is on."
+          }
+        }
+      }
+    },
+    "Send & Insert is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send & Insert is turned off on the tablet. Turn it on in the tablet's Settings › Apps › Plugins, then try again."
+          }
+        }
+      }
+    },
+    "Send & Insert plugin (Wi-Fi)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send & Insert plugin (Wi-Fi)"
+          }
+        }
+      }
+    },
     "Send Text Box" : {
       "localizations" : {
         "en" : {
@@ -4898,6 +4918,16 @@
         }
       }
     },
+    "Turn it on in the tablet's Settings › Apps › Plugins." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn it on in the tablet's Settings › Apps › Plugins."
+          }
+        }
+      }
+    },
     "Type a keyword in the field below to add it to the page in view, or add one with the lasso on the tablet." : {
       "localizations" : {
         "en" : {
@@ -5354,12 +5384,12 @@
         }
       }
     },
-    "the Import & Export plugin on the tablet" : {
+    "the Send & Insert plugin on the tablet" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "the Import & Export plugin on the tablet"
+            "value" : "the Send & Insert plugin on the tablet"
           }
         }
       }

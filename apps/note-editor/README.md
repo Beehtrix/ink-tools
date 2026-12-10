@@ -69,7 +69,9 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   in its own window ([#475](https://github.com/martonpaulo/ink-tools/issues/475)). When the tablet
   cannot be reached, no edit is taken back: the edits stay drawn and wait, one notice counts them
   with Save a Copy… and Drop Edits…, and they are sent in order once the tablet answers again
-  ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Page moves, by a drag
+  ([#520](https://github.com/martonpaulo/ink-tools/issues/520)). Edits wait the same way while
+  Send & Insert is turned off on the tablet, with where to turn it on
+  ([#695](https://github.com/martonpaulo/ink-tools/issues/695)). Page moves, by a drag
   in the page list or Edit › Move Page Up and Down, are the first edit
   ([#330](https://github.com/martonpaulo/ink-tools/issues/330)). The Mac writes the bytes of a
   page move and of Change Template…: while a release turns that writer off (registry item

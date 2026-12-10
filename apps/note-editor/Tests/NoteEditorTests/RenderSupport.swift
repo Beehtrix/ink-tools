@@ -45,6 +45,22 @@ extension RenderTests {
         func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw Self.failure }
     }
 
+    /// A tablet with Send & Insert turned off: the note is read, every edit is refused (#695).
+    final class HelperOffTablet: TabletWriting {
+        let note: URL
+        init(note: URL) { self.note = note }
+        func edit(note: String, operations: URL) async throws(InkctlFailure) -> EditAnswer { throw .helperOff }
+        func push(_ local: URL, to note: String) async throws(InkctlFailure) { throw .helperOff }
+        func pull(_ note: String, to destination: URL) async throws(InkctlFailure) {
+            do {
+                try FileManager.default.copyItem(at: self.note, to: destination)
+            } catch {
+                throw .failed(error.localizedDescription)
+            }
+        }
+        func templates() async throws(InkctlFailure) -> [PageTemplateChoice] { throw .helperOff }
+    }
+
     /// The system's alert with the confirmation's words, as SwiftUI's `alert` shows them, drawn off
     /// screen: the panel is laid out and cached, never ordered in. The test process has no app
     /// icon, so the alert shows the system's generic one.

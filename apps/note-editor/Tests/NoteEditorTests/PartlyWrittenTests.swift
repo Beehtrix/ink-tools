@@ -28,7 +28,7 @@ extension WritePathTests {
         #expect(failure.message.hasPrefix("Deleting the selection stopped partway"))
         #expect(failure.message.contains("Revert to Backup") && failure.message.hasSuffix(refusal.words))
         // Sending it again would write the kept part twice.
-        #expect(failure.syncAction == nil && !failure.isUnreachable)
+        #expect(failure.syncAction == nil && failure.hold == nil)
     }
 
     /// The read back of a partly written edit fails: the refusal still names the part kept, and a
@@ -50,7 +50,7 @@ extension WritePathTests {
             }
             #expect(try String(contentsOf: copy, encoding: .utf8) == "base")
         }
-        #expect(!failure.isUnreachable && failure.message.contains("could not read the note back"))
+        #expect(failure.hold == nil && failure.message.contains("could not read the note back"))
     }
 
     /// The fake tablet, whose every pull loses the connection.
