@@ -1424,6 +1424,14 @@ test build, 2026-11-25, [#287](https://github.com/martonpaulo/ink-tools/issues/2
     [#493](https://github.com/martonpaulo/ink-tools/issues/493)), the note is written as
     `<name>.note.part`, then renamed, into `Note/` (the root, not the open note's folder), under
     its own name; it opens on page 1 and its grid matches the file.
+  - Uploaded through Browse & Access (a multipart `POST` of one `file` field to the folder's
+    path, [#497](https://github.com/martonpaulo/ink-tools/issues/497)), a note never replaces one of
+    the same name: the second and third uploads of a name became `<name>(1).note` and
+    `<name>(2).note`, the answer named the stored entry, and the original kept its bytes (MD5
+    checked). An upload into a folder whose name has a space and accents worked [measured, Manta,
+    firmware 2559, tablet lane, 2026-12-03]. So a note sent this way is always a new file with a
+    new name: it gets a cache folder of its own, as a pushed note under a new name does
+    [inference].
 - **Custom fonts for text boxes** live in `MyStyle/fonts` ([#247](https://github.com/martonpaulo/ink-tools/issues/247)). The Note app's text-box font
   menu lists «System Font», the built-in fonts of `/sdcard/.data/fonts` (Dolce, 851tegakizatsu,
   Satisfy), then every `.ttf` or `.otf` file under `MyStyle/fonts`, subfolders included, each file
