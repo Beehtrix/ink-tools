@@ -41,6 +41,12 @@ const codeOf = (game: PuzzleGame) => {
   return codes.get(game.id) as string;
 };
 
+/** The views a test opened: one left mounted answers every later button press, and each costs a redraw. */
+const opened: ReactTestRenderer[] = [];
+afterEach(async () => {
+  await act(async () => opened.splice(0).forEach(tree => tree.unmount()));
+});
+
 /** The Puzzles view on `pages`, its every game's view on the same pages, as the device runs it. */
 async function open(pages: PagePorts, ports: RequirementPorts = granted()) {
   const games = PUZZLE_GAMES.map(game => puzzleEntry(game, {pages, kept: fakeKept(), seed: () => SEED}));
@@ -48,6 +54,7 @@ async function open(pages: PagePorts, ports: RequirementPorts = granted()) {
   await act(async () => {
     tree = renderer.create(<App close={() => {}} ports={ports} games={games} pages={pages} />);
   });
+  opened.push(tree);
   return tree;
 }
 
