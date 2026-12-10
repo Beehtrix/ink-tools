@@ -2,6 +2,7 @@
 folding, Tatoeba counts, wiktextract tags, and the hashed pack with its manifest. The language is
 a synthetic code, so no test or file names a real language."""
 import bz2
+import gzip
 import hashlib
 import json
 import pathlib
@@ -45,7 +46,8 @@ SENTENCES = [
 ENTRIES = [
     {"word": "tavo", "pos": "noun", "senses": [{"glosses": ["a house"]}]},
     {"word": "kesa", "pos": "verb", "senses": [{"glosses": ["to walk"]}]},
-    {"word": "mira", "pos": "adj", "senses": [{"glosses": ["bright"]}]},
+    {"word": "mira", "pos": "adj", "senses": [{"glosses": ["bright"]}, {"glosses": ["clear"]},
+                                              {"glosses": ["a slang sense"], "tags": ["vulgar"]}]},
     {"word": "lumo", "pos": "noun", "senses": [{"glosses": []}, {"glosses": ["light"]}]},
     {"word": "rolf", "pos": "name", "senses": [{"glosses": ["a given name"]}]},
     {"word": "bruk", "pos": "noun", "senses": [{"glosses": ["a rude word"], "tags": ["vulgar"]}]},
@@ -112,8 +114,18 @@ class Pack(unittest.TestCase):
         self.assertNotIn("BRUK", pack["words"])
         self.assertEqual(pack["avoid"], ["BRUK"])
 
+    def test_one_tagged_sense_in_three_leaves_the_word_in(self):
+        pack = self.build()
+        self.assertIn("MIRA", pack["words"])
+        self.assertNotIn("MIRA", pack["avoid"])
+
     def test_an_elision_counts_the_word_after_the_apostrophe(self):
         self.assertIn("OMI", self.build()["words"])
+
+    def test_a_clipped_word_wiktionary_writes_with_its_apostrophe_is_no_word(self):
+        words = p.Dictionary()
+        words.known = {"qu'", "ar"}
+        self.assertEqual(p.tokens("Qu'ar", words), ["ar"])
 
     def test_a_word_below_the_sentence_floor_is_left_out(self):
         self.assertNotIn("AMA", self.build()["words"])
@@ -144,6 +156,16 @@ class Pack(unittest.TestCase):
         self.assertEqual(manifest["licences"], ["CC-BY-2.0-FR", "CC-BY-SA-4.0", "Unicode-3.0"])
         self.assertEqual({s["source"] for s in manifest["sources"]}, {"cldr", "tatoeba", "wiktextract"})
         self.assertEqual(len([s for s in manifest["sources"] if s["source"] == "cldr"]), 3)
+
+    def test_a_gz_file_of_every_language_gives_only_the_language(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = tree(pathlib.Path(tmp))
+            plain = p.build(CODE, paths["cldr"], paths["tatoeba"], paths["wiktextract"])
+            other = {"word": "vino", "lang_code": "yy", "pos": "noun", "senses": [{"glosses": ["wine"]}]}
+            every = pathlib.Path(tmp) / "every.jsonl.gz"
+            entries = [{**e, "lang_code": CODE} for e in ENTRIES] + [other]
+            every.write_bytes(gzip.compress("".join(json.dumps(e) + "\n" for e in entries).encode("utf-8")))
+            self.assertEqual(p.build(CODE, paths["cldr"], paths["tatoeba"], every), plain)
 
     def test_the_same_inputs_build_the_same_pack(self):
         self.assertEqual(self.build(), self.build())

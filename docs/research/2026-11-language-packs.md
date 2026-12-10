@@ -2,14 +2,18 @@
 
 Status: research for [#484](https://github.com/martonpaulo/ink-tools/issues/484), 2026-11-28. It
 compares the three sources the Clarify names, for a pack per language that no code per language
-builds. The generic pipeline is `packages/puzzle-core/scripts/build_pack.py`; the Italian proof
-runs on the Mac, since the cloud session's proxy refuses `downloads.tatoeba.org` and `kaikki.org`.
+builds. The generic pipeline is `packages/puzzle-core/scripts/build_pack.py`. The Italian pack and
+today's five languages were built on the Mac on 2026-12-10
+([Built on the Mac](#built-on-the-mac-2026-12-10)), since the cloud session's proxy refuses
+`downloads.tatoeba.org` and `kaikki.org`.
 
-Marks: **[measured]** read or run in this session or in the Clarify's measurement of
-2026-11-27; **[inference]** reasoned, not run.
+Marks: **[measured]** read or run in this session, on the Mac on 2026-12-10 or in the Clarify's
+measurement of 2026-11-27; **[inference]** reasoned, not run.
 
 ## Contents
 
+- [Recommendation](#recommendation)
+- [Built on the Mac, 2026-12-10](#built-on-the-mac-2026-12-10)
 - [Answer in short](#answer-in-short)
 - [The sources side by side](#the-sources-side-by-side)
 - [What each feature needs](#what-each-feature-needs)
@@ -18,6 +22,52 @@ Marks: **[measured]** read or run in this session or in the Clarify's measuremen
 - [wiktextract on kaikki.org](#wiktextract-on-kaikkiorg)
 - [Limits found](#limits-found)
 - [Sources](#sources)
+
+## Recommendation
+
+1. Build each pack with this one pipeline from CLDR, Tatoeba and wiktextract. It needs no code per
+   language: Italian came out with no change that names it [measured].
+2. Read the dictionary from the puzzle language's own Wiktionary edition where kaikki publishes one
+   (`https://kaikki.org/dictionary/downloads/<code>/<code>-extract.jsonl.gz`), else from the English
+   extraction. The clue language is the owner's choice, asked in the Inbox.
+3. Publish the packs as GitHub Releases assets, about 1 MB each, with their manifests
+   ([#802](https://github.com/martonpaulo/ink-tools/issues/802)).
+
+It unblocks [#802](https://github.com/martonpaulo/ink-tools/issues/802), then the tablet's store
+([#503](https://github.com/martonpaulo/ink-tools/issues/503)) and the Puzzles switch to the
+installed pack ([#506](https://github.com/martonpaulo/ink-tools/issues/506)).
+
+## Built on the Mac, 2026-12-10
+
+All [measured], pack version `2026.12.10`, from the kaikki extraction of 2026-10-30 (English
+edition) and the Tatoeba export of 2026-12-05.
+
+| Language | Downloads (gz, bz2) | Pack | Words | Offensive words | Build time |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Italian | 77 + 10 MB | 0.98 MB | 18,000 | 349 | under 2 minutes each |
+| German | 99 + 12 MB | 1.01 MB | 18,000 | 262 | |
+| French | 59 + 10 MB | 0.95 MB | 18,000 | 175 | |
+| Spanish | 103 + 6 MB | 0.98 MB | 18,000 | 386 | |
+| Portuguese | 60 + 6 MB | 1.04 MB | 18,000 | 184 | |
+| English | 534 + 25 MB | 1.33 MB | 18,000 | 2,318 | |
+
+- The build streams each file, so no source is unpacked to disk; peak memory stayed under 500 MB.
+- A word is offensive when at least half of its senses are tagged `vulgar` or `offensive`. The
+  first rule, any tagged sense, dropped everyday English words such as `IT`, `CAN`, `CAT` and `GOOD`.
+- An Italian word search is generated from the Italian pack by
+  `PUZZLE_PACK=<pack> npx jest puzzle-core/__tests__/pack-word-search` in `packages/`.
+- The Italian edition (44 MB) also builds with no change: 18,000 words, 17,979 clues, 16,411 words
+  shared with the English-edition pack. Some of its glosses repeat the answer (`CASA`: «casa
+  (approfondimento)»), which a clue must not do.
+
+The five languages' packs were put in place of the bundled lists once, with their themes kept, and
+the `puzzle-core` tests run: 1,856 passed and 13 failed. The repository's lists did not change. The
+13 are what replacing the lists must update ([#506](https://github.com/martonpaulo/ink-tools/issues/506)):
+
+- 10 pin the puzzle or page a seed gives, which any new word list changes. A puzzle code therefore
+  needs the pack version to draw the same puzzle again.
+- 2 check the hand-written German and Spanish arrowword banks, which pack clues replace.
+- 1 expects no `TOM`: Wiktionary has «tom» as a common noun, and only its tags decide.
 
 ## Answer in short
 
@@ -31,8 +81,8 @@ Marks: **[measured]** read or run in this session or in the Clarify's measuremen
 - wiktextract gives the dictionary, the clues and the tags the owner chose as the only filters:
   a proper noun is the part of speech `name`, an offensive word a sense tagged `vulgar` or
   `offensive` [inference, from the wiktextract JSON format].
-- The three together are large (more than 750 MB for one language, below), so a pack is built off
-  the tablet and the tablet downloads only the pack.
+- The sources are large and a pack is about 1 MB, so a pack is built off the tablet and the tablet
+  downloads only the pack.
 
 ## The sources side by side
 
@@ -88,10 +138,13 @@ Marks: **[measured]** read or run in this session or in the Clarify's measuremen
 - A word stays only when Wiktionary has an entry for it that is not a proper noun; this replaces
   SCOWL for English and the capitalisation guess of `proper_nouns` for every language (the
   Clarify, from [#479](https://github.com/martonpaulo/ink-tools/issues/479)).
+- kaikki marks its per-language files of the English extraction, which this build read, as
+  deprecated [measured, 2026-12-10]. Its raw data, one file of every language (3.1 GB gz), replaces
+  them, and the pipeline reads it too, keeping the entries of the language by `lang_code`. kaikki
+  says it updates the raw data at least weekly; the files read here were dated 2026-10-30.
 - The kaikki extraction of the English Wiktionary glosses every language in English. A clue in the
   puzzle's own language needs that language's Wiktionary edition, which wiktextract also reads;
-  which edition a pack takes is open, and the Mac task builds the Italian pack with the English
-  one unless the owner chooses otherwise [inference].
+  which edition a pack takes is the owner's choice; the build of 2026-12-10 used the English one.
 
 ## Limits found
 
@@ -102,8 +155,8 @@ Marks: **[measured]** read or run in this session or in the Clarify's measuremen
 - Each source keeps its licence: the pack's manifest lists each file with its SHA-256 and licence,
   apart from the Ink Tools code licence (Clarify, 2026-11-27). CC BY-SA 4.0 applies to the pack,
   which is a release asset, never a file of the repository.
-- The sizes above mean a full build needs about 1 GB of disk for one language with English
-  Wiktionary data [inference, from the measured sizes].
+- A build needs the compressed downloads on disk: under 600 MB for English, about 100 MB for
+  another language [measured].
 
 ## Sources
 

@@ -15,10 +15,11 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   a letter still outside the alphabet is dropped.
 - **Words**: the Tatoeba per-language sentence export (`id`, language, text; `.bz2` or plain), the
   number of sentences each folded word stands in, most frequent first. Only the counts are kept.
-- **Dictionary**: the wiktextract JSONL of the language (as kaikki.org publishes it). A word stays
+- **Dictionary**: a wiktextract JSONL (`.gz` read as it is), of the language alone or of every
+  language, as kaikki.org publishes it. A word stays
   only when Wiktionary has it; a word whose every entry is a proper noun (`pos` `name`) is dropped,
-  and a word with a sense tagged `vulgar` or `offensive` is dropped and kept in the pack's `avoid`
-  list, which a word search's filler never spells. The first gloss of a word's first other
+  and a word with at least half of its senses tagged `vulgar` or `offensive` is dropped and kept in
+  the pack's `avoid` list, which a word search's filler never spells. The first gloss of a word's first other
   sense is its clue. No other filter: the sources' own tags decide (owner, 2026-11-27).
 
 The pack is `<out>/<code>-<version>.json` with `<out>/<code>-<version>.manifest.json` beside it:
@@ -31,12 +32,14 @@ import argparse
 import bz2
 import collections
 import datetime
+import gzip
 import hashlib
 import json
 import pathlib
 import re
 import sys
 import unicodedata
+from collections.abc import Iterator
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from build_word_lists import AVOID_MIN_LETTERS, MAX_WORDS, MIN_LETTERS, MIN_SENTENCES, TATOEBA_FIELDS, score  # noqa: E402
@@ -92,21 +95,21 @@ def fold(word: str, code: str, known: dict) -> str | None:
 # ---------- Tatoeba and wiktextract ----------
 
 
-def read_text(path: pathlib.Path) -> str:
-    data = path.read_bytes()
-    if path.suffix == ".bz2":
-        data = bz2.decompress(data)
-    return data.decode("utf-8")
+OPENERS = {".bz2": bz2.open, ".gz": gzip.open}
 
 
-def sentences(path: pathlib.Path) -> list[str]:
+def lines(path: pathlib.Path) -> Iterator[str]:
+    """The lines of a plain, `.bz2` or `.gz` file, one at a time: a source can be larger than memory."""
+    with OPENERS.get(path.suffix, open)(path, "rt", encoding="utf-8") as file:
+        yield from file
+
+
+def sentences(path: pathlib.Path) -> Iterator[str]:
     """The texts of a Tatoeba per-language export: one `id`, language, text line each."""
-    out = []
-    for line in read_text(path).splitlines():
-        parts = line.split("\t")
+    for line in lines(path):
+        parts = line.rstrip("\r\n").split("\t")
         if len(parts) >= TATOEBA_FIELDS:
-            out.append(parts[2])
-    return out
+            yield parts[2]
 
 
 class Dictionary:
@@ -115,30 +118,40 @@ class Dictionary:
     def __init__(self) -> None:
         self.known: set[str] = set()
         self.common: set[str] = set()  # has an entry that is not a proper noun
-        self.avoid: set[str] = set()
+        self.senses: dict[str, list[int]] = {}  # per word, [senses tagged offensive, senses]
         self.clues: dict[str, str] = {}
 
     @classmethod
-    def read(cls, path: pathlib.Path) -> "Dictionary":
+    def read(cls, path: pathlib.Path, code: str) -> "Dictionary":
+        """The entries of the language. A file of every language (kaikki's raw data) is filtered by
+        each entry's `lang_code`; an entry without one belongs to a file of one language."""
         words = cls()
-        for line in read_text(path).splitlines():
+        for line in lines(path):
             if not line.strip():
                 continue
             entry = json.loads(line)
             word = entry.get("word")
-            if not isinstance(word, str) or not word:
+            if not isinstance(word, str) or not word or entry.get("lang_code", code) != code:
                 continue
             words.add(word.lower(), entry)
         return words
 
+    @property
+    def avoid(self) -> set[str]:
+        """The offensive words: those with at least half of their senses tagged. One slang sense of an
+        everyday word (such as «cat» or «can») does not make it offensive."""
+        return {word for word, (tagged, total) in self.senses.items() if tagged and tagged * 2 >= total}
+
     def add(self, word: str, entry: dict) -> None:
         self.known.add(word)
         senses = [s for s in entry.get("senses") or [] if isinstance(s, dict)]
-        tags = set(entry.get("tags") or [])
-        if tags & AVOID_TAGS or any(set(s.get("tags") or []) & AVOID_TAGS for s in senses):
-            self.avoid.add(word)
         if entry.get("pos") == PROPER_POS:
             return
+        whole = bool(AVOID_TAGS & set(entry.get("tags") or []))
+        count = self.senses.setdefault(word, [0, 0])
+        for sense in senses or [{}]:
+            count[0] += whole or bool(AVOID_TAGS & set(sense.get("tags") or []))
+            count[1] += 1
         self.common.add(word)
         if word not in self.clues:
             for sense in senses:
@@ -150,12 +163,16 @@ class Dictionary:
 
 def tokens(sentence: str, words: Dictionary) -> list[str]:
     """The lower-case words of a sentence. A word with an apostrophe counts whole when Wiktionary
-    has it, else each of its parts does (an elision such as l'acqua), so no language needs a rule."""
+    has it, else each of its parts does (an elision such as l'acqua), so no language needs a rule.
+    A part before an apostrophe that Wiktionary writes with it (qu') is the clipped word, not a word."""
     out = []
     for match in WORD.finditer(unicodedata.normalize("NFC", sentence)):
         token = match.group().lower()
         if APOSTROPHE.search(token) and token not in words.known:
-            out.extend(part for part in APOSTROPHE.split(token) if part)
+            *clipped, last = APOSTROPHE.split(token)
+            out.extend(part for part in clipped if part and not {f"{part}'", f"{part}’"} & words.known)
+            if last:
+                out.append(last)
         else:
             out.append(token)
     return out
@@ -166,15 +183,16 @@ def tokens(sentence: str, words: Dictionary) -> list[str]:
 
 def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pathlib.Path) -> dict:
     known = facts(cldr, code)
-    words = Dictionary.read(wiktextract)
+    words = Dictionary.read(wiktextract, code)
+    offensive = words.avoid
     counts: collections.Counter = collections.Counter()
     for sentence in sentences(tatoeba):
         counts.update(set(tokens(sentence, words)))
-    avoid = {f for w in words.avoid if (f := fold(w, code, known)) and len(f) >= AVOID_MIN_LETTERS}
+    avoid = {f for w in offensive if (f := fold(w, code, known)) and len(f) >= AVOID_MIN_LETTERS}
     merged: collections.Counter = collections.Counter()
     clues: dict[str, str] = {}
     for word, n in counts.items():
-        if word not in words.common or word in words.avoid:
+        if word not in words.common or word in offensive:
             continue
         folded = fold(word, code, known)
         if folded is None or folded in avoid:
@@ -199,8 +217,13 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def file_sha256(path: pathlib.Path) -> str:
+    with path.open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
 def source(kind: str, path: pathlib.Path) -> dict:
-    return {"source": kind, "file": path.name, "sha256": sha256(path.read_bytes()), "licence": LICENCES[kind]}
+    return {"source": kind, "file": path.name, "sha256": file_sha256(path), "licence": LICENCES[kind]}
 
 
 def cldr_files(cldr: pathlib.Path, code: str) -> list[pathlib.Path]:
