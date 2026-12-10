@@ -989,4 +989,14 @@ extension RenderTests {
             NotebookView(pages: drawn, live: live, editor: editor)
         }
     }
+
+    /// A selection made a Heading, on its way (#345): its band and ink drawn at once over it.
+    @Test func headingStates() async throws {
+        let (live, editor, drawn, items) = try await tabletPage("Titled")
+        editor.pictureFolder = { self.scratch }
+        #expect(editor.heading(items.filter { !$0.isPicture }, page: 0, level: 1))
+        try await render("heading-sending", Self.sizes) {
+            NotebookView(pages: drawn, live: live, editor: editor)
+        }
+    }
 }

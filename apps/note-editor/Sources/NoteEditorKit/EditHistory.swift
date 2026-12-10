@@ -45,6 +45,8 @@ public enum NoteEdit: Sendable, Equatable {
     case deleteElements(page: Int, elements: [MovedElement])
     /// Sets a colour, a width, a line pattern or a fill on selected strokes of a page (#510).
     case restyleElements(Restyle)
+    /// Makes elements of `page` a tablet Heading of `level` 1 to 4 (#345).
+    case setHeading(page: Int, elements: [MovedElement], level: Int)
     /// Puts `page`'s deleted elements back, from the backup kept before the delete's send: no
     /// tablet operation puts deleted ink back as it was (#327).
     case restoreElements(page: Int)
@@ -67,7 +69,9 @@ public enum NoteEdit: Sendable, Equatable {
         case .revertInsert(let page): .revertInsert(page: page)
         // A matrix inverse would drift by the tablet's whole-pixel rounding: the backup is exact.
         case .transformElements(let transform): .restoreElements(page: transform.page)
-        case .deleteElements(let page, _), .editText(let page, _, _, _, _): .restoreElements(page: page)
+        // A level of 0 would remove a Heading, never one the selection already had: the backup is exact.
+        case .deleteElements(let page, _), .editText(let page, _, _, _, _), .setHeading(let page, _, _):
+            .restoreElements(page: page)
         // The tablet keeps no style to set back, and a pattern's pieces are new numbers: the backup is exact.
         case .restyleElements(let restyle): .restoreElements(page: restyle.page)
         case .restoreElements(let page): .restoreElements(page: page)
@@ -93,7 +97,8 @@ public enum NoteEdit: Sendable, Equatable {
     public var undoneByBackup: Bool {
         switch self {
         case .removePages, .insertPicture, .insertText, .insertShape, .pasteElements, .deleteElements,
-            .transformElements, .editText, .changeTemplate, .insertKeyword, .removeKeyword, .restyleElements:
+            .transformElements, .editText, .changeTemplate, .insertKeyword, .removeKeyword, .restyleElements,
+            .setHeading:
             true
         default: false
         }
@@ -141,7 +146,7 @@ public enum NoteEdit: Sendable, Equatable {
         case .insertPicture(let page, _, _), .insertText(let page, _, _, _), .insertShape(let page, _, _, _),
             .revertInsert(let page), .restoreElements(let page):
             guard pages.indices.contains(page) else { return nil }
-        case .deleteElements(let page, let elements):
+        case .deleteElements(let page, let elements), .setHeading(let page, let elements, _):
             guard pages.indices.contains(page), !elements.isEmpty else { return nil }
         case .pasteElements(let page, let elements):
             guard pages.indices.contains(page), !elements.isEmpty else { return nil }

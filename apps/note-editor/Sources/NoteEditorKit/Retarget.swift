@@ -79,6 +79,10 @@ extension TabletOperation {
             let found = numbers.compactMap { number(newPage, $0) }
             guard found.count == numbers.count else { return nil }
             change = .deleteElements(found.sorted())
+        case .setHeading(let numbers, let level):
+            let found = numbers.compactMap { number(newPage, $0) }
+            guard found.count == numbers.count else { return nil }
+            change = .setHeading(found.sorted(), level: level)
         case .restyleElements(let numbers, let penColor, let thickness):
             let found = numbers.compactMap { number(newPage, $0) }
             guard found.count == numbers.count else { return nil }

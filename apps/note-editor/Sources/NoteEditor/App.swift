@@ -80,6 +80,9 @@ struct NoteEditorApp: App {
             CommandMenu(Copy.insertMenu) {
                 InsertCommands()
             }
+            CommandMenu(Copy.formatMenu) {
+                HeadingCommands()
+            }
             CommandMenu(Copy.goMenu) {
                 GoCommands()
             }

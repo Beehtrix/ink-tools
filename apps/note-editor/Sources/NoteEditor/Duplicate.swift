@@ -110,12 +110,10 @@ struct SelectsDuplicate: ViewModifier {
 
 /// Edit › Duplicate (Command-D).
 struct DuplicateCommand: View {
-    @FocusedValue(\.noteEditor) private var editor
-    @FocusedValue(\.pageImages) private var pages
-    @FocusedValue(\.pageViewer) private var viewer: PageViewer?
+    private var focus = FocusedSelection()
 
     var body: some View {
-        let selected = pages.flatMap { viewer?.selected(in: $0, on: viewer?.selection.page) }
+        let (editor, viewer, selected) = (focus.editor, focus.viewer, focus.selected)
         let page = selected?.page ?? editor?.duplicateOnItsWay?.page
         Button(Copy.duplicate) {
             guard let editor, let page else { return }

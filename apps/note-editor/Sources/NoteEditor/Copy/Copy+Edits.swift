@@ -162,6 +162,7 @@ nonisolated extension Copy {
             case .flip: String(localized: "Flip")
             }
         case .deleteElements: String(localized: "Delete")
+        case .setHeading: heading
         case .restyleElements(let restyle):
             switch restyle.kind {
             case .colour: String(localized: "Change Colour")

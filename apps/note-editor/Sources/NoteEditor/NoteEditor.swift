@@ -278,7 +278,7 @@ final class NoteEditor {
 
     /// Records `edit` when it fits the shown note, draws it and sends it; false when it does not fit.
     func record(_ edit: NoteEdit) -> Bool {
-        guard canEdit, macWritesOff == nil || !Self.writesOnMac(edit),
+        guard canEdit, macWritesOff == nil || !Self.writesOnMac(edit), !headingHolds(edit),
             edit.apply(to: shown.pages.indices.map(String.init)) != nil
         else { return false }
         endNudges()
@@ -439,6 +439,8 @@ final class NoteEditor {
             case .editText(let page, _, _, _, let rect) where page == index: return (rect, image)
             case .insertShape(let page, let shape, _, _) where page == index:
                 return ShapeDrawing.preview(shape).map { ($0.rect, image) }
+            case .setHeading(let page, let elements, _) where page == index:
+                return elements.first.map { (elements.dropFirst().reduce($0.box) { $0.union($1.box) }, image) }
             case .pasteElements(let page, let elements) where page == index:
                 return ClipDrawing.frame(of: elements).map { ($0, image) }
             case .restyleElements(let restyle) where restyle.page == index:
@@ -448,19 +450,13 @@ final class NoteEditor {
         }
     }
 
-    /// Deletes the selected elements of `page` (#327): drawn at once as the template where they
-    /// were, sent in the background; Undo puts them back from the backup kept before the send.
-    @discardableResult
-    func deleteElements(page: Int, elements: [MovedElement]) -> Bool {
-        record(.deleteElements(page: page, elements: elements))
-    }
-
     /// The deletes and text box edits on their way to page `index`: the template where each
     /// selection, or each text box's old text, was.
     func deletions(on index: Int) -> [LiftedInk] {
         pending.compactMap { waiting in
             switch waiting.edit {
-            case .deleteElements(let page, _) where page == index, .editText(let page, _, _, _, _) where page == index:
+            case .deleteElements(let page, _) where page == index, .editText(let page, _, _, _, _) where page == index,
+                .setHeading(let page, _, _) where page == index:
                 lifts[waiting.ticket]
             case .restyleElements(let restyle) where restyle.page == index: lifts[waiting.ticket]
             default: nil
@@ -699,7 +695,7 @@ final class NoteEditor {
     }
 
     /// Lifts elements off the page as it is shown, for drawing a move or a delete at once.
-    private func lift(_ page: Int, _ elements: [MovedElement], ticket: Int) {
+    func lift(_ page: Int, _ elements: [MovedElement], ticket: Int) {
         let note = shown
         Task {
             guard lifts[ticket] == nil,
@@ -889,7 +885,7 @@ extension NoteEditor {
             guard let backup = waiting.backup else { return note }
             return try NoteFile(data: try Data(contentsOf: backup))
         case .moveElements, .transformElements, .insertPicture, .insertText, .insertShape, .pasteElements,
-            .deleteElements, .editText, .insertKeyword, .removeKeyword, .restyleElements:
+            .deleteElements, .editText, .insertKeyword, .removeKeyword, .restyleElements, .setHeading:
             // Drawn over the page: a move or a transform from its lifted ink, an insert from its
             // picture or its text (`insertions(on:)`); a keyword in the Keywords list (`keywords(_:)`).
             return note
@@ -958,7 +954,9 @@ extension NoteEditor {
     /// its way. A conflict's bar stays for its Open Conflict Note.
     fileprivate func closeRefusal(applied ticket: Int) {
         guard refusal != nil, conflictNote == nil else { return }
-        if refusal == Copy.refusal(.pictureOnItsWay) {
+        if refusal == Copy.headingOnItsWay {
+            if !headingWaiting() { refusal = nil }
+        } else if refusal == Copy.refusal(.pictureOnItsWay) {
             if !pending.contains(where: { Self.changesPicture($0.edit) }) { refusal = nil }
         } else if ticket >= refusalMark {
             refusal = nil

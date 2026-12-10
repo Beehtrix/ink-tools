@@ -252,6 +252,7 @@ extension TabletOperation.Change {
         case .placeElements: String(localized: "Moving the selection")
         case .transformElements: String(localized: "Changing the selection")
         case .deleteElements: String(localized: "Deleting the selection")
+        case .setHeading: String(localized: "Making the Heading")
         case .restyleElements, .replaceElements: String(localized: "Restyling the selection")
         case .editText: String(localized: "Editing the text box")
         case .insertPage: String(localized: "Adding a page")

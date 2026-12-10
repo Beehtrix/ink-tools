@@ -71,6 +71,9 @@ public struct TabletOperation: Sendable, Equatable {
         case transformElements([TransformTarget])
         /// Deletes the elements, by their numbers on the page from 1.
         case deleteElements([Int])
+        /// Makes the elements numbered from 1 a Heading of `level` 1 to 4, the level of the
+        /// tablet's own buttons (#252, #345): one call, at most `ElementTransform.numbersPerCall`.
+        case setHeading([Int], level: Int)
         /// Sets the pen colour or the thickness of the strokes and shapes numbered from 1, in
         /// place (#510); at least one of the two is set.
         case restyleElements([Int], penColor: PenTone?, thickness: Int?)
@@ -167,6 +170,10 @@ public struct TabletOperation: Sendable, Equatable {
             self.init(
                 note: note, baseHash: baseHash, page: page,
                 change: .deleteElements(elements.map { $0.record + 1 }.sorted()))
+        case .setHeading(let page, let elements, let level):
+            self.init(
+                note: note, baseHash: baseHash, page: page,
+                change: .setHeading(elements.map { $0.record + 1 }.sorted(), level: level))
         case .editText(let page, let element, let text, let fontSize, let rect):
             self.init(
                 note: note, baseHash: baseHash, page: page,
@@ -247,6 +254,8 @@ public struct TabletOperation: Sendable, Equatable {
             Self.calls(numbers).map { .deleteElements(page: page, nums: $0) }
         case .editText(let number, let rect, let text, let fontSize):
             [.modifyElements(page: page, num: number, rect: rect, text: TextChange(text: text, fontSize: fontSize))]
+        case .setHeading(let numbers, let level):
+            [.setHeading(page: page, nums: numbers, level: level)]
         case .insertElements(let elements):
             Self.calls(elements).map { .insertElements(page: page, elements: $0) }
         case .restyleElements(let numbers, let penColor, let thickness):
@@ -293,6 +302,7 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     case modifyElements(page: Int, num: Int, rect: EditRect, file: String? = nil, text: TextChange? = nil)
     case transformElements(page: Int, nums: [Int], matrix: [Double])
     case deleteElements(page: Int, nums: [Int])
+    case setHeading(page: Int, nums: [Int], level: Int)
     /// A pen colour or a thickness set on strokes and shapes in place (#510).
     case restyleElements(page: Int, nums: [Int], penColor: PenTone?, thickness: Int?)
     case insertPage(page: Int, template: String)
@@ -302,7 +312,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     case openNote
 
     private enum Key: String, CodingKey {
-        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template, index, penColor, thickness
+        case op, page, elements, num, rect, file, text, fontSize, nums, matrix, template, index, penColor, thickness,
+            level
     }
 
     /// The helper's name of the operation.
@@ -312,6 +323,7 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
         case .modifyElements: "modifyElements"
         case .transformElements: "transformElements"
         case .deleteElements: "deleteElements"
+        case .setHeading: "setHeading"
         case .restyleElements: "restyleElements"
         case .insertPage: "insertPage"
         case .removePage: "removePage"
@@ -325,7 +337,8 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
     private var page: Int? {
         switch self {
         case .insertElements(let page, _), .modifyElements(let page, _, _, _, _), .transformElements(let page, _, _),
-            .deleteElements(let page, _), .restyleElements(let page, _, _, _), .insertPage(let page, _),
+            .deleteElements(let page, _), .setHeading(let page, _, _), .restyleElements(let page, _, _, _),
+            .insertPage(let page, _),
             .removePage(let page),
             .insertKeyword(let page, _), .deleteKeyword(let page, _):
             page
@@ -351,6 +364,9 @@ public enum HelperOperation: Sendable, Equatable, Encodable {
             try container.encode(matrix, forKey: .matrix)
         case .deleteElements(_, let nums):
             try container.encode(nums, forKey: .nums)
+        case .setHeading(_, let nums, let level):
+            try container.encode(nums, forKey: .nums)
+            try container.encode(level, forKey: .level)
         case .restyleElements(_, let nums, let penColor, let thickness):
             try container.encode(nums, forKey: .nums)
             try container.encodeIfPresent(penColor?.rawValue, forKey: .penColor)

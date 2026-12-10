@@ -305,6 +305,16 @@
         }
       }
     },
+    "A Heading takes up to %lld strokes, shapes and text boxes. Select fewer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Heading takes up to %lld strokes, shapes and text boxes. Select fewer."
+          }
+        }
+      }
+    },
     "A backup of the note is always kept before an edit is saved." : {
       "localizations" : {
         "en" : {
@@ -1953,6 +1963,16 @@
         }
       }
     },
+    "Format" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format"
+          }
+        }
+      }
+    },
     "Forward (/)" : {
       "comment" : "Hatch direction",
       "localizations" : {
@@ -2022,6 +2042,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Heading"
+          }
+        }
+      }
+    },
+    "Heading %lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heading %lld"
           }
         }
       }
@@ -2359,6 +2389,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Make a note on the tablet, then refresh."
+          }
+        }
+      }
+    },
+    "Making the Heading" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Making the Heading"
           }
         }
       }
@@ -4588,6 +4628,16 @@
         }
       }
     },
+    "The tablet makes a Heading only of strokes, shapes and text. Leave images out of the selection." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The tablet makes a Heading only of strokes, shapes and text. Leave images out of the selection."
+          }
+        }
+      }
+    },
     "The tablet's answer could not be read." : {
       "localizations" : {
         "en" : {
@@ -4937,6 +4987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wait until every edit reached the tablet."
+          }
+        }
+      }
+    },
+    "Wait until the Heading reaches the tablet, then try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait until the Heading reaches the tablet, then try again."
           }
         }
       }

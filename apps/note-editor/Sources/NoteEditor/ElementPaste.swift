@@ -47,6 +47,13 @@ extension NoteEditor {
         return try insert(placed(clipping, page: page, at: pointer), page: page)
     }
 
+    /// Deletes the selected elements of `page` (#327): drawn at once as the template where they
+    /// were, sent in the background; Undo puts them back from the backup kept before the send.
+    @discardableResult
+    func deleteElements(page: Int, elements: [MovedElement]) -> Bool {
+        record(.deleteElements(page: page, elements: elements))
+    }
+
     /// Where a paste of `clipping` on `page` puts each element, as `paste` defines it.
     func placed(_ clipping: ElementClipping, page: Int, at pointer: CGPoint?) throws -> [ClipElement] {
         guard !pictureOnItsWay(page) else { throw PasteRefusal.imageOnItsWay }
@@ -126,7 +133,15 @@ nonisolated enum ClipDrawing {
         }
     }
 
-    static func image(of elements: [HelperElement]) -> CGImage? {
+    /// A Heading's ink when it has one, else the element's own tone.
+    private static func gray(_ ink: UInt8?, or tone: CGFloat) -> CGColor {
+        CGColor(gray: (ink.map { CGFloat($0) } ?? tone) / CGFloat(UInt8.max), alpha: 1)
+    }
+
+    /// With a `heading` level, the elements are drawn on one band in its ink, as the tablet titles
+    /// a selection (#345).
+    static func image(of elements: [HelperElement], heading: Int? = nil) -> CGImage? {
+        let title = heading.flatMap(NoteWriter.headingBand(level:))
         guard let frame = frame(of: elements), frame.right > frame.left, frame.bottom > frame.top,
             let context = CGContext(
                 data: nil, width: frame.right - frame.left, height: frame.bottom - frame.top, bitsPerComponent: 8,
@@ -139,16 +154,19 @@ nonisolated enum ClipDrawing {
         context.translateBy(x: CGFloat(-frame.left), y: CGFloat(-frame.top))
         context.setLineCap(.round)
         context.setLineJoin(.round)
+        if let title, let first = elements.first {
+            drawBand(title, in: elements.dropFirst().reduce(first.box) { $0.union($1.box) }, on: context)
+        }
         for element in elements {
             switch element {
             case .stroke(let points, let penColor, _):
                 context.addLines(between: points)
-                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / CGFloat(UInt8.max), alpha: 1))
+                context.setStrokeColor(gray(title?.ink, or: CGFloat(penColor.rawValue)))
                 context.setLineWidth(width(element))
                 context.strokePath()
             case .geometry(let shape, let penColor, _):
                 context.addPath(ShapeDrawing.path(shape))
-                context.setStrokeColor(CGColor(gray: CGFloat(penColor.rawValue) / CGFloat(UInt8.max), alpha: 1))
+                context.setStrokeColor(gray(title?.ink, or: CGFloat(penColor.rawValue)))
                 context.setLineWidth(width(element))
                 context.strokePath()
             case .text(let text, let rect, let fontSize, let style, let heading):
@@ -156,7 +174,8 @@ nonisolated enum ClipDrawing {
                 let band = heading.flatMap(NoteWriter.headingBand(level:))
                 if let band { drawBand(band, in: rect, on: context) }
                 TextPreview.draw(
-                    text, fontSize: Double(fontSize), style: style, tone: band?.ink ?? 0, in: rect.rect, on: context)
+                    text, fontSize: Double(fontSize), style: style, tone: (title ?? band)?.ink ?? 0, in: rect.rect,
+                    on: context)
             case .picture(let file, let rect):
                 guard let source = CGImageSourceCreateWithURL(URL(filePath: file) as CFURL, nil),
                     let picture = CGImageSourceCreateImageAtIndex(source, 0, nil)
@@ -231,13 +250,10 @@ enum ElementPasteboard {
 /// Edit › Add to Clipboard: the selection's elements gathered after those already copied, so one
 /// paste lands them together, as the tablet's Collection gathers lassoed pieces (#327, #249).
 struct GatherCommand: View {
-    @FocusedValue(\.noteEditor) private var editor
-    @FocusedValue(\.pageImages) private var pages
-    @FocusedValue(\.pageViewer) private var viewer: PageViewer?
+    private var focus = FocusedSelection()
 
     var body: some View {
-        // The selection's own page, as Edit Text Box takes it.
-        let selected = pages.flatMap { viewer?.selected(in: $0, on: viewer?.selection.page) }
+        let (editor, selected) = (focus.editor, focus.selected)
         let clipping = selected.flatMap { editor?.clipping(records: Set($0.items.map(\.record)), page: $0.page) }
         Button(Copy.addToClipboard) {
             if let clipping, let folder = try? editor?.pictureFolder() {

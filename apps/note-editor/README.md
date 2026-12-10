@@ -208,6 +208,12 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   tablet holds it, and Command-D pressed before that repeats the step from the copy on its way.
   Undo and Redo name it Duplicate; the undo is the backup kept before the send. A selection that
   only copies as a picture is not duplicated, and a sentence says why.
+- Format › Heading 1 to Heading 4 makes the selection a tablet Heading by Device Link's `setHeading`,
+  with the level of the tablet's own buttons: black, shadow, dark grey, light grey
+  ([#345](https://github.com/martonpaulo/ink-tools/issues/345)). The Mac draws the band at once, and
+  the undo is the backup kept before the send. It takes up to 64 strokes, shapes and text boxes, no
+  image. Until the Heading reaches the tablet, which renumbers the page's elements, no other element
+  of that page is changed.
 
 ## Memory
 
