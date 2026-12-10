@@ -304,11 +304,24 @@ Rules that held on the owner's study sheets (2026-11-13) and the plugin screens:
   alone (`[2]`) is grey for a lasso of a picture with ink over it (`trailNum 6, bitmapNum 1`), so
   every type the lasso holds must be listed [measured, Image Editing 0.1.0 beta 17, Manta,
   2026-11-27, [#522](https://github.com/martonpaulo/ink-tools/issues/522)]; that a button for every
-  type (`[0, 1, 2, 3, 4, 5]`) is live for that lasso is [unverified]. Each lasso row now registers
-  the types of what its action works on, from sn-adapter's `lassoTypes` (`[0]` handwriting,
-  `[0, 3]` the Heading rows, `[0, 2, 5]` Image Editing, every type for Merge and Send Selection);
-  that a row for `[0, 2, 5]` is live for strokes alone, so the action shows what it needs, is
-  [inference, the device probe of [#756](https://github.com/martonpaulo/ink-tools/issues/756)].
+  type (`[0, 1, 2, 3, 4, 5]`) is live for every lasso. A row is live exactly when its list holds
+  every type the lasso holds; it needs no type the lasso lacks. Each lasso row registers the types
+  of what its action works on, from sn-adapter's `lassoTypes`, and the rows read on the Manta:
+
+  | Lasso (what the tablet counts) | `[0]` Lookup, Send Text | `[0, 3]` Headings | `[0, 2, 5]` Image Editing | every type: Merge, Send Selection |
+  | :--- | :--- | :--- | :--- | :--- |
+  | Strokes alone (`trailNum`) | live | live | live | live |
+  | A sticker from «Insert Sticker» (`trailNum 4`: strokes) | live | live | live | live |
+  | A picture alone (`bitmapNum 1`) | grey | grey | live | live |
+  | A picture with ink over it (`trailNum 2, bitmapNum 1`) | grey | grey | live | live |
+  | A text box | grey | live | grey | live |
+  | A geometric shape (`polygonNum 1, geometryNum 1`) | grey | grey | live | live |
+
+  So a row for `[2]` would be live for a picture alone only, and one for `[0, 2]` for strokes,
+  stickers and pictures with or without ink. A row for `[0, 2, 5]` is live for strokes alone, so
+  Image Editing shows what it needs there [measured, a test note with each kind, rows read from
+  screen captures of the «⋯» list, Manta, firmware 2559, builds of `main` dc17dce8, 2026-12-10,
+  [#756](https://github.com/martonpaulo/ink-tools/issues/756)].
 - A plugin's declared permissions stay «Ask Every Time» until the plugin calls
   `requestPermission`: no dialog shows without that call, and every file call fails. Settings ›
   Apps › Plugins › the plugin › Permissions sets each one to Allow, Ask Every Time or Don't Allow
