@@ -1271,6 +1271,14 @@ Firmware `Chauvet.E103.2610191001.2559`; detail and file-and-line evidence in
   the apps again: `am force-stop com.ratta.supernote.launcher` brought it back each time; a
   restart of the Settings app alone did not [measured, 2026-11-25, Handwriting Language 0.1.0 beta 5,
   [#246](https://github.com/martonpaulo/ink-tools/issues/246)].
+- A plugin reaches the tablet's `android.icu` through sn-adapter's `LanguagesModule`, which
+  answers each offered language's own name, keyed by its registry tag: English, Português,
+  Español, 中文, Deutsch, Français, the same text and capitals as ink-core's
+  `MY_LANGUAGE_NAMES`. Its ISO 639-3 codes are `eng`, `por`, `spa`, `zho`, `deu`, `fra`, the
+  registry's. Plurals follow CLDR (`en-US` 1 `one`, 2 `other`; `pt-BR` and `fr-FR` 0 `one`;
+  `ru-RU` 3 `few`), and lists join as each language does («A, B, and C», «A, B e C»,
+  «A, B und C», «A、B和C») [measured, Manta, firmware 2559, a build of Ink Tools Probe that
+  registered the module, 2026-12-10, [#500](https://github.com/martonpaulo/ink-tools/issues/500)].
 
 ### What a plugin can show while a no-view action runs
 
