@@ -403,3 +403,15 @@ extension PageImages.State: Equatable {
         }
     }
 }
+
+/// What a thumbnail is drawn for: the display's scale and the copy of the note (#315).
+struct DrawKey: Hashable {
+    let scale: CGFloat
+    let generation: Int
+}
+
+/// The pages in view of one copy of the note, so a newer copy draws them again (#315).
+struct VisibleKey: Hashable {
+    let pages: Set<Int>
+    let generation: Int
+}

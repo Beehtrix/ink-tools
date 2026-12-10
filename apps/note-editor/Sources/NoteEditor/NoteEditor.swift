@@ -101,6 +101,11 @@ final class NoteEditor {
     /// The page whose newest change was a move or a transform with no picture, so its selection
     /// stays; a picture comes back as a new element, so its selection goes.
     private(set) var movedPage: Int?
+    /// The newest copy Duplicate made, every edit it made, and the copy the note holds that no
+    /// window selected yet (#335).
+    var lastCopy: CopyOnItsWay?
+    var duplicates: [NoteEdit] = []
+    var copyLanded: CopyLanded?
     /// The backup kept just before each applied page removal: its undo puts that note back (#329).
     @ObservationIgnored private var removalBackups: [EditID: URL] = [:]
     /// Edits undone while on their way whose undo is their backup, sent once the tablet applies them.
@@ -730,7 +735,7 @@ final class NoteEditor {
             if undoWhenApplied.remove(ticket) != nil, let done {
                 send(done.edit.inverse, history: nil, backup: backup)
             }
-            let read = reloadBase()
+            let read = reloadBase(applied: ticket, newest: history.undoID == done?.history)
             liftUnlifted()
             refreshBackups()
             closeRefusal(applied: ticket)
@@ -776,7 +781,7 @@ final class NoteEditor {
 
     /// Reads the Mac's copy again, as the write path left it; false when it could not be read.
     @discardableResult
-    private func reloadBase() -> Bool {
+    func reloadBase() -> Bool {
         defer { redraw() }
         do {
             base = try NoteFile(data: try Data(contentsOf: copy))

@@ -84,13 +84,13 @@ nonisolated extension Copy {
     static let redoBare = String(localized: "Redo")
 
     /// The Edit menu's Undo item for the newest edit, or the bare item with nothing to undo.
-    static func undo(_ edit: NoteEdit?) -> String {
+    static func undo(_ edit: NoteEdit?, duplicate isDuplicate: Bool = false) -> String {
         guard let edit else { return undoBare }
-        return String(localized: "Undo \(name(of: edit))")
+        return String(localized: "Undo \(isDuplicate ? Self.duplicate : name(of: edit))")
     }
 
-    static func redo(_ edit: NoteEdit?) -> String {
+    static func redo(_ edit: NoteEdit?, duplicate isDuplicate: Bool = false) -> String {
         guard let edit else { return redoBare }
-        return String(localized: "Redo \(name(of: edit))")
+        return String(localized: "Redo \(isDuplicate ? Self.duplicate : name(of: edit))")
     }
 }

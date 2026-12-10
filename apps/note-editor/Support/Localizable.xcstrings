@@ -1584,6 +1584,16 @@
         }
       }
     },
+    "Duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplicate"
+          }
+        }
+      }
+    },
     "Each edit is taken back from the page. Save a copy first to keep them in a note of its own." : {
       "localizations" : {
         "en" : {
@@ -4694,6 +4704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This page has no recognized words."
+          }
+        }
+      }
+    },
+    "This selection cannot be duplicated: it holds ink in a colour the tablet's pens do not use." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This selection cannot be duplicated: it holds ink in a colour the tablet's pens do not use."
           }
         }
       }

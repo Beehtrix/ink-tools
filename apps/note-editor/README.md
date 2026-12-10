@@ -202,6 +202,12 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   from, kept on the page; the Mac draws them at once (`ClipDrawing`), and the undo is the backup
   kept before the send. A selection with a stroke whose pen colour is not a pen tone is copied as a
   picture only, and Cut then copies it and says why it deleted nothing.
+- Edit › Duplicate (Command-D) puts a copy of the selection 40 pixels down and right of it, as one
+  `insertElements` on the same page, leaving the pasteboard as it is
+  ([#335](https://github.com/martonpaulo/ink-tools/issues/335)). The copy is selected once the
+  tablet holds it, and Command-D pressed before that repeats the step from the copy on its way.
+  Undo and Redo name it Duplicate; the undo is the backup kept before the send. A selection that
+  only copies as a picture is not duplicated, and a sentence says why.
 
 ## Memory
 

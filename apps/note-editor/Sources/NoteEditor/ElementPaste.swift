@@ -44,6 +44,11 @@ extension NoteEditor {
     @discardableResult
     func paste(_ clipping: ElementClipping, page: Int, at pointer: CGPoint?) throws -> Bool {
         guard canEdit else { return false }
+        return try insert(placed(clipping, page: page, at: pointer), page: page)
+    }
+
+    /// Where a paste of `clipping` on `page` puts each element, as `paste` defines it.
+    func placed(_ clipping: ElementClipping, page: Int, at pointer: CGPoint?) throws -> [ClipElement] {
         guard !pictureOnItsWay(page) else { throw PasteRefusal.imageOnItsWay }
         let size = pageSize(page)
         let frame = clipping.frame.rect
@@ -55,6 +60,11 @@ extension NoteEditor {
         guard let placed = clipping.placed(at: centre, width: size.width, height: size.height) else {
             throw PasteRefusal.largerThanThePage
         }
+        return placed
+    }
+
+    /// Inserts elements already placed on `page` as new elements, drawn at once.
+    func insert(_ placed: [ClipElement], page: Int) throws -> Bool {
         guard
             case .insertElements(let elements) = try ElementClipping.change(
                 inserting: placed, picturesIn: try pictureFolder())

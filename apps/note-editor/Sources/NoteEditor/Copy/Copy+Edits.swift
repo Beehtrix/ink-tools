@@ -115,6 +115,12 @@ nonisolated extension Copy {
 
     // MARK: Cut, Copy and Paste of elements (#327)
 
+    static let duplicate = String(localized: "Duplicate")
+    static let cannotDuplicate = String(
+        localized: """
+            This selection cannot be duplicated: it holds ink in a colour the tablet's pens do not use.
+            """)
+
     static let addToClipboard = String(localized: "Add to Clipboard")
     static let addToClipboardHelp = String(
         localized: """

@@ -259,6 +259,7 @@ struct NotebookView: View {
         .onChange(of: editor?.revision) {
             if let editor { take(editor.shown) }
         }
+        .modifier(SelectsDuplicate(editor: editor, viewer: viewer, pages: pages, page: navigator.index))
         // Insert Page, Delete Page and Revert to Backup ask in the window (#313, #329).
         .modifier(EditDialogs(editor: editor) { navigator.show($0) })
         // View › Pages and Headings show the sidebar too, when it is hidden.
@@ -823,18 +824,6 @@ private struct GridCell: View {
         .accessibilityLabel(ThumbnailRow.label(index, count, pages.thumbnail(index, .grid)))
         .accessibilityAddTraits(isCurrent ? [.isButton, .isSelected] : .isButton)
     }
-}
-
-/// What a thumbnail is drawn for: the display's scale and the copy of the note (#315).
-struct DrawKey: Hashable {
-    let scale: CGFloat
-    let generation: Int
-}
-
-/// The pages in view of one copy of the note, so a newer copy draws them again (#315).
-struct VisibleKey: Hashable {
-    let pages: Set<Int>
-    let generation: Int
 }
 
 /// One page in the page list: its thumbnail and number. The page's size comes from the list, never

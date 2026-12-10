@@ -59,6 +59,7 @@ struct NoteEditorApp: App {
                 FindCommands()
             }
             CommandGroup(after: .pasteboard) {
+                DuplicateCommand()
                 GatherCommand()
                 CopyTextCommands()
                 Divider()
@@ -349,7 +350,8 @@ private struct UndoCommands: View {
     @FocusedValue(\.noteEditor) private var editor
 
     var body: some View {
-        Button(Copy.undo(editor?.history.undoKind)) {
+        let undone = editor?.history.undoKind
+        Button(Copy.undo(undone, duplicate: editor?.isDuplicate(undone) == true)) {
             if let editor, !Self.textInFront {
                 editor.undo()
             } else {
@@ -358,7 +360,8 @@ private struct UndoCommands: View {
         }
         .keyboardShortcut(MenuKey.undo)
         .disabled(editor.map { !$0.canUndo } ?? false)
-        Button(Copy.redo(editor?.history.redoKind)) {
+        let redone = editor?.history.redoKind
+        Button(Copy.redo(redone, duplicate: editor?.isDuplicate(redone) == true)) {
             if let editor, !Self.textInFront {
                 editor.redo()
             } else {
