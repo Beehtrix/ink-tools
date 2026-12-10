@@ -25,6 +25,9 @@ export interface Raster {
 /** Sub-rows sampled per pixel row, at their middles; across a row the coverage is exact. */
 const SUB_ROWS = 4;
 const FULL_TURN = 2 * Math.PI;
+/** The angles, y down, of a circle's lowest and highest points. */
+const LOWEST = FULL_TURN / 4;
+const HIGHEST = FULL_TURN - LOWEST;
 const MIDDLE = 0.5;
 /** An edge's four numbers in the flat edge list. */
 const EDGE = { x0: 0, y0: 1, x1: 2, y1: 3, size: 4 } as const;
@@ -287,10 +290,10 @@ function polygonEdges(contours: readonly (readonly number[])[], height: number):
       const y1 = c[2 * j + 1];
       if (y0 === y1) continue;
       const at = edges.length;
-      edges[at] = x0;
-      edges[at + 1] = y0;
-      edges[at + 2] = x1;
-      edges[at + 3] = y1;
+      edges[at + EDGE.x0] = x0;
+      edges[at + EDGE.y0] = y0;
+      edges[at + EDGE.x1] = x1;
+      edges[at + EDGE.y1] = y1;
       top = Math.min(top, y0, y1);
       bottom = Math.max(bottom, y0, y1);
     }
@@ -390,8 +393,8 @@ export function fillRingArc(raster: Raster, cx: number, cy: number, inner: numbe
   const s1 = Math.sin(to);
   // The rows it reaches: its four corners, and the circle's lowest or highest point when inside it.
   const turnTo = (angle: number): number => (((angle - from) % FULL_TURN) + FULL_TURN) % FULL_TURN;
-  const top = turnTo((3 * Math.PI) / 2) <= to - from ? -outer : Math.min(inner * s0, outer * s0, inner * s1, outer * s1);
-  const bottom = turnTo(Math.PI / 2) <= to - from ? outer : Math.max(inner * s0, outer * s0, inner * s1, outer * s1);
+  const top = turnTo(HIGHEST) <= to - from ? -outer : Math.min(inner * s0, outer * s0, inner * s1, outer * s1);
+  const bottom = turnTo(LOWEST) <= to - from ? outer : Math.max(inner * s0, outer * s0, inner * s1, outer * s1);
   paintSpans(raster, cy + top, cy + bottom, tone, (y, add) => {
     const dy = y - cy;
     const outerSquared = outer * outer - dy * dy;
