@@ -10,6 +10,10 @@
  * A missing file is the codec's empty value, the migration from the in-memory start to the first
  * version. Any other unreadable file is an error, never a reset, and the store then refuses to
  * write over it, so the person's data stays for a fix.
+ *
+ * One temporary file serves every save, so the saves and clears of one store run one after another
+ * (#811): two at once would write the same `.tmp` and one would move the other's text, or find the
+ * `.tmp` gone. A queued write keeps the `.tmp` name the read above falls back on.
  */
 
 /** The file calls the store needs; each plugin's own files module fits it (BridgeFiles for Account Sync). */
@@ -77,6 +81,15 @@ export function createDurableStore<T>(files: DurableFiles, path: string, codec: 
   const temp = durableTempPath(path);
   /** Why the last load failed; while set, nothing is written over the file. */
   let unreadable: string | null = null;
+  /** The tail of the writes to this path (#811): each save or clear waits for the one before it. */
+  let writes: Promise<unknown> = Promise.resolve();
+
+  /** Runs `task` after the last write, whichever way that one ended. */
+  function inTurn<R>(task: () => Promise<R>): Promise<R> {
+    const run = writes.then(task, task);
+    writes = run.catch(() => undefined);
+    return run;
+  }
 
   async function load(): Promise<DurableLoad<T>> {
     try {
@@ -94,18 +107,22 @@ export function createDurableStore<T>(files: DurableFiles, path: string, codec: 
     }
   }
 
-  async function save(value: T): Promise<void> {
-    if (unreadable !== null) {
-      throw new Error(`not saved, as ${unreadable}`);
-    }
-    await files.writeText(temp, JSON.stringify({version: codec.version, data: codec.encode(value)}));
-    await files.moveFile(temp, path);
+  function save(value: T): Promise<void> {
+    return inTurn(async () => {
+      if (unreadable !== null) {
+        throw new Error(`not saved, as ${unreadable}`);
+      }
+      await files.writeText(temp, JSON.stringify({version: codec.version, data: codec.encode(value)}));
+      await files.moveFile(temp, path);
+    });
   }
 
-  async function clear(): Promise<void> {
-    await files.deleteFile(path);
-    await files.deleteFile(temp);
-    unreadable = null;
+  function clear(): Promise<void> {
+    return inTurn(async () => {
+      await files.deleteFile(path);
+      await files.deleteFile(temp);
+      unreadable = null;
+    });
   }
 
   return {path, load, save, clear};

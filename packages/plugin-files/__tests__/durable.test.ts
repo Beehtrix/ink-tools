@@ -2,7 +2,7 @@
  * The durable store (#765): a save that stops at any step never leaves a half file where the reader
  * looks, a missing file is the empty value, and an unreadable one is an error that refuses writes.
  */
-import {createDurableStore, DurableCodec, durableTempPath} from '../src/durable';
+import {createDurableStore, DurableCodec, DurableFiles, durableTempPath} from '../src/durable';
 import {memoryFiles} from '../testing/durableFiles';
 
 const PATH = '/private/state.json';
@@ -88,4 +88,41 @@ test('clear removes the file and its temporary copy, and allows writes again', a
   expect(disk.files.size).toBe(0);
   await store.save({items: ['c']});
   expect((await store.load()).ok).toBe(true);
+});
+
+test('two overlapping saves both complete, and the later value stays', async () => {
+  // The first save is held inside its temporary write, so the second one would reach the move first.
+  // A promise the test releases, not a sleep: the order is fixed, so a loaded machine changes nothing.
+  const disk = memoryFiles();
+  let release: () => void = () => {};
+  const held = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  let first = true;
+  const port: DurableFiles = {
+    ...disk.port,
+    writeText: async (at, text) => {
+      if (first) {
+        first = false;
+        await held;
+      }
+      return disk.port.writeText(at, text);
+    },
+  };
+  const store = createDurableStore(port, PATH, codec);
+  const earlier = store.save({items: ['earlier']});
+  const later = store.save({items: ['later']});
+  release();
+  await expect(Promise.all([earlier, later])).resolves.toEqual([undefined, undefined]);
+  expect(disk.files.get(PATH)).toBe(text(2, {items: ['later']}));
+  expect(disk.files.has(durableTempPath(PATH))).toBe(false);
+});
+
+test('a failed save does not stop the save after it', async () => {
+  const disk = memoryFiles();
+  const store = createDurableStore(disk.port, PATH, codec);
+  disk.crashAt('write');
+  await expect(store.save({items: ['a']})).rejects.toThrow('crashed at write');
+  await store.save({items: ['b']});
+  expect(disk.files.get(PATH)).toBe(text(2, {items: ['b']}));
 });
