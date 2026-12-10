@@ -7,12 +7,14 @@
  * choice saves at once and the next pass rewrites the titles; a choice that `titleMarksProblems`
  * would refuse is disabled with the reason, so no refused set ever exists.
  */
-import React from 'react';
+import React, {useState} from 'react';
 import {StyleSheet, Text, View} from 'react-native';
 import {
   ActionRow,
+  Chevron,
   ChoiceList,
   ConfirmedRow,
+  ListRow,
   metrics,
   PopupGrid,
   PreviewFrame,
@@ -20,6 +22,8 @@ import {
   shared,
   SwitchRow,
   TaskPreview,
+  ToolPopup,
+  useAnchor,
   type PopupChoice,
   type SettingsSubPage,
 } from '@ink-tools/ui-kit';
@@ -120,31 +124,37 @@ export function titlesPage(
   const values = markValues(marks);
   const everything = previewParts().find(sample => sample.key === 'titles.sample.all')!;
   const ownProblem = titleMarksProblems(marks)[0];
-  // Above every page: the sample with every mark, then the state, so a choice shows at once.
+  const stateLine = (
+    <Text accessibilityRole={ownProblem || saveProblem ? 'alert' : undefined} style={shared.subtitle} numberOfLines={2}>
+      {saveProblem ?? (ownProblem ? problemText(ownProblem) : copy['titles.saved'])}
+    </Text>
+  );
+  // Above every mark's page: the sample with every mark, then the state, so a choice shows at once.
   const slot = (
     <View style={styles.slot}>
       <PreviewFrame>
         <TaskPreview title={tabletTitle(everything.parts, marks)} />
       </PreviewFrame>
-      <Text accessibilityRole={ownProblem || saveProblem ? 'alert' : undefined} style={shared.subtitle} numberOfLines={2}>
-        {saveProblem ?? (ownProblem ? problemText(ownProblem) : copy['titles.saved'])}
-      </Text>
+      {stateLine}
     </View>
   );
+  // The Task Titles page itself: the state alone, as each row already shows its mark and every
+  // mark's page shows the preview, so its seven rows fit one screen on the Nomad (#779, D195 A).
+  const stateSlot = <View style={styles.slot}>{stateLine}</View>;
   const save = (next: TitleMarks) => {
     if (!refusalOf(marks, next)) {
       onChange(next);
     }
   };
-  /** The grid of one mark's symbols: each choice that would be refused, disabled with its reason. */
-  const grid = (field: TitleField, value: string, on: boolean, offReason: string, apply: (symbol: string) => TitleMarks) => {
+  /** The grid of one mark's symbols: each choice that would be refused, disabled with its reason; `wrap` on a page, else in a popup. */
+  const grid = (field: TitleField, value: string, on: boolean, offReason: string, apply: (symbol: string) => TitleMarks, wrap = true) => {
     const choices: PopupChoice[] = symbolsFor(value).map(symbol => ({
       key: symbol,
       label: symbol,
       accessibilityLabel: format('titles.choose.symbol', {symbol, field: fieldName(field)}),
       disabled: !on ? offReason : symbol === value ? undefined : refusalOf(marks, apply(symbol)),
     }));
-    return <PopupGrid key={`${field}-grid`} choices={choices} value={value} onChoose={symbol => save(apply(symbol))} wrap />;
+    return <PopupGrid key={`${field}-grid`} choices={choices} value={value} onChoose={symbol => save(apply(symbol))} wrap={wrap} />;
   };
   /** A switch whose turning on would be refused stays off, its reason under the group. */
   const showSwitch = (key: string, title: string, value: boolean, next: (show: boolean) => TitleMarks) => {
@@ -180,24 +190,43 @@ export function titlesPage(
     key: 'priority',
     label: copy['titles.priority'],
     value: values.priority,
-    fixed: slot,
+    // Its rows show each level's mark; with no preview above them, the Low row's popup fits below it
+    // on the Manta turned, the shortest window (#779, D195 A).
+    fixed: stateSlot,
     content: (
       <>
-        {PRIORITIES.map(key => {
-          const mark = marks.priority[key];
-          const toggle = showSwitch(key, copy[`titles.show.${key}`], mark.show, show => ({...marks, priority: {...marks.priority, [key]: {...mark, show}}}));
-          // The typed `!` groups go under the last level, as they hold for all three.
-          const notes = [toggle.note, key === 'p3' ? copy['titles.priority.note'] : undefined].filter((note): note is string => note !== undefined);
-          return (
-            <RowGroup key={key} note={notes}>
-              {toggle.row}
-              {grid(key, mark.text, mark.show, format('titles.offReason', {mark: copy[`titles.show.${key}`]}), text => ({
-                ...marks,
-                priority: {...marks.priority, [key]: {...mark, text}},
-              }))}
-            </RowGroup>
-          );
-        })}
+        {/* One row per level, its mark as its value; a tap opens its switch and grid in a popup (owner D195 A). */}
+        <PriorityLevels
+          levels={PRIORITIES.map(key => {
+            const mark = marks.priority[key];
+            const field = fieldName(key);
+            const level = (next: {show: boolean; text: string}): TitleMarks => ({...marks, priority: {...marks.priority, [key]: next}});
+            // «Off» is the grid's first cell, in place of a switch, so the popup fits by its row on every screen.
+            const choices: PopupChoice[] = [
+              {key: OFF_CELL, label: copy['titles.off'], accessibilityLabel: format('titles.choose.symbol', {symbol: copy['titles.off'], field})},
+              ...symbolsFor(mark.text).map(symbol => ({
+                key: symbol,
+                label: symbol,
+                accessibilityLabel: format('titles.choose.symbol', {symbol, field}),
+                disabled: mark.show && symbol === mark.text ? undefined : refusalOf(marks, level({show: true, text: symbol})),
+              })),
+            ];
+            return {
+              key,
+              title: field,
+              value: mark.show ? mark.text : copy['titles.off'],
+              popup: (
+                <PopupGrid
+                  choices={choices}
+                  value={mark.show ? mark.text : OFF_CELL}
+                  onChoose={symbol => save(symbol === OFF_CELL ? level({...mark, show: false}) : level({show: true, text: symbol}))}
+                />
+              ),
+            };
+          })}
+          // The typed `!` groups hold for all three levels.
+          note={copy['titles.priority.note']}
+        />
         {restoreRow(
           markValues(DEFAULT_TITLE_MARKS).priority,
           {...marks, priority: DEFAULT_TITLE_MARKS.priority},
@@ -321,7 +350,7 @@ export function titlesPage(
   return {
     key: 'titles',
     label: copy['titles.title'],
-    fixed: slot,
+    fixed: stateSlot,
     content: null,
     pages: [priorityPage, ...trailingPages, timePage, parentPage],
     // Restore Defaults acts on every mark, so it ends the page.
@@ -340,6 +369,37 @@ export function titlesPage(
       </RowGroup>
     ),
   };
+}
+
+type PriorityLevel = {key: string; title: string; value: string; popup: React.ReactNode};
+
+/** The key of a level's «Off» cell; no symbol is empty. */
+const OFF_CELL = '';
+
+/** Priority's levels, one row each that opens its switch and grid in a popup by the row, one at a time (#779, D195 A). */
+function PriorityLevels({levels, note}: {levels: PriorityLevel[]; note: string}): React.JSX.Element {
+  const [open, setOpen] = useState<string | null>(null);
+  return (
+    <RowGroup note={note}>
+      {levels.map(level => (
+        <LevelRow key={level.key} level={level} open={open === level.key} onOpen={() => setOpen(level.key)} onClose={() => setOpen(null)} />
+      ))}
+    </RowGroup>
+  );
+}
+
+function LevelRow({level, open, onOpen, onClose}: {level: PriorityLevel; open: boolean; onOpen: () => void; onClose: () => void}): React.JSX.Element {
+  const anchor = useAnchor();
+  return (
+    <View ref={anchor.ref} onLayout={anchor.onLayout} collapsable={false}>
+      <ListRow title={level.title} value={level.value} trailing={<Chevron />} onPress={onOpen} />
+      {open && (
+        <ToolPopup title={level.title} anchor={anchor} onClose={onClose}>
+          {level.popup}
+        </ToolPopup>
+      )}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

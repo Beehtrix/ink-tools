@@ -7,6 +7,7 @@ import React from 'react';
 import {Dimensions, Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
+import {TOOL_POPUP_ID} from '@ink-tools/ui-kit/ToolPopup';
 import {ok} from '@ink-tools/sn-adapter/official';
 import {DEFAULT_TITLE_MARKS, type TitleMarks} from '@ink-tools/sync-core';
 import {defaultSettings, setModule} from '@ink-tools/sync-core/settings';
@@ -71,16 +72,25 @@ test('«Task Titles ›» is a page of To-Do, no section of the menu, each mark 
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
-test('Priority shows its three levels on one page, each with its own symbol grid, and a choice saves (#779)', () => {
+test('Priority shows its three levels as rows of their marks; a row opens its grid, «Off» first, in a popup (#779, D195 A)', () => {
   const {tree, saved} = render();
   open(tree, ...TODO_TITLES, copy['titles.priority']);
   for (const key of ['p1', 'p2', 'p3'] as const) {
-    expect(texts(tree)).toContain(copy[`titles.show.${key}`]);
-    expect(cell(tree, '★', copy[`titles.field.${key}`])).toBeDefined();
+    expect(button(tree, `${copy[`titles.field.${key}`]}, ${DEFAULT_TITLE_MARKS.priority[key].text}`) !== undefined).toBe(true);
   }
+  const popups = () => tree.root.findAll(node => node.props.nativeID === TOOL_POPUP_ID).length;
+  expect(popups()).toBe(0);
   expect(screenBreaks(tree.root)).toEqual([]);
+  // The row's box, as a device lays it out, so the popup can stand by it.
+  const row = tree.root.findAll(node => node.props.collapsable === false && typeof node.props.onLayout === 'function')[0];
+  act(() => row.props.onLayout({nativeEvent: {layout: {x: 0, y: 300, width: 900, height: 120}}}));
+  press(tree, `${copy['titles.field.p1']}, ${DEFAULT_TITLE_MARKS.priority.p1.text}`);
+  expect(popups()).toBeGreaterThan(0);
   act(() => cell(tree, '★', copy['titles.field.p1']).props.onPress());
-  expect(saved.at(-1)?.priority.p1).toEqual({...DEFAULT_TITLE_MARKS.priority.p1, text: '★'});
+  expect(saved.at(-1)?.priority.p1).toEqual({show: true, text: '★'});
+  // «Off» is the grid's first cell, in place of a switch.
+  act(() => cell(tree, copy['titles.off'], copy['titles.field.p1']).props.onPress());
+  expect(saved.at(-1)?.priority.p1).toEqual({...DEFAULT_TITLE_MARKS.priority.p1, show: false});
 });
 
 test("a choice another mark already holds, or that prefixes it, is disabled and says why (#681, #779)", () => {
