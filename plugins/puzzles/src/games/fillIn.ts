@@ -20,7 +20,7 @@ import {
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {languageOption, LISTS, listOf} from '../play/languages';
-import type {PageShape, Puzzle, PuzzleGame} from '../play/puzzle';
+import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
 
 export const fillInCopy = {
   title: 'Fill-in',
@@ -64,6 +64,6 @@ export const FILL_IN: PuzzleGame = {
       initial: BANDS[0],
     },
   ],
-  create: (choices, seed, shape) => board(generateFillIn(seed, choices.band as Difficulty, listOf(choices.language)), shape),
+  create: (choices, seed, shape) => drawn(generateFillIn(seed, choices.band as Difficulty, listOf(choices.language)), made => board(made, shape)),
   open: (code, shape) => board(fillInFromCode(code, LISTS), shape),
 };

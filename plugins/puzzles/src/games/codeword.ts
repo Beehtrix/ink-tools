@@ -21,7 +21,7 @@ import {
 } from '@ink-tools/puzzle-core';
 import {playCopy} from '../play/copy';
 import {languageOption, LISTS, listOf} from '../play/languages';
-import {unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
+import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
 
 export const codewordCopy = {
   title: 'Codeword',
@@ -63,6 +63,6 @@ export const CODEWORD: PuzzleGame = {
       initial: CODEWORD_BANDS[0],
     },
   ],
-  create: (choices, seed, shape) => board(generateCodeword(seed, CODEWORD_SIDE, choices.band as Difficulty, listOf(choices.language)), shape),
+  create: (choices, seed, shape) => drawn(generateCodeword(seed, CODEWORD_SIDE, choices.band as Difficulty, listOf(choices.language)), made => board(made, shape)),
   open: (code, shape) => board(codewordFromCode(code, LISTS), shape),
 };

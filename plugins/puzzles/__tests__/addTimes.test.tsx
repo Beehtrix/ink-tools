@@ -1,26 +1,15 @@
 /**
- * «Add Page» logs its generate, draw and encode times apart (#379), for every game, so a device
+ * «Add Page» logs its generate, draw and encode times apart (#379, #803), for every game, so a device
  * round reads drawing and encoding without the generator.
  */
-import {BINAIRO} from '../src/games/binairo';
-import {BOARDS} from '../src/games/boards';
-import {BRIDGES} from '../src/games/bridges';
-import {CALCUDOKU} from '../src/games/calcudoku';
-import {FUTOSHIKI} from '../src/games/futoshiki';
-import {HITORI} from '../src/games/hitori';
-import {JIGSAW} from '../src/games/jigsaw';
-import {KAKURO} from '../src/games/kakuro';
-import {KILLER} from '../src/games/killer';
-import {MAZE} from '../src/games/maze';
-import {NONOGRAM} from '../src/games/nonogram';
-import {SLITHERLINK} from '../src/games/slitherlink';
-import {STAR_BATTLE} from '../src/games/starBattle';
-import {SUDOKU} from '../src/games/sudoku';
+import {PUZZLE_GAMES} from '../src/games';
 import {playCopy} from '../src/play/copy';
-import {drawn, type PuzzleGame} from '../src/play/puzzle';
+import {drawn} from '../src/play/puzzle';
 import {fakePages, mount, press} from '../testing/gameView';
 
-const GAMES: readonly PuzzleGame[] = [MAZE, JIGSAW, SUDOKU, KILLER, CALCUDOKU, FUTOSHIKI, KAKURO, SLITHERLINK, BRIDGES, NONOGRAM, STAR_BATTLE, BINAIRO, HITORI, ...BOARDS];
+// Every game of the list, so a game added later logs its drawing apart too; the word games and Light Up
+// logged generation and drawing as one time until #803.
+const GAMES = PUZZLE_GAMES;
 
 describe('«Add Page» logs its times (#379)', () => {
   test.each(GAMES.map(game => [game.id, game] as const))('%s: one line with generate, draw and encode apart', async (_id, game) => {

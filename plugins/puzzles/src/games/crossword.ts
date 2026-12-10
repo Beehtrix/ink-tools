@@ -25,7 +25,7 @@ import {
 import {CLUE_BANKS} from '@ink-tools/puzzle-core/word-lists';
 import {playCopy} from '../play/copy';
 import {languageOption, LISTS} from '../play/languages';
-import {unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
+import {drawn, unreadWhy, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
 
 export const crosswordCopy = {
   title: 'Crossword',
@@ -82,6 +82,6 @@ export const CROSSWORD: PuzzleGame = {
       initial: CROSSWORD_BANDS[0],
     },
   ],
-  create: (choices, seed, shape) => board(generateCrossword(seed, Number(choices.size), choices.band as Difficulty, CLUE_BANKS[choices.language as WordLanguage]), shape),
+  create: (choices, seed, shape) => drawn(generateCrossword(seed, Number(choices.size), choices.band as Difficulty, CLUE_BANKS[choices.language as WordLanguage]), made => board(made, shape)),
   open: (code, shape) => board(crosswordFromCode(code, CLUE_BANKS), shape),
 };

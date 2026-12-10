@@ -24,7 +24,7 @@ import {
 import {WORD_AVOID, WORD_LISTS} from '@ink-tools/puzzle-core/word-lists';
 import {playCopy} from '../play/copy';
 import {languageOption} from '../play/languages';
-import type {PageShape, Puzzle, PuzzleGame} from '../play/puzzle';
+import {drawn, type PageShape, type Puzzle, type PuzzleGame} from '../play/puzzle';
 
 export const wordSearchCopy = {
   title: 'Word Search',
@@ -68,7 +68,7 @@ export const WORD_SEARCH: PuzzleGame = {
   ],
   create: (choices, seed, shape) => {
     const language = choices.language as WordLanguage;
-    return board(newWordSearch(seed, language, choices.band as WordSearchBand, SOURCES[language]), shape);
+    return drawn(newWordSearch(seed, language, choices.band as WordSearchBand, SOURCES[language]), made => board(made, shape));
   },
   open: (code, shape) => board(wordSearchFromCode(code, SOURCES), shape),
 };
