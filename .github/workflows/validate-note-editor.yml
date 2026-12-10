@@ -11,6 +11,9 @@ on:
   pull_request:
     paths: ['apps/note-editor/NoteFormat/**', 'apps/note-editor/Sources/**', 'apps/note-editor/Tests/**', 'apps/note-editor/Support/**', 'apps/note-editor/scripts/**', 'apps/note-editor/Package.swift', 'apps/note-editor/Makefile', 'apps/note-editor/.swiftlint.yml', 'apps/note-editor/.swift-format', 'registry/languages/**', '.github/ISSUE_TEMPLATE/**', '.github/workflows/validate-note-editor.yml']
   workflow_dispatch:
+  # The renders of every window state and size, each night, whatever changed (#794).
+  schedule:
+    - cron: "0 3 * * *"
 
 permissions:
   contents: read
@@ -33,6 +36,8 @@ env:
 jobs:
   validate:
     name: validate note-editor
+    # The nightly run renders only; the build, lint and tests run on each change.
+    if: github.event_name != 'schedule'
     runs-on: xcode-27
     timeout-minutes: 40
     defaults:
@@ -69,12 +74,42 @@ jobs:
       - name: Check the app (build, lint, tests, invariants)
         run: make check
 
+  # Only the app's views and resources change a render: a NoteFormat, test or script change skips the
+  # renders job, about 44 min on a macOS runner, and the nightly run renders every state (#794).
+  changes:
+    name: changed views
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      renders: ${{ steps.views.outputs.renders }}
+    steps:
+      - name: Find whether the app's views, its resources or this file changed
+        id: views
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          renders=true
+          if { [ "$EVENT" = push ] || [ "$EVENT" = pull_request ]; } && [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ]; then
+            files=$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '.files[].filename')
+            count=$(printf '%s\n' "$files" | grep -c . || true)
+            # The compare answer lists at most 300 files: a longer change renders.
+            if [ "$count" -lt 300 ] && ! printf '%s\n' "$files" | grep -qE '^(apps/note-editor/Sources/NoteEditor/|apps/note-editor/Support/|.github/workflows/validate-note-editor.yml$)'; then
+              renders=false
+            fi
+          fi
+          echo "renders=$renders" | tee -a "$GITHUB_OUTPUT"
+
   # RenderTests run only with RENDER_EVIDENCE set: every window state, light and dark, at three sizes,
   # off screen (#604). Their own job beside `validate`: in one job, `make check` (14 min) and the
   # renders (over 24 min) passed its 40-minute bound and every run was cancelled (2026-11-29).
   # The pictures are kept as the run's artifact.
   renders:
     name: renders note-editor
+    needs: changes
+    if: needs.changes.outputs.renders == 'true'
     runs-on: xcode-27
     timeout-minutes: 50
     defaults:
