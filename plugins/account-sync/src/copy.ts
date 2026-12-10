@@ -301,6 +301,7 @@ export const copy = {
   'titles.parent': 'Subtasks',
   'titles.parent.note': 'A subtask starts with its parent task, cut to a length between the shortest and the longest.',
   'titles.parent.lengthChoice': '{min} to {max} characters',
+  'titles.parent.sample': 'Parent {separator} Subtask',
   'titles.show.p1': 'High Priority',
   'titles.show.p2': 'Medium Priority',
   'titles.show.p3': 'Low Priority',

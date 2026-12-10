@@ -68,6 +68,8 @@ test('«Task Titles ›» is a page of To-Do, no section of the menu, each mark 
     expect(rows).toContain(`${copy[`titles.${key}`]}, ${values[key]}`);
   }
   expect(values.labels).toBe(copy['titles.off']);
+  // The separator sits between two names, never alone beside the row's chevron.
+  expect(values.parent).toBe(format('titles.parent.sample', {separator: DEFAULT_TITLE_MARKS.parent.separator}));
   expect(texts(tree)).toContain(copy['titles.saved']);
   expect(screenBreaks(tree.root)).toEqual([]);
 });

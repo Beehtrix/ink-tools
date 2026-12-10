@@ -95,6 +95,9 @@ export function symbolsFor(saved: string): readonly string[] {
   return saved && !TITLE_MARK_SYMBOLS.includes(saved) ? [...TITLE_MARK_SYMBOLS, saved] : TITLE_MARK_SYMBOLS;
 }
 
+/** A separator between two names, so a `›` never reads as the row's chevron (#779). */
+const separatorSample = (separator: string) => format('titles.parent.sample', {separator});
+
 const lengthLabel = ({min, max}: {min: number; max: number}) => format('titles.parent.lengthChoice', {min: String(min), max: String(max)});
 
 /** Each mark's row value: its characters, or «Off» (#779). */
@@ -108,7 +111,7 @@ export function markValues(marks: TitleMarks): Record<'priority' | Trailing | 't
     attachments: marks.attachments.show ? marks.attachments.text : off,
     labels: marks.labels.show ? marks.labels.text : off,
     time: marks.time.show ? copy[`titles.time.value.${marks.time.format}`] : off,
-    parent: marks.parent.show ? marks.parent.separator : off,
+    parent: marks.parent.show ? separatorSample(marks.parent.separator) : off,
   };
 }
 
@@ -165,10 +168,10 @@ export function titlesPage(
     };
   };
   /** The mark's default and a «Restore» for it: refused, or already the default, it does not act. */
-  const restoreRow = (value: string, next: TitleMarks, isDefault: boolean) => {
+  const restoreRow = (value: string, next: TitleMarks, isDefault: boolean, note?: string) => {
     const refused = isDefault ? undefined : refusalOf(marks, next);
     return (
-      <RowGroup>
+      <RowGroup note={note}>
         <ActionRow
           title={copy['titles.default']}
           value={value}
@@ -224,13 +227,14 @@ export function titlesPage(
               ),
             };
           })}
-          // The typed `!` groups hold for all three levels.
-          note={copy['titles.priority.note']}
         />
         {restoreRow(
           markValues(DEFAULT_TITLE_MARKS).priority,
           {...marks, priority: DEFAULT_TITLE_MARKS.priority},
           same(marks.priority, DEFAULT_TITLE_MARKS.priority),
+          // The typed `!` groups hold for all three levels; under the Default, so a level's popup
+          // pointer never crosses it (#779).
+          copy['titles.priority.note'],
         )}
       </>
     ),
@@ -309,7 +313,7 @@ export function titlesPage(
       {
         key: 'separator',
         label: copy['titles.field.separator'],
-        value: parent.separator,
+        value: separatorSample(parent.separator),
         fixed: slot,
         content: (
           <RowGroup note={typedNote(parent.separator, parent.show, 'titles.typed.separator')}>
@@ -344,7 +348,12 @@ export function titlesPage(
         ),
       },
     ],
-    after: restoreRow(markValues(DEFAULT_TITLE_MARKS).parent, {...marks, parent: DEFAULT_TITLE_MARKS.parent}, same(parent, DEFAULT_TITLE_MARKS.parent)),
+    // The default of all three parts, as Restore Default sets all three.
+    after: restoreRow(
+      [separatorSample(DEFAULT_TITLE_MARKS.parent.separator), DEFAULT_TITLE_MARKS.parent.cut, lengthLabel(DEFAULT_TITLE_MARKS.parent)].join(', '),
+      {...marks, parent: DEFAULT_TITLE_MARKS.parent},
+      same(parent, DEFAULT_TITLE_MARKS.parent),
+    ),
   };
 
   return {
@@ -377,10 +386,10 @@ type PriorityLevel = {key: string; title: string; value: string; popup: React.Re
 const OFF_CELL = '';
 
 /** Priority's levels, one row each that opens its switch and grid in a popup by the row, one at a time (#779, D195 A). */
-function PriorityLevels({levels, note}: {levels: PriorityLevel[]; note: string}): React.JSX.Element {
+function PriorityLevels({levels}: {levels: PriorityLevel[]}): React.JSX.Element {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <RowGroup note={note}>
+    <RowGroup>
       {levels.map(level => (
         <LevelRow key={level.key} level={level} open={open === level.key} onOpen={() => setOpen(level.key)} onClose={() => setOpen(null)} />
       ))}
