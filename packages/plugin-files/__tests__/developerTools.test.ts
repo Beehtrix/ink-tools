@@ -129,6 +129,14 @@ describe('the logs', () => {
     expect(text).toContain('a line');
   });
 
+  it('exports a text of its own kind beside the logs, as written (#790)', async () => {
+    const port = files();
+    const done = await developerTools(PLUGIN, port, () => AT).exportText('verify', 'matched: 1\n');
+    const path = `${EXPORT_FOLDER}/smart-pen-verify-20261209-170503.txt`;
+    expect(done).toEqual(ok(path));
+    expect(port.disk[path]).toBe('matched: 1\n');
+  });
+
   it('exports an empty log as a file with its header, never as nothing', async () => {
     const port = files();
     const done = await developerTools(PLUGIN, port, () => AT).exportLogs();

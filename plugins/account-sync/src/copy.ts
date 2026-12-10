@@ -224,6 +224,23 @@ export const copy = {
   'test.last.normal': 'Your own accounts',
   'test.last.value':
     '{mode}, {time}: {added} added, {changed} changed, {removed} removed, {failed} failed. It took {seconds} s and used {requests} of the {limit} Todoist requests allowed per 15 minutes.',
+  /** «Verify Sync» in the Developer Tools (#790): counts only, never a task's text. */
+  'verify.title': 'Verify Sync',
+  'verify.about': 'Compares Todoist with To-Do, changes nothing on either, and saves the counts to EXPORT.',
+  'verify.button': 'Verify',
+  'verify.done':
+    '{service} on Todoist, {tablet} on the tablet. {matched} matched, {duplicates} duplicated, {missingOnTablet} missing on the tablet, {missingOnService} missing on Todoist. {differ}',
+  'verify.same': 'No field differs.',
+  'verify.differ': 'Differ: {kinds}.',
+  'verify.saved': 'Saved to {path}.',
+  'verify.unsaved': 'The file was not saved: {reason}.',
+  'verify.kind.title': 'title',
+  'verify.kind.completed': 'done state',
+  'verify.kind.parent': 'parent',
+  'verify.kind.list': 'list',
+  'verify.kind.dueDate': 'due date',
+  'verify.kind.dueTime': 'due time',
+  'verify.kind.recurrence': 'repeat',
   /** «Remove What Account Sync Wrote» in Test Mode (#768): To-Do removes only the test project's tasks. */
   'remove.aboutTest': 'In Test Mode, this removes only the tasks in «{name}».',
   'remove.testOff': 'Turn off Test Mode to remove these rows.',

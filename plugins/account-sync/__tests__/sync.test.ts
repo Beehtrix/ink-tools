@@ -904,3 +904,45 @@ test('an OAuth Todoist sign-in syncs, is refreshed after one hour and saved befo
     expect(log).not.toContain(secret);
   }
 });
+
+describe('Verify Sync (#790)', () => {
+  const row = (localId: string, title: string) => ({localId, title, detail: '', due: null, completed: false, modified: 1, deleted: false});
+
+  test('it counts Todoist against the tablet and writes to neither side', async () => {
+    const real = createDeviceStores(rows(), () => NOW);
+    const wrote: string[] = [];
+    const refuse = (name: string) => async () => {
+      wrote.push(name);
+      throw new Error(`${name} is a write`);
+    };
+    const tasks = {
+      ...real.tasks,
+      list: async () => [row('l1', 'Buy milk'), row('l2', 'Buy milk')],
+      serviceIdOf: () => 'r1',
+      create: refuse('create'),
+      update: refuse('update'),
+      remove: refuse('remove'),
+      removeAll: undefined,
+    };
+    const net = network();
+    const bodies: string[] = [];
+    const fetch: SyncDevice['fetch'] = (url, init) => {
+      bodies.push(String(init?.body ?? ''));
+      return net.fetch(url, init);
+    };
+    const dev = device({stores: {...real, tasks}, fetch});
+    const counts = await createSyncRunner(dev).verify();
+    expect(counts).toMatchObject({service: 1, tablet: 2, matched: 1, duplicates: 1, missingOnTablet: 0, missingOnService: 0});
+    expect(wrote).toEqual([]);
+    expect(bodies.some(body => body.includes('commands'))).toBe(false);
+    // The log holds counts only, never a title.
+    expect(dev.lines.join('\n')).not.toContain('Buy milk');
+    expect(dev.lines.some(line => line.startsWith('[Bridge] verify: service 1'))).toBe(true);
+  });
+
+  test('signed out of Todoist, it says why and does not run', async () => {
+    const dev = device({secrets: {read: async () => null, remove: async () => {}, write: async () => {}}});
+    await expect(createSyncRunner(dev).verify()).rejects.toThrow();
+    expect(dev.lines.some(line => line.startsWith('[Bridge] verify: not run'))).toBe(true);
+  });
+});

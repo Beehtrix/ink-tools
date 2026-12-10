@@ -109,6 +109,8 @@ export type DeveloperTools = {
   onLines: (listener: (lines: string[]) => void) => () => void;
   /** Writes the run log to one file in the export folder; answers its path. */
   exportLogs: () => Promise<Result<string>>;
+  /** Writes `text` to one `<plugin>-<kind>-<stamp>.txt` in the export folder, as `exportLogs` does (#790). */
+  exportText: (kind: string, text: string) => Promise<Result<string>>;
 };
 
 /** A plugin as its PluginConfig.json names it. */
@@ -122,9 +124,9 @@ export function exportStamp(at: Date): string {
   return `${day}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}`;
 }
 
-/** The export's path: `<EXPORT>/<plugin>-logs-<stamp>.txt`, the plugin's name in lower case with dashes. */
-export function exportPath(plugin: string, at: Date, folder: string = EXPORT_FOLDER): string {
-  return `${folder}/${safeFileName(plugin.toLowerCase())}-logs-${exportStamp(at)}.txt`;
+/** The export's path: `<EXPORT>/<plugin>-<kind>-<stamp>.txt`, the plugin's name in lower case with dashes. */
+export function exportPath(plugin: string, at: Date, folder: string = EXPORT_FOLDER, kind = 'logs'): string {
+  return `${folder}/${safeFileName(plugin.toLowerCase())}-${kind}-${exportStamp(at)}.txt`;
 }
 
 /** The port's Result calls as the TextStore `loadSettings` reads through: a failure throws. */
@@ -189,20 +191,24 @@ export function developerTools(
 
   const newestFirst = (lines: string[]) => [...lines].reverse();
 
-  const exportLogs = async (): Promise<Result<string>> => {
-    const at = now();
-    const target = exportPath(plugin.name, at);
-    const lines = logLines();
-    const header = `${plugin.name} ${plugin.versionName}, logs exported ${exportStamp(at)}, ${lines.length} lines`;
+  const exportText = async (kind: string, text: string, at: Date = now()): Promise<Result<string>> => {
+    const target = exportPath(plugin.name, at, EXPORT_FOLDER, kind);
     const allowed = await (files.askWrite ?? askFileWrite)();
     if (!allowed.ok || !allowed.value) {
       const why = allowed.ok ? 'FILE:WRITE was not allowed' : `FILE:WRITE could not be asked: ${allowed.message}`;
       log(`developer tools: export failed: ${why}`);
       return fail(MODULE_CODE, why);
     }
-    const written = await files.writeText(target, [header, ...lines, ''].join('\n'));
-    log(written.ok ? `developer tools: logs exported to ${target}` : `developer tools: export failed: ${written.message}`);
+    const written = await files.writeText(target, text);
+    log(written.ok ? `developer tools: ${kind} exported to ${target}` : `developer tools: export failed: ${written.message}`);
     return written.ok ? ok(target) : written;
+  };
+
+  const exportLogs = (): Promise<Result<string>> => {
+    const at = now();
+    const lines = logLines();
+    const header = `${plugin.name} ${plugin.versionName}, logs exported ${exportStamp(at)}, ${lines.length} lines`;
+    return exportText('logs', [header, ...lines, ''].join('\n'), at);
   };
 
   return {
@@ -211,5 +217,6 @@ export function developerTools(
     lines: () => newestFirst(logLines()),
     onLines: listener => onLog(lines => listener(newestFirst(lines))),
     exportLogs,
+    exportText: (kind, text) => exportText(kind, text),
   };
 }

@@ -42,6 +42,7 @@ import {showToast} from '@ink-tools/ui-kit/toast';
 import {settingsSections} from './src/SettingsForm';
 import {useTitlesSection} from './src/TitlesPage';
 import {useTestMode} from './src/TestMode';
+import {VerifySyncRow, type SaveText} from './src/VerifySync';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
 import {createSecretStore, importSecretDrops, signOutOf, type SecretDrop} from './src/secretStore';
 import {Folder, loadSettings, saveSettings} from './src/settingsStore';
@@ -123,8 +124,11 @@ export default function App({
   folder?: Folder;
   /** Ink Tools Helper's state and the app in front (#771), read once as Settings opens; tests pass a fake. */
   foreground?: () => Promise<ForegroundState>;
-  /** The Developer Tools' store, log and export (#766); tests pass ui-kit's in-memory one. */
-  developer?: DeveloperToolsPort;
+  /**
+   * The Developer Tools' store, log and export (#766), and the export of «Verify Sync»'s counts
+   * (#790); tests pass ui-kit's in-memory one.
+   */
+  developer?: DeveloperToolsPort & {exportText?: SaveText};
   /**
    * Moves a sign-in sent from the phone in (#714): Import & Export's one-time page writes the drop
    * file, so Settings takes it when it opens, not only at the next sync. Tests pass a fake.
@@ -430,6 +434,7 @@ export default function App({
   const developerSections = useDeveloperTools({
     config: plugin,
     tools: developer,
+    rows: <VerifySyncRow sync={sync} save={developer.exportText} plugin={plugin} log={log} />,
     pages: [testMode.page],
     onTurnOff: testMode.turnOff,
     log: line => log(`[Bridge] ${line}`),

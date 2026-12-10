@@ -73,6 +73,7 @@ import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
 import {ConnectForm as AccountSyncConnectForm, ConnectSteps as AccountSyncConnectSteps} from '../../../plugins/account-sync/src/ConnectForm';
 import {useTitlesSection as useAccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
+import {VerifySyncRow as AccountSyncVerifyRow} from '../../../plugins/account-sync/src/VerifySync';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
 import {settingsSections as accountSyncSections} from '../../../plugins/account-sync/src/SettingsForm';
@@ -778,7 +779,8 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing,
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
   const testMode = useAccountSyncTestMode({settings, update: async () => {}, sync: ACCOUNT_SYNC_TEST_RUNNER, lastPass, modules, log: noop});
-  const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer, pages: [testMode.page]});
+  const rows = <AccountSyncVerifyRow sync={ACCOUNT_SYNC_VERIFY_RUNNER} save={ACCOUNT_SYNC_VERIFY_SAVE} plugin={accountSyncPlugin} log={noop} />;
+  const developerSections = useDeveloperTools({config: accountSyncPlugin, tools: developer, rows, pages: [testMode.page]});
   return (
     <AccountSyncSettings
       state={{kind: 'ready', sync}}
@@ -789,6 +791,14 @@ function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing,
   );
 }
 type AccountSyncLastPass = NonNullable<Parameters<typeof useAccountSyncTestMode>[0]['lastPass']>;
+/** Verify Sync's synthetic counts (#790): a long line, with a duplicate, an item missing on each side and two kinds that differ. */
+const ACCOUNT_SYNC_VERIFY_RUNNER = {
+  verify: async () => ({
+    service: 42, tablet: 43, matched: 40, duplicates: 1, missingOnTablet: 2, missingOnService: 1,
+    mismatches: {title: 0, completed: 0, parent: 0, list: 1, dueDate: 2, dueTime: 0, recurrence: 0},
+  }),
+};
+const ACCOUNT_SYNC_VERIFY_SAVE = async () => ({ok: true as const, value: '/storage/emulated/0/EXPORT/account-sync-verify-20261210-091500.txt'});
 const ACCOUNT_SYNC_TEST_RUNNER = {testProject: async () => ({done: 0, errors: []}), forgetState: async () => 'test' as const};
 /** One synthetic Test Mode pass (#768): 20 tasks pulled, one failed, in 4.2 s and 6 requests. */
 const ACCOUNT_SYNC_TEST_PASS: AccountSyncLastPass = {
@@ -1097,6 +1107,7 @@ export const SCREENS: ScreenRender[] = [
   {name: 'smart-pen-developer-logs', render: () => smartPen(DEVELOPER_LOGS, DEVELOPER_ON)},
   {name: 'account-sync-developer-tools', render: () => settingsAt(<AccountSyncScreen settings={accountSyncDefaults()} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, DEVELOPER_SECTION)},
   // Test Mode on (#768): its page, opened from the Developer Tools, with the last pass, and the banner over another page.
+  {name: 'account-sync-verify-sync', render: async () => { const tree = await settingsAt(<AccountSyncScreen settings={accountSyncDefaults()} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, DEVELOPER_SECTION); await pressIn(tree, accountSyncCopy['verify.title']); return tree; }},
   {name: 'account-sync-test-mode', render: () => settingsAt(<AccountSyncScreen settings={ACCOUNT_SYNC_TEST_MODE} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} lastPass={ACCOUNT_SYNC_TEST_PASS} />, [DEVELOPER_TEXT.section, accountSyncCopy['test.mode']])},
   {name: 'account-sync-test-mode-banner', render: () => settingsAt(<AccountSyncScreen settings={ACCOUNT_SYNC_TEST_MODE} runs={{}} signIns={{}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} developer={DEVELOPER_ON} />, accountSyncCopy['module.todo'])},
   {name: 'puzzles-developer-tools', render: () => puzzles('granted', PUZZLES_GAMES, [puzzlesCopy.settings, DEVELOPER_TEXT.section], PUZZLES_SPACE, DEVELOPER_ON)},

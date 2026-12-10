@@ -17,6 +17,9 @@ function fakeRunner(): SyncRunner & {syncNow: jest.Mock} {
     removeWritten: async () => ({removed: 0, errors: []}),
     testProject: async () => ({done: 0, errors: []}),
     forgetState: async () => 'normal',
+    verify: async () => {
+      throw new Error('not used here');
+    },
   };
 }
 

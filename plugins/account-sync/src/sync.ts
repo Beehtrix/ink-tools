@@ -59,6 +59,10 @@ import {
   scopedCalendarProvider,
   scopedProvider,
   scopedStore,
+  sendsTabletOnly,
+  tabletProvider,
+  verifyTasks,
+  VerifyCounts,
   clearTestProject,
   fillTestProject,
   TEST_FILL_TASKS,
@@ -470,6 +474,11 @@ export interface SyncRunner {
    * passes, so the next pass reads in full and links rows again by the ids they carry.
    */
   forgetState(): Promise<SyncMode>;
+  /**
+   * «Verify Sync» (#790): reads Todoist and the tablet's To-Do in the mode on now, pairs them as the
+   * sync does and counts what differs, between passes. It writes to neither side. Throws why it did not run.
+   */
+  verify(): Promise<VerifyCounts>;
   snapshot(): SyncSnapshot;
   subscribe(listener: (s: SyncSnapshot) => void): () => void;
 }
@@ -853,6 +862,47 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
     }
   };
 
+  /** Verify Sync's reads (#790): no create, update or remove of either side, and the state is not written. */
+  const verify = async (): Promise<VerifyCounts> => {
+    const stores = device.stores;
+    if (!stores) {
+      throw new Error('the To-Do is not reachable in this build');
+    }
+    const settings = await settingsNow();
+    const stored = await device.secrets.read('todoist');
+    if (stored === null) {
+      throw new Error(SIGNED_OUT);
+    }
+    const token = todoistSignInOf(device, stored);
+    const kept = await modeState(syncMode(settings));
+    if ('problem' in kept) {
+      throw new Error(kept.problem);
+    }
+    const titles: TitleSettings = {marks: titleMarksOf(settings), earlier: settings.earlierTitleMarks};
+    const todoist = createTodoistProvider({token, fetch: device.fetch, cache: kept.cache, titles, outbox: kept.outbox});
+    const project = testObjectOf(settings);
+    const [scoped, store] = project ? [scopedProvider(todoist, project), scopedStore(stores.tasks, project)] : [todoist, stores.tasks];
+    // The tablet sees Todoist through its limits, as the pass does, so a cut title is no mismatch (#676).
+    const provider = tabletProvider(scoped, store.limits);
+    const remotes = await provider.list();
+    const open = new Set(remotes.map(r => r.remoteId));
+    // A linked task done on Todoist is not in its open list: read it, so its row is matched, not missing.
+    for (const link of kept.state.links) {
+      if (!open.has(link.remoteId)) {
+        const done = await provider.get(link.remoteId);
+        if (done) {
+          remotes.push(done);
+        }
+      }
+    }
+    return verifyTasks(remotes, await store.list(), kept.state.links, {
+      marks: titles.marks,
+      serviceIdOf: store.serviceIdOf?.bind(store),
+      fromService: store.fromService?.bind(store),
+      policy: {firstLinked: kept.state.firstLinked.todo, sendTabletOnly: sendsTabletOnly(settings).todo},
+    });
+  };
+
   /** Removes the mode's two files and forgets it in memory, so the next pass reads it in full (#768). */
   const forget = async (): Promise<SyncMode> => {
     const mode = syncMode(await settingsNow());
@@ -873,6 +923,20 @@ export function createSyncRunner(device: SyncDevice): SyncRunner {
         },
         e => {
           log(`[Bridge] test project: ${action}: not run: ${(e as Error).message}`);
+          throw e;
+        },
+      );
+    },
+    verify() {
+      return between(verify).then(
+        counts => {
+          const {mismatches, ...totals} = counts;
+          const shown = (entries: [string, number][]) => entries.map(([name, n]) => `${name} ${n}`).join(', ');
+          log(`[Bridge] verify: ${shown(Object.entries(totals))}; mismatches: ${shown(Object.entries(mismatches))}`);
+          return counts;
+        },
+        e => {
+          log(`[Bridge] verify: not run: ${(e as Error).message}`);
           throw e;
         },
       );

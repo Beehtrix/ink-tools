@@ -20,6 +20,11 @@ import {credentialText} from '@ink-tools/sync-core/oauth';
 import {TODOIST_CLIENT} from '@ink-tools/sync-core/todoistSignIn';
 
 const DIR = '/data/plugins/bridge';
+/** Verify Sync's counts (#790): one duplicate, one item missing on each side, two fields that differ. */
+const VERIFIED = {
+  service: 3, tablet: 4, matched: 2, duplicates: 1, missingOnTablet: 1, missingOnService: 1,
+  mismatches: {title: 0, completed: 0, parent: 0, list: 0, dueDate: 1, dueTime: 0, recurrence: 1},
+};
 const folder = async () => ok(DIR);
 let files: Record<string, string>;
 let refuseWrites: boolean;
@@ -146,6 +151,7 @@ function fakeRunner() {
     removeWritten: jest.fn(async () => ({removed: 3, errors: []})),
     testProject: jest.fn(async () => ({done: 20, errors: []})),
     forgetState: jest.fn(async () => 'test' as const),
+    verify: jest.fn(async () => VERIFIED),
   };
   return {runner, publish};
 }
@@ -590,6 +596,49 @@ describe('Test Mode in the Developer Tools (#768)', () => {
     await pressNamed(tree, DEVELOPER_TEXT.turnOff);
     expect(stored().testMode).toBeUndefined();
     expect(banner(tree)).toHaveLength(0);
+  });
+});
+
+describe('Verify Sync in the Developer Tools (#790)', () => {
+  async function open(exportText?: jest.Mock) {
+    const {runner} = fakeRunner();
+    const tools = {...memoryDeveloperTools({show: true, detailed: false}), exportText};
+    let tree!: ReactTestRenderer;
+    await act(async () => {
+      tree = renderer.create(<App folder={folder as never} developer={tools} sync={runner} />);
+    });
+    openSection(tree, DEVELOPER_TEXT.section);
+    await act(async () => {});
+    return {tree, runner};
+  }
+  const shown = (tree: ReactTestRenderer) => tree.root.findAllByType(Text).map(node => [node.props.children].flat().join('')).join('\n');
+
+  test('the row runs the check, shows its counts in one line and saves them to EXPORT', async () => {
+    const exportText = jest.fn(async () => ({ok: true as const, value: '/storage/emulated/0/EXPORT/account-sync-verify-1.txt'}));
+    const {tree, runner} = await open(exportText);
+    expect(shown(tree)).toContain(copy['verify.about']);
+    await pressNamed(tree, copy['verify.title']);
+    expect(runner.verify).toHaveBeenCalledTimes(1);
+    expect(shown(tree)).toContain(
+      '3 on Todoist, 4 on the tablet. 2 matched, 1 duplicated, 1 missing on the tablet, 1 missing on Todoist. Differ: due date 1, repeat 1. Saved to /storage/emulated/0/EXPORT/account-sync-verify-1.txt.',
+    );
+    expect(exportText).toHaveBeenCalledWith('verify', expect.stringContaining('matched: 2'));
+  });
+
+  test('a check that did not run says why, and saves nothing', async () => {
+    const exportText = jest.fn();
+    const {tree, runner} = await open(exportText);
+    (runner.verify as jest.Mock).mockRejectedValueOnce(new Error('not signed in to Todoist'));
+    await pressNamed(tree, copy['verify.title']);
+    expect(shown(tree)).toContain('Verify Sync did not run: not signed in to Todoist.');
+    expect(exportText).not.toHaveBeenCalled();
+  });
+
+  test('a file that was not saved is said beside the counts', async () => {
+    const exportText = jest.fn(async () => ({ok: false as const, message: 'FILE:WRITE was not allowed'}));
+    const {tree} = await open(exportText);
+    await pressNamed(tree, copy['verify.title']);
+    expect(shown(tree)).toContain('The file was not saved: FILE:WRITE was not allowed.');
   });
 });
 
