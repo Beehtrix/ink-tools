@@ -2913,7 +2913,12 @@ def unguarded_answer(answer: dict, command: dict) -> dict:
 def device_resource(args) -> str | None:
     """The resource an adb call uses that another inkctl run must not use at the same time (#286):
     uiautomator (a screen dump; `Device.stream` takes no lock), the screen (a call that
-    can change it), or None for a call any number of runs may make at once."""
+    can change it), or None for a call any number of runs may make at once. The start and end
+    signal of a command (#430) is a broadcast to the Helper that presses and opens nothing, so it
+    takes no lock: under the screen lock, a run's start signal waited for another run's tap, and a tap
+    and a screen read in two runs no longer went at once."""
+    if args and args[0] == "shell" and f"--es op {ACTIVITY_OP} " in f"{args[-1]} ":
+        return None
     if any(str(arg).startswith(UIAUTOMATOR_RESOURCE) for arg in args):
         return UIAUTOMATOR_RESOURCE
     if args and args[0] == "shell" and any(str(arg).startswith(SCREEN_CHANGING) for arg in args[1:]):
