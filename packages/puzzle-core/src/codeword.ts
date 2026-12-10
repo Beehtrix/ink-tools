@@ -144,35 +144,52 @@ export function codewordSlots(size: number, white: readonly boolean[]): Codeword
   return slots;
 }
 
-/** Word indices by length, then by position and letter, ascending, for the fill. */
+/**
+ * Word indices by length, then by position and letter, ascending, for the fill. Only the lengths a
+ * slot asks for are indexed, the first time one does: the tablet has no JIT, and indexing every
+ * length of the list cost more than the fill (#803).
+ */
 interface FillIndex {
+  /** The vocabulary's words by their number of letters, in list order. */
   words: Map<number, string[]>;
   at: Map<number, Map<string, number[]>[]>;
+}
+
+/** A word's letters, counted as `[...word]` counts them, without making the array. */
+function letterCount(word: string): number {
+  let count = 0;
+  for (let i = 0; i < word.length; i++) {
+    const code = word.charCodeAt(i);
+    if (code < 0xdc00 || code > 0xdfff) count++;
+  }
+  return count;
 }
 
 function fillIndex(words: readonly string[]): FillIndex {
   const index: FillIndex = { words: new Map(), at: new Map() };
   for (const word of words) {
-    const chars = [...word];
-    const length = chars.length;
-    let list = index.words.get(length);
-    let at = index.at.get(length);
-    if (!list || !at) {
-      list = [];
-      at = chars.map(() => new Map<string, number[]>());
-      index.words.set(length, list);
-      index.at.set(length, at);
-    }
-    const id = list.length;
-    list.push(word);
-    chars.forEach((ch, p) => {
-      const bucket = (at as Map<string, number[]>[])[p];
-      const ids = bucket.get(ch);
-      if (ids) ids.push(id);
-      else bucket.set(ch, [id]);
-    });
+    const length = letterCount(word);
+    const list = index.words.get(length);
+    if (list) list.push(word);
+    else index.words.set(length, [word]);
   }
   return index;
+}
+
+/** The words of one length by position and letter: ids in list order, so each list is ascending. */
+function lettersAt(index: FillIndex, length: number): Map<string, number[]>[] {
+  const known = index.at.get(length);
+  if (known) return known;
+  const at = Array.from({ length }, () => new Map<string, number[]>());
+  (index.words.get(length) ?? []).forEach((word, id) => {
+    [...word].forEach((ch, p) => {
+      const ids = at[p].get(ch);
+      if (ids) ids.push(id);
+      else at[p].set(ch, [id]);
+    });
+  });
+  index.at.set(length, at);
+  return at;
 }
 
 function intersect(a: readonly number[], b: readonly number[]): number[] {
@@ -194,12 +211,12 @@ function intersect(a: readonly number[], b: readonly number[]): number[] {
 function fillCandidates(index: FillIndex, slot: CodewordSlot, letters: readonly string[], used: ReadonlySet<string>): string[] {
   const length = slot.cells.length;
   const words = index.words.get(length) ?? [];
-  const at = index.at.get(length);
+  const at = lettersAt(index, length);
   const lists: number[][] = [];
   for (let p = 0; p < length; p++) {
     const letter = letters[slot.cells[p]];
     if (!letter) continue;
-    const ids = at?.[p].get(letter);
+    const ids = at[p].get(letter);
     if (!ids) return [];
     lists.push(ids);
   }
@@ -214,6 +231,19 @@ function fillCandidates(index: FillIndex, slot: CodewordSlot, letters: readonly 
   return ids.map(id => words[id]).filter(word => !used.has(word));
 }
 
+/**
+ * The number of candidates of a slot with no letter yet, which `fillCandidates` would list: every
+ * word of its length but the used ones. Null when the slot has a letter. Each word of a list is
+ * there once (the word lists' test pins it), so a used word of the length removes one.
+ */
+function openCount(index: FillIndex, slot: CodewordSlot, letters: readonly string[], used: ReadonlySet<string>): number | null {
+  if (slot.cells.some(cell => letters[cell])) return null;
+  const length = slot.cells.length;
+  let count = index.words.get(length)?.length ?? 0;
+  for (const word of used) if (letterCount(word) === length) count--;
+  return count;
+}
+
 /** Fills every slot with a distinct word, most constrained slot first; null when the budget runs out. */
 function fillGrid(size: number, slots: readonly CodewordSlot[], index: FillIndex, random: Random): string[] | null {
   const letters = new Array<string>(size * size).fill('');
@@ -223,19 +253,26 @@ function fillGrid(size: number, slots: readonly CodewordSlot[], index: FillIndex
   const search = (): boolean => {
     if (--nodes < 0) return false;
     let best = -1;
-    let bestCandidates: string[] = [];
+    let bestCount = 0;
+    let bestCandidates: string[] | null = null;
     for (let s = 0; s < slots.length; s++) {
       if (chosen[s]) continue;
-      const candidates = fillCandidates(index, slots[s], letters, used);
-      if (candidates.length === 0) return false;
-      if (best < 0 || candidates.length < bestCandidates.length) {
+      // A slot with no letter yet is counted, not listed: listing every word of its length at each
+      // node cost most of the fill on the tablet (#803). The list is made once, for the slot chosen.
+      const open = openCount(index, slots[s], letters, used);
+      const candidates = open === null ? fillCandidates(index, slots[s], letters, used) : null;
+      const count = candidates ? candidates.length : (open as number);
+      if (count === 0) return false;
+      if (best < 0 || count < bestCount) {
         best = s;
+        bestCount = count;
         bestCandidates = candidates;
       }
     }
     if (best < 0) return true;
     const slot = slots[best];
-    for (const word of random.shuffle(bestCandidates).slice(0, FILL_BRANCH)) {
+    const listed = bestCandidates ?? fillCandidates(index, slot, letters, used);
+    for (const word of random.shuffle(listed).slice(0, FILL_BRANCH)) {
       const before = slot.cells.map(cell => letters[cell]);
       [...word].forEach((ch, p) => (letters[slot.cells[p]] = ch));
       chosen[best] = word;
@@ -274,87 +311,115 @@ export function solveCodeword(
   words: readonly string[],
   limit: number,
 ): CodewordSolveResult {
+  return codewordSolver(numbers, slots, words)(givens, limit);
+}
+
+/**
+ * `solveCodeword` for one grid, ready for any givens: the generator adds givens one at a time and
+ * solves again, and sorting the list by slot shape on every call cost more than the search on the
+ * tablet (#803). Each word is kept as its letters, as walking a string's letters is slow in Hermes.
+ */
+function codewordSolver(
+  numbers: readonly number[],
+  slots: readonly CodewordSlot[],
+  words: readonly string[],
+): (givens: ReadonlyMap<number, string>, limit: number) => CodewordSolveResult {
   const count = Math.max(0, ...numbers);
-  const byShape = new Map<string, string[]>();
+  const slotNumbers = slots.map(slot => slot.cells.map(cell => numbers[cell]));
+  const slotShapes = slotNumbers.map(nums => `${nums.length}:${shapeOf(nums)}`);
+  // Only the words whose shape a slot has, in list order: the shape of every word in the list cost
+  // more than the search on the tablet (#803).
+  const shapes = new Set(slotShapes);
+  const lengths = new Set(slotNumbers.map(nums => nums.length));
+  const byShape = new Map<string, string[][]>();
   for (const word of words) {
+    if (!lengths.has(letterCount(word))) continue;
     const chars = [...word];
     const key = `${chars.length}:${shapeOf(chars)}`;
+    if (!shapes.has(key)) continue;
     const list = byShape.get(key);
-    if (list) list.push(word);
-    else byShape.set(key, [word]);
+    if (list) list.push(chars);
+    else byShape.set(key, [chars]);
   }
-  const key = new Array<string>(count + 1).fill('');
-  const owner = new Map<string, number>();
-  for (const [n, letter] of givens) {
-    if (owner.has(letter)) throw new RangeError(`«${letter}» is given for two numbers`);
-    key[n] = letter;
-    owner.set(letter, n);
-  }
-  const slotNumbers = slots.map(slot => slot.cells.map(cell => numbers[cell]));
-  const fits = (word: string, nums: readonly number[]): boolean => {
-    let p = 0;
-    for (const ch of word) {
-      const n = nums[p++];
-      if (key[n] ? key[n] !== ch : owner.has(ch)) return false;
-    }
-    return true;
-  };
-  const candidates = slotNumbers.map(nums => (byShape.get(`${nums.length}:${shapeOf(nums)}`) ?? []).filter(word => fits(word, nums)));
-  const found: string[][] = [];
-  let nodes = SOLVE_NODES;
-  let exhausted = false;
+  const shaped = slotShapes.map(shape => byShape.get(shape) ?? []);
 
-  const search = (): boolean => {
-    if (--nodes < 0) {
-      exhausted = true;
+  return (givens, limit) => {
+    const key = new Array<string>(count + 1).fill('');
+    const owner = new Map<string, number>();
+    for (const [n, letter] of givens) {
+      if (owner.has(letter)) throw new RangeError(`«${letter}» is given for two numbers`);
+      key[n] = letter;
+      owner.set(letter, n);
+    }
+    const fits = (chars: readonly string[], nums: readonly number[]): boolean => {
+      for (let p = 0; p < chars.length; p++) {
+        const n = nums[p];
+        if (key[n] ? key[n] !== chars[p] : owner.has(chars[p])) return false;
+      }
       return true;
-    }
-    let best = -1;
-    let bestFits: string[] = [];
-    for (let s = 0; s < slotNumbers.length; s++) {
-      const nums = slotNumbers[s];
-      const open = nums.some(n => !key[n]);
-      const fitting: string[] = [];
-      for (const word of candidates[s]) {
-        if (fits(word, nums)) {
-          fitting.push(word);
-          if (open && best >= 0 && fitting.length >= bestFits.length) break;
-          if (!open) break;
+    };
+    const candidates = slotNumbers.map((nums, s) => shaped[s].filter(chars => fits(chars, nums)));
+    const found: string[][] = [];
+    let nodes = SOLVE_NODES;
+    let exhausted = false;
+
+    const search = (): boolean => {
+      if (--nodes < 0) {
+        exhausted = true;
+        return true;
+      }
+      let best = -1;
+      let bestFits: string[][] = [];
+      for (let s = 0; s < slotNumbers.length; s++) {
+        const nums = slotNumbers[s];
+        let open = false;
+        for (let p = 0; p < nums.length; p++) {
+          if (!key[nums[p]]) {
+            open = true;
+            break;
+          }
+        }
+        const fitting: string[][] = [];
+        for (const chars of candidates[s]) {
+          if (fits(chars, nums)) {
+            fitting.push(chars);
+            if (open && best >= 0 && fitting.length >= bestFits.length) break;
+            if (!open) break;
+          }
+        }
+        if (fitting.length === 0) return false;
+        if (open && (best < 0 || fitting.length < bestFits.length)) {
+          best = s;
+          bestFits = fitting;
         }
       }
-      if (fitting.length === 0) return false;
-      if (open && (best < 0 || fitting.length < bestFits.length)) {
-        best = s;
-        bestFits = fitting;
+      if (best < 0) {
+        found.push(key.slice(1));
+        return found.length >= limit;
       }
-    }
-    if (best < 0) {
-      found.push(key.slice(1));
-      return found.length >= limit;
-    }
-    const nums = slotNumbers[best];
-    for (const word of bestFits) {
-      const added: number[] = [];
-      let p = 0;
-      for (const ch of word) {
-        const n = nums[p++];
-        if (!key[n]) {
-          key[n] = ch;
-          owner.set(ch, n);
-          added.push(n);
+      const nums = slotNumbers[best];
+      for (const chars of bestFits) {
+        const added: number[] = [];
+        for (let p = 0; p < chars.length; p++) {
+          const n = nums[p];
+          if (!key[n]) {
+            key[n] = chars[p];
+            owner.set(chars[p], n);
+            added.push(n);
+          }
         }
+        const done = search();
+        for (const n of added) {
+          owner.delete(key[n]);
+          key[n] = '';
+        }
+        if (done) return true;
       }
-      const done = search();
-      for (const n of added) {
-        owner.delete(key[n]);
-        key[n] = '';
-      }
-      if (done) return true;
-    }
-    return false;
+      return false;
+    };
+    if (limit > 0) search();
+    return { count: exhausted ? null : found.length, keys: found };
   };
-  if (limit > 0) search();
-  return { count: exhausted ? null : found.length, keys: found };
 }
 
 /**
@@ -385,9 +450,10 @@ export function generateCodeword(seed: string, size: number, difficulty: Difficu
     const numbers = letters.map(letter => (letter ? key.indexOf(letter) + 1 : 0));
 
     const givens = new Map<number, string>();
+    const solve = codewordSolver(numbers, slots, list.words);
     let unique = false;
     while (!unique) {
-      const result = solveCodeword(numbers, slots, givens, list.words, 2);
+      const result = solve(givens, 2);
       if (result.count === null) break;
       if (result.count === 1) {
         unique = true;

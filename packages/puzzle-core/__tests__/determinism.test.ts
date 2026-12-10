@@ -1,4 +1,4 @@
-import { digest, generateArrowword, generateBinairo, generateCalcudoku, generateCodeword, generateCrossword, generateFillIn, generateFutoshiki, generateHitori, generateKakuro, generateLightUp, generateMaze, generateNonogram, generateSlitherlink, generateStarBattle, generateSudoku, generateWordSearch } from '../src';
+import { codewordFromCode, digest, generateArrowword, generateBinairo, generateCalcudoku, generateCodeword, generateCrossword, generateFillIn, generateFutoshiki, generateHitori, generateKakuro, generateLightUp, generateMaze, generateNonogram, generateSlitherlink, generateStarBattle, generateSudoku, generateWordSearch } from '../src';
 import { CLUE_BANKS } from '../src/clues-data';
 import { WORD_LISTS } from '../src/words-data';
 import { maskedClueBank } from '../testing/clue-bank';
@@ -30,6 +30,11 @@ const PINNED: readonly [string, () => unknown, string][] = [
   ['futoshiki 5 x 5 medium', () => generateFutoshiki('P1', 5, 'medium'), 'c23829d8'],
   ['futoshiki 7 x 7 hard', () => generateFutoshiki('P1', 7, 'hard'), '4cc1d288'],
   ['codeword 13 EN medium', () => generateCodeword('P1', 13, 'medium', WORD_LISTS.en), '60b2f276'],
+  // The Hard codes the tablet timed before the fill was made faster (#803): the same grids after it.
+  ['codeword CW-13EN-H-MGS15PNR', () => codewordFromCode('CW-13EN-H-MGS15PNR', WORD_LISTS), 'b0c5c77e'],
+  ['codeword CW-13EN-H-NQHR7T3B', () => codewordFromCode('CW-13EN-H-NQHR7T3B', WORD_LISTS), '1b906f31'],
+  ['codeword 13 PT hard', () => generateCodeword('MGS15PNR', 13, 'hard', WORD_LISTS.pt), 'ed48e4c8'],
+  ['codeword 13 DE hard', () => generateCodeword('NQHR7T3B', 13, 'hard', WORD_LISTS.de), 'cb202838'],
   ['calcudoku 6 x 6 medium', () => generateCalcudoku('P1', 6, 'medium'), 'b816208a'],
   ['fill-in pt medium', () => generateFillIn('P1', 'medium', WORD_LISTS.pt), '5f277c78'],
   ['light up 10 x 10 hard', () => generateLightUp('P1', { width: 10, height: 10 }, 'hard'), 'fe009ec1'],
