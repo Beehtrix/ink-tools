@@ -8,7 +8,7 @@ enum MenuKey: CaseIterable {
     // The Edit menu's order (#521): Find follows the items after the pasteboard's.
     case undo, redo
     case duplicate, addToClipboard, copyAsText, copyNoteAsText, movePageUp, movePageDown
-    case find, findNext, findPrevious
+    case find, findAndReplace, findNext, findPrevious
     case pages, headings, keywords
     case continuousScroll, contactSheet
     case actualSize, zoomIn, zoomOut, zoomToFit, zoomToWidth
@@ -23,6 +23,8 @@ enum MenuKey: CaseIterable {
         case .undo: KeyboardShortcut("z")
         case .redo: KeyboardShortcut("z", modifiers: [.command, .shift])
         case .find: KeyboardShortcut("f")
+        // TextEdit's and Pages' key for Find and Replace (#344).
+        case .findAndReplace: KeyboardShortcut("f", modifiers: [.command, .option])
         case .findNext: KeyboardShortcut("g")
         case .findPrevious: KeyboardShortcut("g", modifiers: [.command, .shift])
         // Duplicate's key in Finder, Keynote and Preview (#335).
@@ -67,8 +69,8 @@ enum MenuKey: CaseIterable {
     var menu: ShortcutGroup {
         switch self {
         case .openFromTablet: .file
-        case .undo, .redo, .find, .findNext, .findPrevious, .duplicate, .addToClipboard, .copyAsText, .copyNoteAsText,
-            .movePageUp, .movePageDown:
+        case .undo, .redo, .find, .findAndReplace, .findNext, .findPrevious, .duplicate, .addToClipboard, .copyAsText,
+            .copyNoteAsText, .movePageUp, .movePageDown:
             .edit
         case .pages, .headings, .keywords, .continuousScroll, .contactSheet, .actualSize, .zoomIn, .zoomOut,
             .zoomToFit, .zoomToWidth, .showStyle:
@@ -86,6 +88,7 @@ enum MenuKey: CaseIterable {
         case .undo: Copy.undoBare
         case .redo: Copy.redoBare
         case .find: Copy.findItem
+        case .findAndReplace: Copy.findAndReplaceItem
         case .findNext: Copy.findNext
         case .findPrevious: Copy.findPrevious
         case .duplicate: Copy.duplicate

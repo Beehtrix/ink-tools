@@ -183,8 +183,8 @@ struct NotebookView: View {
                     VStack(spacing: 0) {
                         // The bar shows a result once there is a query, as Preview shows nothing
                         // before one, or the field while the toolbar's is out of the window.
-                        if let text, text.findShown, !text.query.isEmpty || !text.fieldInToolbar {
-                            FindBar(text: text) { pageFocused = true }
+                        if let text, text.findShown, text.replacing || !text.query.isEmpty || !text.fieldInToolbar {
+                            FindBar(text: text, editor: editor) { pageFocused = true }
                         }
                         // A refused edit is taken back, and the bar says why until dismissed (#314).
                         if let editor { EditorRefusalBar(editor: editor, live: live) }

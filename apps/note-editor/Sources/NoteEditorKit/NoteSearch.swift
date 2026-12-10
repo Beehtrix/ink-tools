@@ -154,6 +154,14 @@ public struct NoteSearch: Sendable, Equatable {
         current = matches.isEmpty ? nil : 0
     }
 
+    /// Shows matches found elsewhere, the text boxes' of Find and Replace (#344), with the one at
+    /// `current` current, kept inside the list.
+    public mutating func show(_ query: String, _ matches: [FindMatch], current: Int) {
+        self.query = query
+        self.matches = matches
+        self.current = matches.isEmpty ? nil : min(max(current, 0), matches.count - 1)
+    }
+
     public mutating func next() {
         guard let current, !matches.isEmpty else { return }
         self.current = (current + 1) % matches.count

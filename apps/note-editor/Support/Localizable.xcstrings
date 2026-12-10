@@ -406,6 +406,16 @@
         }
       }
     },
+    "A text box was not changed: replacing would leave it empty. Delete the box instead." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A text box was not changed: replacing would leave it empty. Delete the box instead."
+          }
+        }
+      }
+    },
     "A text box, a shape, a crop or a picture also names its keys in its own bar, and Tab reaches a size handle. Escape sends a text box, and cancels a shape, a crop or a picture." : {
       "localizations" : {
         "en" : {
@@ -1848,6 +1858,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Find Previous"
+          }
+        }
+      }
+    },
+    "Find and Replace…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Find and Replace…"
           }
         }
       }
@@ -3373,6 +3393,16 @@
         }
       }
     },
+    "Replace All" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace All"
+          }
+        }
+      }
+    },
     "Replace Image" : {
       "localizations" : {
         "en" : {
@@ -3389,6 +3419,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Replace Image…"
+          }
+        }
+      }
+    },
+    "Replace with" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replace with"
           }
         }
       }
@@ -4103,6 +4143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Text Box"
+          }
+        }
+      }
+    },
+    "Text Boxes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text Boxes"
           }
         }
       }

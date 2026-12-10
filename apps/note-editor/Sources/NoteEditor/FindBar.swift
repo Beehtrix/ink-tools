@@ -22,6 +22,13 @@ final class NoteText {
         didSet { find() }
     }
     private(set) var search = NoteSearch()
+    /// Find and Replace is shown (#344): the find looks in the typed text boxes alone.
+    private(set) var replacing = false
+    /// The Replace field's text.
+    var replacement = ""
+    /// The text boxes Find and Replace looks in, and each match's box and occurrence in it.
+    @ObservationIgnored private var boxes: [TextDraft] = []
+    @ObservationIgnored private var found: [(box: TextDraft, occurrence: Int)] = []
     /// What the find looks in (#359); each change finds again.
     var scope = FindScope.allText {
         didSet { find() }
@@ -52,6 +59,10 @@ final class NoteText {
     }
 
     func find() {
+        guard !replacing else {
+            findInBoxes(current: query == search.query ? search.current ?? 0 : 0)
+            return
+        }
         let words = index?.words ?? []
         places = scope == .allText ? .success(FindPlaces()) : read(scope)
         if case .success(let places) = places {
@@ -102,12 +113,72 @@ final class NoteText {
 
     /// Edit › Find: shows the bar and puts the focus in the find field.
     func showFind() {
+        if replacing {
+            replacing = false
+            find()
+        }
         findShown = true
         focusRequest += 1
     }
 
+    /// Edit › Find and Replace (#344): the bar with its Replace row, over `boxes`.
+    func showReplace(_ boxes: [TextDraft]) {
+        replacing = true
+        findShown = true
+        focusRequest += 1
+        refresh(boxes: boxes)
+    }
+
+    /// The text boxes changed: an edit, an Undo or a newer copy of the note.
+    func refresh(boxes: [TextDraft]) {
+        self.boxes = boxes
+        if replacing { find() }
+    }
+
+    private func findInBoxes(current: Int) {
+        found = boxes.flatMap { box in
+            TextReplacement.ranges(of: query, in: box.text).indices.map { (box: box, occurrence: $0) }
+        }
+        let matches = found.map { match in
+            let edited = match.box.editing?.box
+            let frame = edited.map {
+                CGRect(x: $0.left, y: $0.top, width: $0.right - $0.left, height: $0.bottom - $0.top)
+            }
+            return FindMatch(page: match.box.page, box: frame ?? .null)
+        }
+        search.show(query, matches, current: current < matches.count ? current : 0)
+    }
+
+    /// Whether Replace and Replace All have something to act on, as in TextEdit.
+    var hasMatch: Bool { search.current != nil }
+
+    /// Replace: the current match, then the next one.
+    func replace(in editor: NoteEditor) {
+        guard replacing, let current = search.current, found.indices.contains(current) else { return }
+        let match = found[current]
+        let text = TextReplacement.replacing(query, with: replacement, in: match.box.text, occurrence: match.occurrence)
+        // A box that would be left empty stays as it is, and the find moves past it.
+        let sent = editor.replaceText(of: match.box, with: text)
+        boxes = editor.textBoxes()
+        // A replacement that holds the query is not found again: the find moves past it.
+        let past = sent ? TextReplacement.ranges(of: query, in: replacement).count : 1
+        findInBoxes(current: current + past)
+    }
+
+    /// Replace All: one edit for each box that holds the query, which Undo takes back one by one.
+    func replaceAll(in editor: NoteEditor) {
+        guard replacing else { return }
+        // shortcut: one Undo step per box; group them if Replace All over many boxes is undone often.
+        for box in boxes where !TextReplacement.ranges(of: query, in: box.text).isEmpty {
+            editor.replaceText(of: box, with: TextReplacement.replacing(query, with: replacement, in: box.text))
+        }
+        boxes = editor.textBoxes()
+        findInBoxes(current: 0)
+    }
+
     func closeFind() {
         findShown = false
+        replacing = false
         query = ""
     }
 
@@ -118,6 +189,10 @@ final class NoteText {
     var status: String {
         let query = query.trimmingCharacters(in: .whitespaces)
         if query.isEmpty { return "" }
+        if replacing {
+            return search.current.map { Copy.matchOfIn($0 + 1, search.matches.count, Copy.textBoxes) }
+                ?? Copy.noResultsIn(Copy.textBoxes)
+        }
         switch places {
         case .failure: return Copy.findScopeFailed(scope)
         case .success(let places) where !places.holds(scope): return Copy.findScopeEmpty(scope)
@@ -402,10 +477,55 @@ struct FindBar: View {
     static let inset = EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12)
 
     @Bindable var text: NoteText
+    /// The note's edits, for the Replace row; nil for a note that cannot be edited.
+    var editor: NoteEditor?
     /// Gives the keyboard focus back to the pages when the bar closes.
     let closed: () -> Void
 
+    /// Between the find and the replace rows.
+    private static let rowSpacing: CGFloat = 6
+
     var body: some View {
+        VStack(alignment: .leading, spacing: Self.rowSpacing) {
+            findRow
+            if text.replacing, let editor { replaceRow(editor) }
+        }
+        .controlSize(.small)
+        .padding(Self.inset)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+        .onExitCommand(perform: close)
+        .onChange(of: text.indexer.state) { text.find() }
+        .onChange(of: editor?.revision) { refreshBoxes() }
+        .onChange(of: editor?.pending) { refreshBoxes() }
+        // VoiceOver hears the count as it changes, not each page of the reading.
+        .onChange(of: text.status) { _, status in
+            if !status.isEmpty, text.replacing || text.index != nil {
+                AccessibilityNotification.Announcement(status).post()
+            }
+        }
+    }
+
+    private func refreshBoxes() {
+        if text.replacing, let editor { text.refresh(boxes: editor.textBoxes()) }
+    }
+
+    private func replaceRow(_ editor: NoteEditor) -> some View {
+        HStack(spacing: 8) {
+            TextField(Copy.replaceWith, text: $text.replacement)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: FindField.toolbarWidth)
+                .onSubmit { text.replace(in: editor) }
+            Group {
+                Button(Copy.replaceMatch) { text.replace(in: editor) }
+                Button(Copy.replaceAll) { text.replaceAll(in: editor) }
+            }
+            .disabled(!text.hasMatch)
+        }
+        .disabled(!editor.canReplaceText)
+    }
+
+    private var findRow: some View {
         HStack(spacing: 8) {
             if !text.fieldInToolbar {
                 // As wide as the toolbar's field, narrowing first so the status keeps its words.
@@ -432,35 +552,30 @@ struct FindBar: View {
             // What the find looks in, behind the filter symbol Mail's message list uses, filled
             // while it narrows; the status names the scope, so the bar fits a narrow window (#359).
             // A borderless menu draws its glyph as a template, so a tint would not show.
-            Menu {
-                Picker(Copy.findScope, selection: $text.scope) {
-                    ForEach(FindScope.allCases, id: \.self) { Text(Copy.findScope($0)).tag($0) }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label(
-                    Copy.findScope,
-                    systemImage: text.scope == .allText
-                        ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-            }
-            .labelStyle(.iconOnly)
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .help(Copy.lookIn(text.scope))
-            .accessibilityValue(Copy.findScope(text.scope))
+            // Find and Replace looks in the text boxes alone, so it has no other scope to pick.
+            if !text.replacing { scopeMenu }
             Button(Copy.done, action: close)
         }
-        .controlSize(.small)
-        .padding(Self.inset)
-        .background(.bar)
-        .overlay(alignment: .bottom) { Divider() }
-        .onExitCommand(perform: close)
-        .onChange(of: text.indexer.state) { text.find() }
-        // VoiceOver hears the count as it changes, not each page of the reading.
-        .onChange(of: text.status) { _, status in
-            if !status.isEmpty, text.index != nil { AccessibilityNotification.Announcement(status).post() }
+    }
+
+    private var scopeMenu: some View {
+        Menu {
+            Picker(Copy.findScope, selection: $text.scope) {
+                ForEach(FindScope.allCases, id: \.self) { Text(Copy.findScope($0)).tag($0) }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label(
+                Copy.findScope,
+                systemImage: text.scope == .allText
+                    ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
         }
+        .labelStyle(.iconOnly)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(Copy.lookIn(text.scope))
+        .accessibilityValue(Copy.findScope(text.scope))
     }
 
     private func close() {
@@ -530,11 +645,17 @@ struct FindMarks: View {
 /// front (#322).
 struct FindCommands: View {
     @FocusedValue(\.noteText) private var text
+    @FocusedValue(\.noteEditor) private var editor
 
     var body: some View {
         Menu(Copy.findMenu) {
             Button(Copy.findItem) { text?.showFind() }
                 .keyboardShortcut(MenuKey.find)
+            Button(Copy.findAndReplaceItem) {
+                if let editor { text?.showReplace(editor.textBoxes()) }
+            }
+            .keyboardShortcut(MenuKey.findAndReplace)
+            .disabled(editor == nil)
             Button(Copy.findNext) { text?.next() }
                 .keyboardShortcut(MenuKey.findNext)
                 .disabled(text?.search.matches.isEmpty != false)

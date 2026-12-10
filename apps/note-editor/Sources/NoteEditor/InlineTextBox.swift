@@ -85,6 +85,9 @@ struct InlineTextBox: View {
             // typed, a new one the lines of the template under it.
             .background(.white)
             .focused($focused)
+            .background(
+                TextBoxSpelling(noteLanguage: viewer.editor?.base.header["FILE_RECOGN_LANGUAGE"], focused: focused)
+            )
             .accessibilityLabel(Copy.textBoxDraft)
             .onKeyPress(ModeKeys.endText) {
                 viewer.escapeText()

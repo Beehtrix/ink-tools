@@ -97,6 +97,12 @@ by the write path of [`AGENTS.md`](AGENTS.md#the-write-path).
   Delete or the row's menu removes it with the helper's `deleteKeyword`, and the field below adds a
   typed keyword to the page in view with `insertKeyword`; the list shows each one at once, and its
   undo is the backup kept before its send, so a lassoed keyword keeps its place.
+- Edit › Find and Replace… (Option-Command-F) adds a Replace row to the find bar and finds only in
+  typed text boxes, marking the whole box ([#344](https://github.com/martonpaulo/ink-tools/issues/344)).
+  Replace changes the current match and moves to the next; Replace All sends one edit per box, each
+  with its own Undo; a replacement that would empty a box is refused. Ink is never read or changed.
+  The text box being typed is spell checked by the Mac, in the note's recognition language when the
+  checker has it.
 - The find bar's filter button, Look In, narrows the find, its symbol filled while it does, and the count names it, «1 of 2 in Headings» ([#359](https://github.com/martonpaulo/ink-tools/issues/359)): All Text, Keywords (a keyword's own
   text, marked by its lassoed box; a typed one goes to its page), Headings (the words inside a
   Heading's box) or Stars (pages with a five-star mark drawn with the pen, a `fiveStarsSignal`

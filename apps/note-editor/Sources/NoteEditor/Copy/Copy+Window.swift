@@ -21,6 +21,13 @@ nonisolated extension Copy {
 
     static let findMenu = String(localized: "Find")
     static let findItem = String(localized: "Find…")
+    static let findAndReplaceItem = String(localized: "Find and Replace…")
+    static let replaceWith = String(localized: "Replace with")
+    static let replaceMatch = String(localized: "Replace")
+    static let replaceAll = String(localized: "Replace All")
+    static let textBoxes = String(localized: "Text Boxes")
+    static let replaceWouldEmptyBox = String(
+        localized: "A text box was not changed: replacing would leave it empty. Delete the box instead.")
     static let findNext = String(localized: "Find Next")
     static let findPrevious = String(localized: "Find Previous")
     static let findInNote = String(localized: "Find in Note")
