@@ -79,13 +79,13 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 
 - Ink Tools features use only public services and the user's own accounts, never one of the owner's private apps (Panoram, for one); every account connection is off until the person connects it in Settings, its row showing «Connect» ([`docs/plugin-scope.md`](docs/plugin-scope.md#rules-for-every-feature), owner, 2026-11-26).
 
-- **Research before building.** Before creating anything new here, search for tools and projects that already do it — device plugins, sideloaded Android apps (especially ones built for the Supernote), GitHub code, CLIs, services. Prefer reusing or basing on an existing one; we build new only because nothing existing satisfies what we want, and we say which gap forces it. Study how the device and third-party software behave before designing against them. (`bench-code-reuse` and `bench-code-third-party` own the method.)
-- **Public wording.** The repository is public: write a device fact by what it is and how it was seen («observed device behaviour», «device data», «measured on the tablet»), never by the method used on vendor software, and name a vendor internal only where code needs it; `registry/items/` is the one home of internal names. `scripts/public_wording.py` holds the forbidden terms and fails on them (gate `wording`, [#408](https://github.com/martonpaulo/ink-tools/issues/408)).
+- **Research before building**: search for existing tools first (device plugins, Supernote apps, GitHub, CLIs, services) and build new only for a named gap, as `bench-code-reuse` and `bench-code-third-party` define.
+- **Public wording**: write device facts as [`docs/supernote.md` › Public wording](docs/supernote.md#public-wording) says; `scripts/public_wording.py` fails on the forbidden terms ([#408](https://github.com/martonpaulo/ink-tools/issues/408)).
 - Preserve behavior outside the task and unrelated or uncommitted user changes.
 - Follow the patterns this project already repeats. When a change would break a recorded pattern or establish a new one, stop and ask first, naming the existing pattern, the proposed one, and why the existing one does not fit.
 - When a change sets or fixes a pattern, the same delivery adds the cheapest automatic check that guards it: a lint or type rule, a test over the repository, a gate script. A larger check becomes its own issue ([martonpaulo/skill-deck#732](https://github.com/martonpaulo/skill-deck/issues/732)).
 - Prefer the smallest correct, readable, reversible solution that is cheap to operate.
-- A feature that writes to disk, holds much memory or downloads data shows its size, asks before it grows past its bound and frees it in one action: [`docs/product.md` › Constraints](docs/product.md#constraints), each place a row of [`docs/storage.md`](docs/storage.md) ([#485](https://github.com/martonpaulo/ink-tools/issues/485)).
+- Disk, memory and downloads follow [`docs/product.md` › Constraints](docs/product.md#constraints) ([#485](https://github.com/martonpaulo/ink-tools/issues/485)).
 - Keep one owner and one source of truth for each business rule, state, default, and copy value, outside presentation and adapter layers. Derive values instead of storing synchronized copies; model invalid states explicitly.
 - Deliver large changes in reviewable, executable increments. Implement errors, states, accessibility, and tests with the behavior.
 - Never return a success-shaped default (zero, an empty list, `ok`) for a value that failed or is missing; show or raise the failure. A result that is really empty stays empty ([#758](https://github.com/martonpaulo/skill-deck/issues/758)).
@@ -117,7 +117,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 - Prefer clear types and simple control flow.
 - Comment non-obvious constraints, linking official documentation when a workaround must stay visible.
 - Update the smallest canonical documentation section when a durable contract changes; never create empty documentation.
-- A divergence answer goes in the newer issue's Clarify. A decision that changes a durable rule rewrites the document that owns it, which keeps only the current rule with a short `#N` link, and adds one row to the `## Decision index` of `docs/decisions.md`, the only home of decision history. An ADR is the owning document only for architecture. No issue, wiki page or long-lived comment serves as a decision register.
+- Record a decision as the header of [`docs/decisions.md`](docs/decisions.md) says.
 - Each limit the owner sets is one row of the product definition's `## Limits the owner set`, in the same commit; a relaxed limit keeps its row as «replaced» ([martonpaulo/skill-deck#738](https://github.com/martonpaulo/skill-deck/issues/738)).
 - README: the recorded `Display name` is the H1. Links to the live project are allowed. The rest
   follows `bench-project-standards`'s `references/public-surface-style.md`.
@@ -146,7 +146,7 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 
 - Every Ink Tools decision is asked and answered on the vision artifact (<https://claude.ai/artifact/KtFTFK5Wu46RZ2K7y8rDty>, store `choices`); the Inbox carries only actions.
 - Tablet test rounds are batched: the agent drives every step over `inkctl`, and the owner does only the pen steps.
-- An issue whose code landed and whose only open lines need the tablet stays open with `status: needs-device-check`, and its agent-driven checks join the next batched round; a turned-Manta or other-model layout is proved by renders, not the tablet ([rule](docs/architecture.md#device-checks-and-layouts), owner, 2026-12-09).
+- An issue whose code landed and whose only open lines need the tablet stays open with `status: needs-device-check` ([rule](docs/architecture.md#device-checks-and-layouts)).
 
 ## Configuration and repository hygiene
 
@@ -162,7 +162,7 @@ Project process rules (owner, 2026-11-16, [`docs/decisions.md`](docs/decisions.m
 - Add or update focused tests for changed behavior, regressions, persistence, migrations, security, and critical accessibility, at stable seams.
 - Every test, fixture, example and demo or default data holds synthetic data only: no real person's name, address, email, username or account, least of all the owner's. Person-shaped data comes from one shared list in the project, in its order; add a person there, never at the call site.
 - Gate selection, repository-wide checkers, the shared `bench-setup` copies (`text_check.py`, `run_suites.sh`, `dry_check.py`) and the shell rules: [`docs/architecture.md` › Gates and checks](docs/architecture.md#gates-and-checks); read it before changing a gate or a check.
-- Run the smallest check while iterating. Before each commit, run the full suite and repository validation when the full suite takes about 90 seconds or less; otherwise run the suites that cover a change or list its directory, let CI run the full suite, read its result with `bench-github-publishing`'s `scripts/ci_result.py <sha>` before reporting done, and require zero failures and zero warnings. Use a real integration only when local tests cannot prove the contract.
+- Run the smallest check while iterating; before a commit, run what [`docs/architecture.md` › Gates and checks](docs/architecture.md#gates-and-checks) says, and require zero failures and zero warnings.
 - When a change alters behavior, run the real application with its native diagnostics and observe the changed behavior. Green tests are not seeing it run.
 - Before investigating or reporting a suspected defect, read `docs/answered-suspicions.md`; after measuring one that is not a defect, add its row there, as `bench-setup`'s `references/product-definition.md` defines.
 - Report skips, blockers, residual risk, what was verified manually, and what remains unverified.

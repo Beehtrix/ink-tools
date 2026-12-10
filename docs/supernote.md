@@ -7,6 +7,7 @@ learns one; a plugin's own brief keeps only what is specific to it.
 
 ## Contents
 
+- [Public wording](#public-wording)
 - [The owner's tablet](#the-owners-tablet)
 - [Screen and units](#screen-and-units)
 - [Greys and colours](#greys-and-colours)
@@ -15,6 +16,14 @@ learns one; a plugin's own brief keeps only what is specific to it.
 - [Files and sync](#files-and-sync)
 - [Note file format](#note-file-format)
 - [Network and ADB](#network-and-adb)
+
+## Public wording
+
+The repository is public: write a device fact by what it is and how it was seen («observed device
+behaviour», «device data», «measured on the tablet»), never by the method used on vendor software,
+and name a vendor internal only where code needs it; `registry/items/` is the one home of internal
+names. `scripts/public_wording.py` holds the forbidden terms and fails on them (gate `wording`,
+[#408](https://github.com/martonpaulo/ink-tools/issues/408)).
 
 ## The owner's tablet
 

@@ -87,7 +87,7 @@ Before editing under a path, read the file its row names. A module with rules of
 - Prefer clear types and simple control flow.
 - Comment non-obvious constraints, linking official documentation when a workaround must stay visible.
 - Update the smallest canonical documentation section when a durable contract changes; never create empty documentation.
-- A divergence answer goes in the newer issue's Clarify. A decision that changes a durable rule rewrites the document that owns it, which keeps only the current rule with a short `#N` link, and adds one row to the `## Decision index` of `docs/decisions.md`, the only home of decision history. An ADR is the owning document only for architecture. No issue, wiki page or long-lived comment serves as a decision register.
+- Record a decision as the header of [`docs/decisions.md`](../../docs/decisions.md) says.
 - Each limit the owner sets is one row of the product definition's `## Limits the owner set`, in the same commit; a relaxed limit keeps its row as «replaced» ([martonpaulo/skill-deck#738](https://github.com/martonpaulo/skill-deck/issues/738)).
 - README: the recorded `Display name` is the H1. Links to the live project are allowed. The rest
   follows the `skd-project-standards` skill's `references/public-surface-style.md`.

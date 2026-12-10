@@ -3,6 +3,11 @@
 The history of consequential decisions. Each current rule lives where the last column says; this
 page is the only home of decision history.
 
+A divergence answer goes in the newer issue's Clarify. A decision that changes a durable rule
+rewrites the document that owns it, which keeps only the current rule with a short `#N` link, and
+adds one row to the Decision index below. An ADR is the owning document only for architecture. No
+issue, wiki page or long-lived comment serves as a decision register.
+
 ## Contents
 
 - [Decision index](#decision-index)
