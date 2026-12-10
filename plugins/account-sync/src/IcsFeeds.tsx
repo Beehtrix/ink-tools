@@ -25,66 +25,16 @@ export type IcsFeedsProps = {
   enabled: boolean;
 };
 
-export function IcsFeeds({
-  settings,
-  onChange,
-  enabled,
-}: IcsFeedsProps): React.JSX.Element {
-  const [draft, setDraft] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-  const full = settings.icsFeeds.length >= MAX_ICS_FEEDS;
-  const add = () => {
-    try {
-      onChange(addIcsFeed(settings, draft));
-      setDraft('');
-      setProblem(null);
-    } catch {
-      setProblem(copy['ics.invalid']);
-    }
-  };
-  // A disabled control says why, in words (interface rule 16, #233).
-  const why = !enabled
-    ? copy['ics.off']
-    : full
-    ? format('ics.full', {max: String(MAX_ICS_FEEDS)})
-    : undefined;
+/**
+ * The page's one group, as the element itself and not a component around it, so the page's
+ * `PagedColumn` pages it row by row (#548).
+ */
+export function icsFeeds({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Element {
   return (
     // The page's bar already says «ICS Feeds», so the group has no caption (#715).
     <RowGroup>
       {/* First on the page, so the handwriting keyboard never covers «Add Feed» (#567). */}
-      <View key="add" style={styles.add}>
-        <View style={shared.row}>
-          <TextInput
-            accessibilityLabel={copy['ics.field']}
-            value={draft}
-            editable={enabled && !full}
-            onChangeText={text => {
-              setDraft(text);
-              setProblem(null);
-            }}
-            onSubmitEditing={add}
-            placeholder={copy['ics.field']}
-            placeholderTextColor={metrics.placeholder}
-            selectionColor={metrics.selection}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            returnKeyType="done"
-            style={[shared.outline, shared.text, styles.field]}
-          />
-          <Button
-            label={copy['ics.add']}
-            disabled={!enabled || full || draft.trim() === ''}
-            onPress={add}
-          />
-        </View>
-        {why !== undefined && <Text style={shared.text}>{why}</Text>}
-        {problem !== null && (
-          <Text accessibilityRole="alert" style={shared.text}>
-            {problem}
-          </Text>
-        )}
-      </View>
+      <AddFeed key="add" settings={settings} onChange={onChange} enabled={enabled} />
       {settings.icsFeeds.length === 0 ? (
         <ListRow title={copy['ics.empty']} />
       ) : (
@@ -105,6 +55,63 @@ export function IcsFeeds({
         })
       )}
     </RowGroup>
+  );
+}
+
+/** The address field, «Add Feed», and why either is off or refused. */
+function AddFeed({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Element {
+  const [draft, setDraft] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const full = settings.icsFeeds.length >= MAX_ICS_FEEDS;
+  const add = () => {
+    try {
+      onChange(addIcsFeed(settings, draft));
+      setDraft('');
+      setProblem(null);
+    } catch {
+      setProblem(copy['ics.invalid']);
+    }
+  };
+  // A disabled control says why, in words (interface rule 16, #233).
+  const why = !enabled
+    ? copy['ics.off']
+    : full
+    ? format('ics.full', {max: String(MAX_ICS_FEEDS)})
+    : undefined;
+  return (
+    <View style={styles.add}>
+      <View style={shared.row}>
+        <TextInput
+          accessibilityLabel={copy['ics.field']}
+          value={draft}
+          editable={enabled && !full}
+          onChangeText={text => {
+            setDraft(text);
+            setProblem(null);
+          }}
+          onSubmitEditing={add}
+          placeholder={copy['ics.field']}
+          placeholderTextColor={metrics.placeholder}
+          selectionColor={metrics.selection}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          returnKeyType="done"
+          style={[shared.outline, shared.text, styles.field]}
+        />
+        <Button
+          label={copy['ics.add']}
+          disabled={!enabled || full || draft.trim() === ''}
+          onPress={add}
+        />
+      </View>
+      {why !== undefined && <Text style={shared.text}>{why}</Text>}
+      {problem !== null && (
+        <Text accessibilityRole="alert" style={shared.text}>
+          {problem}
+        </Text>
+      )}
+    </View>
   );
 }
 

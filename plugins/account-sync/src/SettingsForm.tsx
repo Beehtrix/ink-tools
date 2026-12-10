@@ -34,7 +34,7 @@ import {
 } from '@ink-tools/sync-core/settings';
 import {TEST_OBJECT_NAME} from '@ink-tools/sync-core';
 import {copy, format, joinNames, plural} from './copy';
-import {IcsFeeds} from './IcsFeeds';
+import {icsFeeds} from './IcsFeeds';
 import {confirm} from '@ink-tools/sn-adapter/official';
 import type {Ask, Connect, ModuleRow, ProviderSignIn} from './SettingsShell';
 import {statusLine} from './statusText';
@@ -310,7 +310,7 @@ export function calendarPages(
       // A page whose controls are all off says so on its row, not only after a tap (interface rule 16).
       value: !(on && settings.providers.ics) ? copy['ics.offValue'] : feeds ? plural('ics.count', feeds) : copy['ics.none'],
       grows: true,
-      content: <IcsFeeds settings={settings} onChange={onChange} enabled={on && settings.providers.ics} />,
+      content: icsFeeds({settings, onChange, enabled: on && settings.providers.ics}),
     },
   ];
   return {pages};
