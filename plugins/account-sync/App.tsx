@@ -40,7 +40,7 @@ import {lastErrorLine, progressOf, shownTime} from './src/statusText';
 import {changedModules, moduleLive} from './src/moduleLive';
 import {showToast} from '@ink-tools/ui-kit/toast';
 import {settingsSections} from './src/SettingsForm';
-import {useTitlesSection} from './src/TitlesPage';
+import {titlesPage} from './src/TitlesPage';
 import {useTestMode} from './src/TestMode';
 import {VerifySyncRow, type SaveText} from './src/VerifySync';
 import {ModuleRow, SettingsShell, ShellState} from './src/SettingsShell';
@@ -404,8 +404,8 @@ export default function App({
     providerLines: dropNotice ? [dropNotice] : [],
     blocking: [saveProblem && !saveProblem.modules.length ? saveProblem.line : null, synced.problem && format('sync.problem', {reason: synced.problem})].filter((line): line is string => Boolean(line)),
   });
-  // Called on every render, as a hook must; its section shows once the settings are read (#705).
-  const titles = useTitlesSection(
+  // «Task Titles ›», a page of To-Do (#779); a refused mark is never saved, so leaving never asks.
+  const titles = titlesPage(
     titleMarksOf(settings ?? defaultSettings()),
     marks => {
       if (settings) {
@@ -443,8 +443,7 @@ export default function App({
     <SettingsShell
       state={state}
       banner={testMode.banner}
-      // A refused «Task Titles» edit asks first (#681).
-      onClose={() => titles.leave(exit)}
+      onClose={exit}
       sections={onConnect =>
         settings
           ? settingsSections({

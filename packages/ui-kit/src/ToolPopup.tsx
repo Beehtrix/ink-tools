@@ -239,18 +239,32 @@ export const POPUP_GRID_COLUMNS =
  * choice, one every `popupCellPitch`, its touch target the whole pitch; the chosen one wears the
  * selection border and is `selected`; one that cannot be chosen is dashed and grey, its reason its hint.
  */
-export function PopupGrid({choices, value, onChoose}: {choices: PopupChoice[]; value: string; onChoose: (key: string) => void}): React.JSX.Element {
+export function PopupGrid({
+  choices,
+  value,
+  onChoose,
+  wrap = false,
+}: {
+  choices: PopupChoice[];
+  value: string;
+  onChoose: (key: string) => void;
+  /**
+   * On a page rather than in a popup: the cells fill the page's width and wrap, one every touch
+   * target, so a page of three grids fits one screen on the Nomad (#779).
+   */
+  wrap?: boolean;
+}): React.JSX.Element {
   const rows: PopupChoice[][] = [];
   choices.forEach((choice, index) => {
-    if (index % POPUP_GRID_COLUMNS === 0) {
+    if (wrap ? index === 0 : index % POPUP_GRID_COLUMNS === 0) {
       rows.push([]);
     }
     rows[rows.length - 1].push(choice);
   });
   return (
-    <View style={styles.grid}>
+    <View style={wrap ? styles.pageGrid : styles.grid}>
       {rows.map(row => (
-        <View key={row[0].key} style={styles.gridRow}>
+        <View key={row[0].key} style={[styles.gridRow, wrap && styles.gridWrap]}>
           {row.map(choice => {
             const chosen = choice.key === value;
             const disabled = choice.disabled !== undefined;
@@ -262,7 +276,7 @@ export function PopupGrid({choices, value, onChoose}: {choices: PopupChoice[]; v
                 accessibilityHint={choice.disabled}
                 accessibilityState={{selected: chosen, disabled}}
                 disabled={disabled}
-                style={styles.cellTarget}
+                style={wrap ? styles.pageCellTarget : styles.cellTarget}
                 onPress={() => onChoose(choice.key)}>
                 <View style={[styles.cell, disabled && shared.disabledOutline]}>
                   <Text style={[shared.text, disabled && shared.disabledText]}>{choice.label}</Text>
@@ -295,6 +309,8 @@ export function PopupAction({label, accessibilityLabel, disabled, onPress}: {lab
 
 /** Half the room a cell's touch target takes past its ring on each side. */
 const CELL_SPILL = (metrics.popupCellPitch - metrics.popupCell) / 2;
+/** The same on a page, whose cells come one every touch target (#779). */
+const PAGE_CELL_SPILL = (metrics.touchTarget - metrics.popupCell) / 2;
 
 const styles = StyleSheet.create({
   anchor: {position: 'absolute'},
@@ -319,7 +335,11 @@ const styles = StyleSheet.create({
   content: {paddingHorizontal: metrics.popupInset - metrics.border},
   grid: {marginHorizontal: -CELL_SPILL, paddingVertical: CELL_SPILL},
   gridRow: {flexDirection: 'row'},
+  gridWrap: {flexWrap: 'wrap'},
   cellTarget: {width: metrics.popupCellPitch, height: metrics.popupCellPitch, alignItems: 'center', justifyContent: 'center'},
+  // Inside the screen padding: an edge cell's target never reaches into it (#779).
+  pageGrid: {paddingVertical: PAGE_CELL_SPILL},
+  pageCellTarget: {width: metrics.touchTarget, height: metrics.touchTarget, alignItems: 'center', justifyContent: 'center'},
   cell: {
     width: metrics.popupCell,
     height: metrics.popupCell,

@@ -72,7 +72,7 @@ import {copy as diagnosticsCopy} from '../../../plugins/ink-tools-probe/src/copy
 import type {ProbeOutcome} from '../../../plugins/ink-tools-probe/src/probe';
 import {connectProblem as accountSyncConnect, SettingsShell as AccountSyncSettings} from '../../../plugins/account-sync/src/SettingsShell';
 import {ConnectForm as AccountSyncConnectForm, ConnectSteps as AccountSyncConnectSteps} from '../../../plugins/account-sync/src/ConnectForm';
-import {useTitlesSection as useAccountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
+import {titlesPage as accountSyncTitles} from '../../../plugins/account-sync/src/TitlesPage';
 import {VerifySyncRow as AccountSyncVerifyRow} from '../../../plugins/account-sync/src/VerifySync';
 import {DEFAULT_TITLE_MARKS} from '@ink-tools/sync-core';
 import {SIGN_IN_FORMS as ACCOUNT_SYNC_SIGN_IN_FORMS} from '../../../plugins/account-sync/src/signInForms';
@@ -775,7 +775,7 @@ const DEVELOPER_SECTION = [DEVELOPER_TEXT.section];
 const DEVELOPER_LOGS = [DEVELOPER_TEXT.section, DEVELOPER_TEXT.logs];
 /** Account Sync's Settings with these settings, runs, sign-ins and title marks, as App draws it (#411, #705). */
 function AccountSyncScreen({settings, runs, signIns, sync, marks, helperMissing, developer = DEVELOPER_OFF, lastPass, live = {}}: {settings: AccountSyncSettingsValue; runs: object; signIns: object; sync: AccountSyncSync; marks: TitleMarks; helperMissing?: boolean; developer?: DeveloperToolsPort; lastPass?: AccountSyncLastPass; live?: Partial<Record<string, AccountSyncLive>>}) {
-  const titles = useAccountSyncTitles(marks, noop);
+  const titles = accountSyncTitles(marks, noop);
   const modules = accountSyncRows(settings, {todo: [], calendar: []}, runs, signIns, noop, noop);
   // Test Mode's rows and banner (#768), with a runner that does nothing.
   const testMode = useAccountSyncTestMode({settings, update: async () => {}, sync: ACCOUNT_SYNC_TEST_RUNNER, lastPass, modules, log: noop});
@@ -813,8 +813,9 @@ type AccountSyncSync = typeof SYNC & {running: boolean; removal?: 'running'};
 const accountSyncLines = (settings: AccountSyncSettingsValue, input: Omit<Parameters<typeof accountSyncLive>[0], 'on'>) => accountSyncLive({on: settings.modules, ...input});
 const accountSync = (settings: AccountSyncSettingsValue, runs = {}, signIns = {}, sync: AccountSyncSync = SYNC, section?: string | string[], marks: TitleMarks = DEFAULT_TITLE_MARKS, live = {}) =>
   settingsAt(<AccountSyncScreen settings={settings} runs={runs} signIns={signIns} sync={sync} marks={marks} live={live} />, section);
-const TITLES = accountSyncCopy['titles.title'];
-const TITLE_MARKS = accountSyncCopy['titles.marks'];
+/** «Task Titles ›», a page of To-Do (#779), then one of its marks' pages. */
+const TITLES = [accountSyncCopy['module.todo'], accountSyncCopy['titles.title']];
+const titleMark = (...labels: string[]) => [...TITLES, ...labels];
 /** Smart Pen's Settings, read and every module on, with `section` open (#705). */
 /** A gesture's Settings page: the «Gestures» section, then the gesture's row (#715, #738). */
 const gestureSection = (gesture: Gesture) => [smartPenGestureCopy['settings.title'], smartPenGestureCopy[`gesture.${gesture}`]];
@@ -1045,19 +1046,20 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-error', render: () => mount(<AccountSyncSettings state={{kind: 'error', reason: 'The plugin folder did not answer.', onRetry: noop}} onClose={noop} />)},
   {name: 'account-sync-needs-connect', render: () => mount(<Needs problem={accountSyncConnect({id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: noop})} onClose={noop} />)},
   {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
-  // Each group of the titles opens as its own page (#715, #738): the longest ones, and both previews.
-  {name: 'account-sync-titles-preview', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.preview']])},
-  {name: 'account-sync-titles-marks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLE_MARKS)},
-  {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.priority']])},
+  // Each mark opens its own page (#779, owner D190 A); Priority shows its three levels.
+  {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority']))},
+  {name: 'account-sync-titles-comments', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.comments']))},
+  {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.parent']))},
+  {name: 'account-sync-titles-separator', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.parent'], accountSyncCopy['titles.field.separator']))},
+  {name: 'account-sync-titles-length', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.parent'], accountSyncCopy['titles.field.parentLength']))},
+  {name: 'account-sync-titles-time', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.time']), {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h'}})},
+  // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
+  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.repeat']), {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
+  // A saved set with two marks the same: the page names the fields, and the clashing choices are off (#681).
+  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.comments']), {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}})},
   // The automatic sync's two intervals, pages of the To-Do section (#764).
   {name: 'account-sync-interval-background', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.background']])},
   {name: 'account-sync-interval-open', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [accountSyncCopy['module.todo'], accountSyncCopy['interval.open']])},
-  {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.parent']])},
-  {name: 'account-sync-titles-time', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLES, accountSyncCopy['titles.time']], {...DEFAULT_TITLE_MARKS, time: {show: true, format: '24h'}})},
-  // Every mark on, the time in 12 hours, and a repeat mark the keyboard types, so its warning shows (#681).
-  {name: 'account-sync-titles-all', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.marks.preview']], {...DEFAULT_TITLE_MARKS, repeat: {show: true, text: '~'}, time: {show: true, format: '12h'}, labels: {show: true, text: '#'}})},
-  // Two marks the same and one empty: the page names the fields and saves nothing (#681).
-  {name: 'account-sync-titles-refused', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, [TITLE_MARKS, accountSyncCopy['titles.comments']], {...DEFAULT_TITLE_MARKS, comments: {...DEFAULT_TITLE_MARKS.comments, text: '🔁'}, attachments: {...DEFAULT_TITLE_MARKS.attachments, text: ''}})},
   {name: 'account-sync-connect-phone', render: () => mount(<AccountSyncConnectSteps provider={{id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: noop}} form={ACCOUNT_SYNC_TODOIST_FORM} onClose={noop} />)},
   {name: 'account-sync-connect-form', render: () => mount(<AccountSyncConnectForm provider={{id: 'icloud', name: 'iCloud', signIn: {state: 'signedOut'}, onSignOut: noop, onConnect: async () => {}}} form={ACCOUNT_SYNC_ICLOUD_FORM} onClose={noop} />)},
   {name: 'ui-kit-loading', render: () => mount(<LoadingView title="Account Sync" onClose={() => {}} />)},

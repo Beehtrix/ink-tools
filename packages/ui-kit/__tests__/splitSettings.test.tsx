@@ -399,6 +399,39 @@ describe('SplitSettings with sub-pages (#738)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it("opens a sub-page's own pages, its rows after its content, and goes back one page at a time (#779)", () => {
+    windowOf(MANTA);
+    const nested: SettingsSection[] = [
+      {
+        ...WITH_PAGES[0],
+        pages: [
+          {
+            key: 'inner',
+            label: 'Inner sample',
+            content: <Text style={shared.text}>Inner body</Text>,
+            pages: [{key: 'deep', label: 'Deep sample', value: 'Deep value', content: <Text style={shared.text}>Deep body</Text>}],
+            after: <Text style={shared.text}>Inner after</Text>,
+          },
+        ],
+      },
+    ];
+    let tree!: ReactTestRenderer;
+    act(() => {
+      tree = renderer.create(<SplitSettings title="Sample Tool" sections={nested} onClose={jest.fn()} />);
+    });
+    press(tree, 'Inner sample');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Inner body', 'Deep sample', 'Inner after']));
+    press(tree, 'Deep sample, Deep value');
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Deep sample', 'Deep body']));
+    expect(texts(tree)).not.toContain('Inner body');
+    act(() => {
+      backPress?.();
+    });
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Inner body', 'Deep sample']));
+    press(tree, BACK_LABEL);
+    expect(texts(tree)).toContain('First body');
+  });
+
   it('closes the sub-page when another section opens on two panes', () => {
     windowOf(MANTA);
     const tree = mountPages();

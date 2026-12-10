@@ -4,7 +4,7 @@
  * screen reader's focus moved into it and back to its row.
  */
 import React, {useState} from 'react';
-import {AccessibilityInfo, Dimensions, Pressable, Text, View} from 'react-native';
+import {AccessibilityInfo, Dimensions, Pressable, StyleSheet, Text, View} from 'react-native';
 import renderer, {act, type ReactTestRenderer} from 'react-test-renderer';
 import {useBackKey} from '../src/backKey';
 import {catchBackKey} from '../src/backKeyTest';
@@ -61,6 +61,15 @@ describe('placePopup (#777)', () => {
 
   it('holds four cells in a row of its grid, as the pen popover', () => {
     expect(POPUP_GRID_COLUMNS).toBe(4);
+  });
+
+  it('on a page, puts every cell in one wrapping row instead of rows of four (#779)', () => {
+    const choices = 'abcdefg'.split('').map(key => ({key, label: key.toUpperCase()}));
+    const tree = mount(<PopupGrid choices={choices} value="a" onChoose={() => {}} wrap />);
+    const rows = tree.root.findAll(node => typeof node.type === 'string' && StyleSheet.flatten(node.props.style)?.flexDirection === 'row');
+    expect(rows).toHaveLength(1);
+    expect(StyleSheet.flatten(rows[0].props.style).flexWrap).toBe('wrap');
+    expect(rows[0].findAll(node => node.props.accessibilityRole === 'button' && typeof node.type === 'string')).toHaveLength(7);
   });
 });
 

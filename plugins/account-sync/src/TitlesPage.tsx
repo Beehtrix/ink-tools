@@ -1,18 +1,31 @@
 /**
- * The «Task Titles» page (#681): which Todoist fields the tablet's To-Do titles show, and with
- * which characters, with a live preview and Restore Defaults. Every change is checked with
- * sync-core's `titleMarksProblems`: a set that reads back without doubt is saved at once and the
- * next pass rewrites the titles; a refused one stays on the page with the reason, naming the
- * fields, and the saved marks stay as they were. It is a section of Account Sync's two-pane
- * Settings (#705): the sample and the state stay above its pages. A refused draft lasts while
- * Settings is open, through any section; the × and Back ask before they drop it (`leave`).
+ * «Task Titles ›», a page of To-Do (#779): which Todoist fields the tablet's To-Do titles show, and
+ * with which characters. One row per mark, its value at the trailing edge; each row opens the
+ * mark's own page (owner D190 A), where a mark with several levels, Priority, shows every level with
+ * its own symbol choice. A symbol is a tap on a grid of sync-core's `TITLE_MARK_SYMBOLS`, never
+ * typed: a plugin field cannot paste and the handwriting keyboard writes no emoji (#681). Every
+ * choice saves at once and the next pass rewrites the titles; a choice that `titleMarksProblems`
+ * would refuse is disabled with the reason, so no refused set ever exists.
  */
-import React, {useState} from 'react';
-import {StyleSheet, Text, TextInput, View} from 'react-native';
-import {ChoiceList, ConfirmedRow, metrics, PreviewFrame, RowGroup, shared, SwitchRow, TaskPreview, type SettingsSection} from '@ink-tools/ui-kit';
+import React from 'react';
+import {StyleSheet, Text, View} from 'react-native';
+import {
+  ActionRow,
+  ChoiceList,
+  ConfirmedRow,
+  metrics,
+  PopupGrid,
+  PreviewFrame,
+  RowGroup,
+  shared,
+  SwitchRow,
+  TaskPreview,
+  type PopupChoice,
+  type SettingsSubPage,
+} from '@ink-tools/ui-kit';
 import {confirm} from '@ink-tools/sn-adapter/official';
-import {DEFAULT_TITLE_MARKS, PRIORITY_LEVELS, tabletTitle, titleMarksProblems} from '@ink-tools/sync-core';
-import type {Mark, TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
+import {DEFAULT_TITLE_MARKS, PARENT_LENGTH_CHOICES, PRIORITY_LEVELS, tabletTitle, TITLE_MARK_SYMBOLS, titleMarksProblems} from '@ink-tools/sync-core';
+import type {TitleField, TitleMarks, TitleMarksProblem, TitleParts} from '@ink-tools/sync-core';
 import {copy, format, type CopyKey} from './copy';
 import type {Ask} from './SettingsShell';
 
@@ -55,31 +68,7 @@ export function previewParts(): {key: CopyKey; parts: TitleParts}[] {
   ];
 }
 
-/** The samples each section's preview shows: the marks it sets, so each preview fits one screen (#715). */
-const TITLE_SAMPLES: readonly CopyKey[] = ['titles.sample.plain', 'titles.sample.p1', 'titles.sample.p2', 'titles.sample.p3', 'titles.sample.subtask', 'titles.sample.longParent'];
-
 const fieldName = (field: TitleField) => copy[`titles.field.${field}`];
-
-/** The lines the slot under the bar keeps for the state, so a refusal never moves the page. */
-const SLOT_LINES = 2;
-
-/** The slot's refusal: «Not saved:», the first reason, how many more, and what the titles keep. */
-export function refusalText(problems: readonly TitleMarksProblem[]): string {
-  const more = problems.length > 1 ? format('titles.refused.more', {count: String(problems.length - 1)}) : '';
-  return format('titles.refused', {reason: problemText(problems[0]), more});
-}
-
-/** The fields of the Subtasks page. */
-const PARENT_FIELDS: readonly TitleField[] = ['separator', 'cut', 'parentLength'];
-
-/**
- * The problems with those about `fields`, a page's own, first, so a page never opens on the
- * refusal of a field it does not show (#715); the order is otherwise kept.
- */
-export function pageProblemsFirst(problems: readonly TitleMarksProblem[], fields: readonly TitleField[]): TitleMarksProblem[] {
-  const own = (problem: TitleMarksProblem) => problem.fields.some(field => fields.includes(field));
-  return [...problems.filter(own), ...problems.filter(problem => !own(problem))];
-}
 
 /** A refusal in one sentence, naming its field or its two fields. */
 export function problemText(problem: TitleMarksProblem): string {
@@ -87,7 +76,39 @@ export function problemText(problem: TitleMarksProblem): string {
   return format(`titles.problem.${problem.problem}`, {first, second: second ?? ''});
 }
 
-export function useTitlesSection(
+/**
+ * Why `next` cannot be saved: the first problem it has that the saved marks do not, so a choice is
+ * refused only for what it would break, never for an older file's own problem.
+ */
+export function refusalOf(saved: TitleMarks, next: TitleMarks): string | undefined {
+  const before = new Set(titleMarksProblems(saved).map(problem => JSON.stringify(problem)));
+  const fresh = titleMarksProblems(next).find(problem => !before.has(JSON.stringify(problem)));
+  return fresh && problemText(fresh);
+}
+
+/** The symbols a mark's grid offers: sync-core's list, and the saved one when it is not in it, never dropped. */
+export function symbolsFor(saved: string): readonly string[] {
+  return saved && !TITLE_MARK_SYMBOLS.includes(saved) ? [...TITLE_MARK_SYMBOLS, saved] : TITLE_MARK_SYMBOLS;
+}
+
+const lengthLabel = ({min, max}: {min: number; max: number}) => format('titles.parent.lengthChoice', {min: String(min), max: String(max)});
+
+/** Each mark's row value: its characters, or «Off» (#779). */
+export function markValues(marks: TitleMarks): Record<'priority' | Trailing | 'time' | 'parent', string> {
+  const off = copy['titles.off'];
+  const shown = PRIORITIES.filter(key => marks.priority[key].show).map(key => marks.priority[key].text);
+  return {
+    priority: shown.length ? shown.join(' ') : off,
+    repeat: marks.repeat.show ? marks.repeat.text : off,
+    comments: marks.comments.show ? marks.comments.text : off,
+    attachments: marks.attachments.show ? marks.attachments.text : off,
+    labels: marks.labels.show ? marks.labels.text : off,
+    time: marks.time.show ? copy[`titles.time.value.${marks.time.format}`] : off,
+    parent: marks.parent.show ? marks.parent.separator : off,
+  };
+}
+
+export function titlesPage(
   /** The saved marks. */
   marks: TitleMarks,
   /** Saves a set that reads back without doubt. */
@@ -95,76 +116,215 @@ export function useTitlesSection(
   ask: Ask = confirm,
   /** A save that failed: the slot says it, never «Saved» (#774). */
   saveProblem?: string,
-): Pick<SettingsSection, 'fixed' | 'content' | 'pages' | 'after'> & {marks: SettingsSection; leave: (then: () => void) => void} {
-  // The last edit while Settings is open, refused or saved; the saved marks until the first one.
-  const [edited, setDraft] = useState<TitleMarks | null>(null);
-  const draft = edited ?? marks;
-  const problems = titleMarksProblems(draft);
+): SettingsSubPage {
+  const values = markValues(marks);
   const everything = previewParts().find(sample => sample.key === 'titles.sample.all')!;
-  const edit = (next: TitleMarks) => {
-    setDraft(next);
-    if (!titleMarksProblems(next).length) {
-      onChange(next);
-    }
-  };
-  // Settings' × and Back: a refused draft never reached the saved marks, so they ask before it is lost (#681).
-  // With nothing refused it leaves at once, in the same press.
-  const leave = (then: () => void) => {
-    if (!problems.length) {
-      then();
-      return;
-    }
-    ask(copy['titles.discard'], copy['titles.discard.yes'], copy.cancel).then(answer => {
-      if (!answer.ok) {
-        console.log(`[Bridge] titles: the discard dialog did not show: ${answer.message}`);
-      } else if (answer.value) {
-        then();
-      }
-    });
-  };
-  const priority = (key: Priority, mark: Mark) => edit({...draft, priority: {...draft.priority, [key]: mark}});
-  const trailing = (key: Trailing, mark: Partial<TitleMarks['comments']>) => edit({...draft, [key]: {...draft[key], ...mark}});
-  const parent = (part: Partial<TitleMarks['parent']>) => edit({...draft, parent: {...draft.parent, ...part}});
-  // A fixed slot on each section and each page that edits: the sample with every mark, then the
-  // state, so typing never repaginates. A page names its own fields' problem first (#715).
-  const slotFor = (fields: readonly TitleField[]) => (
+  const ownProblem = titleMarksProblems(marks)[0];
+  // Above every page: the sample with every mark, then the state, so a choice shows at once.
+  const slot = (
     <View style={styles.slot}>
       <PreviewFrame>
-        <TaskPreview title={tabletTitle(everything.parts, draft)} />
+        <TaskPreview title={tabletTitle(everything.parts, marks)} />
       </PreviewFrame>
-      <Text accessibilityRole={problems.length || saveProblem ? 'alert' : undefined} style={shared.subtitle} numberOfLines={SLOT_LINES}>
-        {problems.length ? refusalText(pageProblemsFirst(problems, fields)) : saveProblem ?? copy['titles.saved']}
+      <Text accessibilityRole={ownProblem || saveProblem ? 'alert' : undefined} style={shared.subtitle} numberOfLines={2}>
+        {saveProblem ?? (ownProblem ? problemText(ownProblem) : copy['titles.saved'])}
       </Text>
     </View>
   );
-  const slot = slotFor([]);
-  // A preview of the samples `shows` picks; it edits nothing, so it needs no slot above it.
-  // Each section's preview has its own name, so two pages never share one title (#715).
-  const preview = (label: string, shows: (sample: CopyKey) => boolean) => ({
-    key: 'preview',
-    label,
-    content: (
-      <View style={styles.slot}>
-        <PreviewFrame>
-          {previewParts()
-            .filter(({key}) => shows(key))
-            .map(({key, parts}) => (
-              <TaskPreview key={key} title={tabletTitle(parts, draft)} />
-            ))}
-        </PreviewFrame>
-        <Text style={shared.subtitle}>{copy['titles.preview.note']}</Text>
-      </View>
-    ),
-  });
-  return {
-    leave,
+  const save = (next: TitleMarks) => {
+    if (!refusalOf(marks, next)) {
+      onChange(next);
+    }
+  };
+  /** The grid of one mark's symbols: each choice that would be refused, disabled with its reason. */
+  const grid = (field: TitleField, value: string, on: boolean, offReason: string, apply: (symbol: string) => TitleMarks) => {
+    const choices: PopupChoice[] = symbolsFor(value).map(symbol => ({
+      key: symbol,
+      label: symbol,
+      accessibilityLabel: format('titles.choose.symbol', {symbol, field: fieldName(field)}),
+      disabled: !on ? offReason : symbol === value ? undefined : refusalOf(marks, apply(symbol)),
+    }));
+    return <PopupGrid key={`${field}-grid`} choices={choices} value={value} onChoose={symbol => save(apply(symbol))} wrap />;
+  };
+  /** A switch whose turning on would be refused stays off, its reason under the group. */
+  const showSwitch = (key: string, title: string, value: boolean, next: (show: boolean) => TitleMarks) => {
+    const refused = value ? undefined : refusalOf(marks, next(true));
+    return {
+      row: <SwitchRow key={key} title={title} value={value} disabled={refused !== undefined} onChange={show => save(next(show))} />,
+      note: refused,
+    };
+  };
+  /** The mark's default and a «Restore» for it: refused, or already the default, it does not act. */
+  const restoreRow = (value: string, next: TitleMarks, isDefault: boolean) => {
+    const refused = isDefault ? undefined : refusalOf(marks, next);
+    return (
+      <RowGroup>
+        <ActionRow
+          title={copy['titles.default']}
+          value={value}
+          subtitle={refused}
+          action={{
+            label: copy['titles.restoreOne'],
+            accessibilityLabel: format('titles.restoreOne.label', {value}),
+            disabled: isDefault || refused !== undefined,
+            onPress: () => save(next),
+          }}
+        />
+      </RowGroup>
+    );
+  };
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const typedNote = (text: string, on: boolean, note: CopyKey = 'titles.typed') => (on && TYPED.test(text) ? copy[note] : undefined);
+
+  const priorityPage: SettingsSubPage = {
+    key: 'priority',
+    label: copy['titles.priority'],
+    value: values.priority,
     fixed: slot,
-    // Two sections, each a row per group and each group its own page (#715, #738), so every page
-    // fits one screen on the Manta turned and the Nomad: this one the priority, the subtasks, the
-    // time and Restore Defaults; «Task Titles: Marks» the four marks after a title. Each page's
-    // bar names its group, so no group repeats it as a caption.
+    content: (
+      <>
+        {PRIORITIES.map(key => {
+          const mark = marks.priority[key];
+          const toggle = showSwitch(key, copy[`titles.show.${key}`], mark.show, show => ({...marks, priority: {...marks.priority, [key]: {...mark, show}}}));
+          // The typed `!` groups go under the last level, as they hold for all three.
+          const notes = [toggle.note, key === 'p3' ? copy['titles.priority.note'] : undefined].filter((note): note is string => note !== undefined);
+          return (
+            <RowGroup key={key} note={notes}>
+              {toggle.row}
+              {grid(key, mark.text, mark.show, format('titles.offReason', {mark: copy[`titles.show.${key}`]}), text => ({
+                ...marks,
+                priority: {...marks.priority, [key]: {...mark, text}},
+              }))}
+            </RowGroup>
+          );
+        })}
+        {restoreRow(
+          markValues(DEFAULT_TITLE_MARKS).priority,
+          {...marks, priority: DEFAULT_TITLE_MARKS.priority},
+          same(marks.priority, DEFAULT_TITLE_MARKS.priority),
+        )}
+      </>
+    ),
+  };
+
+  const trailingPages = TRAILING.map((key): SettingsSubPage => {
+    const mark = marks[key];
+    const toggle = showSwitch(key, copy[`titles.show.${key}`], mark.show, show => ({...marks, [key]: {...mark, show}}));
+    const notes = [toggle.note, typedNote(mark.text, mark.show)].filter((note): note is string => note !== undefined);
+    return {
+      key,
+      label: copy[`titles.${key}`],
+      value: values[key],
+      fixed: slot,
+      content: (
+        <>
+          <RowGroup note={notes}>
+            {toggle.row}
+            {grid(key, mark.text, mark.show, format('titles.offReason', {mark: copy[`titles.show.${key}`]}), text => ({...marks, [key]: {...mark, text}}))}
+            {(key === 'comments' || key === 'attachments') && (
+              <SwitchRow
+                key="count"
+                title={copy[`titles.count.${key}`]}
+                value={marks[key].count}
+                disabled={!mark.show}
+                onChange={count => save({...marks, [key]: {...marks[key], count}})}
+              />
+            )}
+          </RowGroup>
+          {restoreRow(markValues(DEFAULT_TITLE_MARKS)[key], {...marks, [key]: DEFAULT_TITLE_MARKS[key]}, same(mark, DEFAULT_TITLE_MARKS[key]))}
+        </>
+      ),
+    };
+  });
+
+  const timePage: SettingsSubPage = {
+    key: 'time',
+    label: copy['titles.time'],
+    value: values.time,
+    fixed: slot,
+    content: (
+      <>
+        <RowGroup>
+          <SwitchRow title={copy['titles.show.time']} value={marks.time.show} onChange={show => save({...marks, time: {...marks.time, show}})} />
+        </RowGroup>
+        <ChoiceList
+          title={copy['titles.timeFormat']}
+          choices={TIME_FORMATS.map(value => ({value, label: copy[`titles.time.${value}`]}))}
+          value={marks.time.format}
+          disabled={!marks.time.show}
+          onChange={formatted => save({...marks, time: {...marks.time, format: formatted}})}
+        />
+      </>
+    ),
+  };
+
+  // Subtasks has three parts, so each opens a page of its own under the mark's page (#779): their
+  // grids together would not fit one screen on the Nomad.
+  const parent = marks.parent;
+  const parentOff = format('titles.offReason', {mark: copy['titles.show.parent']});
+  const parentToggle = showSwitch('parent', copy['titles.show.parent'], parent.show, show => ({...marks, parent: {...parent, show}}));
+  const lengths = PARENT_LENGTH_CHOICES.some(pair => pair.min === parent.min && pair.max === parent.max)
+    ? PARENT_LENGTH_CHOICES
+    : [...PARENT_LENGTH_CHOICES, {min: parent.min, max: parent.max}];
+  const parentPage: SettingsSubPage = {
+    key: 'parent',
+    label: copy['titles.parent'],
+    value: values.parent,
+    fixed: slot,
+    content: (
+      <RowGroup note={[parentToggle.note, copy['titles.parent.note']].filter((note): note is string => note !== undefined)}>
+        {parentToggle.row}
+      </RowGroup>
+    ),
+    pages: [
+      {
+        key: 'separator',
+        label: copy['titles.field.separator'],
+        value: parent.separator,
+        fixed: slot,
+        content: (
+          <RowGroup note={typedNote(parent.separator, parent.show, 'titles.typed.separator')}>
+            {grid('separator', parent.separator, parent.show, parentOff, separator => ({...marks, parent: {...parent, separator}}))}
+          </RowGroup>
+        ),
+      },
+      {
+        key: 'cut',
+        label: copy['titles.field.cut'],
+        value: parent.cut,
+        fixed: slot,
+        content: <RowGroup>{grid('cut', parent.cut, parent.show, parentOff, cut => ({...marks, parent: {...parent, cut}}))}</RowGroup>,
+      },
+      {
+        key: 'length',
+        label: copy['titles.field.parentLength'],
+        value: lengthLabel(parent),
+        fixed: slot,
+        content: (
+          <ChoiceList
+            title={copy['titles.field.parentLength']}
+            captioned={false}
+            choices={lengths.map(pair => ({value: `${pair.min}-${pair.max}`, label: lengthLabel(pair)}))}
+            value={`${parent.min}-${parent.max}`}
+            disabled={!parent.show}
+            onChange={pair => {
+              const [min, max] = pair.split('-').map(Number);
+              save({...marks, parent: {...parent, min, max}});
+            }}
+          />
+        ),
+      },
+    ],
+    after: restoreRow(markValues(DEFAULT_TITLE_MARKS).parent, {...marks, parent: DEFAULT_TITLE_MARKS.parent}, same(parent, DEFAULT_TITLE_MARKS.parent)),
+  };
+
+  return {
+    key: 'titles',
+    label: copy['titles.title'],
+    fixed: slot,
     content: null,
-    // Restore Defaults acts on every page of both sections, so it ends the page (#715).
+    pages: [priorityPage, ...trailingPages, timePage, parentPage],
+    // Restore Defaults acts on every mark, so it ends the page.
     after: (
       <RowGroup>
         <ConfirmedRow
@@ -174,194 +334,14 @@ export function useTitlesSection(
           question={copy['titles.restore.confirm']}
           yes={copy['titles.restore.button']}
           ask={ask}
-          onConfirm={() => edit(DEFAULT_TITLE_MARKS)}
+          onConfirm={() => onChange(DEFAULT_TITLE_MARKS)}
           onAskFailed={detail => console.log(`[Bridge] titles: the Restore Defaults dialog did not show: ${detail}`)}
         />
       </RowGroup>
     ),
-    pages: [
-      preview(copy['titles.preview'], sample => TITLE_SAMPLES.includes(sample)),
-      {
-        key: 'priority',
-        label: copy['titles.priority'],
-        fixed: slotFor(PRIORITIES),
-        content: (
-          <RowGroup note={copy['titles.priority.note']}>
-            {PRIORITIES.flatMap(key => [
-              <SwitchRow
-                key={key}
-                title={copy[`titles.show.${key}`]}
-                value={draft.priority[key].show}
-                onChange={show => priority(key, {...draft.priority[key], show})}
-              />,
-              <MarkField
-                key={`${key}-text`}
-                field={key}
-                value={draft.priority[key].text}
-                disabled={!draft.priority[key].show}
-                onChange={text => priority(key, {...draft.priority[key], text})}
-              />,
-            ])}
-          </RowGroup>
-        ),
-      },
-      {
-        key: 'time',
-        label: copy['titles.time'],
-        fixed: slotFor([]),
-        content: (
-          <>
-            <RowGroup>
-              <SwitchRow title={copy['titles.show.time']} value={draft.time.show} onChange={show => edit({...draft, time: {...draft.time, show}})} />
-            </RowGroup>
-            {draft.time.show && (
-              <ChoiceList
-                title={copy['titles.timeFormat']}
-                choices={TIME_FORMATS.map(value => ({value, label: copy[`titles.time.${value}`]}))}
-                value={draft.time.format}
-                onChange={formatted => edit({...draft, time: {...draft.time, format: formatted}})}
-              />
-            )}
-          </>
-        ),
-      },
-      {
-        key: 'parent',
-        label: copy['titles.parent'],
-        fixed: slotFor(PARENT_FIELDS),
-        content: (
-          <RowGroup note={copy['titles.parent.note']}>
-            <SwitchRow title={copy['titles.show.parent']} value={draft.parent.show} onChange={show => parent({show})} />
-            <MarkField
-              field="separator"
-              value={draft.parent.separator}
-              disabled={!draft.parent.show}
-              typed={draft.parent.show && TYPED.test(draft.parent.separator)}
-              typedNote={copy['titles.typed.separator']}
-              onChange={separator => parent({separator})}
-            />
-            <MarkField field="cut" value={draft.parent.cut} disabled={!draft.parent.show} onChange={cut => parent({cut})} />
-            <NumberField label={copy['titles.parent.min']} value={draft.parent.min} disabled={!draft.parent.show} onChange={min => parent({min})} />
-            <NumberField label={copy['titles.parent.max']} value={draft.parent.max} disabled={!draft.parent.show} onChange={max => parent({max})} />
-          </RowGroup>
-        ),
-      },
-    ],
-    marks: {
-      key: 'marks',
-      label: copy['titles.marks'],
-      icon: 'marks',
-      fixed: slot,
-      content: null,
-      pages: [
-        preview(copy['titles.marks.preview'], sample => !TITLE_SAMPLES.includes(sample)),
-        ...TRAILING.map(key => {
-          const mark = draft[key];
-          return {
-            key,
-            label: copy[`titles.${key}`],
-            fixed: slotFor([key]),
-            content: (
-              <RowGroup>
-                <SwitchRow title={copy[`titles.show.${key}`]} value={mark.show} onChange={show => trailing(key, {show})} />
-                <MarkField
-                  field={key}
-                  value={mark.text}
-                  disabled={!mark.show}
-                  typed={mark.show && TYPED.test(mark.text)}
-                  onChange={text => trailing(key, {text})}
-                />
-                {(key === 'comments' || key === 'attachments') && (
-                  <SwitchRow
-                    title={copy[`titles.count.${key}`]}
-                    value={draft[key].count}
-                    disabled={!mark.show}
-                    onChange={count => trailing(key, {count})}
-                  />
-                )}
-              </RowGroup>
-            ),
-          };
-        }),
-      ],
-    },
   };
-}
-
-/** One mark's characters: any Unicode, typed or pasted, one or more. */
-function MarkField({
-  field,
-  value,
-  disabled,
-  typed = false,
-  typedNote = copy['titles.typed'],
-  onChange,
-}: {
-  field: TitleField;
-  typedNote?: string;
-  value: string;
-  disabled: boolean;
-  /** The characters are on the tablet's keyboard: typing them by accident reads as this mark. */
-  typed?: boolean;
-  onChange: (text: string) => void;
-}): React.JSX.Element {
-  return (
-    <InputRow label={fieldName(field)} note={typed ? typedNote : undefined} disabled={disabled}>
-      <TextInput
-        accessibilityLabel={fieldName(field)}
-        accessibilityState={{disabled}}
-        value={value}
-        editable={!disabled}
-        onChangeText={onChange}
-        autoCapitalize="none"
-        autoCorrect={false}
-        selectionColor={metrics.selection}
-        style={[shared.outline, shared.text, styles.field, disabled && shared.disabledOutline, disabled && shared.disabledText]}
-      />
-    </InputRow>
-  );
-}
-
-/** A whole number of characters; an empty or partial entry is refused as the parent length. */
-function NumberField({label, value, disabled, onChange}: {label: string; value: number; disabled: boolean; onChange: (n: number) => void}): React.JSX.Element {
-  return (
-    <InputRow label={label} disabled={disabled}>
-      <TextInput
-        accessibilityLabel={label}
-        accessibilityState={{disabled}}
-        value={Number.isFinite(value) ? String(value) : ''}
-        editable={!disabled}
-        keyboardType="number-pad"
-        onChangeText={text => onChange(/^\d{1,3}$/.test(text) ? Number(text) : NaN)}
-        selectionColor={metrics.selection}
-        style={[shared.outline, shared.text, styles.field, styles.number, disabled && shared.disabledOutline, disabled && shared.disabledText]}
-      />
-    </InputRow>
-  );
-}
-
-function InputRow({label, note, disabled, children}: {label: string; note?: string; disabled: boolean; children: React.ReactNode}): React.JSX.Element {
-  return (
-    <View style={styles.input}>
-      <View style={shared.row}>
-        <Text style={[shared.text, styles.label, disabled && shared.disabledText]}>{label}</Text>
-        {children}
-      </View>
-      {note !== undefined && <Text style={shared.subtitle}>{note}</Text>}
-    </View>
-  );
 }
 
 const styles = StyleSheet.create({
   slot: {paddingVertical: metrics.controlGap, gap: metrics.controlGap / 2},
-  // Clear of the dotted line above and the group's line below, as a row's text is.
-  input: {paddingVertical: metrics.controlGap, gap: metrics.controlGap},
-  label: {flex: 1},
-  field: {
-    flex: 1,
-    minHeight: metrics.controlHeight,
-    paddingHorizontal: metrics.controlPadding,
-    backgroundColor: metrics.paper,
-  },
-  number: {flex: 0, minWidth: metrics.controlHeight * 2},
 });

@@ -4,6 +4,7 @@ import {
   withoutNoteLine,
   DEFAULT_TITLE_MARKS,
   TABLET_TITLE_MAX,
+  PARENT_LENGTH_CHOICES,
   TITLE_MARK_SYMBOLS,
   UNTITLED,
   createTodoistProvider,
@@ -237,6 +238,13 @@ describe('configured title marks (#681)', () => {
     expect(TITLE_MARK_SYMBOLS.slice(0, defaults.length)).toEqual(defaults);
     expect(new Set(TITLE_MARK_SYMBOLS).size).toBe(TITLE_MARK_SYMBOLS.length);
     expect(TITLE_MARK_SYMBOLS).toEqual(expect.arrayContaining(['↻', '★']));
+  });
+
+  test('the parent lengths offered hold the default, 8 to 16, each in order (#779)', () => {
+    expect(PARENT_LENGTH_CHOICES).toContainEqual({min: 8, max: 16});
+    for (const {min, max} of PARENT_LENGTH_CHOICES) {
+      expect(titleMarksProblems({...DEFAULT_TITLE_MARKS, parent: {...DEFAULT_TITLE_MARKS.parent, min, max}})).toEqual([]);
+    }
   });
 });
 

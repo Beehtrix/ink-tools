@@ -80,6 +80,16 @@ export const TITLE_MARK_SYMBOLS: readonly string[] = [
   ]),
 ];
 
+/**
+ * The parent name lengths Account Sync offers, the shortest and the longest a subtask's parent is
+ * cut to (#779): a tap instead of two typed numbers. The default, 8 to 16, is one of them.
+ */
+export const PARENT_LENGTH_CHOICES: readonly {min: number; max: number}[] = [
+  {min: 6, max: 12},
+  {min: DEFAULT_TITLE_MARKS.parent.min, max: DEFAULT_TITLE_MARKS.parent.max},
+  {min: 12, max: 24},
+];
+
 export interface TitleParts {
   name: string;
   /** The service's priority, 4 the highest (Todoist's P1) and 1 the lowest. */

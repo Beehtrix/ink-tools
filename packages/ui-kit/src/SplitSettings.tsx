@@ -45,6 +45,13 @@ export type SettingsSubPage = {
   value?: string;
   /** The page holds a list the person grows, as a section's `grows`, so it may page (#715). */
   grows?: boolean;
+  /**
+   * Pages this page's rows open, listed after its `content`, as a section's `pages`: Account Sync's
+   * Task Titles opens one page per mark (#779). The bar's ‹ goes back one page at a time.
+   */
+  pages?: SettingsSubPage[];
+  /** Rows after the page rows, as a section's `after`. */
+  after?: React.ReactNode;
 };
 
 export type SettingsSection = {
@@ -135,7 +142,8 @@ function SectionPages({
   pageKey,
   onOpenPage,
 }: {
-  section?: SettingsSection;
+  /** A section, or a sub-page that opens pages of its own (#779). */
+  section?: Pick<SettingsSection, 'content' | 'pages' | 'after' | 'grows'>;
   pageKey?: string;
   onOpenPage: (key: string) => void;
 }): React.JSX.Element {
@@ -202,12 +210,13 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
   const [openKey, setOpenKey] = useState<string | undefined>(
     known(initial) ? initial : known(remembered) ? remembered : undefined,
   );
-  // The open sub-page of the shown section (#738); opening a section closes it.
-  const [subKey, setSubKey] = useState<string | undefined>(undefined);
+  // The open sub-pages of the shown section (#738), each one a page of the one before (#779);
+  // opening a section closes them.
+  const [subPath, setSubPath] = useState<string[]>([]);
   const open = (key: string) => {
     lastOpen.set(title, key);
     setOpenKey(key);
-    setSubKey(undefined);
+    setSubPath([]);
   };
   // Where the open section asked to return when it leaves the list (#766), kept while it shows.
   const returnTo = useRef<string | undefined>(undefined);
@@ -223,23 +232,35 @@ export function SplitSettings({title, sections, onClose, action, banner, initial
   }
   const shownKey = known(openKey) ? openKey : split ? fallback : undefined;
   const shown = sections.find(section => section.key === shownKey);
-  const sub = shown?.pages?.find(page => page.key === subKey);
+  // The deepest page of the path that still exists; a page that left closes the ones after it.
+  const trail: SettingsSubPage[] = [];
+  for (const key of subPath) {
+    const page = (trail.length ? trail[trail.length - 1].pages : shown?.pages)?.find(p => p.key === key);
+    if (!page) {
+      break;
+    }
+    trail.push(page);
+  }
+  const sub = trail[trail.length - 1];
   const onPage = !split && shown !== undefined;
-  const closeSub = () => setSubKey(undefined);
+  const closeSub = () => setSubPath(trail.slice(0, -1).map(page => page.key));
+  const openSub = (key: string) => setSubPath([...trail.map(page => page.key), key]);
   useBackKey(sub ? closeSub : onPage ? () => setOpenKey(undefined) : (onBack ?? onClose));
+  const subKey = [shownKey, ...trail.map(page => page.key)].join('/');
   const pageBody = sub ? (
     <>
       {sub.fixed}
-      <Grows grows={sub.grows}>
-        <PagedColumn key={`${shownKey}/${sub.key}`}>
-          {typeof sub.content === 'function' ? sub.content(closeSub) : sub.content}
-        </PagedColumn>
-      </Grows>
+      <SectionPages
+        key={subKey}
+        section={{...sub, content: typeof sub.content === 'function' ? sub.content(closeSub) : sub.content}}
+        pageKey={subKey}
+        onOpenPage={openSub}
+      />
     </>
   ) : (
     <>
       {shown?.fixed}
-      <SectionPages key={shownKey} section={shown} pageKey={shownKey} onOpenPage={setSubKey} />
+      <SectionPages key={shownKey} section={shown} pageKey={shownKey} onOpenPage={openSub} />
     </>
   );
 
