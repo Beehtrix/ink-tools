@@ -133,7 +133,7 @@ until the person turns it on; an account's row shows «Connect…» while its mo
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
 | To-Do | off | Account Sync › To-Do › Sync To-Do | `modules.todo` |
-| To-Do › Todoist | follows To-Do: its one provider, with no switch of its own | fixed ([#779](https://github.com/martonpaulo/ink-tools/issues/779)) | `providers.todoist` |
+| To-Do › Todoist | follows To-Do: its one provider | fixed: To-Do's one switch carries it ([#779](https://github.com/martonpaulo/ink-tools/issues/779)) | `providers.todoist` |
 | To-Do both ways | follows To-Do: once To-Do is on, its projects and subtasks sync both ways | fixed: the owner's rule ([#680](https://github.com/martonpaulo/ink-tools/issues/680)) | - |
 | Test Mode | off: every module syncs the whole account | Account Sync › Developer Tools › Test Mode ([#768](https://github.com/martonpaulo/ink-tools/issues/768)) | `testMode` |
 | To-Do › Send tablet-only items | always on outside Test Mode; off in Test Mode | Account Sync › Developer Tools › Send Tablet-Only Tasks, shown in Test Mode | `sendTabletOnly.todo` |
