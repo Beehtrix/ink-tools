@@ -107,7 +107,9 @@ the Nomad) or `getDeviceType()`, as `inkctl status` does ([#284](https://github.
   the next page change or reload [measured, 2026-11-29 and owner pen test 2026-11-17,
   [#206](https://github.com/martonpaulo/ink-tools/issues/206)]. The answer is `true` in both cases.
   `reloadFile` draws the page again in about 340 ms. A plugin's native code can also send the note
-  app's flash-screen broadcast, which draws the page in about 190 ms. Each route, with its
+  app's flash-screen broadcast, which draws the page in about 190 ms. A reload started on the real
+  pen's pen down answers in 550 ms and reloads the page's layers [measured, owner pen round
+  2026-12-03]. Each route, with its
   timing: [`research/2026-11-page-redraw.md`](research/2026-11-page-redraw.md)
   ([#612](https://github.com/martonpaulo/ink-tools/issues/612)).
 - A plugin's native code can run `input tap` (the host runs as the system uid), which can press the

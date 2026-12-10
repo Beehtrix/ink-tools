@@ -1,7 +1,8 @@
 # Page redraw after a plugin's batch update
 
 Status: research for [#612](https://github.com/martonpaulo/ink-tools/issues/612), 2026-11-29. One
-agent-driven device round on the owner's Manta (firmware `Chauvet.E103.2610191001.2559_release`).
+agent-driven device round on the owner's Manta (firmware `Chauvet.E103.2610191001.2559_release`),
+and the owner's pen round of 2026-12-03 for the reload on pen down.
 A throwaway Ink Tools Probe build was used. It was built from `main` `a123db04` and never landed.
 It ran each route as a list of steps from `inkctl plugin action ink-tools-probe run-probe`, on the
 test note `Note/Tests/Redraw 612 2026-11-29.note`. Smart Pen's Real-Time Text was replayed with
@@ -40,7 +41,7 @@ surface. Whether the e-ink panel itself flashes needs the owner's eyes; this rou
 | Broadcast `com.ratta.supernote.launcher.flashscreen`, sent by the plugin's native code | yes | 8 ms to send; draw about 190 ms after | the note app reloads its layers from its cache (`forcedToLoadLayer getFlashScreen`), 1 draw, no file read [measured] |
 | The same broadcast from `adb shell am broadcast` | no | — | refused: `Permission Denial: not allowed to send broadcast … uid=2000`; only the system uid may send it, and the plugin host has that uid [measured] |
 | `am broadcast` run as a shell command from the plugin | no | — | `am` and `cmd activity` end with exit 255 in the plugin's process [measured] |
-| Reload on pen down | not run | — | needs the real pen; a replayed tape skips the reload by Smart Pen's own pen-down guard (`reload: not run: pen down`) [measured] |
+| Reload on pen down | yes | answers `true` in 550 ms | owner pen round, 2026-12-03 (card C72): Smart Pen's reload ran on the real pen and the note app reloaded the page's layers (`reloadCurrentNotePage`, `isReloadLayersFinish true`); what the panel shows during those 550 ms was not recorded. A replayed tape skips the reload by Smart Pen's own pen-down guard (`reload: not run: pen down`) [measured] |
 
 ## Notes for the follow-up
 
