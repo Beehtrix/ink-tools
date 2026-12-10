@@ -4,6 +4,7 @@
  * column are clue cells; the clue cells inside the grid break the rows and columns into answers.
  * Every answer starts right after its clue cell: an across answer to its right, a down answer below
  * it, so a clue cell holds at most two clues. Every letter cell is in at least one answer.
+ * Every language uses this one grid format; no language has grid rules of its own (#401, owner D194 A).
  *
  * The words and clues come from a clue bank (`ClueBank`): the words already in the language's grid
  * letters, as the word lists of #381 hold them, each with a short clue written by us. A puzzle is

@@ -6,6 +6,5 @@
   "apertium": [
     {"pair": "es-ES>pt-BR", "source": "packages/ink-core/src/apertium.ts: apertium.org's APy translates spa|por and por|spa"},
     {"pair": "pt-BR>es-ES", "source": "packages/ink-core/src/apertium.ts: apertium.org's APy translates spa|por and por|spa"}
-  ],
-  "crossword": {}
+  ]
 }

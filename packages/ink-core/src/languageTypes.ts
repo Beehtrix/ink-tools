@@ -19,6 +19,5 @@ export type LanguageRegistry = {
   exceptions: {
     wikipedia?: Record<string, {value: string; source: string}>;
     apertium?: {pair: string; source: string}[];
-    crossword?: Record<string, unknown>;
   };
 };
