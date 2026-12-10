@@ -285,7 +285,11 @@ function polygonEdges(contours: readonly (readonly number[])[], height: number):
       const x1 = c[2 * j];
       const y1 = c[2 * j + 1];
       if (y0 === y1) continue;
-      edges.push(x0, y0, x1, y1);
+      const at = edges.length;
+      edges[at] = x0;
+      edges[at + 1] = y0;
+      edges[at + 2] = x1;
+      edges[at + 3] = y1;
       top = Math.min(top, y0, y1);
       bottom = Math.max(bottom, y0, y1);
     }
@@ -298,7 +302,10 @@ function polygonEdges(contours: readonly (readonly number[])[], height: number):
   for (let e = 0; e < edges.length; e += EDGE.size) {
     const from = Math.max(firstRow, Math.floor(Math.min(edges[e + EDGE.y0], edges[e + EDGE.y1])));
     const to = Math.min(height - 1, Math.floor(Math.max(edges[e + EDGE.y0], edges[e + EDGE.y1])));
-    for (let row = from; row <= to; row++) (byRow[row - firstRow] ??= []).push(e);
+    for (let row = from; row <= to; row++) {
+      const list = (byRow[row - firstRow] ??= []);
+      list[list.length] = e;
+    }
   }
   return { edges, top, bottom, firstRow, byRow };
 }
@@ -310,7 +317,8 @@ function crossings(shape: PolygonEdges, y: number, xs: number[], dirs: number[])
   const candidates = shape.byRow[Math.floor(y) - shape.firstRow];
   if (!candidates) return;
   const edges = shape.edges;
-  for (const e of candidates) {
+  for (let c = 0; c < candidates.length; c++) {
+    const e = candidates[c];
     const x0 = edges[e + EDGE.x0];
     const y0 = edges[e + EDGE.y0];
     const x1 = edges[e + EDGE.x1];
@@ -318,10 +326,9 @@ function crossings(shape: PolygonEdges, y: number, xs: number[], dirs: number[])
     const down = y1 > y0;
     if (down ? y < y0 || y >= y1 : y < y1 || y >= y0) continue;
     const x = x0 + ((y - y0) * (x1 - x0)) / (y1 - y0);
-    // Insertion sort: a sub-row crosses only a few edges.
+    // Insertion sort: a sub-row crosses only a few edges. It writes by index, never `push`, a
+    // native call the tablet's engine pays for on every crossing (#801).
     let i = xs.length;
-    xs.push(x);
-    dirs.push(down ? 1 : -1);
     while (i > 0 && xs[i - 1] > x) {
       xs[i] = xs[i - 1];
       dirs[i] = dirs[i - 1];

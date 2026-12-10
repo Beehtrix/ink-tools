@@ -120,7 +120,14 @@ test('the page of a fixed seed is pinned', () => {
   const rect = generateMaze('7K2Q9X', RECT, 'medium');
   const circle = generateMaze('7K2Q9X', CIRCLE, 'medium');
   const pin = (m: Maze): string => pixelHash(drawMazePage(m, mazeLayout(m, 'portrait', 'right')).pixels);
-  expect([pin(rect), pin(circle)]).toEqual(['8277d096', '994825f4']);
+  expect([pin(rect), pin(circle)]).toEqual(['8277d096', '96782ecc']);
+});
+
+test('a Hard circle page of a fixed seed is pinned, its rings drawn one arc at a time (#801)', () => {
+  const maze = generateMaze('7K2Q9X', mazePageSize('circle', 'hard', 'portrait'), 'hard');
+  // Drawn chord by chord it was 7f0ca0f4: about 1% of the pixels, all on a wall's edge, differ,
+  // and the ink is 0.5% more, as the chords' joints no longer leave light notches.
+  expect(pixelHash(drawMazePage(maze, mazeLayout(maze, 'portrait', 'right')).pixels)).toBe('e558e05f');
 });
 
 describe('the maze in the Puzzles view (#386)', () => {
