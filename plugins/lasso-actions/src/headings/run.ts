@@ -331,7 +331,8 @@ export const DEVICE_HOST: HeadingHost = {
  * made the title and lassoed again; those two host steps took 0.85 to 1.0 s of a warm press
  * (tablet shift 31), against 184 to 299 ms for a lasso with no view opening (docs/supernote.md).
  * A press that ends before the delay opens no view, as Image Editing's edits (`STRIP_AFTER_MS`).
- * That the view's opening slowed the host is [inference] until the next device round's done lines.
+ * The view does not slow a typed heading's host steps: with the strip at 4 s its lasso and title
+ * took 756 to 806 ms, against 691 ms at 1 s (Manta, 2026-12-10, #755).
  */
 export const HEADING_STRIP_AFTER_MS = 1000;
 
