@@ -18,7 +18,8 @@ tool map as a Mermaid flowchart with a table of the same facts under it (MAP_STA
 levels as a Markdown table (LEVELS_START). GitHub renders the Mermaid block as accessible SVG, so the
 repository holds no image of either figure (owner, 2026-11-26). --check writes nothing: it exits 1
 when the README differs from a fresh generation, so a data change that forgets them fails the
-`docs` gate. It also exits 1 when a NOTICE.md links a GitHub repository that `credits` neither
+`docs` gate. It also checks the README Status rules of AGENTS.md's values line, merged from readme_status.py (#268,
+#798), in both modes. It also exits 1 when a NOTICE.md links a GitHub repository that `credits` neither
 credits nor lists in `notCredited`, so a new credit in a NOTICE.md cannot miss the README. The public wording of what it writes is #408's gate.
 """
 import argparse
@@ -30,8 +31,6 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ beside the root scripts, which no gate rule names
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import readme_status  # noqa: E402
 
 CREDITS_START = "<!-- credits:start: written by scripts/readme_figures.py from docs/tools.json -->"
 CREDITS_END = "<!-- credits:end -->"
@@ -70,10 +69,10 @@ def load_levels(root):
     """The five rows of architecture.md's level table, as dicts keyed by its header."""
     text = (root / "docs/architecture.md").read_text(encoding="utf-8")
     rows = [line.strip() for line in text.splitlines() if line.strip().startswith("| ")]
-    header = next(readme_status.cells(r) for r in rows if readme_status.cells(r)[:2] == ["Level", "What"])
+    header = next(row_cells(r) for r in rows if row_cells(r)[:2] == ["Level", "What"])
     levels = []
     for row in rows:
-        cells = readme_status.cells(row)
+        cells = row_cells(row)
         if len(cells) == len(header) and cells[0].isdigit():
             levels.append(dict(zip(header, cells)))
     if [lv["Level"] for lv in levels] != [str(n) for n in LEVELS]:
@@ -256,6 +255,12 @@ def credits_block(credits):
     return "\n".join(out + [CREDITS_END])
 
 
+def tracked_notices(root):
+    """Every tracked NOTICE.md, from Git's index: walking the tree read every node_modules folder (#798)."""
+    listed = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--", "NOTICE.md", "*/NOTICE.md"],
+                            capture_output=True, text=True, check=True).stdout
+    return sorted(rel for rel in listed.split("\0") if rel)
+
 def credit_problems(root, credits):
     """What the credits break: a row whose Where file is missing, or a NOTICE.md that links a GitHub
     repository the credits neither credit nor leave out by name (#424)."""
@@ -267,11 +272,8 @@ def credit_problems(root, credits):
             if not (root / row["where"]).is_file():
                 problems.append(f"docs/tools.json: credits: {row['project']}: no file {row['where']}")
     named |= {repository(url) for url in credits["notCredited"]}
-    for notice in sorted(root.glob("**/NOTICE.md")):
-        rel = notice.relative_to(root).as_posix()
-        if "node_modules" in notice.parts:
-            continue
-        found = {m.group(1).lower() for m in REPOSITORY.finditer(notice.read_text(encoding="utf-8"))}
+    for rel in tracked_notices(root):
+        found = {m.group(1).lower() for m in REPOSITORY.finditer((root / rel).read_text(encoding="utf-8"))}
         for repo in sorted(found - named):
             if not repo.startswith(OWN_OWNER):
                 problems.append(f"{rel}: links {repo}, which docs/tools.json credits neither credits nor lists "
@@ -519,7 +521,7 @@ def generate(root):
                 + status_problems(data["tools"], lambda prefix: release_tags(root, prefix)))
     if problems:
         raise SystemExit("\n".join(problems))
-    values = readme_status.allowed((root / "AGENTS.md").read_text(encoding="utf-8"))
+    values = allowed((root / "AGENTS.md").read_text(encoding="utf-8"))
     if not values:
         raise SystemExit("AGENTS.md: no README Status values line")
     levels, rule = load_levels(root)
@@ -540,6 +542,113 @@ def generate(root):
     return {"README.md": readme}
 
 
+# ---------------------------------------------------------------- README Status (#268, merged from
+# readme_status.py, #798): every Status cell or status word in the vocabulary AGENTS.md records
+
+VALUES_LINE = "- README Status values:"
+
+
+def allowed(agents_text):
+    """The backticked values on AGENTS.md's values line, or None when the line is missing."""
+    for line in agents_text.splitlines():
+        if line.startswith(VALUES_LINE):
+            return re.findall(r"`([^`]+)`", line)
+    return None
+
+
+def row_cells(line):
+    """A row's cells: a Markdown `| a | b |` row, or an HTML `<tr><td>a</td><td>b</td></tr>` row on one line."""
+    if line.lstrip().startswith("<tr>"):
+        return [cell.strip() for cell in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", line)]
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+LINKED = re.compile(r'^<a href="[^"]+">(.*)</a>$|^\[(.*)\]\([^)]+\)$')
+# The emoji stays outside the link, so only the word is underlined (owner, 2026-11-25).
+EMOJI_THEN_LINK = re.compile(r'^(\S+)(?:&nbsp;| )<a href="[^"]+">([^<]*)</a>$')
+
+
+# `<a href="...">plugin</a> · Beta`: the word after the kind link, up to the next tag.
+STATUS_AFTER_KIND = re.compile(r"</a>\s*·\s*([^<]+)")
+MARKS = re.compile("[\U0001F534\U0001F535\U0001F7E0-\U0001F7EB\u26AA\u26AB]")  # the coloured circles the README once used
+
+
+def status_value(cell):
+    """A Status cell's value: the cell, or the text of the one release link that wraps it."""
+    split = EMOJI_THEN_LINK.match(cell)
+    if split:
+        return f"{split.group(1)} {split.group(2)}".replace("&nbsp;", " ")
+    linked = LINKED.match(cell)
+    return (linked.group(1) or linked.group(2) if linked else cell).replace("&nbsp;", " ")
+
+
+def is_row(line):
+    """True for a Markdown table row or a one-line HTML table row (fixed widths need HTML, owner 2026-11-25)."""
+    return line.startswith("|") or line.lstrip().startswith("<tr>")
+
+
+def bad_cells(readme_text, values):
+    """(line number, cell) for each Status cell outside `values`, and whether a Status table exists."""
+    found, bad, in_table, name_status = False, [], False, False
+    for number, line in enumerate(readme_text.splitlines(), 1):
+        if line.strip() in ("<table>", "</table>"):
+            in_table = in_table and line.strip() == "<table>"
+            continue
+        if not is_row(line):
+            in_table = False
+            continue
+        row = row_cells(line)
+        if not in_table:
+            in_table = row[-1] == "Status" or (row[0] == "Name" and "Status" not in row)
+            name_status = row[-1] != "Status"
+            continue
+        if name_status:
+            if "<img" not in row[0]:
+                continue
+            found = True
+            status = STATUS_AFTER_KIND.search(row[0])
+            if not status:
+                bad.append((number, "no status after the kind"))
+            elif status.group(1).strip() not in values:
+                bad.append((number, status.group(1).strip()))
+            if MARKS.search(line):
+                bad.append((number, "a colour mark: features and tools carry none"))
+            continue
+        found = True
+        if set(row[-1]) <= set(":- "):
+            continue
+        # No-break spaces keep a status on one line, which widens the column (owner, 2026-11-25).
+        if status_value(row[-1]) not in values:
+            bad.append((number, row[-1]))
+    return found, bad
+
+def plugin_status_problems(root):
+    """Account Sync's README opens with its docs/tools.json status (#490: it said «scaffolded» while
+    docs/tools.json said Beta)."""
+    tools = json.loads((root / "docs" / "tools.json").read_text(encoding="utf-8"))
+    tools = tools["tools"] if isinstance(tools, dict) else tools
+    status = next(tool["status"] for tool in tools if tool["name"].startswith("Account Sync"))
+    readme = "plugins/account-sync/README.md"
+    if f"**Status: {status}.**" in (root / readme).read_text(encoding="utf-8"):
+        return []
+    return [f"{readme}: no «**Status: {status}.**», the status docs/tools.json gives Account Sync"]
+
+
+def readme_status_problems(root):
+    """The README Status rules as problem lines: AGENTS.md's values line, a Status table, each cell or
+    status word in the vocabulary, no colour mark, no legend line, and Account Sync's README status."""
+    values = allowed((root / "AGENTS.md").read_text(encoding="utf-8"))
+    if not values:
+        return [f"AGENTS.md: no `{VALUES_LINE}` line with backticked values"]
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    found, bad = bad_cells(readme, values)
+    problems = [] if found else ["README.md: no table whose last column is Status"]
+    if re.search(r"^Status: ", readme, re.M):
+        problems.append("README.md: a «Status:» legend line; the statuses are words, so no legend is needed")
+    problems += [f"README.md:{number}: {cell!r} is not a status ({', '.join(values)})" for number, cell in bad]
+    return problems + plugin_status_problems(root)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".")
@@ -556,6 +665,7 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(body, encoding="utf-8")
     problems += credits_place_problems((root / "README.md").read_text(encoding="utf-8"))
+    problems += readme_status_problems(root)
     for line in problems:
         print(line)
     return 1 if problems else 0

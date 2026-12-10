@@ -1,5 +1,7 @@
 """Tests of user_steps.py (#507): a developer step on a user surface fails; plain mentions, developer
 pages, developer sections, comments and known entries pass; a known entry that no longer hits fails."""
+import contextlib
+import io
 import json
 import subprocess
 import sys
@@ -18,6 +20,11 @@ DATA = {
     "known": [],
 }
 
+
+def quiet_main(argv):
+    """user_steps.main with its report kept off the test output, where a fixture's findings read like a failure (#798)."""
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        return user_steps.main(argv)
 
 class Check(unittest.TestCase):
     def setUp(self):
@@ -51,12 +58,12 @@ class Check(unittest.TestCase):
         hits, stale = user_steps.check(self.root)
         self.assertEqual(hits, [("docs/install.md", line, term) for line, term in enumerate(samples.values(), 1)])
         self.assertEqual(stale, [])
-        self.assertEqual(user_steps.main(["--root", str(self.root)]), 1)
+        self.assertEqual(quiet_main(["--root", str(self.root)]), 1)
 
     def test_a_plain_mention_passes(self):
         self.track("docs/install.md", "It installs with no terminal step.\ninkctl controls the tablet over USB.\n")
         self.assertEqual(user_steps.check(self.root), ([], []))
-        self.assertEqual(user_steps.main(["--root", str(self.root)]), 0)
+        self.assertEqual(quiet_main(["--root", str(self.root)]), 0)
 
     def test_a_developer_page_and_a_developer_section_pass(self):
         self.track("plugins/probe/README.md", "Run `adb shell ls`.\n")
@@ -89,11 +96,11 @@ class Check(unittest.TestCase):
         self.data({**DATA, "known": [known, gone]})
         self.track("plugins/sync/src/copy.ts", "export const a = 'On the Mac, run inkctl secret set {id}.';\n")
         self.assertEqual(user_steps.check(self.root), ([], [gone]))
-        self.assertEqual(user_steps.main(["--root", str(self.root)]), 1)
+        self.assertEqual(quiet_main(["--root", str(self.root)]), 1)
 
     def test_a_folder_outside_git_is_a_usage_error(self):
         with tempfile.TemporaryDirectory() as plain:
-            self.assertEqual(user_steps.main(["--root", plain]), 2)
+            self.assertEqual(quiet_main(["--root", plain]), 2)
 
 
 if __name__ == "__main__":

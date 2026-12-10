@@ -10,7 +10,8 @@ name: Scan
 # method used on vendor software (#408), and no user page asks for a terminal, Python, Homebrew,
 # adb or inkctl step (#507). The weekly audit fails on any advisory
 # audit-exceptions.json does not name (#154). The icons (#271), the licence (#276), the Quick check's
-# selection and each validate workflow's paths against gates.json (#301) are checked here too.
+# selection and each validate workflow's paths against gates.json (#301) are checked here too, with every check of the local
+# docs, boundaries and registry gates (#798).
 on:
   schedule:
     - cron: "0 6 * * 1"
@@ -38,20 +39,32 @@ jobs:
           python3 scripts/text_check.py .
           python3 scripts/issue_links.py . --repo "$GITHUB_REPOSITORY"
 
-      - name: Check the README Status vocabulary (#268)
-        run: |
-          python3 scripts/readme_status.py --root .
-          python3 -B -m unittest scripts/test_readme_status.py
-
       - name: Check every AGENTS.md is within its line cap
         run: |
           python3 -B scripts/agents_length.py --root .
           python3 -B -m unittest scripts/test_agents_length.py
 
-      - name: Check the README tool tables and diagrams are current (#407)
+      - name: Check the README tool tables, diagrams and Status vocabulary are current (#407, #268)
         run: |
           python3 scripts/readme_figures.py --root . --check
-          python3 -B -m unittest scripts/test_readme_figures.py
+          python3 -B -m unittest scripts/test_readme_figures.py scripts/test_tool_facts.py
+
+      # The rest of the local `docs` gate, so CI runs every check a landing runs (#798).
+      - name: Check the one risk notice and each released plugin's release notes data (#373)
+        run: |
+          python3 scripts/risk_notice.py --root .
+          python3 scripts/release_notes.py --root . --check
+          python3 -B -m unittest scripts/test_risk_notice.py scripts/test_release_notes.py
+
+      - name: Check every tool and feature has its default and decision (#547)
+        run: |
+          python3 scripts/feature_defaults.py --root .
+          python3 -B -m unittest scripts/test_feature_defaults.py
+
+      - name: Check the docs/architecture.md tree against the subproject folders (#622)
+        run: |
+          python3 scripts/architecture_tree.py --root .
+          python3 -B -m unittest scripts/test_architecture_tree.py
 
       - name: Check the DRY ratchet, and one constant value named in two tools (#295)
         run: |
@@ -97,6 +110,16 @@ jobs:
         run: |
           python3 scripts/registry.py --root .
           python3 -B -m unittest scripts/test_registry.py
+
+      - name: Check every code file that stores data is named in docs/storage.md (#485)
+        run: |
+          python3 scripts/storage_inventory.py --root .
+          python3 -B -m unittest scripts/test_storage_inventory.py
+
+      - name: Check the language registry against its pinned CLDR release (#500)
+        run: |
+          python3 scripts/language_registry.py --root .
+          python3 -B -m unittest scripts/test_language_registry.py scripts/test_languages.py
 
       - name: Check that each npm gate installs its subproject and cloud.json names every gate (#135, #301)
         run: python3 -B -m unittest scripts/test_gate_install.py scripts/test_cloud_config.py
