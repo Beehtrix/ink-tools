@@ -210,7 +210,7 @@ function ControlRowsSheet(): React.JSX.Element {
     <View style={shared.screen}>
       <TitleBar title="Control rows" onClose={() => {}} onBack={() => {}} />
       <RowGroup caption="Row actions">
-        <ActionRow title="Sample account" subtitle="Connected as tester@example.com" action={{label: 'Sign Out', onPress: () => {}}} />
+        <ActionRow title="Sample account" value="tester@example.com" action={{label: 'Log Out', onPress: () => {}}} />
         <ActionRow title="Sample confirm" subtitle="Remove the sample?" secondAction={{label: 'Cancel', onPress: () => {}}} action={{label: 'Remove', onPress: () => {}}} />
       </RowGroup>
       <RowGroup caption="Switches">
@@ -1016,7 +1016,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-not-started', render: () => accountSync(OWNER, OWNER_RUNS, OWNER_SIGN_INS, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(OWNER, {blocking: [accountSyncFormat('sync.problem', {reason: 'no internet connection'})]}))},
   {name: 'account-sync-last-error', render: () => accountSync(OWNER, {...OWNER_RUNS, todo: {...OWNER_RUNS.todo, errors: ['Todoist did not take 2 tasks']}}, OWNER_SIGN_INS, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(OWNER, {lastError: {module: 'todo', line: accountSyncLastError({at: OWNER_AT, module: 'todo', place: {module: 'todo', action: 'send', provider: 'todoist'}}, OWNER_AT)}}))},
   {name: 'account-sync-signed-in', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedIn', account: 'tester@example.com'}})},
-  // Sign Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).
+  // To-Do on with Todoist not connected: its one row offers «Connect…», with no «Not connected» value (#779).
+  {name: 'account-sync-todo-not-connected', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}})},
+  // Log Out whose revoke Todoist refused: the To-Do row says where to end the access (#770, #789, #774).
   {name: 'account-sync-signed-out-not-revoked', render: () => accountSync(SIGNED_IN, {}, {todoist: {state: 'signedOut'}}, SYNC, undefined, DEFAULT_TITLE_MARKS, accountSyncLines(SIGNED_IN, {moduleLines: [{module: 'todo', line: accountSyncFormat('signOut.notRevoked', {provider: 'Todoist'})}]}))},
   /** To-Do on without Ink Tools Helper: the To-Do group says the faster sync needs it (#771). */
   {name: 'account-sync-needs-helper', render: () => settingsAt(<AccountSyncScreen settings={SIGNED_IN} runs={{}} signIns={{todoist: {state: 'signedIn', account: 'tester@example.com'}}} sync={SYNC} marks={DEFAULT_TITLE_MARKS} helperMissing />)},

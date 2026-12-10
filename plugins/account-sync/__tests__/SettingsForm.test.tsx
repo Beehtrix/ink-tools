@@ -4,6 +4,7 @@ import {Text} from 'react-native';
 import renderer, {act, ReactTestRenderer} from 'react-test-renderer';
 import {screenBreaks} from '@ink-tools/ui-kit/screenBreaks';
 import {
+  activePlan,
   addIcsFeed,
   BridgeSettings,
   defaultSettings,
@@ -127,6 +128,38 @@ describe('SettingsForm (#40)', () => {
     expect(toggle(tree, 'Todoist')).toBeUndefined();
     act(() => toggle(tree, 'Sync To-Do').props.onPress());
     expect(onChange.mock.calls[0][0].providers.todoist).toBe(true);
+  });
+
+  it('«Sync To-Do» off stops To-Do\'s sync, on starts it, and the To-Do page holds that one switch (#779)', () => {
+    const page = (settings: BridgeSettings, onChange = jest.fn()) => {
+      const section = settingsSections({settings, onChange}).find(s => s.key === 'todo')!;
+      let tree!: ReactTestRenderer;
+      act(() => {
+        tree = renderer.create(<>{section.content}</>);
+      });
+      const found = tree.root.findAll(n => n.props.accessibilityRole === 'switch' && typeof n.props.onPress === 'function');
+      // A switch is found at each layer that carries its props: one label is one switch.
+      return {labels: [...new Set(found.map(n => n.props.accessibilityLabel))], press: () => act(() => found[0].props.onPress()), onChange};
+    };
+    const writable = {todo: {available: true, canWrite: true}};
+    const off = page(defaultSettings());
+    expect(off.labels).toEqual(['Sync To-Do']);
+    off.press();
+    const started = off.onChange.mock.calls[0][0] as BridgeSettings;
+    expect(activePlan(started, writable)).toMatchObject({modules: ['todo'], providers: ['todoist']});
+    const on = page(started);
+    expect(on.labels).toEqual(['Sync To-Do']);
+    on.press();
+    const stopped = on.onChange.mock.calls[0][0] as BridgeSettings;
+    expect(activePlan(stopped, writable)).toMatchObject({modules: [], providers: []});
+  });
+
+  it('holds no «Send Tablet-Only Items» row on the To-Do or Calendar page (#768, #779)', () => {
+    const on = setModule(setModule(defaultSettings(), 'todo', true), 'calendar', true);
+    const {tree} = render(on);
+    const shown = tree.root.findAllByType(Text).map(n => n.props.children);
+    expect(shown).not.toContain(copy['sendTabletOnly.button']);
+    expect(tree.root.findAll(n => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes(copy['sendTabletOnly.button']))).toHaveLength(0);
   });
 
   it('gives each module a section of its name, with no caption on its rows (#275, #274, #30, #705, #715)', () => {

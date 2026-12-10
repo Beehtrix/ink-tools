@@ -58,7 +58,7 @@ export function todoistAccess(
 }
 
 /**
- * Ends a stored Todoist sign-in at Todoist before Sign Out deletes it (#770): an OAuth sign-in is
+ * Ends a stored Todoist sign-in at Todoist before Log Out deletes it (#770): an OAuth sign-in is
  * revoked, and true says so; a personal token has no revoke call, so it answers false and keeps
  * working until the person resets it. A revoke that fails throws with the reason.
  */

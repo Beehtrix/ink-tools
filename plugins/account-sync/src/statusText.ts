@@ -40,7 +40,7 @@ const ITEM: Record<ModuleRun['module'], 'item.task' | 'item.event' | 'item.entry
   digest: 'item.entry',
 };
 
-/** «no changes», or the counts that are not zero: «2 tasks added, 1 task removed». */
+/** «No changes», or the counts that are not zero: «2 tasks added, 1 task removed». */
 function changes({module, counts, errors, warnings}: ModuleRun): string {
   const items = (n: number) => plural(ITEM[module], n);
   const parts = [
@@ -79,10 +79,13 @@ export function statusLine(
     case 'ran':
       return format('status.synced', {
         time: shownTime(status.run.at, now),
-        changes: changes(status.run),
+        // The second sentence starts with a capital, as «Some tasks not synced» (#779).
+        changes: capitalized(changes(status.run)),
       });
   }
 }
+
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 const notRunLine = (module: ModuleRun['module'], reasons: string[]) =>
   `[Bridge] sync ${module}: not run: ${reasons.map(reasonText).join('; ')}`;

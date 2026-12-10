@@ -87,10 +87,11 @@ export function ConnectForm({
 }
 
 /**
- * The «Connect» page of a provider whose sign-in comes from the phone (#714, owner D173 B): the
- * steps through Import & Export's one-time page as the group's note, text and not rows to press, as
- * Import & Export lists them, then what Sign Out can and cannot end. Settings takes the token when it
- * opens again, so the ×, or Back, is the only control.
+ * The page «Connect…» opens for a provider whose sign-in comes from the phone (#714, owner D173 B,
+ * #779): where the code is, then the phone's steps, the same Wi-Fi first, as the group's note, text
+ * and not rows to press, as Import & Export lists them; then how the connection arrives and what
+ * Log Out can and cannot end. Settings takes the token when it opens again, so the ×, or Back, is
+ * the only control: nothing is typed and there is no Sync Now.
  */
 export function ConnectSteps({
   provider,
@@ -106,7 +107,8 @@ export function ConnectSteps({
     <View style={shared.screen}>
       <TitleBar title={format('connect.title', {provider: provider.name})} onClose={onClose} />
       <ScrollView style={styles.rows} contentContainerStyle={styles.gap}>
-        <RowGroup note={numberedSteps(form.steps.map(step => copy[step]))}>{null}</RowGroup>
+        <RowGroup note={[copy[form.where], ...numberedSteps(form.steps.map(step => copy[step]))]}>{null}</RowGroup>
+        <Text style={shared.subtitle}>{copy[form.after]}</Text>
         <Text style={shared.subtitle}>{copy[form.about]}</Text>
       </ScrollView>
     </View>

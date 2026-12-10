@@ -178,6 +178,7 @@ test('opening Settings and turning a module on never touches a provider; the run
 
 test('Sync Now runs the plugin host runner and its run shows under the module (#28, #40)', async () => {
   const {runner, publish} = fakeRunner();
+  const toast = jest.spyOn(toastEntry, 'showToast').mockImplementation(() => {});
   let tree!: ReactTestRenderer;
   await act(async () => {
     tree = renderer.create(<App folder={folder as never} sync={runner} />);
@@ -206,8 +207,12 @@ test('Sync Now runs the plugin host runner and its run shows under the module (#
   );
   expect(texts(tree)).toEqual(
     // The module's status is one line under its switch, with no zero count (#274, #411).
-    expect.arrayContaining([expect.stringMatching(/^Synced at (2026-11-16 )?22:15 · 2 events added$/)]),
+    expect.arrayContaining([expect.stringMatching(/^Synced at (2026-11-16 )?22:15\. 2 events added\.$/)]),
   );
+  // A passing Sync Now says so in the native toast, once (#775, #779).
+  expect(toast).toHaveBeenCalledTimes(1);
+  expect(toast).toHaveBeenCalledWith(expect.stringMatching(/^Synced at .+\.$/));
+  toast.mockRestore();
   expect(screenBreaks(tree.root)).toEqual([]);
 });
 
@@ -266,7 +271,7 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
     accounts: {todoist: 'tester@example.com'},
   });
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', 'Connected as tester@example.com']));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist', 'tester@example.com']));
   // No row shows any part of the secret, not even its last characters (#433).
   const shown = texts(tree).join(' ');
   const value = stored.todoist!;
@@ -284,10 +289,9 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
     const node = find(label)!;
     await act(async () => node.props.onPress());
   };
-  await tap('Sign out of Todoist');
+  await tap('Log out of Todoist');
   await tap(copy['signOut.yes']);
   expect(secrets.remove).toHaveBeenCalledWith('todoist');
-  expect(texts(tree)).toContain(copy['signIn.out']);
   expect(find('Connect Todoist')).toBeDefined();
   // The sign-out forgets the account it named (#433).
   expect(JSON.parse(files[`${DIR}/settings.json`]).accounts).toEqual({});
@@ -298,14 +302,16 @@ test('Settings shows whether Todoist is signed in and signs it out (#116)', asyn
   expect(texts(tree)).toEqual(
     expect.arrayContaining([
       'Connect Todoist',
-      `1. ${copy['connect.todoist.step.open']}`,
+      copy['connect.todoist.where'],
+      `1. ${copy['connect.todoist.step.wifi']}`,
       copy['connect.todoist.reset'],
     ]),
   );
   expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
   expect(screenBreaks(tree.root)).toEqual([]);
   await act(async () => tree.root.findByProps({accessibilityLabel: CLOSE_TEXT}).props.onPress());
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.out']]));
+  expect(texts(tree)).toContain('Todoist');
+  expect(find('Connect Todoist')).toBeDefined();
   expect(secrets.write).not.toHaveBeenCalled();
 });
 
@@ -318,7 +324,7 @@ test('Todoist\'s Sign Out says the token still works at Todoist until it is rese
     providers: {...base.providers, todoist: true},
   });
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
-  const row = findInSections(tree, n => n.props.accessibilityLabel === 'Sign out of Todoist' && typeof n.props.onPress === 'function')!;
+  const row = findInSections(tree, n => n.props.accessibilityLabel === 'Log out of Todoist' && typeof n.props.onPress === 'function')!;
   await act(async () => row.props.onPress());
   expect(texts(tree).join(' ')).toContain(copy['signOut.confirm.todoist']);
 });
@@ -351,11 +357,11 @@ test('a Todoist sign-in Sign Out cannot revoke still signs out, and says to remo
     const node = findInSections(tree, n => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === 'function')!;
     await act(async () => node.props.onPress());
   };
-  await tap('Sign out of Todoist');
+  await tap('Log out of Todoist');
   await tap(copy['signOut.yes']);
   expect(secrets.remove).toHaveBeenCalledWith('todoist');
   expect(texts(tree).join(' ')).toContain(copy['signOut.notRevoked'].replace(/\{provider\}/g, 'Todoist'));
-  expect(texts(tree)).toContain(copy['signIn.out']);
+  expect(findInSections(tree, n => n.props.accessibilityLabel === 'Connect Todoist')).toBeDefined();
   expect(lines.join('\n')).not.toMatch(/synthetic-(access|refresh)/);
   // The log holds the revoke's status only (owner, 2026-12-09).
   expect(lines).toContain('[Bridge] sign-out: todoist: not revoked at the service, revoke status unreachable');
@@ -377,7 +383,7 @@ test('Settings takes a token sent from the phone as it opens, so Todoist reads c
   });
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} importDrops={importDrops} log={log} />);
   expect(importDrops).toHaveBeenCalledTimes(1);
-  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
+  expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist', copy['signIn.in']]));
   expect(log).toHaveBeenCalledWith('[Bridge] secrets: todoist moved in as Settings opened');
 });
 
@@ -450,9 +456,9 @@ test('a sign-out that fails says so in one sentence and logs why (#116)', async 
     const node = find(label)!;
     await act(async () => node.props.onPress());
   };
-  await tap('Sign out of Todoist');
+  await tap('Log out of Todoist');
   await tap(copy['signOut.yes']);
-  expect(texts(tree)).toContain('The Todoist sign-out did not finish. Try again.');
+  expect(texts(tree)).toContain('The Todoist log-out did not finish. Try again.');
   expect(log).toHaveBeenCalledWith(
     '[Bridge] sign-out: todoist: the file module cannot delete a file',
   );
@@ -468,9 +474,9 @@ test('a module that is on offers Connect for each provider with no connection, a
   const tree = await mountApp(<App folder={folder as never} secrets={secrets} />);
   // Calendar is on with no provider connected: Google and iCloud offer Connect; ICS needs none.
   expect(texts(tree)).toEqual(
-    expect.arrayContaining(['Google Account', 'iCloud Account', copy['signIn.out']]),
+    expect.arrayContaining(['Google Account', 'iCloud Account']),
   );
-  expect(texts(tree)).not.toContain('Todoist Account');
+  expect(texts(tree)).not.toContain('Todoist');
   expect(findInSections(tree, n => n.props.accessibilityLabel === 'Connect Google')).toBeDefined();
   expect(screenBreaks(tree.root)).toEqual([]);
 });
@@ -644,7 +650,7 @@ describe('a reopened view reads the settings again (#737)', () => {
     sent = true;
     await act(async () => openedBy['config click']()());
     expect(importDrops).toHaveBeenCalledTimes(2);
-    expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist Account', copy['signIn.in']]));
+    expect(texts(tree)).toEqual(expect.arrayContaining(['Todoist', copy['signIn.in']]));
     expect(log).toHaveBeenCalledWith('[Bridge] settings: view reopened by the config click: reading the settings and the drop folder again');
   });
 

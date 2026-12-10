@@ -61,20 +61,27 @@ describe('statusLine (#88, #411)', () => {
     );
   });
 
-  it('says «no changes» for a zero count, never «0 added, 0 changed, 0 removed»', () => {
+  it('says «No changes» for a zero count, never «0 added, 0 changed, 0 removed»', () => {
     const zero = run({counts: {added: 0, changed: 0, removed: 0}});
-    expect(say({state: 'ran', run: zero})).toBe('Synced at 09:07 · no changes');
+    expect(say({state: 'ran', run: zero})).toBe('Synced at 09:07. No changes.');
   });
 
   it('names one item in the singular and more in the plural, leaving zero counts out', () => {
     const one = run({counts: {added: 0, changed: 0, removed: 1}});
-    expect(say({state: 'ran', run: one})).toBe('Synced at 09:07 · 1 event removed');
+    expect(say({state: 'ran', run: one})).toBe('Synced at 09:07. 1 event removed.');
     const many = run({module: 'todo', counts: {added: 2, changed: 1, removed: 0}});
-    expect(say({state: 'ran', run: many})).toBe('Synced at 09:07 · 2 tasks added, 1 task changed');
+    expect(say({state: 'ran', run: many})).toBe('Synced at 09:07. 2 tasks added, 1 task changed.');
+  });
+
+  it('says a sync in two sentences, the second with a capital, and no «·» (#779)', () => {
+    const added = run({module: 'todo', counts: {added: 3, changed: 0, removed: 0}});
+    expect(say({state: 'ran', run: added})).toBe('Synced at 09:07. 3 tasks added.');
+    const failed = run({counts: {added: 0, changed: 0, removed: 0}, errors: ['event 1: refused']});
+    expect(say({state: 'ran', run: failed})).toBe('Synced at 09:07. Some events not synced.');
   });
 
   it('gives the date of a sync on another day', () => {
-    expect(say({state: 'ran', run: run()}, AT + 2 * 24 * 3600 * 1000)).toMatch(/^Synced at 2026-11-14 09:07 · /);
+    expect(say({state: 'ran', run: run()}, AT + 2 * 24 * 3600 * 1000)).toMatch(/^Synced at 2026-11-14 09:07\. /);
   });
 
   it('says only that some items failed or synced in part; the messages stay in the log', () => {
@@ -82,7 +89,7 @@ describe('statusLine (#88, #411)', () => {
       state: 'ran',
       run: run({errors: ['event 1: refused'], warnings: ['e1: TZID Europe/Paris is read as UTC']}),
     });
-    expect(said).toBe('Synced at 09:07 · 2 events added, 1 event removed, some events not synced, some events synced in part');
+    expect(said).toBe('Synced at 09:07. 2 events added, 1 event removed, some events not synced, some events synced in part.');
     expect(said).not.toMatch(/\(s\)|\(\d+\)|read with care|TZID/);
   });
 });

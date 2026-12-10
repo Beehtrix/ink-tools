@@ -60,8 +60,8 @@ export const copy = {
   'app.digest': 'Digest',
   'status.waiting': 'Not synced yet.',
   /** One short line per module, as native Settings states a status (#411): when, then what changed. */
-  'status.synced': 'Synced at {time} · {changes}',
-  'status.noChanges': 'no changes',
+  'status.synced': 'Synced at {time}. {changes}.',
+  'status.noChanges': 'No changes',
   'status.added': '{items} added',
   'status.changed': '{items} changed',
   'status.removed': '{items} removed',
@@ -120,10 +120,8 @@ export const copy = {
   cancel: CANCEL_TEXT,
   'account.title': '{provider} Account',
   /** A connected service names its account, never any part of its secret (#433). */
-  'signIn.as': 'Connected as {account}',
   'signIn.in': 'Connected',
-  'signIn.out': 'Not connected',
-  'connect.button': 'Connect',
+  'connect.button': 'Connect…',
   'connect.label': 'Connect {provider}',
   /** The Needs state of a provider that cannot connect on the tablet yet (#256, #487). */
   'connect.what': '{provider} is not connected',
@@ -133,18 +131,22 @@ export const copy = {
   'connect.title': 'Connect {provider}',
   'connect.save': 'Connect',
   'connect.saving': 'Connecting…',
-  /** Todoist connects from the phone through Import & Export's one-time page (#714, #770). */
-  'connect.todoist.step.open':
-    'On the tablet, open Import & Export > Settings > Connect an Account > Todoist for Account Sync.',
-  'connect.todoist.step.send':
-    'Scan its code with your phone, sign in to Todoist and allow access.',
-  'connect.todoist.step.back': 'Come back to these Settings. Account Sync takes the connection when they open.',
   /**
-   * Sign Out asks Todoist to revoke the sign-in, which Todoist refuses for now (#789); a pasted
+   * Todoist connects from the phone through the code Import & Export shows (#714, #770): where the
+   * code is, then #770's three steps, the same Wi-Fi first (#779).
+   */
+  'connect.todoist.where':
+    'The code is in Import & Export > Settings > Connect an Account > Todoist for Account Sync. Open it, then on your phone:',
+  'connect.todoist.step.wifi': 'Join the same Wi-Fi as the tablet.',
+  'connect.todoist.step.scan': 'Scan the code.',
+  'connect.todoist.step.allow': 'Sign in and allow access.',
+  'connect.todoist.after': 'Account Sync takes the connection when these Settings open again.',
+  /**
+   * Log Out asks Todoist to revoke the sign-in, which Todoist refuses for now (#789); a pasted
    * personal token has no revoke call (#714, #770).
    */
   'connect.todoist.reset':
-    "Sign Out deletes the sign-in from this tablet only. To end Ink Tools' access, remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+    "Log Out deletes the sign-in from this tablet only. To end Ink Tools' access, remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
   'connect.dropProblem': 'The {provider} sign-in sent from the phone did not read, so it was deleted. Send it again from Import & Export.',
   'connect.icloud.appleId': 'Apple ID',
   'connect.icloud.appSpecific': 'App-Specific Password',
@@ -155,20 +157,20 @@ export const copy = {
   'connect.problem': 'The {provider} sign-in was not saved: {reason}',
   'connect.next': 'Saved on this tablet only. The next sync uses it.',
   'signIn.unreadable': 'The sign-in did not read: {reason}',
-  'signOut.button': 'Sign Out',
-  'signOut.label': 'Sign out of {provider}',
-  'signOut.confirm': 'Sign out of {provider}? Account Sync deletes its sign-in from the tablet.',
+  'signOut.button': 'Log Out',
+  'signOut.label': 'Log out of {provider}',
+  'signOut.confirm': 'Log out of {provider}? Account Sync deletes its sign-in from the tablet.',
   'signOut.confirm.todoist':
-    "Sign out of Todoist? Account Sync deletes the sign-in from this tablet. To end Ink Tools' access, also remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
-  'signOut.yes': 'Sign Out',
-  'signOut.problem': 'The {provider} sign-out did not finish. Try again.',
+    "Log out of Todoist? Account Sync deletes the sign-in from this tablet. To end Ink Tools' access, also remove it in Todoist > Settings > Integrations. A token you pasted keeps working until you reset it in Todoist > Settings > Integrations > Developer.",
+  'signOut.yes': 'Log Out',
+  'signOut.problem': 'The {provider} log-out did not finish. Try again.',
   /**
-   * A revoke that failed (#770): the tablet is signed out, the service still lists the access. One
-   * line, shown after Sign Out while Todoist refuses the revoke for a URL client id (#789). Its menu
-   * path is Todoist's, the one service Sign Out revokes (`REVOKE` in secretStore.ts). The line goes
-   * with the next settings write, so the Connect page and the Sign Out question say it too.
+   * A revoke that failed (#770): the tablet is logged out, the service still lists the access. One
+   * line, shown after Log Out while Todoist refuses the revoke for a URL client id (#789). Its menu
+   * path is Todoist's, the one service Log Out revokes (`REVOKE` in secretStore.ts). The line goes
+   * with the next settings write, so the Connect page and the Log Out question say it too.
    */
-  'signOut.notRevoked': "Signed out on this tablet. To end Ink Tools' access to {provider}, remove it in {provider} > Settings > Integrations.",
+  'signOut.notRevoked': "Logged out on this tablet. To end Ink Tools' access to {provider}, remove it in {provider} > Settings > Integrations.",
   'sendTabletOnly.button': 'Send Tablet-Only Items',
   /** The tablet-only notice, said once, at its own setting (#411). */
   'sendTabletOnly.kept.one': '{items} exists only on the tablet. Turn this on to send it to {providers}.',
@@ -248,7 +250,7 @@ export const copy = {
   'defaultCalendar.none': 'None: keep them on the tablet',
   'defaultCalendar.choice': '{name} ({provider})',
   'defaultCalendar.missing': 'The chosen calendar, not seen in the last sync',
-  'defaultCalendar.about': 'A new event made on the tablet goes to this calendar at the next sync, while Send Tablet-Only Items is on.',
+  'defaultCalendar.about': 'A new event made on the tablet goes to this calendar at the next sync.',
   'defaultCalendar.waiting': 'Sync once to list the Google and iCloud calendars.',
   'ics.caption': 'ICS Feeds',
   'ics.empty': 'No ICS feed yet.',

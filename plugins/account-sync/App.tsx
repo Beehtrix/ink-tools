@@ -132,7 +132,7 @@ export default function App({
   importDrops?: () => Promise<SecretDrop[]>;
   /** The sign-in secrets in the private folder (#116); tests pass a fake. */
   secrets?: SecretStore;
-  /** The network, for Sign Out's revoke at the service (#770); tests pass a fake. */
+  /** The network, for Log Out's revoke at the service (#770); tests pass a fake. */
   fetch?: HttpFetch;
   /** Where a failure's details go; the screen shows one sentence. */
   log?: (line: string) => void;

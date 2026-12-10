@@ -109,19 +109,19 @@ Supernote Calendar via the `com.ratta.supernote.calendar.provider` content provi
   switch calls it yet. Not yet run on the tablet.
 - **Sign-in secrets** ([#90](https://github.com/martonpaulo/supernote-tools/issues/90), owner D16 A): one file per provider (`secretFileName` in
   `packages/sync-core/src/secrets.ts`) in Bridge's private plugin folder. Settings shows no part of a
-  secret: a connected row names its account, «Connected as …» ([#433](https://github.com/martonpaulo/ink-tools/issues/433)), with a «Sign Out» per provider,
+  secret: a connected row names its account as its trailing value ([#433](https://github.com/martonpaulo/ink-tools/issues/433), [#779](https://github.com/martonpaulo/ink-tools/issues/779)), with a «Log Out» per provider,
   confirmed once more, that deletes the file and forgets the account. A sync pass reads the account
   with the existing sign-in (Todoist `GET /user`, Google's primary calendar id under
   `calendar.readonly`, each ICS feed's `X-WR-CALNAME`) and keeps it only in `settings.json`'s
   `accounts`, never in the log; iCloud's is the Apple ID of its sign-in. A read that fails keeps the
   earlier name, or the row says «Connected», and the log says why.
   A person connects **iCloud** (Apple ID and app-specific password) on
-  the tablet: «Connect» opens `src/ConnectForm.tsx`, whose fields `src/signInForms.ts` declares,
+  the tablet: «Connect…» opens `src/ConnectForm.tsx`, whose fields `src/signInForms.ts` declares,
   and the secret store writes the file ([#487](https://github.com/martonpaulo/ink-tools/issues/487)). **Todoist** connects from the phone through
   Import & Export by OAuth with PKCE, or a pasted API token, as `todoist.secret` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)): an OAuth sign-in is
   sync-core's credential document (`oauth.ts`, `todoistSignIn.ts`), refreshed before it expires and written back with `replace`
-  (a temporary file, then a move) before the new token is used; Sign Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
-  until the published app's sign-in lands ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); its «Connect» shows why. The
+  (a temporary file, then a move) before the new token is used; Log Out revokes it at Todoist first (`signOutOf`). **Google** has no tablet route
+  until the published app's sign-in lands ([#372](https://github.com/martonpaulo/ink-tools/issues/372)); its «Connect…» shows why. The
   developer route, `inkctl secret set <provider>` on the Mac, writes the same files
   ([#116](https://github.com/martonpaulo/ink-tools/issues/116)), and the Google refresh token comes only from it (its
   sign-in is [#64](https://github.com/martonpaulo/supernote-tools/issues/64)).

@@ -1,14 +1,14 @@
 /**
  * Bridge's modules as native Settings draws a page (#40, #411): one `RowGroup` per module under its
- * caption. The module's switch carries its status in one line (`statusLine`); each provider's switch
- * is followed by its account row, the sign-in and its «Sign Out» or «Connect» at the row's trailing
- * edge; «Send Tablet-Only Items» says once how many items it concerns; a module that is off offers
+ * caption. The module's switch carries its status in one line (`statusLine`); each service is one
+ * row, its account and its «Log Out» or «Connect…» at the row's trailing edge (`ServiceRow`, #779),
+ * under its provider switch where the module has several services; a module that is off offers
  * «Remove What Account Sync Wrote» as a row action, asked once more (#89). Every control is a ui-kit
  * row, whose switch a screen reader hears as checked or not (#274). A destructive action asks in
  * the host's own confirm dialog (#273, #296). The Calendar module's new-event calendar and ICS
  * feed addresses are pages of its section (#29, #30, #715). The To-Do section ends with the
- * automatic sync's two intervals and their Restore Default Intervals (#764). A provider stays disabled while its module
- * is off, and every change goes through the sync-core rules.
+ * automatic sync's two intervals and their Restore Default Intervals (#764). A provider stays
+ * disabled while its module is off, and every change goes through the sync-core rules.
  */
 import React from 'react';
 import {ActionRow, ChoiceList, ConfirmedRow, ModuleRow as ModuleStateRow, RowGroup, StorageGroup, SwitchRow, type SettingsSection, type SettingsSubPage, type StorageMeasure} from '@ink-tools/ui-kit';
@@ -152,9 +152,10 @@ export function settingsSections({
                 }
               />,
               signIn && (
-                <AccountRow
+                <ServiceRow
                   key={`${provider}-account`}
                   provider={signIn}
+                  underSwitch={!singleProvider(module)}
                   onConnect={onConnect}
                   ask={ask}
                 />
@@ -380,69 +381,56 @@ export function tabletOnlyNotice(
     : plural('sendTabletOnly.kept', count, values);
 }
 
-/** A provider's account as one row (#411): its sign-in in words, «Sign Out» or «Connect» at its end. */
-function AccountRow({
+/**
+ * A service as one row (#411, #779): its name, the account it is connected as at the trailing edge
+ * («Connected» before a pass read the name), and a small «Log Out», asked once more; while not
+ * connected, «Connect…», never a «Not connected» value. An unreadable sign-in says why under its
+ * name. Under a provider switch of the same name (Calendar's), the row says «Google Account».
+ */
+function ServiceRow({
   provider,
+  underSwitch,
   onConnect,
   ask,
 }: {
   provider: ProviderSignIn;
+  underSwitch: boolean;
   onConnect: Connect;
   ask: Ask;
 }): React.JSX.Element {
-  const title = format('account.title', {provider: provider.name});
+  const title = underSwitch ? format('account.title', {provider: provider.name}) : provider.name;
   const {signIn} = provider;
-  switch (signIn.state) {
-    case 'signedOut':
-      return (
-        <ActionRow
-          title={title}
-          subtitle={copy['signIn.out']}
-          action={{
-            label: copy['connect.button'],
-            accessibilityLabel: format('connect.label', {provider: provider.name}),
-            onPress: () => onConnect(provider),
-          }}
-        />
-      );
-    case 'unreadable':
-      // Sign out deletes the sign-in file here too, so it asks first, as when signed in (#296).
-      return (
-        <ConfirmedRow
-          title={title}
-          subtitle={format('signIn.unreadable', {reason: signIn.reason})}
-          label={copy['signOut.button']}
-          accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={signOutQuestion(provider)}
-          yes={copy['signOut.yes']}
-          onConfirm={provider.onSignOut}
-          ask={ask}
-          onAskFailed={logAskFailed}
-        />
-      );
-    case 'signedIn':
-      return (
-        <ConfirmedRow
-          title={title}
-          subtitle={
-            signIn.account
-              ? format('signIn.as', {account: signIn.account})
-              : copy['signIn.in']
-          }
-          label={copy['signOut.button']}
-          accessibilityLabel={format('signOut.label', {provider: provider.name})}
-          question={signOutQuestion(provider)}
-          yes={copy['signOut.yes']}
-          onConfirm={provider.onSignOut}
-          ask={ask}
-          onAskFailed={logAskFailed}
-        />
-      );
+  if (signIn.state === 'signedOut') {
+    return (
+      <ActionRow
+        title={title}
+        action={{
+          label: copy['connect.button'],
+          accessibilityLabel: format('connect.label', {provider: provider.name}),
+          onPress: () => onConnect(provider),
+        }}
+      />
+    );
   }
+  // Log Out deletes the sign-in file, an unreadable one too, so it asks first (#296).
+  return (
+    <ConfirmedRow
+      title={title}
+      subtitle={signIn.state === 'unreadable' ? format('signIn.unreadable', {reason: signIn.reason}) : undefined}
+      value={signIn.state === 'signedIn' ? signIn.account ?? copy['signIn.in'] : undefined}
+      label={copy['signOut.button']}
+      accessibilityLabel={format('signOut.label', {provider: provider.name})}
+      question={signOutQuestion(provider)}
+      yes={copy['signOut.yes']}
+      onConfirm={provider.onSignOut}
+      ask={ask}
+      onAskFailed={logAskFailed}
+    />
+  );
 }
 
 /**
- * Sign Out's question. Todoist's says the token still works at Todoist until it is reset there, as a
+ * Log Out's question. Todoist's says the token still works at Todoist until it is reset there, as a
  * personal token has no revoke call (#714).
  */
 export function signOutQuestion(provider: ProviderSignIn): string {

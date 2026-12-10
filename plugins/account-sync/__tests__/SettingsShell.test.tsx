@@ -124,7 +124,7 @@ describe('SettingsShell (#93)', () => {
     const shown = allTexts(render(READY, () => {}, MODULES, ON));
     expect(shown).toEqual(
       expect.arrayContaining([
-        'Synced at 14:05 · 3 events added, 1 event changed, some events not synced',
+        'Synced at 14:05. 3 events added, 1 event changed, some events not synced.',
         'On, but not running: the To-Do provider did not answer.',
         copy['about.digest'],
       ]),
@@ -235,15 +235,24 @@ describe('SettingsShell (#93)', () => {
       const tree = render(READY, () => {}, withSignIns(() => {}), settings);
       expect(allTexts(tree)).toEqual(
         expect.arrayContaining([
-          'Todoist Account',
-          'Connected as tester@example.com',
+          'Todoist',
+          'tester@example.com',
           'iCloud Account',
-          'Not connected',
           'The sign-in did not read: read failed',
         ]),
       );
       expect(screenBreaks(tree.root)).toEqual([]);
-      expect(tree.root.findAllByProps({accessibilityLabel: 'Sign out of iCloud'})).toHaveLength(0);
+      expect(tree.root.findAllByProps({accessibilityLabel: 'Log out of iCloud'})).toHaveLength(0);
+    });
+
+    it('shows a connected service as its account and Log Out, a signed-out one as Connect… with no «Not connected» (#779)', () => {
+      const tree = render(READY, () => {}, withSignIns(() => {}), settings);
+      // The account is the row's value, with no «Connected as» before it (ListRow's test proves its place).
+      expect(allTexts(tree)).toContain('tester@example.com');
+      expect(control(tree, 'Log out of Todoist')).toBeDefined();
+      expect(control(tree, 'Connect iCloud')).toBeDefined();
+      expect(allTexts(tree)).toEqual(expect.arrayContaining([copy['connect.button'], copy['signOut.button']]));
+      expect(allTexts(tree).join('\n')).not.toMatch(/Not connected|Connected as/);
     });
 
     it('offers Connect for a provider with no connection, which opens its form typed on the tablet (#487)', async () => {
@@ -294,6 +303,24 @@ describe('SettingsShell (#93)', () => {
       expect(tree.root.find(n => n.props.accessibilityLabel === 'Apple ID' && typeof n.props.onChangeText === 'function').props.value).toBe('tester@example.com');
     });
 
+    it('Connect… opens the steps, where the code is, then the same Wi-Fi first, with nothing typed and no Sync Now (#779)', async () => {
+      const rows = withSignIns(() => {});
+      rows[1].signIns![0] = {id: 'todoist', name: 'Todoist', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}};
+      const tree = render(READY, () => {}, rows, settings);
+      await press(tree, 'Connect Todoist');
+      const shown = texts(tree);
+      const where = shown.indexOf(copy['connect.todoist.where']);
+      expect(where).toBeGreaterThanOrEqual(0);
+      expect(shown.slice(where + 1, where + 4)).toEqual([
+        '1. Join the same Wi-Fi as the tablet.',
+        '2. Scan the code.',
+        '3. Sign in and allow access.',
+      ]);
+      expect(tree.root.findAll(n => typeof n.props.onChangeText === 'function')).toHaveLength(0);
+      expect(control(tree, copy['sync.button'])).toBeUndefined();
+      expect(screenBreaks(tree.root)).toEqual([]);
+    });
+
     it('shows Google as not connectable on the tablet yet, with the reason and no step (#245, #487)', async () => {
       const rows = withSignIns(() => {});
       rows[0].signIns![1] = {id: 'google', name: 'Google', signIn: {state: 'signedOut'}, onSignOut: () => {}, onConnect: async () => {}};
@@ -309,13 +336,13 @@ describe('SettingsShell (#93)', () => {
     it('signs out only after the confirmation, and Cancel keeps the sign-in', async () => {
       const onSignOut = jest.fn();
       const tree = render(READY, () => {}, withSignIns(onSignOut), settings);
-      await press(tree, 'Sign out of Todoist');
+      await press(tree, 'Log out of Todoist');
       await press(tree, copy.cancel);
       expect(onSignOut).not.toHaveBeenCalled();
-      await press(tree, 'Sign out of Todoist');
+      await press(tree, 'Log out of Todoist');
       expect(texts(tree)).toContain(copy['signOut.confirm.todoist']);
       // The in-row action keeps the row button's accessibility label (#670).
-      await press(tree, 'Sign out of Todoist');
+      await press(tree, 'Log out of Todoist');
       expect(onSignOut).toHaveBeenCalledTimes(1);
     });
 
@@ -325,8 +352,8 @@ describe('SettingsShell (#93)', () => {
       const rows = withSignIns(() => {});
       rows[0].signIns![1] = {...rows[0].signIns![1], onSignOut};
       const tree = render(READY, () => {}, rows, settings, ask);
-      await press(tree, 'Sign out of Google');
-      expect(ask).toHaveBeenCalledWith('Sign out of Google? Account Sync deletes its sign-in from the tablet.', copy['signOut.yes'], copy.cancel);
+      await press(tree, 'Log out of Google');
+      expect(ask).toHaveBeenCalledWith('Log out of Google? Account Sync deletes its sign-in from the tablet.', copy['signOut.yes'], copy.cancel);
       expect(onSignOut).not.toHaveBeenCalled();
     });
 
@@ -334,7 +361,7 @@ describe('SettingsShell (#93)', () => {
       const onSignOut = jest.fn();
       const ask = jest.fn(async (_q: string, _a: string, _c: string) => ok(true));
       const tree = render(READY, () => {}, withSignIns(onSignOut), settings, ask);
-      await press(tree, 'Sign out of Todoist');
+      await press(tree, 'Log out of Todoist');
       expect(ask).toHaveBeenCalledWith(
         copy['signOut.confirm.todoist'],
         copy['signOut.yes'],
@@ -384,7 +411,7 @@ describe("each module's state in its own row (#675, #774)", () => {
     const line = 'Last error, at 14:05: could not read Google. Try Sync Now; if it fails again, sign in to Google again.';
     const tree = render(READY, () => {}, withLive('calendar', {line}), ON);
     expect(allTexts(tree)).toContain(line);
-    expect(allTexts(tree)).not.toContain('Synced at 14:05 · 3 events added, 1 event changed, some events not synced');
+    expect(allTexts(tree)).not.toContain('Synced at 14:05. 3 events added, 1 event changed, some events not synced.');
     expect(row(tree, 'Sync Calendar').props.accessibilityValue).toBeUndefined();
   });
 

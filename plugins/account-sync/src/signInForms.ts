@@ -27,9 +27,11 @@ export type SignInForm =
     }
   /**
    * Sent from the phone (#714): Import & Export's one-time page writes the sign-in drop file, which
-   * Settings takes when it opens and each sync takes first. Nothing is typed on the tablet.
+   * Settings takes when it opens and each sync takes first. Nothing is typed on the tablet. `where`
+   * says where the code is, `steps` what the phone does there, `after` how the connection arrives
+   * (#779).
    */
-  | {kind: 'phone'; steps: CopyKey[]; about: CopyKey}
+  | {kind: 'phone'; where: CopyKey; steps: CopyKey[]; after: CopyKey; about: CopyKey}
   /** No tablet route yet: the Needs state says why, with no step. */
   | {kind: 'unavailable'; reason: CopyKey};
 
@@ -38,7 +40,9 @@ const filled = (values: Record<string, string>, key: string) => (values[key] ?? 
 export const SIGN_IN_FORMS: Partial<Record<SecretProvider, SignInForm>> = {
   todoist: {
     kind: 'phone',
-    steps: ['connect.todoist.step.open', 'connect.todoist.step.send', 'connect.todoist.step.back'],
+    where: 'connect.todoist.where',
+    steps: ['connect.todoist.step.wifi', 'connect.todoist.step.scan', 'connect.todoist.step.allow'],
+    after: 'connect.todoist.after',
     about: 'connect.todoist.reset',
   },
   icloud: {

@@ -14,7 +14,7 @@ shows, not a separate calendar inside a plugin.
   the Mac with a `inkctl` command, which hands the token to the tablet; Google's device-code flow
   does not allow the Calendar scopes ([#64](https://github.com/martonpaulo/supernote-tools/issues/64)).
 - Connect Todoist with nothing typed on the tablet: Import & Export shows a code, you sign in to
-  Todoist on your phone, and Account Sync takes the connection when its Settings open; Sign Out
+  Todoist on your phone, and Account Sync takes the connection when its Settings open; Log Out
   deletes it from the tablet, and says to remove Ink Tools in Todoist's settings while Todoist
   refuses the revoke ([#770](https://github.com/martonpaulo/ink-tools/issues/770), [#789](https://github.com/martonpaulo/ink-tools/issues/789)). A pasted Todoist token still works
   ([#714](https://github.com/martonpaulo/ink-tools/issues/714)).

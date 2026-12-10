@@ -128,7 +128,7 @@ Settings live in the private folder's `settings.json`.
 ## Account Sync
 
 Settings live in the private folder's `settings.json`, schema 1. Every module and account is off
-until the person turns it on; an account's row shows «Connect» while its module is on.
+until the person turns it on; an account's row shows «Connect…» while its module is on.
 
 | Feature | Default | Change | Key |
 | :--- | :--- | :--- | :--- |
@@ -145,7 +145,7 @@ until the person turns it on; an account's row shows «Connect» while its modul
 | Calendar › Send tablet-only items | always on outside Test Mode; off in Test Mode | Account Sync › Developer Tools › Send Tablet-Only Events, shown in Test Mode | `sendTabletOnly.calendar` |
 | Calendar › Calendar for new tablet events | None: keep them on the tablet | Account Sync › Calendar › Calendar for New Tablet Events | `defaultCalendarId` |
 | Digest | off | Account Sync › Digest › Sync Digest | `modules.digest` |
-| Accounts | not connected; the row shows «Connect» | Account Sync › *provider* account › Connect, Sign out | `accounts` |
+| Accounts | not connected; the row shows «Connect…» | Account Sync › *provider* account › Connect…, Log Out | `accounts` |
 | Connect by QR Code | Todoist connects from the phone, through a QR code on the tablet | Import & Export › Settings › Connect an Account › Todoist ([#770](https://github.com/martonpaulo/ink-tools/issues/770)); a pasted token still works | - |
 | Automatic sync › Background Interval | at plugin start, then every 5 minutes (2, 5, 10, 15, 30 or 60) | Account Sync › To-Do › Background Interval; Restore Default Intervals | `todoIntervals.backgroundMinutes` |
 | Automatic sync › Interval With To-Do Open | a pass when the To-Do app opens, then every 20 seconds (10, 20, 30, 60 or 120), while the To-Do module is on and Ink Tools Helper is installed | Account Sync › To-Do › Interval With To-Do Open; Restore Default Intervals | `todoIntervals.openSeconds` |
