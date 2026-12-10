@@ -25,39 +25,6 @@ export type IcsFeedsProps = {
   enabled: boolean;
 };
 
-/**
- * The page's one group, as the element itself and not a component around it, so the page's
- * `PagedColumn` pages it row by row (#548).
- */
-export function icsFeeds({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Element {
-  return (
-    // The page's bar already says «ICS Feeds», so the group has no caption (#715).
-    <RowGroup>
-      {/* First on the page, so the handwriting keyboard never covers «Add Feed» (#567). */}
-      <AddFeed key="add" settings={settings} onChange={onChange} enabled={enabled} />
-      {settings.icsFeeds.length === 0 ? (
-        <ListRow title={copy['ics.empty']} />
-      ) : (
-        settings.icsFeeds.map((url, index) => {
-          const name = icsFeedLabel(settings, url, index);
-          return (
-            <ActionRow
-              key={url}
-              title={name}
-              action={{
-                label: copy['ics.remove'],
-                accessibilityLabel: format('ics.removeLabel', {name}),
-                disabled: !enabled,
-                onPress: () => onChange(removeIcsFeed(settings, url)),
-              }}
-            />
-          );
-        })
-      )}
-    </RowGroup>
-  );
-}
-
 /** The address field, «Add Feed», and why either is off or refused. */
 function AddFeed({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Element {
   const [draft, setDraft] = useState('');
@@ -112,6 +79,39 @@ function AddFeed({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Elemen
         </Text>
       )}
     </View>
+  );
+}
+
+/**
+ * The page's one group, as the element itself and not a component around it, so the page's
+ * `PagedColumn` pages it row by row (#548).
+ */
+export function icsFeeds({settings, onChange, enabled}: IcsFeedsProps): React.JSX.Element {
+  return (
+    // The page's bar already says «ICS Feeds», so the group has no caption (#715).
+    <RowGroup>
+      {/* First on the page, so the handwriting keyboard never covers «Add Feed» (#567). */}
+      <AddFeed key="add" settings={settings} onChange={onChange} enabled={enabled} />
+      {settings.icsFeeds.length === 0 ? (
+        <ListRow title={copy['ics.empty']} />
+      ) : (
+        settings.icsFeeds.map((url, index) => {
+          const name = icsFeedLabel(settings, url, index);
+          return (
+            <ActionRow
+              key={url}
+              title={name}
+              action={{
+                label: copy['ics.remove'],
+                accessibilityLabel: format('ics.removeLabel', {name}),
+                disabled: !enabled,
+                onPress: () => onChange(removeIcsFeed(settings, url)),
+              }}
+            />
+          );
+        })
+      )}
+    </RowGroup>
   );
 }
 
