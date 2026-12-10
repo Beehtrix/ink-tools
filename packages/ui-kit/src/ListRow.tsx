@@ -79,14 +79,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: metrics.controlGap,
-    // The native fixed height holds the touch target and two lines (#272). The padding sits inside
-    // it, so it adds height only to a row of three lines or more, which then keeps its space above
-    // the line under it, as a two-line row does (#790).
+    // The native fixed height holds the touch target and two lines; no padding adds to it (#272).
     minHeight: metrics.rowHeight,
-    paddingVertical: metrics.rowPadding,
   },
   target: {minWidth: metrics.touchTarget},
-  texts: {flex: 1},
+  // The texts keep rowPadding above and below inside the fixed height, so only a text of three
+  // lines or more grows the row, and it keeps its space above the line under it (#790).
+  texts: {flex: 1, paddingVertical: metrics.rowPadding},
   // A long value, such as an account's address, is cut at its end on one line and never takes the
   // title's room: the title keeps 40% of the row, wrapping inside it (#779).
   textsBesideValue: {minWidth: '40%'},

@@ -16,7 +16,10 @@ function render(element: React.JSX.Element): ReactTestRenderer {
 test('a row keeps rowPadding above and below its texts, inside its fixed height (#790)', () => {
   const tree = render(<ListRow title="Verify Sync" subtitle="A result of three lines or more" onPress={() => {}} />);
   const row = tree.root.findAll(n => n.props.accessibilityRole === 'button' && typeof n.props.onPress === 'function')[0];
-  expect(StyleSheet.flatten(row.props.style)).toMatchObject({minHeight: metrics.rowHeight, paddingVertical: metrics.rowPadding});
+  expect(StyleSheet.flatten(row.props.style)).toMatchObject({minHeight: metrics.rowHeight});
+  expect(StyleSheet.flatten(row.props.style).paddingVertical).toBeUndefined();
+  const texts = tree.root.find(n => n.type === View && StyleSheet.flatten(n.props.style)?.paddingVertical === metrics.rowPadding);
+  expect(texts.findAllByType(Text).map(t => t.props.children)).toContain('A result of three lines or more');
 });
 
 describe('ListRow with a value (#779)', () => {
