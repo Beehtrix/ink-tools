@@ -2968,6 +2968,14 @@ assert all((item["probe"] is None) != (item["unprobed"] is None) for item in ns[
 print(ns["REGISTRY"]["todo.provider"]["tasksUri"])
 '
 check "the registry block loads and derives the To-Do URI" "$(python3 -c "$registry_check" "$script" 2>&1)" "content://com.ratta.supernote.task.provider/tasks_table"
+resource_check='
+import runpy, shlex, sys
+ns = runpy.run_path(sys.argv[1], run_name="resource_test")
+signal = shlex.join(["am", "broadcast", "-n", ns["BRIDGE_RECEIVER"], "--es", "op", ns["ACTIVITY_OP"], "--es", "state", "start"])
+other = shlex.join(["am", "broadcast", "-n", ns["BRIDGE_RECEIVER"], "--es", "op", "install"])
+print(ns["device_resource"](("shell", signal)), ns["device_resource"](("shell", other)), ns["device_resource"](("shell", "input tap 1 2")))
+'
+check "a start or end signal takes no lock, so it never waits for another run'"'"'s tap" "$(python3 -c "$resource_check" "$script" 2>&1)" "None screen screen"
 
 # The start and end signal (#430): every command that reaches the tablet tells the Ink Tools Helper,
 # so its mark shows that inkctl drives the tablet; a Helper that refuses or fails changes nothing.
