@@ -100,21 +100,6 @@ const LAYOUT_BOXES = `[...document.querySelectorAll('[data-layout]')].map(el => 
 })`;
 /** Enough rounds for a paged list to measure its box, then its rows (#548). */
 const LAYOUT_ROUNDS = 8;
-/**
- * The known breaks of the layout rules (#548, #576, #578) on screens another lane adopts the
- * shared pieces on, by the issue each rule names: each stays until its screen is fixed, and the
- * list only shrinks. A key `<screen>@<window>` holds a break of that window alone (#715), as a
- * Settings page may fit the Manta and page turned; a bare `<screen>` holds it in every window.
- */
-const KNOWN: Record<string, string[]> = {};
-for (const [key, tags] of Object.entries<string[]>(
-  JSON.parse(fs.readFileSync(path.join(__dirname, 'known-breaks.json'), 'utf8')).screens,
-)) {
-  const [name, only] = key.split('@');
-  if (!only || only === WINDOW_NAME) {
-    KNOWN[name] = [...(KNOWN[name] ?? []), ...tags];
-  }
-}
 const SCROLL_TO_END =
   "document.querySelectorAll('[data-scroll]').forEach(el => { el.scrollTop = el.scrollHeight; })";
 
@@ -281,21 +266,7 @@ it('renders every screen and finds no e-ink rule break (#80)', async () => {
   }
   fs.writeFileSync(path.join(OUT, 'report.json'), `${JSON.stringify(report, null, 1)}\n`);
   fs.writeFileSync(path.join(OUT, 'geometry.json'), `${JSON.stringify(geometry, null, 1)}\n`);
-  // A known break is reported apart, by the issue its rule names; a screen whose known rule no
-  // longer breaks must leave the list (#548).
-  const tagOf = (line: string) => /\((#\d+)\)$/.exec(line)?.[1];
-  const knownLine = (name: string, line: string) => Boolean(KNOWN[name]?.includes(tagOf(line) ?? ''));
-  const all = Object.entries(report).flatMap(([name, found]) => found.map(line => ({name, line})));
-  const known = new Set(Object.entries(KNOWN).flatMap(([name, tags]) => tags.map(tag => `${name}: ${tag}`)));
-  const lines = [
-    ...all.filter(({name, line}) => !knownLine(name, line)).map(({name, line}) => `${name}: ${line}`),
-    ...[...known]
-      .filter(entry => !all.some(({name, line}) => `${name}: ${tagOf(line)}` === entry))
-      .map(entry => `fixed, remove from known-breaks.json: ${entry}`),
-  ];
-  if (known.size) {
-    process.stdout.write(`renders: ${known.size} known breaks wait in known-breaks.json\n`);
-  }
+  const lines = Object.entries(report).flatMap(([name, found]) => found.map(line => `${name}: ${line}`));
   process.stdout.write(
     `renders: ${SCREENS.length} screens in ${OUT}\n${lines.join('\n') || 'renders: no e-ink rule break'}\n`,
   );
