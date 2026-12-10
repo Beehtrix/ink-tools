@@ -838,19 +838,21 @@ check "the saved snapshot is private" "$(python3 -c 'import os,sys; print(format
 # One run at a time on the screen and on uiautomator; two resources at once (#286).
 meet() { # two inkctl runs at once, then the meets the stub recorded, sorted
     rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets
-    ADB_MEET=1 run "$@" >/dev/null 2>"$files/run-err-1" &
+    ADB_MEET=1 ADB_MEET_TRIES=300 run "$@" >/dev/null 2>"$files/run-err-1" &
     local first=$!
-    ADB_MEET=1 run "$@" >/dev/null 2>"$files/run-err-2"
+    ADB_MEET=1 ADB_MEET_TRIES=300 run "$@" >/dev/null 2>"$files/run-err-2"
     wait "$first"
     sort "$files/meets" 2>/dev/null | tr '\n' ' '
 }
-check "two taps at once never press together: the second waits for the first" "$(meet tap 1 2)" ""
-check "two screen reads at once never dump together" "$(meet snapshot)" ""
-check "a run held back says once that it waits for the screen" "$(cat "$files"/run-err-* | grep -c 'waiting for another inkctl run to finish with the screen$')" "1"
-rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets
-# The screen reads on, so neither run presses the wake key: that press holds the screen lock, and
-# the snapshot's could wait for the tap, making the meet depend on which run starts first.
+# The screen reads on, so no run presses the wake key: that press holds the screen lock, so a run
+# could wait twice, or a snapshot's press could wait for a tap, making a meet depend on which run
+# starts first.
 printf 'mWakefulness=Awake\n' > "$files/power"
+check "two taps at once never press together: the second waits for the first" "$(meet tap 1 2)" ""
+check "a run held back says once that it waits for the screen" "$(cat "$files"/run-err-* | grep -c 'waiting for another inkctl run to finish with the screen$')" "1"
+check "two screen reads at once never dump together" "$(meet snapshot)" ""
+check "a screen read held back says once that it waits for uiautomator" "$(cat "$files"/run-err-* | grep -c 'waiting for another inkctl run to finish with the uiautomator$')" "1"
+rm -f "$files"/met-wait-* "$files"/met-by-* "$files"/run-err-* "$files"/meets
 ADB_MEET=1 ADB_MEET_TRIES=300 run tap 1 2 >/dev/null 2>"$files/run-err-1" &
 tapping=$!
 ADB_MEET=1 ADB_MEET_TRIES=300 run snapshot >/dev/null 2>"$files/run-err-2"
