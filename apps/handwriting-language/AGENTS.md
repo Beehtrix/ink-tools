@@ -87,8 +87,8 @@ node scripts/build.cjs          # build/outputs/lingo-app-<version>.apk, signed 
   `RENDER_EVIDENCE=<dir> node scripts/renders.cjs` draws the real screen off screen, with no device, on Robolectric's native graphics (JVM; first run downloads about 400 MB into `.toolchain/renders/`): the first page's four states, its five errors (a failed switch, the last language kept, no language screen, no permission screen, the folder not read) and the About and Logs pages, at three widths, `renders/ScreenRenders.java`, each failing when the page is taller than one screen, as no Settings page scrolls or pages ([#715](https://github.com/martonpaulo/ink-tools/issues/715)), asked for by the root `AGENTS.md` › Interface paths ([#285](https://github.com/martonpaulo/ink-tools/issues/285)); its font is not the tablet's. `node scripts/look-check.cjs --screen NAME --ours PNG --out SHEET.png` measures a render against the native values and draws the side-by-side sheet ([`native-catalog.md`](../../packages/ui-kit/native-catalog.md#look-check), [#299](https://github.com/martonpaulo/ink-tools/issues/299)).
 - Logic with no Android import goes in `LanguageCycle` or `LanguageFiles` and gets a JVM test;
   the Android classes stay thin.
-- All visible copy is in `Copy.java`; the native controls (title bar, list row, switch, radio
-  button, caption, button, small filled button, the lines) and the text roles (`Ink.Role`) in `Ink.java`, drawn only from `Tokens`: `scripts/build.cjs` writes that
+- All visible copy is in `Copy.java`; the native controls (title bar, list row, switch,
+  caption, button, small filled button, the lines) and the text roles (`Ink.Role`) in `Ink.java`, drawn only from `Tokens`: `scripts/build.cjs` writes that
   class before `javac` from ui-kit's `packages/ui-kit/src/tokens.json` with
   `packages/ui-kit/android-tokens.cjs`, the one source the plugins read too, so a token changes
   there alone; `TokensTest` fails when `Tokens` differs from it

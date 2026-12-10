@@ -26,7 +26,7 @@ import java.util.List;
 /**
  * The Supernote's native controls, drawn as `@ink-tools/ui-kit` draws them for the plugins
  * (#273, #275, #272): the title bar, the list row, the group of rows under its caption, the switch,
- * the radio button, the bordered button and the small filled button, and the text style of each
+ * the bordered button and the small filled button, and the text style of each
  * native role. Every size, colour, text style and control word comes from `Tokens`, which
  * scripts/build.cjs writes from packages/ui-kit/src/tokens.json, so this class holds no value of
  * its own. Black on white, no animation (docs/supernote.md › Display).
@@ -38,7 +38,6 @@ final class Ink {
   static final int PAPER = Tokens.PAPER_COLOUR;
   static final int CONTEXT = Tokens.CONTEXT_COLOUR;
   private static final String SWITCH_ROLE = "android.widget.Switch";
-  private static final String RADIO_ROLE = "android.widget.RadioButton";
   private static final String BUTTON_ROLE = "android.widget.Button";
 
   /**
@@ -203,12 +202,7 @@ final class Ink {
    * (`group` draws the lines). The whole row is one target; the trailing control only shows.
    */
   static LinearLayout row(Context context, String title, View trailing) {
-    return row(context, title, null, trailing);
-  }
-
-  /** The same with a subtitle under the title, such as a choice's detail. */
-  static LinearLayout row(Context context, String title, String subtitle, View trailing) {
-    LinearLayout row = plainRow(context, title, subtitle, trailing);
+    LinearLayout row = plainRow(context, title, trailing);
     trailing.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     row.setClickable(true);
     row.setFocusable(true);
@@ -220,7 +214,7 @@ final class Ink {
    * one that cannot act now is grey and still says why in the group's note.
    */
   static LinearLayout actionRow(Context context, String title, boolean enabled) {
-    LinearLayout row = plainRow(context, title, null, null);
+    LinearLayout row = plainRow(context, title, null);
     ((TextView) row.getChildAt(0)).setTextColor(enabled ? INK : CONTEXT);
     row.setEnabled(enabled);
     row.setClickable(enabled);
@@ -231,7 +225,7 @@ final class Ink {
 
   /** A row that shows a value at its trailing edge, as Settings › Language & Region's «English». */
   static LinearLayout valueRow(Context context, String title, String value) {
-    return plainRow(context, title, null, text(context, value, Role.SUBTITLE));
+    return plainRow(context, title, text(context, value, Role.SUBTITLE));
   }
 
   /** A row that opens another screen: the native › at its trailing edge (#272). */
@@ -267,25 +261,17 @@ final class Ink {
   }
 
   /**
-   * The title, an optional subtitle under it, and an optional trailing control. A language row
+   * The title and an optional trailing control. A language row
    * shows the language's name only, never its code (owner, #275).
    */
-  private static LinearLayout plainRow(Context context, String title, String subtitle, View trailing) {
+  private static LinearLayout plainRow(Context context, String title, View trailing) {
     LinearLayout row = new LinearLayout(context);
     row.setOrientation(LinearLayout.HORIZONTAL);
     row.setGravity(Gravity.CENTER_VERTICAL);
     // The native row's fixed height (#272); text that grows with the system scale grows it.
     row.setMinimumHeight(px(context, Tokens.ROW_HEIGHT_MM));
     LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-    if (subtitle == null) {
-      row.addView(text(context, title, Role.ROW_TITLE), fill);
-    } else {
-      LinearLayout texts = new LinearLayout(context);
-      texts.setOrientation(LinearLayout.VERTICAL);
-      texts.addView(text(context, title, Role.ROW_TITLE));
-      texts.addView(text(context, subtitle, Role.SUBTITLE));
-      row.addView(texts, fill);
-    }
+    row.addView(text(context, title, Role.ROW_TITLE), fill);
     if (trailing != null) {
       LinearLayout.LayoutParams end = trailing.getLayoutParams() instanceof LinearLayout.LayoutParams
           ? (LinearLayout.LayoutParams) trailing.getLayoutParams()
@@ -303,23 +289,10 @@ final class Ink {
     return row;
   }
 
-  /** A row whose trailing control is the radio button; it speaks as a radio button with its state. */
-  static LinearLayout radioRow(Context context, String title, String subtitle, boolean checked) {
-    LinearLayout row = row(context, title, subtitle, radio(context, checked));
-    role(row, RADIO_ROLE, checked);
-    return row;
-  }
-
   /** A switch row's new state, in place (#281): only its trailing switch is drawn again. */
   static void setSwitch(LinearLayout row, boolean on) {
     replaceTrailing(row, switchBox(row.getContext(), on));
     role(row, SWITCH_ROLE, on);
-  }
-
-  /** A radio row's new state, in place (#281). */
-  static void setRadio(LinearLayout row, boolean checked) {
-    replaceTrailing(row, radio(row.getContext(), checked));
-    role(row, RADIO_ROLE, checked);
   }
 
   /** A value row's new value, in place (#281). */
@@ -380,33 +353,6 @@ final class Ink {
     return box;
   }
 
-  /** The radio button (ui-kit `Radio`): an ink ring, with a filled dot when chosen, in a touch target. */
-  static View radio(Context context, boolean checked) {
-    GradientDrawable ring = new GradientDrawable();
-    ring.setShape(GradientDrawable.OVAL);
-    ring.setColor(PAPER);
-    ring.setStroke(px(context, Tokens.MARK_STROKE_MM), INK);
-    int size = px(context, Tokens.RADIO_SIZE_MM);
-    ring.setSize(size, size);
-    Drawable mark = ring;
-    if (checked) {
-      GradientDrawable dot = new GradientDrawable();
-      dot.setShape(GradientDrawable.OVAL);
-      dot.setColor(INK);
-      LayerDrawable both = new LayerDrawable(new Drawable[] {ring, dot});
-      int inset = (size - px(context, Tokens.RADIO_DOT_MM)) / 2;
-      both.setLayerInset(1, inset, inset, inset, inset);
-      mark = both;
-    }
-    View ringView = new View(context);
-    ringView.setBackground(mark);
-    FrameLayout target = new FrameLayout(context);
-    target.setMinimumWidth(target(context));
-    target.setMinimumHeight(target(context));
-    target.addView(ringView, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-    return target;
-  }
-
   /**
    * Rows that belong together, as the native screens group them (owner, #275; ui-kit `RowGroup`,
    * #272): the caption in the context grey at the bottom of its native box, then its rows with the light dotted
@@ -440,17 +386,6 @@ final class Ink {
     View line = new View(context);
     line.setBackgroundColor(INK);
     group.addView(line, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, devicePx(Tokens.SEPARATOR_MM)));
-    return group;
-  }
-
-  /**
-   * A group of radio rows ends `RADIO_LIST_TRAILING_MARGIN_MM` from the screen's edge, its lines and
-   * its rings too, as the native Handwriting Recognition Language list and ui-kit's `ChoiceList` do
-   * (#299). The page already keeps the side margin, so the group adds only the difference.
-   */
-  static LinearLayout radioList(Context context, LinearLayout group) {
-    int end = px(context, Tokens.RADIO_LIST_TRAILING_MARGIN_MM) - px(context, Tokens.SIDE_MARGIN_MM);
-    group.setPaddingRelative(group.getPaddingStart(), group.getPaddingTop(), end, group.getPaddingBottom());
     return group;
   }
 
@@ -567,7 +502,7 @@ final class Ink {
     return box;
   }
 
-  /** The role a screen reader speaks, and the checked state for a switch or a radio button. */
+  /** The role a screen reader speaks, and the checked state for a switch. */
   private static void role(View view, String className, Boolean checked) {
     view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
       @Override
