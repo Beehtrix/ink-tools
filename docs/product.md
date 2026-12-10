@@ -14,6 +14,8 @@ Type: product definition. Current rules only; decision history lives in `docs/de
 - [Accepted evidence gaps](#accepted-evidence-gaps)
 - [Display names](#display-names)
 - [Product versioning](#product-versioning)
+- [Release channels](#release-channels)
+- [Landing page](#landing-page)
 - [README tables](#readme-tables)
 
 ## What it is
@@ -135,6 +137,21 @@ The buttons of the user plugins, by kind: opens a view: Import & Export's «Send
 ## Product versioning
 
 Every plugin uses SemVer with a numbered beta ([#155](https://github.com/martonpaulo/ink-tools/issues/155)): `package.json`, the Git tag `<plugin>-v<version>` and the GitHub prerelease read `0.2.0-beta.3` for a test build and `0.2.0` for a release; the tablet's `versionName` in `PluginConfig.json` derives from it (`0.2.0 beta 3`, `0.2.0`), checked by `scripts/plugin-version.cjs`; `versionCode` is a hidden integer that rises on every build and never resets, which `plugin-version.cjs --identity` checks over the Git history ([#295](https://github.com/martonpaulo/ink-tools/issues/295)). A plugin renamed to a new folder keeps its `pluginID`, so its next build takes a `versionName` and `versionCode` no earlier folder name used: `--identity` checks it over the history and tags of every folder, which needs a full clone (`git fetch --unshallow --tags`), and each prerelease workflow refuses such a version with `--published`, naming the earlier tag ([#410](https://github.com/martonpaulo/ink-tools/issues/410)). A version with no beta suffix is a stable release: its prerelease workflow creates it as a draft whose notes `scripts/release_notes.py` writes (the risk notice of `docs/risk-notice.md`, the permissions, the network services of `docs/tools.json`, the [install guide](install.md)), and the owner publishes it; a tool gets one only when it is ready, as the install guide's table says ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). A fix after a release raises PATCH; a new feature raises MINOR and starts again at beta 1. No `-dev.N` suffix. The Lingo app follows the same rule, its version in `apps/handwriting-language/app.json` and its tag `handwriting-language-v<version>` ([#157](https://github.com/martonpaulo/ink-tools/issues/157), [#160](https://github.com/martonpaulo/ink-tools/issues/160)). inkctl and the monorepo are unversioned.
+
+## Release channels
+
+A plugin's beta ships a GitHub prerelease with its `.snplg`, a stable version a draft the owner
+publishes ([#373](https://github.com/martonpaulo/ink-tools/issues/373)). A device check installs a
+build of `main` ([Device builds](architecture.md#device-builds),
+[#310](https://github.com/martonpaulo/ink-tools/issues/310)). inkctl ships as source. The Lingo app
+ships prereleases signed with its own key. No monorepo-wide release.
+
+## Landing page
+
+Static pages in `site/`, with the privacy policy at `/privacy/`: no client script but the Todoist
+sign-in's forwarding page under `/callback/`
+([#770](https://github.com/martonpaulo/ink-tools/issues/770)), checked and deployed to GitHub Pages
+by `validate-site.yml` ([#371](https://github.com/martonpaulo/ink-tools/issues/371)).
 
 ## README tables
 

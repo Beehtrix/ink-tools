@@ -12,7 +12,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Repository: `martonpaulo/ink-tools` (public; GitHub redirects the old `martonpaulo/supernote-tools`)
 - Public identifiers: GitHub repository and the `inkctl` CLI; the Bridge plugin. Not a package or registry product.
 - Display names ([#176](https://github.com/martonpaulo/ink-tools/issues/176), [#194](https://github.com/martonpaulo/ink-tools/issues/194)): a feature name in Supernote's wording per tool, never in an identifier; [`docs/product.md` › Display names](docs/product.md#display-names) lists them.
-- Landing page: `https://inktools.martonpaulo.com/`, with the privacy policy at `/privacy/`: static pages in `site/`, no client script but the Todoist sign-in's forwarding page under `/callback/` ([#770](https://github.com/martonpaulo/ink-tools/issues/770)), checked and deployed to GitHub Pages by `validate-site.yml` ([#371](https://github.com/martonpaulo/ink-tools/issues/371)).
+- Landing page: `https://inktools.martonpaulo.com/`, privacy policy at `/privacy/`; how it is built and deployed: [`docs/product.md` › Landing page](docs/product.md#landing-page).
 - Icon: `site/favicon.svg`
 - License: `CC BY-NC-SA 4.0` ([#276](https://github.com/martonpaulo/ink-tools/issues/276))
 - Copyright: 2026 Marton Paulo
@@ -29,7 +29,7 @@ Every change follows [`docs/architecture.md` › Layer rules](docs/architecture.
 - Merge policy: merge commits, so every branch commit reaches `main`.
 - Commit subject: a commit made for an issue ends with `(#<issue number>)`, never the pull request's.
 - Delete branches after merge: disabled
-- Release, signing, and secret-storage policy: Per subproject: a plugin's beta ships a GitHub prerelease with its `.snplg`, a stable version a draft the owner publishes ([#373](https://github.com/martonpaulo/ink-tools/issues/373)); a device check installs a build of `main` ([Device builds](docs/architecture.md#device-builds), [#310](https://github.com/martonpaulo/ink-tools/issues/310)); inkctl ships as source; the Lingo app ships prereleases signed with its own key. No monorepo-wide release.
+- Release, signing, and secret-storage policy: Per subproject, no monorepo-wide release; the owner publishes every stable version: [`docs/product.md` › Release channels](docs/product.md#release-channels).
 - Skill packs: core, apple, design, release, supernote, web
 - Skills baseline revision: `39e7da67c8a3b07aecc2b41eda49e543bf630d7a`
 - Skills baseline applied: `2026-11-25`
@@ -40,7 +40,7 @@ Change an identifier or policy recorded above only through an explicit task desc
 
 ## Route map
 
-Before editing under a path, read the file its row names. A module with rules of its own keeps them in its own `AGENTS.md` of at most 150 lines, beside a `CLAUDE.md` symlink, and has a row here; this file stays at most 200 lines.
+Before editing under a path, read the file its row names. A module with rules of its own keeps them in its own `AGENTS.md` of at most 150 lines, beside a `CLAUDE.md` symlink, and has a row here; this file stays at most 200 lines and 24,000 bytes.
 
 | Path | Read first |
 | :--- | :--- |
@@ -79,7 +79,7 @@ Long-running work follows `bench-project-standards`'s `references/long-running-o
 
 - Ink Tools features use only public services and the user's own accounts, never one of the owner's private apps (Panoram, for one); every account connection is off until the person connects it in Settings, its row showing «Connect» ([`docs/plugin-scope.md`](docs/plugin-scope.md#rules-for-every-feature), owner, 2026-11-26).
 
-- **Research before building**: search for existing tools first (device plugins, Supernote apps, GitHub, CLIs, services) and build new only for a named gap, as `bench-code-reuse` and `bench-code-third-party` define.
+- **Research before building**: search for existing tools first (device plugins, Supernote apps, GitHub, CLIs, services), study how the device and third-party software behave, and build new only for a named gap, as `bench-code-reuse` and `bench-code-third-party` define.
 - **Public wording**: write device facts as [`docs/supernote.md` › Public wording](docs/supernote.md#public-wording) says; `scripts/public_wording.py` fails on the forbidden terms ([#408](https://github.com/martonpaulo/ink-tools/issues/408)).
 - Preserve behavior outside the task and unrelated or uncommitted user changes.
 - Follow the patterns this project already repeats. When a change would break a recorded pattern or establish a new one, stop and ask first, naming the existing pattern, the proposed one, and why the existing one does not fit.
