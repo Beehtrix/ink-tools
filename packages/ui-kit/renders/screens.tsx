@@ -1048,8 +1048,9 @@ export const SCREENS: ScreenRender[] = [
   {name: 'account-sync-titles', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, TITLES)},
   // Each mark opens its own page (#779, owner D190 A); Priority shows its three levels.
   {name: 'account-sync-titles-priority', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority']))},
-  // A level's row opens its switch and grid in a popup by the row (owner D195 A); Low, the lowest row, too.
+  // A level's row opens its grid in a popup by the row (owner D195 A): the top, middle and bottom rows.
   {name: 'account-sync-titles-priority-popup', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority'], accountSyncCopy['titles.field.p1']))},
+  {name: 'account-sync-titles-priority-popup-medium', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority'], accountSyncCopy['titles.field.p2']))},
   {name: 'account-sync-titles-priority-popup-low', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.priority'], accountSyncCopy['titles.field.p3']))},
   {name: 'account-sync-titles-comments', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.comments']))},
   {name: 'account-sync-titles-subtasks', render: () => accountSync(SIGNED_IN, {}, {}, SYNC, titleMark(accountSyncCopy['titles.parent']))},
