@@ -51,7 +51,7 @@ ENTRIES = [
     {"word": "lumo", "pos": "noun", "senses": [{"glosses": []}, {"glosses": ["light"]}]},
     {"word": "rolf", "pos": "name", "senses": [{"glosses": ["a given name"]}]},
     {"word": "bruk", "pos": "noun", "senses": [{"glosses": ["a rude word"], "tags": ["vulgar"]}]},
-    {"word": "ömi", "pos": "noun", "senses": [{"glosses": ["a river"]}]},
+    {"word": "ömi", "pos": "noun", "senses": [{"glosses": ["OMI (more)"]}, {"glosses": ["a river"]}]},
     {"word": "niña", "pos": "noun", "senses": [{"glosses": ["a girl"]}]},
     {"word": "æble", "pos": "noun", "senses": [{"glosses": ["an apple"]}]},
 ]
@@ -140,6 +140,17 @@ class Pack(unittest.TestCase):
         self.assertEqual(clues["TAVO"], "a house")
         self.assertEqual(clues["LUMO"], "light")
         self.assertNotIn("ROLF", clues)
+
+    def test_no_clue_holds_its_own_answer(self):
+        """A gloss that writes its word, in any case or with its marks, is passed over (#802)."""
+        pack = self.build()
+        self.assertEqual(pack["clues"]["OMI"], "a river")
+        for answer, clue in pack["clues"].items():
+            self.assertNotIn(answer, {p.bare(part).upper() for part in p.LETTERS.findall(clue)})
+
+    def test_a_gloss_naming_the_folded_answer_is_no_clue(self):
+        self.assertTrue(p.names("Nina (more)", "niña"))
+        self.assertFalse(p.names("a ninja", "niña"))
 
     def test_the_pack_and_its_manifest_name_each_source_hash_and_licence(self):
         with tempfile.TemporaryDirectory() as tmp:

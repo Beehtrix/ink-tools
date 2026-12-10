@@ -20,7 +20,8 @@ session's proxy refuses two of the hosts). Each language is read the same way:
   only when Wiktionary has it; a word whose every entry is a proper noun (`pos` `name`) is dropped,
   and a word with at least half of its senses tagged `vulgar` or `offensive` is dropped and kept in
   the pack's `avoid` list, which a word search's filler never spells. The first gloss of a word's first other
-  sense is its clue. No other filter: the sources' own tags decide (owner, 2026-11-27).
+  sense is its clue, unless the gloss writes the word itself (`casa (approfondimento)`), as a clue must
+  never hold its own answer (#802). No other filter: the sources' own tags decide (owner, 2026-11-27).
 
 The pack is `<out>/<code>-<version>.json` with `<out>/<code>-<version>.manifest.json` beside it:
 the pack's SHA-256 and size, each source with its file's SHA-256 and licence, so the tablet checks
@@ -47,6 +48,7 @@ from build_word_lists import AVOID_MIN_LETTERS, MAX_WORDS, MIN_LETTERS, MIN_SENT
 FORMAT = 1
 WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)*")
 APOSTROPHE = re.compile(r"['’]")
+LETTERS = re.compile(r"[^\W\d_]+")
 PROPER_POS = "name"  # wiktextract's part of speech for a proper noun
 AVOID_TAGS = frozenset({"vulgar", "offensive"})
 # The longest clue a pack keeps, in characters; the crossword's own fit check decides what a grid shows.
@@ -156,9 +158,19 @@ class Dictionary:
         if word not in self.clues:
             for sense in senses:
                 glosses = [g for g in sense.get("glosses") or [] if isinstance(g, str) and g.strip()]
-                if glosses:
+                if glosses and not names(glosses[0], word):
                     self.clues[word] = glosses[0].strip()[:CLUE_CHARACTERS]
                     break
+
+
+def bare(text: str) -> str:
+    """Lower case with no combining marks: «Café» and «cafe» are one word to a reader of a clue."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
+
+
+def names(gloss: str, word: str) -> bool:
+    """Whether a gloss writes the word it explains, which would give the answer away (#802)."""
+    return bare(word) in {bare(part) for part in LETTERS.findall(gloss)}
 
 
 def tokens(sentence: str, words: Dictionary) -> list[str]:
@@ -198,8 +210,10 @@ def build(code: str, cldr: pathlib.Path, tatoeba: pathlib.Path, wiktextract: pat
         if folded is None or folded in avoid:
             continue
         merged[folded] += n
-        if word in words.clues:
-            clues.setdefault(folded, words.clues[word])
+        clue = words.clues.get(word)
+        # Folded words merge (café, cafe), so the clue is checked against the folded answer too (#802).
+        if clue and folded not in {fold(part, code, known) for part in LETTERS.findall(clue)}:
+            clues.setdefault(folded, clue)
     ranked = [w for w, n in sorted(merged.items(), key=lambda item: (-item[1], item[0])) if n >= MIN_SENTENCES]
     ranked = ranked[:MAX_WORDS]
     return {
